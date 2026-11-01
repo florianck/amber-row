@@ -29,7 +29,7 @@ This repo is worked on only in Claude Code cloud sessions. There, the `gh` CLI i
 
 File issues only into `florianck/amber-row`. Never file into `mattpocock/skills` (the repo these skills come from).
 
-**Repo labels can't be created via MCP.** If a label a skill needs doesn't exist yet, stop and ask the user to create it at https://github.com/florianck/amber-row/labels; don't invent near-duplicates.
+**Creating a repo label**: MCP has no label-create endpoint, but GitHub auto-creates unknown labels when they're applied. So applying a new label via `issue_write` `labels` creates it (grey `ededed`, no description). Check first with `mcp__github__get_label`. Only create labels a skill or `docs/agents/triage-labels.md` actually defines; never invent near-duplicates. Colour/description can be set afterwards at https://github.com/florianck/amber-row/labels.
 
 ## Pull requests as a triage surface
 
@@ -64,4 +64,4 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Claim**: assign yourself (see **Assign to the driving dev**) as the session's first write.
 - **Resolve**: `add_issue_comment` with the answer, then close (`state_reason: "completed"`), then append a context pointer (gist + link) to the map's Decisions-so-far by updating the map's `body`.
 
-The `wayfinder:*` labels must exist in the repo first (see the note on creating labels above).
+If a `wayfinder:*` label doesn't exist yet, it's created on first use (see **Creating a repo label** above).
