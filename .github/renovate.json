@@ -1,0 +1,37 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommits", ":timezone(Europe/Berlin)", "schedule:weekly"],
+  "lockFileMaintenance": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "Postgres stays on Neon's default major version.",
+      "matchPackageNames": ["mirror.gcr.io/library/postgres", "postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Node.js moves as one: .nvmrc, the node images and @types/node.",
+      "matchPackageNames": ["node", "mirror.gcr.io/library/node", "@types/node"],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "@types/node follows the Node.js major version in .nvmrc.",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "22.x"
+    },
+    {
+      "description": "The .NET SDK, runtime images and EF Core tooling move as one.",
+      "matchPackageNames": [
+        "dotnet-sdk",
+        "mcr.microsoft.com/dotnet/**",
+        "dotnet-ef",
+        "Microsoft.AspNetCore.**",
+        "Microsoft.EntityFrameworkCore.**",
+        "Microsoft.Extensions.**"
+      ],
+      "groupName": ".NET"
+    }
+  ]
+}
