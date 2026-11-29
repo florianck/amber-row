@@ -3,6 +3,7 @@
 Question: is ADR-0001's design the right way to do domain events in a small, long-lived, agent-written ASP.NET Core + EF Core + Neon app that runs as one scale-to-zero container on Vercel? The proposed design: public event records in the raising feature's Domain namespace, internal handlers in the reacting feature's Application folder, an outbox plus dispatcher in Infrastructure, and an ArchUnitNET rule that a feature sees only other features' events and ids. Is it over-engineering? Should we use a library or hand-roll? Which events would v1 actually have?
 
 **Source caveat.** This session's network blocked `learn.microsoft.com`, `jimmybogard.com`, `lostechies.com`, `udidahan.com`, `milanjovanovic.tech`, `event-driven.io`, `dev.to`, `devblogs.microsoft.com` and `dddcommunity.org`. Facts from primary sources were read in full from:
+
 - the Microsoft e-book's Markdown source in `dotnet/docs`
 - eShop's source (`dotnet/eShop`, `main`)
 - EF Core docs source (`dotnet/EntityFramework.Docs`)
@@ -36,15 +37,15 @@ Positions of Bogard, Dahan, Vernon, Jovanović and Dudycz come from search snipp
 
 ## Domain events vs integration events, pre- vs post-commit
 
-- **Domain events** are "just messages pushed to a domain event dispatcher, which could be implemented as an in-memory mediator". **Integration events** "propagate committed transactions … to additional subsystems … they should occur only if the entity is successfully persisted", and "should always be asynchronous". Source: Microsoft e-book, *Domain events: design and implementation*, `dotnet/docs` `docs/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation.md`.
+- **Domain events** are "just messages pushed to a domain event dispatcher, which could be implemented as an in-memory mediator". **Integration events** "propagate committed transactions … to additional subsystems … they should occur only if the entity is successfully persisted", and "should always be asynchronous". Source: Microsoft e-book, _Domain events: design and implementation_, `dotnet/docs` `docs/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation.md`.
 - The e-book on timing: dispatch "right before or right after committing the transaction … it determines whether you will include the side effects as part of the same transaction or in different transactions. In the latter case, you need to deal with eventual consistency". It calls pre-commit "the simplest approach when using EF Core and a relational database … valid in many business cases … the approach used in the ordering microservice in eShop" (same file).
 - **eShop today** does exactly that. `OrderingContext.SaveEntitiesAsync` calls `_mediator.DispatchDomainEventsAsync(this)` and then `base.SaveChangesAsync`. Integration events go to an `IntegrationEventLog` table inside the same transaction (`TransactionBehavior`) and are published to the bus **after** `CommitTransactionAsync`. https://github.com/dotnet/eShop/blob/main/src/Ordering.Infrastructure/OrderingContext.cs, `src/Ordering.API/Application/Behaviors/TransactionBehavior.cs`. So eShop runs domain events pre-commit and integration events post-commit through an outbox-style log.
 - **Amber Row has one process, one database, no other subsystem.** Strictly speaking it has no integration events. Its "post-commit" need is not about other services. It covers side effects that must not roll back the user's action or cannot take part in the transaction (external API, slow CPU).
 
 When each fits:
 
-| | Pre-commit (same transaction) | Post-commit (outbox) |
-|---|---|---|
+|  | Pre-commit (same transaction) | Post-commit (outbox) |
+| --- | --- | --- |
 | Consistency | atomic: handler failure rolls back the use case | eventual; use case succeeds even if a handler fails |
 | Right for | changes to other aggregates in the same DB | external calls, slow or CPU work, anything retryable |
 | Cost | ~50 LOC, no new tables | table, claim/retry/poison logic, idempotent handlers, drain triggers |
@@ -52,9 +53,9 @@ When each fits:
 
 ## Positions of the usual authorities
 
-- **Udi Dahan** (*Domain Events – Salvation*, 2009): a static `DomainEvents.Raise` whose handlers run "on the same thread within the same transaction", so avoid blocking calls like SMTP in them. He said his handlers usually "just send a one-way message … using transactional means". https://udidahan.com/2009/06/14/domain-events-salvation/ (snippet, verify). The e-book rejects the static, immediate dispatch because it makes testing and debugging harder.
-- **Jimmy Bogard** (*A better domain events pattern*, 2014): collect events on the entity, dispatch "just before we commit our transaction". "I want the side effects of a domain event to occur within the same logical transaction, but not necessarily in the same scope of raising the domain event." This is quoted in the Microsoft e-book: https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/. His later series *Life Beyond Distributed Transactions* covers outbox-style dispatching and failure recovery for when work leaves the DB: https://jimmybogard.com/life-beyond-distributed-transactions-an-apostates-implementation-dispatching-example/ (titles only, verify).
-- **Vaughn Vernon** (*Effective Aggregate Design* part II, *IDDD* ch. 10): "Use eventual consistency outside the boundary". "If executing a command on one Aggregate instance requires that additional business rules execute on one or more other Aggregates, use eventual consistency". He delivers this through domain events published to asynchronous subscribers. https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf (snippet, verify). The e-book quotes Evans with the same rule and calls the question "controversial", noting that "both approaches … can be right".
+- **Udi Dahan** (_Domain Events – Salvation_, 2009): a static `DomainEvents.Raise` whose handlers run "on the same thread within the same transaction", so avoid blocking calls like SMTP in them. He said his handlers usually "just send a one-way message … using transactional means". https://udidahan.com/2009/06/14/domain-events-salvation/ (snippet, verify). The e-book rejects the static, immediate dispatch because it makes testing and debugging harder.
+- **Jimmy Bogard** (_A better domain events pattern_, 2014): collect events on the entity, dispatch "just before we commit our transaction". "I want the side effects of a domain event to occur within the same logical transaction, but not necessarily in the same scope of raising the domain event." This is quoted in the Microsoft e-book: https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/. His later series _Life Beyond Distributed Transactions_ covers outbox-style dispatching and failure recovery for when work leaves the DB: https://jimmybogard.com/life-beyond-distributed-transactions-an-apostates-implementation-dispatching-example/ (titles only, verify).
+- **Vaughn Vernon** (_Effective Aggregate Design_ part II, _IDDD_ ch. 10): "Use eventual consistency outside the boundary". "If executing a command on one Aggregate instance requires that additional business rules execute on one or more other Aggregates, use eventual consistency". He delivers this through domain events published to asynchronous subscribers. https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf (snippet, verify). The e-book quotes Evans with the same rule and calls the question "controversial", noting that "both approaches … can be right".
 - **Milan Jovanović**:
   - Domain events stay inside a module; integration events cross module boundaries "in separate transactions".
   - The outbox gives at-least-once delivery, so consumers must be idempotent.
@@ -69,11 +70,11 @@ When each fits:
 ## Libraries (versions and licences checked on NuGet, 2026-11-29)
 
 | Package | Latest | Licence | Fit here |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | MediatR | 15.0.0 (2026-11-12) | `LICENSE.md` in the package: Reciprocal Public License 1.5, or Lucky Penny's commercial licence | No. RPL is copyleft, the commercial licence is paid (a free community tier exists: verify terms), and AGENTS rules forbid MediatR. |
 | MassTransit | 9.3.0 (2026-11-18) | `licenseUrl` https://massient.com/license (commercial); last v8 is 8.5.12, Apache-2.0 | No: commercial, broker-oriented; v8 is frozen. |
 | Mediator (martinothamar) `Mediator.SourceGenerator` | 3.0.2 (2026-03-22) | MIT (package `LICENSE`) | Possible but unnecessary; adds a dependency for a `foreach` over DI handlers. |
-| WolverineFx (+ `.EntityFrameworkCore`) | 6.66.0 (2026-11-27) | MIT | **No.** The durable outbox relies on a `DurabilityAgent` running in the background and on leader election that "holds a **session-level PostgreSQL advisory lock**". Wolverine docs say to "Avoid PgBouncer … in transaction-pooling mode … This *will* break leader election". Neon's pooler is PgBouncer in transaction mode. https://github.com/JasperFx/wolverine/blob/main/docs/guide/durability/postgresql.md, `docs/guide/durability/index.md` |
+| WolverineFx (+ `.EntityFrameworkCore`) | 6.66.0 (2026-11-27) | MIT | **No.** The durable outbox relies on a `DurabilityAgent` running in the background and on leader election that "holds a **session-level PostgreSQL advisory lock**". Wolverine docs say to "Avoid PgBouncer … in transaction-pooling mode … This _will_ break leader election". Neon's pooler is PgBouncer in transaction mode. https://github.com/JasperFx/wolverine/blob/main/docs/guide/durability/postgresql.md, `docs/guide/durability/index.md` |
 | DotNetCore.CAP | 10.0.2 (2026-08-01) | MIT | No. The README lists only broker transports (Kafka, RabbitMQ, ASB, SQS, NATS, Redis Streams, Pulsar). Retries run on a polling schedule (`FailedRetryInterval`, fallback window 4 min), which assumes a live process. https://github.com/dotnetcore/CAP |
 | Paramore.Brighter (+ `.Outbox.PostgreSql`) | 10.8.2 (2026-11-23) | MIT | No. The outbox (`DepositPost`/`ClearOutbox`) targets an external broker; its in-memory transport is "for testing". https://github.com/BrighterCommand/Brighter |
 
@@ -84,6 +85,7 @@ Supporting packages: `TngTech.ArchUnitNET` 0.13.5 (2026-10-26, Apache-2.0), `Tes
 ## v1 events, honestly
 
 From `docs/requirements.md` and `GLOSSARY.md`. The CODING_STANDARDS examples don't hold up in v1:
+
 - Thumbnails: photos are downscaled in the browser, per the Vercel research.
 - Menu regeneration: the Menu is a query, and the Printed Menu renders on request.
 - Notifications: there is no email.
@@ -91,7 +93,7 @@ From `docs/requirements.md` and `GLOSSARY.md`. The CODING_STANDARDS examples don
 Candidates that would actually exist:
 
 | Event (raiser) | Handler (reactor) | Kind |
-|---|---|---|
+| --- | --- | --- |
 | `CabinetDeleted` (Cabinets) | Bottles: remove or Finish the Cabinet's Bottles, delete their photos | pre-commit; or no event at all if the Cabinet invariant is "only empty Cabinets can be deleted" (domain decision for grilling) |
 | `OwnerRegistered` (Auth) | Cabinets: create a first Cabinet; Autofill: open the Owner's Autofill Allowance | pre-commit (or lazy creation, which needs no event) |
 | `OwnerDeleted` (Auth), if account deletion is in scope | Cabinets, Bottles, Autofill: delete the Owner's data | pre-commit |
@@ -118,6 +120,7 @@ This is what "small but correct" means here, about 200–300 LOC plus tests (est
   3. Vercel's daily cron hitting a protected endpoint
 
   Whether a .NET container keeps CPU after the response is flushed is unknown (verify), so don't rely on `Response.OnCompleted`.
+
 - **Idempotency:** delivery is at-least-once, because a crash between handler success and `processed_at` replays the row. Either each handler is naturally idempotent, or a `processed_messages(message_id, handler)` row is written in the handler's own transaction.
 - **Retries:** exponential backoff in `next_attempt_at`, with a small attempt cap (e.g. 5).
 - **Poison:** after the cap, set `failed_at` and keep the row. Report it through logs and a health or admin query, and never block other rows.

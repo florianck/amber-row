@@ -7,7 +7,7 @@ Caveat: the research session's network blocked most vendor domains, so figures c
 ## Containers
 
 | Provider | Free forever | Card | Sleep / cold start | RAM | EU | GH Actions |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | Google Cloud Run | yes: 2M req, 180k vCPU-s, 360k GiB-s / month (request billing) | yes | scale-to-zero, ~1–3 s .NET cold start | 512 MiB fine | europe-west1 (Tier 1) | official action + Workload Identity Federation |
 | Azure Container Apps | yes, same-size monthly grant | yes | scale-to-zero | 0.5 GiB+ | Germany West Central | official action |
 | Koyeb | 1 free web service (acquired by Mistral 2026-02; may change) | unclear | sleeps after 1 h idle, ~1–5 s wake | 512 MB | Frankfurt | registry push / API |

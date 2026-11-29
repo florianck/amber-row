@@ -1,0 +1,77 @@
+name: Nightly mutation testing
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  frontend:
+    name: Frontend mutation score
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/ClientApp
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SCORE_FILE: reports/nightly-mutation-score.txt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+          cache: npm
+          cache-dependency-path: src/ClientApp/package-lock.json
+      - run: npm ci
+      - name: Download the previous night's score
+        run: |
+          mkdir -p reports
+          previous_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow mutation-nightly.yml --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$previous_run" ]; then
+            gh run download "$previous_run" --repo "$GITHUB_REPOSITORY" --name nightly-mutation-score --dir reports || true
+          fi
+      - name: Mutate all feature logic
+        id: stryker
+        continue-on-error: true
+        run: npm run mutate:all
+      - name: Compare with the previous night
+        id: score
+        run: node scripts/compareNightlyMutationScore.ts reports/mutation/mutation.json "$SCORE_FILE"
+      - name: Open an issue when the score dropped
+        if: steps.score.outputs.dropped == 'true'
+        env:
+          CURRENT: ${{ steps.score.outputs.current }}
+          PREVIOUS: ${{ steps.score.outputs.previous }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Frontend mutation score dropped"
+          body="The nightly StrykerJS run scored ${CURRENT} %, down from ${PREVIOUS} % the night before. The surviving mutants are in the \`stryker-report\` artifact of ${RUN_URL}. Add or sharpen the tests that should kill them."
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --label needs-triage
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly-mutation-score
+          path: src/ClientApp/reports/nightly-mutation-score.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stryker-report
+          path: src/ClientApp/reports/mutation
+      - name: Fail when the score is below the break threshold
+        if: steps.stryker.outcome == 'failure'
+        run: exit 1

@@ -1,0 +1,132 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "import", "jsx-a11y", "vitest", "promise"],
+  "jsPlugins": [
+    "./lint-rules/amberRowPlugin.ts",
+    { "name": "tanstack-query", "specifier": "@tanstack/eslint-plugin-query" }
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "respectEslintDisableDirectives": false,
+    "reportUnusedDisableDirectives": "deny"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "reports/**",
+    "playwright-report/**",
+    "test-results/**",
+    "src/apiClient/generated/**",
+    "src/app/routeTree.gen.ts"
+  ],
+  "rules": {
+    "amber-row/no-react-state-hooks": "error",
+    "amber-row/zustand-only-through-reducer-store": "error",
+    "tanstack-query/exhaustive-deps": "error",
+    "tanstack-query/no-rest-destructuring": "error",
+    "tanstack-query/stable-query-client": "error",
+    "tanstack-query/no-unstable-deps": "error",
+    "tanstack-query/infinite-query-property-order": "error",
+    "tanstack-query/no-void-query-fn": "error",
+    "tanstack-query/mutation-property-order": "error",
+    "tanstack-query/prefer-query-options": "error",
+    "max-lines-per-function": ["error", { "max": 50, "skipBlankLines": true, "skipComments": true }],
+    "max-params": ["error", { "max": 3 }],
+    "max-depth": ["error", { "max": 3 }],
+    "id-denylist": [
+      "error",
+      "data",
+      "item",
+      "items",
+      "user",
+      "users",
+      "admin",
+      "drink",
+      "drinks",
+      "temp",
+      "tmp",
+      "foo",
+      "bar",
+      "baz",
+      "obj"
+    ],
+    "import/no-default-export": "error",
+    "import/no-cycle": "error",
+    "no-console": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["@testing-library/jest-dom/vitest"] }],
+    // The automatic JSX runtime (React 17+) needs no React in scope.
+    "react/react-in-jsx-scope": "off",
+    // The types of ESTree nodes, QueryFunctionContext and Playwright fixtures are mutable and cannot be passed as readonly.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // Flags exhaustive switches over a discriminated union (ADR-0011); tsconfig's noImplicitReturns checks the same with exhaustiveness.
+    "typescript/consistent-return": "off",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": false, "requireDefaultForNonUnion": true }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/components/**"],
+      "rules": { "amber-row/no-react-state-hooks": "off" }
+    },
+    {
+      "files": ["src/routes/**"],
+      "rules": { "amber-row/route-exports-only-route": "error" }
+    },
+    {
+      "files": ["*.config.ts", "lint-rules/amberRowPlugin.ts"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      "files": ["e2e/**"],
+      "jsPlugins": ["eslint-plugin-playwright"],
+      "rules": {
+        "playwright/consistent-spacing-between-blocks": "error",
+        "playwright/expect-expect": "error",
+        "playwright/max-nested-describe": "error",
+        "playwright/missing-playwright-await": "error",
+        "playwright/no-conditional-expect": "error",
+        "playwright/no-conditional-in-test": "error",
+        "playwright/no-duplicate-hooks": "error",
+        "playwright/no-duplicate-slow": "error",
+        "playwright/no-element-handle": "error",
+        "playwright/no-eval": "error",
+        "playwright/no-focused-test": "error",
+        "playwright/no-force-option": "error",
+        "playwright/no-identical-title": "error",
+        "playwright/no-nested-step": "error",
+        "playwright/no-networkidle": "error",
+        "playwright/no-page-pause": "error",
+        "playwright/no-skipped-test": "error",
+        "playwright/no-standalone-expect": "error",
+        "playwright/no-unnecessary-assertions": "error",
+        "playwright/no-unsafe-references": "error",
+        "playwright/no-unused-locators": "error",
+        "playwright/no-useless-await": "error",
+        "playwright/no-useless-not": "error",
+        "playwright/no-wait-for-navigation": "error",
+        "playwright/no-wait-for-selector": "error",
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/prefer-hooks-in-order": "error",
+        "playwright/prefer-hooks-on-top": "error",
+        "playwright/prefer-locator": "error",
+        "playwright/prefer-to-have-count": "error",
+        "playwright/prefer-to-have-length": "error",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/valid-describe-callback": "error",
+        "playwright/valid-expect": "error",
+        "playwright/valid-expect-in-promise": "error",
+        "playwright/valid-test-tags": "error",
+        "playwright/valid-title": "error"
+      }
+    }
+  ]
+}

@@ -6,17 +6,7 @@ import { defineConfig } from "vitest/config";
 const apiDuringDevelopment = process.env.API_URL ?? "http://localhost:8080";
 
 export default defineConfig({
-  plugins: [
-    tanstackRouter({
-      target: "react",
-      autoCodeSplitting: true,
-      routesDirectory: "./src/routes",
-      generatedRouteTree: "./src/app/routeTree.gen.ts",
-      routeTreeFileHeader: [],
-    }),
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
-  ],
+  plugins: [tanstackRouter(), react(), babel({ presets: [reactCompilerPreset()] })],
   server: {
     proxy: {
       "/api": apiDuringDevelopment,
@@ -24,8 +14,25 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"],
-    setupFiles: ["./src/testing/setup.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "app",
+          environment: "jsdom",
+          include: ["src/**/*.test.{ts,tsx}"],
+          setupFiles: ["./src/testing/setup.ts"],
+        },
+      },
+      {
+        test: {
+          name: "tooling",
+          environment: "node",
+          // oxlint's RuleTester registers its cases through the global describe and it.
+          globals: true,
+          include: ["lint-rules/**/*.test.ts", "scripts/**/*.test.ts"],
+        },
+      },
+    ],
   },
 });

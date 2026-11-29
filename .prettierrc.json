@@ -1,0 +1,5 @@
+{
+  "proseWrap": "never",
+  "embeddedLanguageFormatting": "off",
+  "overrides": [{ "files": "GLOSSARY.md", "options": { "proseWrap": "preserve" } }]
+}

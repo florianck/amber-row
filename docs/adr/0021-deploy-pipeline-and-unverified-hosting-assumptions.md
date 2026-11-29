@@ -17,7 +17,7 @@ Every commit on `main` is deployed, but only after all checks pass, and the sche
 Each of these is checked on the first real deploys, before any feature work depends on it. A failed check reopens this ADR.
 
 | Assumption | How it is checked | If it does not hold |
-|---|---|---|
+| --- | --- | --- |
 | Each deploy adds one image to one VCR repository, and the deploy token can list and delete images on Hobby. | Deploy twice, list the images, delete the older one. | Pruning is done by hand in the VCR dashboard, and the preview per PR in ADR-0016 is reopened. |
 | Deleting the image of an old deployment does not break a deployment that is still served. | Delete the image of a superseded preview and call that preview. | Pruning keeps every image a live deployment still uses. Hobby's deployment retention decides which ones that is. |
 | What happens at the 50-image cap, and whether VCR storage or the 10 GB Hobby deployment storage counts the images. | Not provoked. Pruning keeps the count far below it. Read the usage page after the first week of previews. | If storage is charged, ADR-0002 is reopened, because the hosting must stay free. |

@@ -18,8 +18,8 @@ Sources were read as raw files from the projects' GitHub repos: alan2207/bulletp
 
 ## Comparison
 
-| | bulletproof-react | Feature-Sliced Design | Route-colocated |
-|---|---|---|---|
+|  | bulletproof-react | Feature-Sliced Design | Route-colocated |
+| --- | --- | --- | --- |
 | Axis | `app/`, `features/<x>/{api,components,hooks,stores,…}`, shared `components/ lib/ hooks/ stores/ testing/` | 7 layers (app, processes (deprecated), pages, widgets, features, entities, shared) × slices × segments | Folder per route; `-`-prefixed colocated files (TanStack Router) |
 | Public API | Direct file imports; barrels discouraged because they hurt Vite tree-shaking (`project-structure.md`) | `index.ts` per slice, plus `@x` cross-import files | None |
 | Cross-slice | "It might not be a good idea to import across the features. Instead, compose different features at the application level." | Only strictly lower layers; same-layer only via `@x` | Free |
@@ -46,7 +46,7 @@ Bulletproof's query code already uses `queryOptions` + thin hooks (`features/dis
 ### Client state: Zustand vs URL vs Query vs component
 
 | State | Home | Amber Row examples |
-|---|---|---|
+| --- | --- | --- |
 | Server data, including the session | TanStack Query | Bottles, Cabinets, Menu, `authQueries.me()`, Autofill allowance |
 | Shareable or bookmarkable view state | URL path or search params | Selected Cabinet (`/cabinets/$cabinetId`), Bottle (`/bottles/$bottleId`), list filters (category, show Finished) |
 | Form input | Component or form state | Bottle form, Autofill review before saving |
@@ -168,6 +168,7 @@ Paths relative to `ClientApp/src/`. "Module" = `app`, `api`, `apiClient`, `compo
 8. **No orphans** (`orphan: true`) except generated files, config and `*.d.ts`.
 
 Checks outside dependency-cruiser, existing or new:
+
 - module-tests check, skipping `apiClient`
 - token limit, skipping `apiClient` and `routeTree.gen.ts`
 - oxlint `no-restricted-imports` for `memo`
