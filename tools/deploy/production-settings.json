@@ -1,0 +1,99 @@
+{
+  "settings": [
+    {
+      "name": "VERCEL_TOKEN",
+      "location": "github-environment-secret",
+      "purpose": "Vercel access token the deploy job uses to deploy, promote and prune container images."
+    },
+    {
+      "name": "VERCEL_ORG_ID",
+      "location": "github-environment-variable",
+      "purpose": "Id of the Vercel account or team that owns the project (orgId in .vercel/project.json after vercel link)."
+    },
+    {
+      "name": "VERCEL_PROJECT_ID",
+      "location": "github-environment-variable",
+      "purpose": "Id of the Vercel project (projectId in .vercel/project.json after vercel link)."
+    },
+    {
+      "name": "NEON_DIRECT_CONNECTION_STRING",
+      "location": "github-environment-secret",
+      "purpose": "Npgsql connection string to Neon's direct endpoint (host without -pooler) for the migration bundle, e.g. Host=ep-x.eu-central-1.aws.neon.tech;Database=amberrow;Username=...;Password=...;SSL Mode=Require."
+    },
+    {
+      "name": "PUBLIC_BASE_URL",
+      "location": "github-environment-variable",
+      "purpose": "The production address, e.g. https://amber-row.vercel.app, which the smoke check calls. Same value as PublicBaseUrl."
+    },
+    {
+      "name": "PORT",
+      "location": "vercel-production",
+      "purpose": "8080, the port the container listens on. Vercel routes to port 80 unless PORT is set."
+    },
+    {
+      "name": "ConnectionStrings__AmberRow",
+      "location": "vercel-production",
+      "purpose": "Npgsql connection string to Neon's pooled endpoint (host with -pooler) for the app."
+    },
+    {
+      "name": "PhotoStore__ServiceUrl",
+      "location": "vercel-production",
+      "purpose": "S3 endpoint of the Neon Object Storage bucket in Frankfurt."
+    },
+    {
+      "name": "PhotoStore__Bucket",
+      "location": "vercel-production",
+      "purpose": "Name of the public_read photo bucket."
+    },
+    {
+      "name": "PhotoStore__AccessKey",
+      "location": "vercel-production",
+      "purpose": "Access key of the photo bucket."
+    },
+    {
+      "name": "PhotoStore__SecretKey",
+      "location": "vercel-production",
+      "purpose": "Secret key of the photo bucket."
+    },
+    {
+      "name": "PhotoStore__PublicBaseUrl",
+      "location": "vercel-production",
+      "purpose": "Public read address of the photo bucket that browsers load photos from."
+    },
+    {
+      "name": "PublicBaseUrl",
+      "location": "vercel-production",
+      "purpose": "The production address the Menu URLs and QR codes are built from, e.g. https://amber-row.vercel.app."
+    },
+    {
+      "name": "Anthropic__ApiKey",
+      "location": "vercel-production",
+      "purpose": "The Operator's Claude API key, from a Claude Console workspace with a spend limit."
+    },
+    {
+      "name": "Anthropic__Model",
+      "location": "vercel-production",
+      "purpose": "The Claude Sonnet model id Autofill calls."
+    },
+    {
+      "name": "Autofill__Allowance",
+      "location": "vercel-production",
+      "purpose": "Autofill Allowance per Owner and calendar month, 30 by default."
+    },
+    {
+      "name": "Autofill__Budget",
+      "location": "vercel-production",
+      "purpose": "Autofill Budget for all Owners per calendar month, about 10 EUR worth of Autofills."
+    },
+    {
+      "name": "Auth__BootstrapCode",
+      "location": "vercel-production",
+      "purpose": "Long random code that registers the first Owner while no Owner exists."
+    },
+    {
+      "name": "Sentry__Dsn",
+      "location": "vercel-production",
+      "purpose": "DSN of the Sentry project in the EU (Germany) data region, for the backend and the PWA."
+    }
+  ]
+}

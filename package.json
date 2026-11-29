@@ -9,7 +9,10 @@
     "prepare": "lefthook install",
     "gates": "node tools/repo-gates/src/cli.ts",
     "gates:typecheck": "tsc --project tools/repo-gates",
-    "gates:test": "node --test --test-reporter=dot \"tools/repo-gates/tests/**/*.test.ts\""
+    "gates:test": "node --test --test-reporter=dot \"tools/repo-gates/tests/**/*.test.ts\"",
+    "deploy": "node tools/deploy/src/cli.ts",
+    "deploy:typecheck": "tsc --project tools/deploy",
+    "deploy:test": "node --test --test-reporter=dot \"tools/deploy/tests/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "22.20.7",

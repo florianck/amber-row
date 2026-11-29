@@ -2,6 +2,8 @@
 /lefthook.yml                     @florianck
 /package.json                     @florianck
 /tools/repo-gates/                @florianck
+/tools/deploy/                    @florianck
+/vercel.json                      @florianck
 /.editorconfig                    @florianck
 /Directory.Build.props            @florianck
 /Directory.Build.targets          @florianck

@@ -8,6 +8,10 @@ pre-commit:
       glob: "tools/repo-gates/**"
       run: npm run --silent gates:typecheck && npm run --silent gates:test
 
+    - name: deploy tool tests
+      glob: "{tools/deploy/**,.github/workflows/ci.yml}"
+      run: npm run --silent deploy:typecheck && npm run --silent deploy:test
+
     - name: frontend format
       root: src/ClientApp/
       glob: "src/ClientApp/**/*.{ts,tsx,js,json,css}"

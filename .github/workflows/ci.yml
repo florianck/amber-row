@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -39,6 +39,8 @@ jobs:
       - run: dotnet tool restore
       - run: npm run gates:typecheck
       - run: npm run gates:test
+      - run: npm run deploy:typecheck
+      - run: npm run deploy:test
       - name: Check every tracked file
         run: npm run gates -- files
       - name: Check that the pull request keeps every test
@@ -277,3 +279,126 @@ jobs:
           --exit-code 1
           --no-progress
           amber-row-app
+
+  migration-bundle:
+    name: Migration bundle
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18.7-alpine
+        env:
+          POSTGRES_DB: amberrow
+          POSTGRES_USER: amberrow
+          POSTGRES_PASSWORD: amberrow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username amberrow --dbname amberrow"
+          --health-interval 1s
+          --health-retries 30
+    env:
+      CONNECTION_STRING: Host=localhost;Database=amberrow;Username=amberrow;Password=amberrow;GSS Encryption Mode=Disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v7
+        with:
+          name: migration-bundle
+          path: ${{ runner.temp }}/migration-bundle
+      - run: chmod +x "$RUNNER_TEMP/migration-bundle/efbundle"
+      - name: Migrate an empty database
+        run: '"$RUNNER_TEMP/migration-bundle/efbundle" --connection "$CONNECTION_STRING"'
+      - name: Migrate it again, which applies nothing
+        run: |
+          "$RUNNER_TEMP/migration-bundle/efbundle" --connection "$CONNECTION_STRING" | tee "$RUNNER_TEMP/second-run.log"
+          grep --quiet --fixed-strings "No migrations were applied." "$RUNNER_TEMP/second-run.log"
+
+  deploy:
+    name: Deploy to production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [repository, renovate-config, backend, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+      # renovate: datasource=npm depName=vercel
+      VERCEL_CLI_VERSION: 68.0.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+      - name: Check the production configuration
+        id: configuration
+        env:
+          NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
+        run: node tools/deploy/src/cli.ts check-configuration
+      - uses: actions/setup-dotnet@v6
+        if: steps.configuration.outputs.configured == 'true'
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v7
+        if: steps.configuration.outputs.configured == 'true'
+        with:
+          name: migration-bundle
+          path: ${{ runner.temp }}/migration-bundle
+      - name: Install the Vercel CLI
+        if: steps.configuration.outputs.configured == 'true'
+        run: |
+          chmod +x "$RUNNER_TEMP/migration-bundle/efbundle"
+          npm install --global "vercel@$VERCEL_CLI_VERSION"
+      - name: Find the deployment production serves now
+        id: previous
+        if: steps.configuration.outputs.configured == 'true'
+        run: |
+          if previous=$(vercel inspect "${PUBLIC_BASE_URL#https://}" --json); then
+            echo "deployment=$(jq --raw-output .id <<<"$previous")" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=First production deploy::No deployment serves ${PUBLIC_BASE_URL} yet."
+          fi
+      - name: Deploy without moving the production domain
+        id: deploy
+        if: steps.configuration.outputs.configured == 'true'
+        run: |
+          url=$(vercel deploy --prod --skip-domain --yes \
+            --build-env "BUILD_VERSION=$GITHUB_SHA" \
+            --meta "commitSha=$GITHUB_SHA")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Migrate the database through Neon's direct endpoint
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
+        run: '"$RUNNER_TEMP/migration-bundle/efbundle" --connection "$NEON_DIRECT_CONNECTION_STRING"'
+      - name: Promote the deployment to the production domain
+        id: promote
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: vercel promote "$DEPLOYMENT_URL" --yes
+      - name: Smoke-check production
+        if: steps.configuration.outputs.configured == 'true'
+        run: node tools/deploy/src/cli.ts smoke-check --base-url "$PUBLIC_BASE_URL" --expected-version "$GITHUB_SHA"
+      - name: Prune the container images
+        if: ${{ !cancelled() && steps.promote.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_DEPLOYMENT: ${{ steps.deploy.outputs.url }}
+          PREVIOUS_DEPLOYMENT: ${{ steps.previous.outputs.deployment }}
+        run: >-
+          node tools/deploy/src/cli.ts prune-images
+          --current "$CURRENT_DEPLOYMENT"
+          ${PREVIOUS_DEPLOYMENT:+--previous "$PREVIOUS_DEPLOYMENT"}
