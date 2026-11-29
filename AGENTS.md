@@ -2,6 +2,18 @@
 
 This repo is worked on exclusively in Claude Code cloud sessions (claude.ai/code). The `gh` CLI there is restricted to search; all other GitHub operations go through the GitHub MCP tools (`mcp__github__*`).
 
+## Start here
+
+- `docs/requirements.md`: the owner's standing requirements (product, stack, architecture, factory). Read before any feature work.
+- `GLOSSARY.md` and `docs/adr/`: domain language and decisions (see **Domain docs** below).
+- `CODING_STANDARDS.md`: judgement-call rules the reviewer enforces. Mechanical rules live in automated checks, not there.
+
+## Workflow rules
+
+- Never weaken, skip or bypass a required check. The owner reviews PRs until they are satisfied with the code quality; do not merge a PR they have not approved.
+- Work test-first (`tdd` skill). A behaviour change without a failing test first is not done.
+- One `feat/<slug>` or `fix/<slug>` branch and one PR per ticket. Commits and PR titles follow Conventional Commits.
+
 ## Agent skills
 
 ### Issue tracker
