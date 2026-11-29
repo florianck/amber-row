@@ -6,22 +6,43 @@ import { revalidateLogic, useAppForm } from "../../../components/form";
 import { Kicker } from "../../../components/ornament";
 import { AuthForm, DisplayHeading } from "./AuthScreen";
 
-export function RecoveryCodeNotice({ recoveryCode }: { recoveryCode: string }) {
+const occasions = {
+  signUp: {
+    heading: "recoveryCode.heading",
+    explanation: "recoveryCode.explanation",
+    continue: "recoveryCode.continue",
+    next: "/",
+  },
+  passwordReset: {
+    heading: "newRecoveryCode.heading",
+    explanation: "newRecoveryCode.explanation",
+    continue: "newRecoveryCode.continue",
+    next: "/sign-in",
+  },
+} as const;
+
+interface RecoveryCodeNoticeProps {
+  recoveryCode: string;
+  occasion: keyof typeof occasions;
+}
+
+export function RecoveryCodeNotice({ recoveryCode, occasion }: RecoveryCodeNoticeProps) {
+  const texts = occasions[occasion];
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const copy = useMutation({ mutationFn: () => navigator.clipboard.writeText(recoveryCode) });
   const form = useAppForm({
     defaultValues: { stored: false },
     validationLogic: revalidateLogic(),
-    onSubmit: () => navigate({ to: "/" }),
+    onSubmit: () => navigate({ to: texts.next }),
   });
   return (
     <section aria-labelledby="recovery-code-heading">
       <Kicker>{t("recoveryCode.kicker")}</Kicker>
       <DisplayHeading as="h2" id="recovery-code-heading">
-        {t("recoveryCode.heading")}
+        {t(texts.heading)}
       </DisplayHeading>
-      <p className="text-[15px]/relaxed text-muted">{t("recoveryCode.explanation")}</p>
+      <p className="text-[15px]/relaxed text-muted">{t(texts.explanation)}</p>
       <div className="mt-6 rounded-card border border-brass bg-surface px-4 py-5 text-center">
         <p translate="no" className="font-sans text-[22px] font-semibold tracking-[0.12em] text-amber-hi tabular-nums">
           {recoveryCode}
@@ -45,7 +66,7 @@ export function RecoveryCodeNotice({ recoveryCode }: { recoveryCode: string }) {
           {(field) => <field.CheckboxField label={t("recoveryCode.stored")} />}
         </form.AppField>
         <form.AppForm>
-          <form.SubmitButton pending={false}>{t("recoveryCode.continue")}</form.SubmitButton>
+          <form.SubmitButton pending={false}>{t(texts.continue)}</form.SubmitButton>
         </form.AppForm>
       </AuthForm>
     </section>

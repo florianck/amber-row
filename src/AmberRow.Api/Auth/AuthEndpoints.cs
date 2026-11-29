@@ -26,6 +26,10 @@ internal static class AuthEndpoints
         auth.MapPost("/sign-in", SignIn)
             .WithName("SignIn")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+        auth.MapPost("/password-reset", ResetPassword)
+            .WithName("ResetPassword")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
         auth.MapPost("/sign-out", (Delegate)SignOut).WithName("SignOut");
         auth.MapGet("/me", Me)
             .WithName("GetMe")
@@ -77,6 +81,18 @@ internal static class AuthEndpoints
         await http.SignInOwner(owner);
         return TypedResults.NoContent();
     }
+
+    private static async Task<Results<Ok<NewRecoveryCode>, ProblemHttpResult>> ResetPassword(
+        PasswordReset reset,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        (await auth.ResetPassword(reset, cancellationToken)).Match<
+            Results<Ok<NewRecoveryCode>, ProblemHttpResult>
+        >(
+            recoveryCode => TypedResults.Ok(new NewRecoveryCode(recoveryCode.Value)),
+            refused => refused.ToProblem()
+        );
 
     private static async Task<NoContent> SignOut(HttpContext http)
     {

@@ -41,6 +41,41 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
         return new OwnerId(account.Id);
     }
 
+    public async Task<bool> ReplacePassword(
+        string username,
+        Func<RecoveryCodeHash, bool> admits,
+        PasswordReplacement replacement,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var account = await OwnerAccountsModel.LockOwnerNamed(
+            db,
+            accounts.NormalizeName(username),
+            cancellationToken
+        );
+        if (account is null || !admits(new RecoveryCodeHash(account.RecoveryCodeHash)))
+        {
+            return false;
+        }
+
+        account.RecoveryCodeHash = replacement.RecoveryCodeHash.Value;
+        account.PasswordHash = accounts.PasswordHasher.HashPassword(
+            account,
+            replacement.Password.Value
+        );
+        var updated = await accounts.UpdateSecurityStampAsync(account);
+        if (!updated.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Identity refused a password the domain accepted: {string.Join(", ", updated.Errors.Select(error => error.Code))}"
+            );
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<OwnerId?> FindByCredentials(
         Credentials credentials,
         CancellationToken cancellationToken

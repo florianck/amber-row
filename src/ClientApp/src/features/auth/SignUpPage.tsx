@@ -11,7 +11,7 @@ export function SignUpPage() {
   return (
     <AuthScreen title={t("signUp.title")}>
       {register.isSuccess ? (
-        <RecoveryCodeNotice recoveryCode={register.data.recoveryCode} />
+        <RecoveryCodeNotice recoveryCode={register.data.recoveryCode} occasion="signUp" />
       ) : (
         <SignUpForm register={register} />
       )}
