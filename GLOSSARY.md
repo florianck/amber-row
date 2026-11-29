@@ -41,8 +41,20 @@ A Bottle the Owner keeps out of the Menu without it being Finished.
 _Avoid_: Hidden, private
 
 **Autofill** (Automatisch ausfüllen):
-Claude's suggestion of a Bottle's details from a photo of its label, which the Owner reviews before saving. Each Owner has a monthly allowance.
+Claude's suggestion of a Bottle's details from the Bottle's photo, which the Owner reviews before saving. Every Autofill Claude answers counts against the **Autofill Allowance**, even one that recognised nothing; one that failed does not.
 _Avoid_: AI import, scan, recognition
+
+**Autofill Allowance** (Autofill-Kontingent):
+How many Autofills an Owner may use in one calendar month. Once it is used up, Autofill is refused until the next month; the Owner can still add Bottles by hand.
+_Avoid_: Quota, credits, limit
+
+**Tasting Notes** (Verkostungsnotizen):
+A Bottle's description of its nose, palate and finish, each optional.
+_Avoid_: Flavour profile, review, rating
+
+**Source Language** (Ausgangssprache):
+The language a Bottle's texts were written in. They always exist in it, and a translation that is missing falls back to it.
+_Avoid_: Default language, original language, locale
 
 ### Menu
 

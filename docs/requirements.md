@@ -12,6 +12,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 - The owner can generate a **printed menu** (PDF) with one simple action: A5 portrait, one bottle per page with photo, plus a cover page with the cabinet's name and QR code. When a bottle is added, the owner can print **just that one page** and insert it into the folder, so pages carry no page numbers (decided 2026-11-29).
 - Adding a bottle is AI-assisted from day one: Claude Sonnet fills in the details from a photo of the label, from model knowledge only (no web search), using the owner's Claude API key, with a monthly limit per account (decided 2026-11-29).
 - UI in German, built on i18n keys; code and docs in English.
+- Menus in several languages come later, not in v1, but the data is prepared for them: a Bottle's texts are stored per language, with German as the Source Language in v1 (decided 2026-11-29, ADR-0012).
 - Look and feel: amber, classic, refined. A drink in a warm living room, or in Harvey Specter's office after a successful day. App and digital menu dark only; printed menu light for printing. The visual design is drafted with Claude Design before the first UI ticket (decided 2026-11-29).
 
 ## Tech stack
@@ -27,7 +28,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 
 - Backend follows Clean Architecture with four projects: Domain, Application, Infrastructure, Api.
 - Rich domain model, domain-driven design.
-- Internally event-based for maximum decoupling and extensibility (ADR-0001).
+- Internally event-based for maximum decoupling and extensibility (ADR-0008, which supersedes ADR-0001).
 - Deep modules: small interfaces hiding substantial behaviour (`codebase-design` skill).
 - Unit tests run against module interfaces, not internals.
 - Strict lint rules, and dependency checks that fail the build when a module references something it must not (e.g. Domain referencing Infrastructure, a feature reaching into another's internals).
