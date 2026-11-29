@@ -45,7 +45,7 @@ Updated 2026-11-29; supersedes the earlier "no code review, auto-merge" lines.
 - The owner talks to a **chief-of-staff** agent in Claude Code cloud sessions.
 - The owner's brakes:
   - **Grilling sessions**, so the owner understands every feature conceptually.
-  - **Code review** of PRs, for as long as it takes until the owner is satisfied with the code quality. Only then does merging become automatic.
+  - **Code review** of PRs whenever the owner wants it. An agent merges a PR itself once every required check passes and it judges the owner would be fine with it: the change follows the requirements, the ADRs and the grilled decisions. When in doubt, it leaves the PR open for the owner.
   - **Retro sessions**, run by the owner, which turn findings into harness improvements.
 - Everything is developed test-first (TDD).
 - New features come from grilling sessions and are recorded as GitHub issues.
