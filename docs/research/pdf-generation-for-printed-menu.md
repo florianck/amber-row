@@ -14,8 +14,8 @@ Why: QuestPDF adds ~11 MB of native code, needs no system packages or fonts, ren
 
 ## Comparison
 
-| | QuestPDF 2026.9.2 | Headless Chromium (PuppeteerSharp 25.18.1 / Microsoft.Playwright 1.65.1) | Browser print CSS (client) |
-|---|---|---|---|
+|  | QuestPDF 2026.9.2 | Headless Chromium (PuppeteerSharp 25.18.1 / Microsoft.Playwright 1.65.1) | Browser print CSS (client) |
+| --- | --- | --- | --- |
 | Licence | Community licence, free for individuals (revenue < USD 1M) — see below. Source-available, not OSI. | Libraries MIT; Chromium BSD-style. Free. | Free. |
 | Extra image size | ~11 MB native (`linux-x64`: `libquestpdf_skia.so` + `libquestpdf_qpdf.so`) + fonts (~0.6 MB per static TTF) | Chrome headless shell ~273 MB uncompressed + its system libs (`--with-deps`); Playwright also ships a Node driver (~144 MB for all platforms in the 229 MB nupkg) | none |
 | System deps | glibc ≥ 2.27, libstdc++ only (`readelf`); no fontconfig. Musl build exists. | nss, nspr, X/GTK libs etc.; `--no-sandbox` as root | none |
@@ -31,7 +31,9 @@ Why: QuestPDF adds ~11 MB of native code, needs no system packages or fonts, ren
 ## QuestPDF details
 
 ### Licence (Community, effective 6 July 2026, v3.0)
+
 From the package's `LICENSE.md` (2026.9.2, published 2026-11-12 on NuGet):
+
 - Dual-licensed; the Community licence is "a source-available commercial license … not an OSI-approved open-source license".
 - Eligibility category 1, **Individual use**: "any individual using the Software for personal projects, including commercial projects, provided the individual's annual gross revenue from all sources does not exceed the threshold stated in category (6)" — USD 1,000,000. Amber Row is a private hobby project of one individual, so it qualifies. Note "from all sources": the owner's total income counts, not the app's.
 - Category 5 (open-source projects) does **not** apply: the repo has no OSI licence.
@@ -42,12 +44,14 @@ From the package's `LICENSE.md` (2026.9.2, published 2026-11-12 on NuGet):
 - Third-party summaries agree on the USD 1M threshold and the 6 July 2026 v3.0 date (https://www.questpdf.com/license/guide.html via search snippet, verify).
 
 ### Fonts and typography
+
 - `QuestPDF.Settings.UseSystemFonts = false` makes output independent of the container's fonts ("minimal Docker images or serverless functions", XML docs). `FontDiscoveryPath` auto-registers `.ttf/.otf` shipped next to the app; or call `FontManager.RegisterFontFromStream` / `RegisterFontFromEmbeddedResource`. Embedded resources survive any publish layout.
 - **Use static TTFs, not variable fonts.** Measured: Google Fonts' variable `EBGaramond[wght].ttf` was embedded as **Type 3** glyphs, the Bold/SemiBold weights did not get their own faces, and a single Menu Page was 194 KB. Static `EBGaramond-{Regular,Italic,SemiBold,Bold}.ttf` (from the EB Garamond project's repo, SIL OFL 1.1) embedded as subset **CID TrueType** with correct weights, and the page dropped to 70 KB. Umlauts and `·` rendered correctly.
 - Candidate serifs (all OFL): EB Garamond, Cormorant Garamond, Libre Baskerville, Crimson Pro. Pick during the Claude Design pass; confirm a static cut exists.
 - `ThrowOnMissingTextGlyphs` (enabled by default since 2026.9.0, per XML docs) throws a `DocumentDrawingException` on glyphs the font lacks, e.g. an emoji in a Bottle name. Decide whether to keep it or register a fallback font.
 
 ### Images and downscaling
+
 - QuestPDF re-encodes photos for the PDF: target resolution = `ImageRasterDpi` × printed size (default 288 DPI); opaque images become JPEG at `ImageCompressionQuality` (default High), images with alpha become PNG. Per document via `DocumentSettings`, per image via `.WithRasterDpi()` / `.WithCompressionQuality()`.
 - WebP input was decoded fine (stored photos are WebP per the Vercel research).
 - Print sizing: a ~110 mm tall photo at 300 DPI needs ~1300 px; stored photos with a **long edge of ~1600 px** are enough. Larger stored photos only cost CPU (3000 px photos doubled render time with no size gain).
@@ -55,15 +59,17 @@ From the package's `LICENSE.md` (2026.9.2, published 2026-11-12 on NuGet):
 - Avoid PNG photos with alpha (no JPEG recompression).
 
 ### QR code
+
 - QRCoder 1.9.0 (MIT, 2026-11-19) works (`SvgQRCode`), but its `net6.0` asset pulls **System.Drawing.Common 6.0.0** transitively, which the dependency checks may flag.
 - Alternative: **Net.Codecrete.QrCodeGenerator 3.2.1** (MIT, no dependencies) with SVG output (verify API name, e.g. `ToSvgString`). Either way pass SVG to QuestPDF's `.Svg(string)`: vector, crisp at any size.
 - Use ECC level M or Q, ≥ 4 module quiet zone, ≥ 30 mm printed. The QR encodes the Menu URL of the Cabinet; that URL is a domain concern (ADR-0005 shallow URLs).
 
 ### Render time, memory, size (measured)
+
 Prototype: Cover Page + N Menu Pages, A5, 15 mm margins, title, style line, 110 mm photo, a paragraph. Synthetic noisy photos (worst case for JPEG), WebP q80. QuestPDF 2026.9.2, .NET 10.0.114, Release build.
 
 | Bottles / photo px / DPI | Wall | CPU | Extra memory (WS) | PDF |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 page, cold (first document) | 200–250 ms | ~250 ms | +30 MB | 70 KB (static font) |
 | 1 page, warm | 35–90 ms | same | +4 MB | 70 KB |
 | 40 / 1600 / 288 | 1.6 s | 1.8–2.2 s | +40 MB | 1.6–1.8 MB |
@@ -78,6 +84,7 @@ Prototype: Cover Page + N Menu Pages, A5, 15 mm margins, title, style line, 110 
 - **Disk:** generate in memory; `Settings.TemporaryStoragePath` is only used by some operations (merge/edit) — point it at `/tmp` if needed (ephemeral disk is fine).
 
 ### Testability
+
 - Same input → **byte-identical PDF** across runs when `DocumentMetadata.CreationDate`/`ModifiedDate` are fixed (measured). Without fixed dates, PDFs differ.
 - `document.GenerateImages(new ImageGenerationSettings { RasterDpi = 96 })` → one PNG per page; also deterministic run to run (measured). Use these for visual snapshot tests of the Cover Page and a Menu Page.
 - `Verify.QuestPDF` 3.1.0 (MIT) integrates QuestPDF with Verify snapshot tests and depends on `DeterministicPdf`. Cross-platform pixel identity (dev macOS vs CI Linux) is not guaranteed by anything found (verify); render snapshots in CI's Linux container only, or compare with a tolerance.
@@ -86,11 +93,13 @@ Prototype: Cover Page + N Menu Pages, A5, 15 mm margins, title, style line, 110 
 - E2E (Playwright, per requirements): click "whole Menu" / "this page only", assert `application/pdf` download and page count.
 
 ### Domain fit
+
 - One builder: `PrintedMenu(Cabinet, IReadOnlyList<Bottle>)` → pages; "this Menu Page only" passes one Bottle and no Cover Page. Menu excludes Finished and Off-menu Bottles (GLOSSARY).
 - Place it in Infrastructure behind an Application port (e.g. `IPrintedMenuRenderer`), so Domain/Application never reference QuestPDF and the renderer can be swapped.
 - Light theme for print (requirements); German labels via the same i18n keys as the UI (the server needs access to them).
 
 ## Headless Chromium details
+
 - PuppeteerSharp 25.18.1 and Microsoft.Playwright 1.65.1 (both MIT, published 2026-11-18). Playwright .NET bundles a Node.js driver; its 1.65.1 `browsers.json` pins Chromium / headless shell 159.0.8154.6. PuppeteerSharp talks CDP directly, no Node.
 - Browser binaries must be baked into the image (download at runtime would hit ephemeral disk and every cold start). Headless shell measured at ~273 MB on disk, plus system libraries.
 - Measured (PuppeteerSharp + local headless shell, PSS summed over browser processes): ~220–470 MB idle after launch, 0.4–0.7 GB for a whole Menu with JPEG photos, **1.0–1.1 GB with WebP**. First launch on a cold disk 8.6 s.
@@ -99,16 +108,19 @@ Prototype: Cover Page + N Menu Pages, A5, 15 mm margins, title, style line, 110 
 - Advantage: HTML/CSS layout and one design language with the PWA. Not worth the cost here.
 
 ## Browser print CSS (fallback)
+
 - A `@media print` stylesheet with `@page { size: A5 portrait; margin: … }` on the Menu Page view gives a zero-server-cost fallback.
 - Weaknesses: browser headers/footers (URL, date, page numbers) unless the user disables them; font and colour rendering vary per browser; Safari supports `@page size` only from 18.2 per caniuse (verify A5 and iOS behaviour); "one simple action" becomes a print dialog.
 - Client-side PDF libraries (`@react-pdf/renderer` 4.9.2, MIT, 2026-11-26) are a real alternative for zero server CPU, but they duplicate layout in the frontend, fetch all photos to the phone, and conflict with the server-side domain ownership of the Menu. Not recommended.
 
 ## Other options checked
+
 - **PDFsharp / MigraDoc:** 6.2.4 is MIT, but **6.5.0's nuspec declares `AGPL-3.0-only`** (verify on docs.pdfsharp.net). Lower-level API, no Skia. Avoid.
 - **SixLabors.ImageSharp** (if server-side resizing is ever needed): 3.2.x and 4.x fail Release builds without a Six Labors licence key/file (`SixLaborsLicenseKey` / `sixlabors.lic`), though the Split License grants Apache 2.0 to individuals under USD 1M. QuestPDF already downscales on output, so ImageSharp is not needed for this feature.
 - **iText / IronPDF / Syncfusion:** AGPL or commercial; not evaluated.
 
 ## Open items
+
 1. Exact print quality: print a sample at 200 / 250 / 288 DPI on the owner's printer.
 2. Whether Vercel treats a chunked container response as streamed (> 4.5 MB); whether QuestPDF writes incrementally to a stream.
 3. Render time on Vercel's 1 vCPU.
@@ -117,6 +129,7 @@ Prototype: Cover Page + N Menu Pages, A5, 15 mm margins, title, style line, 110 
 6. QR library choice (QRCoder's System.Drawing.Common dependency vs Net.Codecrete).
 
 ## Sources
+
 - QuestPDF 2026.9.2 package (licence, release notes, XML docs, natives): https://www.nuget.org/packages/QuestPDF/2026.9.2 ; https://api.nuget.org/v3-flatcontainer/questpdf/2026.9.2/questpdf.2026.9.2.nupkg
 - QuestPDF `LICENSE.md` on main: https://raw.githubusercontent.com/QuestPDF/QuestPDF/main/LICENSE.md
 - QuestPDF licence pages (search snippets only): https://www.questpdf.com/license/guide.html, https://www.questpdf.com/license/community.html, https://questpdf.com/pricing.html

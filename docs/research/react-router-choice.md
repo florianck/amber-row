@@ -3,6 +3,7 @@
 Question: which router is best practice for the Amber Row frontend? The frontend is a client-side Vite SPA/PWA served as static files by the ASP.NET Core container: no Node server, no SSR. Server state lives in TanStack Query 5.108 `queryOptions` factories, with route loaders calling `queryClient.query(...)` (ADR-0006). Client state lives in Zustand. Tooling is strict TypeScript 7 (`tsgo`), type-aware oxlint with `no-default-export`, and dependency-cruiser deep-module rules (ADR-0007). The candidates are TanStack Router and React Router in declarative, data or framework mode. The owner has always used React Router and will switch only for real arguments. Sub-questions: file-based or code-based routes, and how thin a route file should be.
 
 Sources:
+
 - npm registry metadata (`npm view … dist-tags time peerDependencies`), 2026-11-29.
 - React Router: `CHANGELOG.md` and `docs/` from the `remix-run/react-router` `main` branch (raw GitHub).
 - TanStack Router: `docs/router/**` from the `TanStack/router` `main` branch (raw GitHub), plus the published `@tanstack/react-router@1.170.46` tarball (`npm pack`).
@@ -30,7 +31,7 @@ What React Router still wins: familiarity for the owner, a larger installed base
 | --- | --- | --- | --- |
 | `@tanstack/react-router` | 1.170.46 | 2026-10-22 | peer `react >=18 \|\| >=19`, engines `node >=20.19`. Still v1, no v2 dist-tag (only `pre`, `alpha`, `beta`). |
 | `@tanstack/router-plugin` | 1.170.0 | 2026-11-28 | peer `vite >=6`, `@tanstack/react-router ^1.170.46` |
-| `@tanstack/router-cli` | 1.168.1 | | `tsr generate` for CI (see below) |
+| `@tanstack/router-cli` | 1.168.1 |  | `tsr generate` for CI (see below) |
 | `@tanstack/react-start` | 1.170.0 | 2026-11-28 | Docs: "TanStack Start is stable" with a "Migrate from the Release Candidate" guide (`docs/start/framework/react/overview.md`) |
 | `react-router` | **8.5.3** | 2026-11-24 | v8.0.0 shipped 2026-06-17; v7 still patched (`version-7` = 7.18.7, same day) |
 | `@react-router/dev` | 8.5.3 | 2026-11-24 | framework-mode Vite plugin and typegen |
@@ -105,10 +106,12 @@ For a factory, TanStack's model is the one where an agent cannot ship an uncheck
 ### PWA / offline
 
 Neither router decides this; both are client routers behind the same setup:
+
 - ASP.NET Core serves `index.html` as the SPA fallback (`MapFallbackToFile`, verify in the backend ticket).
 - `vite-plugin-pwa` 2.0.0 (peer `vite` up to 8) precaches the built chunks, with `navigateFallback` to `index.html`.
 
 Two router-related points:
+
 - With code splitting, every lazy chunk must be in the precache manifest. The default glob covers `**/*.js` (verify in the PWA ticket).
 - After a deploy, an open tab may request a chunk that no longer exists. Handle it in the root `errorComponent` with a reload, whichever router is used.
 
@@ -144,11 +147,12 @@ React Router framework SPA mode additionally pre-renders the root at build time.
 
 ## File-based or code-based here?
 
-**File-based.** It is the documented default, keeps types flowing without `getParentRoute` bookkeeping, generates code splitting for free, and is what the TanStack skills and docs assume, so agents have the most examples to draw on. The folder tree then *is* the URL map, which suits a codebase where the code documents itself. Switch to virtual file routes only if a real conflict with the module layout appears.
+**File-based.** It is the documented default, keeps types flowing without `getParentRoute` bookkeeping, generates code splitting for free, and is what the TanStack skills and docs assume, so agents have the most examples to draw on. The folder tree then _is_ the URL map, which suits a codebase where the code documents itself. Switch to virtual file routes only if a real conflict with the module layout appears.
 
 ## How thin should a route file be?
 
 A route file is the page's **URL contract and data wiring**, nothing else:
+
 - the path
 - `validateSearch` (if any)
 - `params` parsing (e.g. GUID check)

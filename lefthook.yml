@@ -7,3 +7,22 @@ pre-commit:
     - name: repository gate tests
       glob: "tools/repo-gates/**"
       run: npm run --silent gates:typecheck && npm run --silent gates:test
+
+    - name: frontend format
+      root: src/ClientApp/
+      glob: "src/ClientApp/**/*.{ts,tsx,js,json,css}"
+      run: npx biome format --no-errors-on-unmatched {staged_files}
+
+    - name: markdown format
+      glob: "**/*.md"
+      run: src/ClientApp/node_modules/.bin/prettier --check {staged_files}
+
+    - name: frontend lint
+      root: src/ClientApp/
+      glob: "src/ClientApp/**/*.{ts,tsx}"
+      run: npx oxlint {staged_files}
+
+    - name: frontend dependencies
+      root: src/ClientApp/
+      glob: "src/ClientApp/**/*.{ts,tsx}"
+      run: npm run --silent check:dependencies

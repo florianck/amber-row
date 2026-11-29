@@ -7,5 +7,5 @@ test("the shell shows the running build version and the database schema", async 
 
   await expect(page.getByRole("heading", { name: "Amber Row" })).toBeVisible();
   await expect(page.getByText(buildVersion, { exact: true })).toBeVisible();
-  await expect(page.getByText(/^\d{14}_\w+$/)).toBeVisible();
+  await expect(page.getByText(/^\d{14}_\w+$/u)).toBeVisible();
 });

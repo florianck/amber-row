@@ -6,18 +6,18 @@ Method and caveats: the session network blocked the vendor doc sites (shadcn, MU
 
 ## Current baseline (npm, 2026-11-29)
 
-| Package | Latest | Published |
-|---|---|---|
-| react | 19.3.1 | 2026-10-14 |
+| Package               | Latest                     | Published  |
+| --------------------- | -------------------------- | ---------- |
+| react                 | 19.3.1                     | 2026-10-14 |
 | @tanstack/react-query | 5.108.4 (v5 since 2023-10) | 2026-11-23 |
-| tailwindcss | 4.3.5 (v4 since 2025-01) | 2026-11-06 |
+| tailwindcss           | 4.3.5 (v4 since 2025-01)   | 2026-11-06 |
 
 ## Part 1: Component library
 
 ### Candidates
 
-| | shadcn/ui (Base UI or Radix + Tailwind v4) | React Aria Components | Mantine | MUI (Material UI) |
-|---|---|---|---|---|
+|  | shadcn/ui (Base UI or Radix + Tailwind v4) | React Aria Components | Mantine | MUI (Material UI) |
+| --- | --- | --- | --- | --- |
 | Latest | `shadcn` CLI 4.23.1 (2026-11-25); `@base-ui/react` 1.9.0 (2026-10-09); `radix-ui` 1.8.1 (2026-10-12) | 1.22.1 (2026-10-09) | 9.8.3 (2026-11-28) | 9.6.0 (2026-11-23) |
 | Model | Component source copied into our repo, styled with Tailwind; behaviour from a headless primitive library | Headless, unstyled hooks/components from Adobe | Styled library, theme object + CSS modules (verify) | Styled library implementing Material Design, Emotion styling (`@emotion/*` peers) |
 | Restyle to Amber Row | Total: we own every class; theme is CSS variables in `@theme` | Total, but every component is styled from scratch | Good via theme, but starts from Mantine's look | Hardest: Material's shape, ripple and density show through; deep theme overrides |
@@ -47,6 +47,7 @@ Also seen: **HeroUI 3** (3.2.8, built on React Aria + Tailwind v4, `react >= 19`
 - Not MUI: the Material look is the opposite of "classic, refined", and Emotion adds runtime cost.
 
 Consequences to settle in the first UI ticket:
+
 - `src/components/ui/*` is vendored code we own: decide whether lint, mutation testing and coverage apply to it unchanged (recommended: yes for lint, exclude from mutation testing, cover via component/Playwright tests).
 - Upgrades are a deliberate `shadcn add --diff` review, not a version bump.
 
@@ -54,8 +55,8 @@ Consequences to settle in the first UI ticket:
 
 ### Candidates
 
-| | Orval | @hey-api/openapi-ts | Kiota (TypeScript) |
-|---|---|---|---|
+|  | Orval | @hey-api/openapi-ts | Kiota (TypeScript) |
+| --- | --- | --- | --- |
 | Latest | 8.50.0 (2026-11-28) | 0.99.0 (2026-06-22); `next` snapshot 2026-09-30 | `@microsoft/kiota-bundle` 1.0.0-preview.115 (2026-11-26) |
 | Stability | v8 major since 2026-01-14; semver | pre-1.0: minors carry **BREAKING** changes (0.99.0 changelog lists four) | TypeScript generation still **preview** in Kiota's support table (verify) |
 | Release cadence | ~weekly (37 releases since 2026-06) | weekly until 2026-06-22, then no stable release for 5 months; only `next` snapshots until 2026-09-30 | frequent previews |

@@ -27,3 +27,7 @@
 **/vitest.config.*                @florianck
 **/playwright.config.*            @florianck
 /src/ClientApp/e2e/test.ts        @florianck
+/src/ClientApp/vite.config.ts     @florianck
+/src/ClientApp/tsr.config.json    @florianck
+/src/ClientApp/scripts/           @florianck
+/src/ClientApp/src/testing/setup.ts @florianck

@@ -139,6 +139,6 @@ export const authMutations = {
 ```
 
 Two design notes on this sketch:
+
 - The detail and list entries stay non-configurable, per "Creating Query Abstractions". Callers spread and override, rather than passing an options parameter.
 - Thin hooks (`useBottle(id)`) are optional sugar on top. They are not the abstraction.
-
