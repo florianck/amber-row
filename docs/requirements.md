@@ -27,7 +27,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 
 - Backend follows Clean Architecture with four projects: Domain, Application, Infrastructure, Api.
 - Rich domain model, domain-driven design.
-- Internally event-based for maximum decoupling and extensibility (ADR-0001).
+- Internally event-based for maximum decoupling and extensibility (ADR-0008, which supersedes ADR-0001).
 - Deep modules: small interfaces hiding substantial behaviour (`codebase-design` skill).
 - Unit tests run against module interfaces, not internals.
 - Strict lint rules, and dependency checks that fail the build when a module references something it must not (e.g. Domain referencing Infrastructure, a feature reaching into another's internals).
