@@ -7,7 +7,7 @@ Amber Row lets people manage the spirits in their home bar and show them to gues
 ### People
 
 **Owner** (Besitzer):
-A person with an account who manages exactly one Cabinet.
+A person with an account who manages one or more Cabinets.
 _Avoid_: User, admin, host
 
 **Guest** (Gast):
@@ -17,7 +17,7 @@ _Avoid_: Visitor, customer
 ### Collection
 
 **Cabinet** (Barschrank):
-The collection of Bottles that belongs to one Owner.
+A collection of Bottles kept in one place, belonging to one Owner, such as the bar at home or in the office.
 _Avoid_: Bar, collection, inventory, Schrank
 
 **Bottle** (Flasche):
@@ -37,15 +37,23 @@ A Bottle the Owner keeps out of the Menu without it being Finished.
 _Avoid_: Hidden, private
 
 **Autofill** (Automatisch ausfüllen):
-Claude's suggestion of a Bottle's details from a photo, which the Owner reviews before saving.
+Claude's suggestion of a Bottle's details from a photo of its label, which the Owner reviews before saving. Each Owner has a monthly allowance.
 _Avoid_: AI import, scan, recognition
 
 ### Menu
 
 **Menu** (Karte):
-The Guest-facing view of a Cabinet's Bottles that are neither Finished nor Off-menu.
-_Avoid_: Speisekarte, catalog, list
+The Guest-facing view of one Cabinet's Bottles that are neither Finished nor Off-menu.
+_Avoid_: Card, Speisekarte, catalog, list
 
 **Printed Menu** (Gedruckte Karte):
-The Menu rendered as printable pages.
+The Menu of one Cabinet rendered as loose printable pages: a Cover Page plus one Menu Page per Bottle.
 _Avoid_: PDF, export, print-out
+
+**Menu Page** (Kartenseite):
+The printable page of exactly one Bottle. Printed on its own when a Bottle is added, then filed into the folder by hand.
+_Avoid_: Card, sheet
+
+**Cover Page** (Titelseite):
+The printable page that names the Cabinet and carries the QR code to its Menu.
+_Avoid_: Title sheet, front page
