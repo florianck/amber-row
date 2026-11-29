@@ -44,6 +44,7 @@ public sealed class CredentialTests
     {
         Assert.False(Password.Create("correct horse battery").IsFailure(out _, out var password));
 
+        Assert.NotEmpty(password.ToString());
         Assert.DoesNotContain("horse", password.ToString(), StringComparison.Ordinal);
     }
 }

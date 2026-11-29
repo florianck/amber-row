@@ -1,5 +1,6 @@
 import { type QueryClient, QueryClientProvider, type UseMutationOptions, useMutation } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
@@ -85,12 +86,19 @@ test("the recovery code is never kept in the cache once its screen is gone", asy
   });
 });
 
-test("signing out clears the whole cache", async () => {
-  server.use(authHandlers.signsOut());
+test("signing out ends the session on the server and clears the whole cache", async () => {
+  let signedOut = false;
+  server.use(
+    http.post("*/api/auth/sign-out", () => {
+      signedOut = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
   const queryClient = aClientWithThePreviousOwnersQueries();
   const { result } = renderMutation(queryClient, authMutations.signOut(queryClient));
 
   await result.current.mutateAsync();
 
   expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  expect(signedOut).toBe(true);
 });

@@ -22,7 +22,4 @@ public sealed class Result
         error = this.error;
         return error is not null;
     }
-
-    public TOut Match<TOut>(Func<TOut> success, Func<Error, TOut> failure) =>
-        error is null ? success() : failure(error);
 }

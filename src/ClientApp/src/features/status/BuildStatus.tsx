@@ -6,7 +6,7 @@ export function BuildStatus() {
   const { t } = useTranslation("status");
   const { data: status } = useSuspenseQuery(statusQueries.current());
   return (
-    <dl className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-faint">
+    <dl className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-muted">
       <div className="flex gap-1.5">
         <dt>{t("version")}</dt>
         <dd>{status.version}</dd>

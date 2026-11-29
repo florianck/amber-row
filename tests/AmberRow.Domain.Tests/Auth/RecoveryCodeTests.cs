@@ -50,6 +50,7 @@ public sealed class RecoveryCodeTests
     {
         var code = RecoveryCode.Generate();
 
+        Assert.NotEmpty(code.ToString());
         Assert.DoesNotContain(code.Value, code.ToString(), StringComparison.Ordinal);
     }
 }

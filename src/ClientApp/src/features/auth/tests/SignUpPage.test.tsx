@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { expect, test } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
@@ -16,6 +16,55 @@ async function fillIn(person: ReturnType<typeof renderWithProviders>["person"], 
 }
 
 const valid = { Einrichtungscode: "the bootstrap code", Benutzername: "florian", Passwort: "correct horse battery" };
+
+test("the page welcomes the Operator and points Owners with an account to signing in", async () => {
+  renderWithProviders(<SignUpPage />);
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Konto erstellen" })).toBeVisible();
+  expect(screen.getByText("Willkommen")).toBeVisible();
+  expect(screen.getByText("Deine Bar, schön sortiert.")).toBeVisible();
+  expect(screen.getByLabelText("Einrichtungscode", { selector: "input" })).toHaveAccessibleDescription(
+    "Steht in der Konfiguration von Amber Row und gilt nur für das allererste Konto.",
+  );
+  expect(screen.getByText("Schon ein Konto?")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Anmelden" })).toHaveAttribute("href", "/sign-in");
+});
+
+test("an empty form names every missing field", async () => {
+  const { person } = renderWithProviders(<SignUpPage />);
+
+  await person.click(await screen.findByRole("button", { name: "Konto erstellen" }));
+
+  expect(screen.getByText("Gib den Einrichtungscode ein.")).toBeVisible();
+  expect(screen.getByText("Gib einen Benutzernamen ein.")).toBeVisible();
+  expect(screen.getByText("Gib ein Passwort ein.")).toBeVisible();
+});
+
+test.each(["a@florian", "florian@", "florian 2"])("the username %j is refused before it is sent", async (username) => {
+  const { person } = renderWithProviders(<SignUpPage />);
+
+  await fillIn(person, { ...valid, Benutzername: username });
+
+  expect(screen.getByText("Nur 3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.")).toBeVisible();
+});
+
+test("a username with digits and a password of exactly 12 characters are fine", async () => {
+  server.use(authHandlers.registers(), authHandlers.signedIn());
+  const { person } = renderWithProviders(<SignUpPage />);
+
+  await fillIn(person, { ...valid, Benutzername: "niko_2026", Passwort: "twelve chars" });
+
+  expect(await screen.findByRole("heading", { name: "Dein Wiederherstellungscode" })).toBeVisible();
+});
+
+test("while the account is created, the button says so", async () => {
+  server.use(http.post("*/api/auth/register", () => delay("infinite")));
+  const { person } = renderWithProviders(<SignUpPage />);
+
+  await fillIn(person, valid);
+
+  expect(await screen.findByRole("button", { name: "Konto wird erstellt …" })).toHaveAttribute("aria-disabled", "true");
+});
 
 test("every field explains its rules and what is wrong with it", async () => {
   const { person } = renderWithProviders(<SignUpPage />);
@@ -71,6 +120,8 @@ test("after registering, the recovery code is shown once and must be confirmed b
 
   expect(await screen.findByRole("heading", { name: "Dein Wiederherstellungscode" })).toHaveFocus();
   expect(screen.getByText(recoveryCode)).toBeVisible();
+  expect(screen.getByText("Nur dieses eine Mal")).toBeVisible();
+  expect(screen.getByText(/Amber Row zeigt ihn dir nie wieder/u)).toBeVisible();
   await person.click(screen.getByRole("button", { name: "Weiter" }));
   expect(screen.getByText("Bestätige bitte, dass du den Code aufbewahrt hast.")).toBeVisible();
   expect(router.state.location.pathname).toBe("/sign-up");

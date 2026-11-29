@@ -14,6 +14,8 @@ test("a signed-in Owner sees who is signed in and can sign out, which forgets ev
   const { person } = renderWithProviders(<OwnerHome owner={anOwner({ username: "niko" })} />, { queryClient });
 
   expect(await screen.findByRole("heading", { name: "niko" })).toBeVisible();
+  expect(screen.getByText("Angemeldet als")).toBeVisible();
+  expect(screen.getByText("Bald legst du hier deinen ersten Barschrank an.")).toBeVisible();
   await person.click(screen.getByRole("button", { name: "Abmelden" }));
 
   await waitFor(() => {
