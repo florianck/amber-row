@@ -21,7 +21,7 @@ internal static class AmberRowArchitecture
         new("Domain", Domain, Shared: []),
         new("Application", Application, Shared: []),
         new("Infrastructure", Infrastructure, Shared: ["Persistence"]),
-        new("Api", Api, Shared: ["Crawlers", "Hosting"]),
+        new("Api", Api, Shared: ["Crawlers", "Hosting", "Problems"]),
     ];
 
     public static readonly ArchUnitNET.Domain.Architecture Loaded = new ArchLoader()

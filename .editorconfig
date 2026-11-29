@@ -46,6 +46,10 @@ dotnet_diagnostic.CA1724.severity = none
 dotnet_diagnostic.MA0049.severity = none
 # DI and the EF Core tools instantiate these internal classes, which CA1812 cannot see.
 dotnet_diagnostic.CA1812.severity = none
+# Amber Row is C# only; CA1716 protects Visual Basic callers from names such as `Error`, a VB keyword.
+dotnet_diagnostic.CA1716.severity = none
+# Named alternates for operators serve languages without operator overloading; on generic `Result<T>` they would also break CA1000.
+dotnet_diagnostic.CA2225.severity = none
 
 [{tests,analyzers/AmberRow.Analyzers.Tests}/**.cs]
 # Test names are sentences that describe the behaviour, written with underscores.

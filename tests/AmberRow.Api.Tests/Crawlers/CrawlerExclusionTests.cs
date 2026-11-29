@@ -1,10 +1,9 @@
 namespace AmberRow.Api.Tests.Crawlers;
 
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using AmberRow.Api.Tests.Testing;
 
-public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class CrawlerExclusionTests(PostgresServer postgres)
 {
     [Theory]
     [InlineData("/robots.txt")]
@@ -12,7 +11,8 @@ public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory
     [InlineData("/cabinets")]
     public async Task Every_response_asks_search_engines_not_to_index_it(string path)
     {
-        using var client = factory.CreateClient();
+        await using var app = await postgres.StartApp();
+        using var client = app.CreateClient();
 
         using var response = await client.GetAsync(
             new Uri(path, UriKind.Relative),
@@ -25,7 +25,8 @@ public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory
     [Fact]
     public async Task Robots_txt_disallows_every_crawler_everywhere()
     {
-        using var client = factory.CreateClient();
+        await using var app = await postgres.StartApp();
+        using var client = app.CreateClient();
 
         using var response = await client.GetAsync(
             new Uri("/robots.txt", UriKind.Relative),
@@ -41,7 +42,8 @@ public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory
     [Fact]
     public async Task An_unknown_api_path_is_not_found_instead_of_the_app_shell()
     {
-        using var client = factory.CreateClient();
+        await using var app = await postgres.StartApp();
+        using var client = app.CreateClient();
 
         using var response = await client.GetAsync(
             new Uri("/api/does-not-exist", UriKind.Relative),

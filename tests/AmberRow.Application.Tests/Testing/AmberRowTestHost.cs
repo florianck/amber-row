@@ -6,6 +6,7 @@
 namespace AmberRow.Application.Tests.Testing;
 
 using AmberRow.Application;
+using AmberRow.Domain.Auth;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -19,6 +20,7 @@ using Testcontainers.PostgreSql;
 public sealed class AmberRowTestHost : IAsyncLifetime
 {
     public const string BuildVersion = "1.2.3-test";
+    public const string BootstrapCode = "test-bootstrap-code";
 
     public const string PhotoStoreAccessKey = "amberrow";
     public const string PhotoStoreSecretKey = "amberrow-secret";
@@ -50,6 +52,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public IServiceProvider Services => services ?? throw NotInitialized();
 
+    public string ConnectionString => database.GetConnectionString();
+
     public Uri PhotoStoreEndpoint =>
         new UriBuilder(
             "http",
@@ -72,6 +76,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         services = new ServiceCollection()
             .AddLogging()
             .AddSingleton(new BuildVersion(BuildVersion))
+            .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddApplication()
             .AddInfrastructure(configuration)
             .BuildServiceProvider(
@@ -91,6 +96,13 @@ public sealed class AmberRowTestHost : IAsyncLifetime
                 TablesToIgnore = ["__EFMigrationsHistory"],
             }
         );
+    }
+
+    public async Task<T> Use<TFeature, T>(Func<TFeature, Task<T>> use)
+        where TFeature : notnull
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await use(scope.ServiceProvider.GetRequiredService<TFeature>());
     }
 
     public async Task ResetDatabase()
