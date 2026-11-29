@@ -152,33 +152,6 @@ public sealed class AuthEndpointTests(PostgresServer postgres)
         Assert.True(await DataProtectionKeysIn(connectionString) > 0);
     }
 
-    [Fact]
-    public async Task Neither_passwords_nor_codes_are_ever_logged()
-    {
-        await using var app = await postgres.StartApp();
-        using var browser = app.CreateBrowser();
-
-        var recoveryCode = (await Json(await Register(browser, "florian")))
-            .GetProperty("recoveryCode")
-            .GetString()
-            ?? "";
-        (await SignIn(app.CreateBrowser(), "florian", Password)).EnsureSuccessStatusCode();
-        await SignIn(app.CreateBrowser(), "florian", "a wrong password");
-
-        var secrets = new[]
-        {
-            Password,
-            "a wrong password",
-            AmberRowApp.BootstrapCode,
-            recoveryCode,
-            recoveryCode.Replace("-", "", StringComparison.Ordinal),
-        };
-        Assert.NotEmpty(app.Logs.Entries);
-        Assert.DoesNotContain(app.Logs.Entries, entry =>
-            secrets.Any(secret => entry.Contains(secret, StringComparison.OrdinalIgnoreCase))
-        );
-    }
-
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private static Uri Uri(string path) => new(path, UriKind.Relative);

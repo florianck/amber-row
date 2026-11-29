@@ -58,6 +58,11 @@ public sealed class PostgresServer : IAsyncLifetime
 
     public async Task<AmberRowApp> StartApp() => new(await CreateMigratedDatabase());
 
+    public async Task<ProductionApp> StartProductionApp(
+        IEnumerable<KeyValuePair<string, string>> settings,
+        Action<IServiceCollection> services
+    ) => new(await CreateMigratedDatabase(), settings, services);
+
     public ValueTask DisposeAsync() => container.DisposeAsync();
 
     private string ConnectionStringTo(string database) =>

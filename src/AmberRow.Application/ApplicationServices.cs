@@ -8,6 +8,7 @@ public static class ApplicationServices
     {
         services.AddScoped<Auth.Auth>();
         services.AddScoped<Status.Status>();
+        services.AddScoped<ErrorReporting.ErrorReporting>();
         return services;
     }
 }

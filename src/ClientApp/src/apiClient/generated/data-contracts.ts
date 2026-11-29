@@ -15,6 +15,12 @@ export interface Credentials {
   password: string;
 }
 
+export interface ErrorReportingSettings {
+  dsn: null | string;
+  environment: string;
+  release: string;
+}
+
 export interface FirstOwnerRegistration {
   username: string;
   password: string;
