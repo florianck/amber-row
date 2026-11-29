@@ -11,7 +11,7 @@ Worked on only in Claude Code cloud sessions: `gh` is search-only; every other G
 
 ## Workflow
 
-- Required checks are never weakened, skipped or bypassed. A PR merges only after the owner approves it.
+- Required checks are never weakened, skipped or bypassed.
 - Test-first (`tdd` skill): a behaviour change starts with a failing test.
 - One ticket, one `feat/<slug>` or `fix/<slug>` branch, one PR. Commits and PR titles follow Conventional Commits.
 
