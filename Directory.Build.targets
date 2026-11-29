@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <AmberRowNoWarn>$(NoWarn.Replace(';', ','))</AmberRowNoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="AmberRowNoWarn" />
+  </ItemGroup>
+</Project>

@@ -22,4 +22,4 @@ if (app.Environment.IsDevelopment())
 app.MapRobotsTxt();
 app.MapStatusEndpoints();
 app.MapSinglePageAppFallback();
-app.Run();
+await app.RunAsync();

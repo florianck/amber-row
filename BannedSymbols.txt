@@ -1,0 +1,11 @@
+T:System.Runtime.CompilerServices.InternalsVisibleToAttribute;Tests reach a project only through its public interface (ADR-0009). Test through the feature class instead of opening internals.
+F:System.Reflection.BindingFlags.NonPublic;Reflection on non-public members bypasses encapsulation. Use the public interface.
+T:System.Runtime.CompilerServices.UnsafeAccessorAttribute;Unsafe accessors bypass encapsulation. Use the public interface.
+M:Xunit.Assert.Skip(System.String);Every test runs on every PR. Fix the test or the code it tests, or delete a test that no longer describes wanted behaviour.
+M:Xunit.Assert.SkipUnless(System.Boolean,System.String);Every test runs on every PR. Fix the test or the code it tests, or delete a test that no longer describes wanted behaviour.
+M:Xunit.Assert.SkipWhen(System.Boolean,System.String);Every test runs on every PR. Fix the test or the code it tests, or delete a test that no longer describes wanted behaviour.
+P:System.DateTime.Now;Inject TimeProvider and call GetUtcNow(), so tests can control the clock.
+P:System.DateTime.UtcNow;Inject TimeProvider and call GetUtcNow(), so tests can control the clock.
+P:System.DateTime.Today;Inject TimeProvider and call GetLocalNow(), so tests can control the clock.
+P:System.DateTimeOffset.Now;Inject TimeProvider and call GetLocalNow(), so tests can control the clock.
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider and call GetUtcNow(), so tests can control the clock.
