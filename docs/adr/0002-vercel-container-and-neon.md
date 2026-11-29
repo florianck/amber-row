@@ -1,5 +1,5 @@
 ---
-status: accepted, photo storage superseded by ADR-0013, host move amended by ADR-0014
+status: accepted, photo storage superseded by ADR-0013, host move amended by ADR-0014, deploy pipeline in ADR-0021
 ---
 
 # Host on Vercel's container runtime with Neon Postgres
