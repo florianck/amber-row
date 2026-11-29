@@ -23,6 +23,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 - The frontend is a PWA.
 - Backend: ASP.NET Core, EF Core, PostgreSQL, shipped as one Docker container that also serves the frontend.
 - Hosting must be free with **no credit card on file anywhere**: Vercel (container runtime) + Neon (decided 2026-11-29, ADR-0002).
+- No own domain in v1: the QR codes point to the project's `*.vercel.app` address, and a host move means printing the Cover Pages again. An own domain comes only if the app is successful (decided 2026-11-29, ADR-0014).
 
 ## Architecture and code quality
 
