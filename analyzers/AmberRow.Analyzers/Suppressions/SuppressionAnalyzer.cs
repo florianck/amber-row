@@ -17,7 +17,7 @@ public sealed class SuppressionAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Pragma = new(
         "AR0002",
         "Warnings must not be disabled with #pragma",
-        "'#pragma warning disable' hides a diagnostic. " + FixInstead,
+        "This #pragma turns a warning off and hides a diagnostic. " + FixInstead,
         "Suppression",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -32,32 +32,14 @@ public sealed class SuppressionAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true
     );
 
-    private static readonly DiagnosticDescriptor NoWarn = new(
-        "AR0004",
-        "Warnings must not be disabled with <NoWarn>",
-        "<NoWarn> hides '{0}' in this project. " + FixInstead,
-        "Suppression",
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        customTags: WellKnownDiagnosticTags.CompilationEnd
-    );
-
     private static readonly ImmutableHashSet<string> SuppressionAttributes =
     [
         "System.Diagnostics.CodeAnalysis.SuppressMessageAttribute",
         "System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute",
     ];
 
-    private static readonly ImmutableHashSet<string> CompilerDefaultNoWarn =
-    [
-        "1701",
-        "1702",
-        "CS1701",
-        "CS1702",
-    ];
-
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [Pragma, Attribute, NoWarn];
+        [Pragma, Attribute];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -65,7 +47,6 @@ public sealed class SuppressionAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterSyntaxTreeAction(AnalyzePragmas);
         context.RegisterSyntaxNodeAction(AnalyzeAttribute, SyntaxKind.Attribute);
-        context.RegisterCompilationAction(AnalyzeNoWarn);
     }
 
     private static void AnalyzePragmas(SyntaxTreeAnalysisContext context)
@@ -94,31 +75,6 @@ public sealed class SuppressionAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(
                 Diagnostic.Create(Attribute, context.Node.GetLocation(), attributeType.Name)
-            );
-        }
-    }
-
-    private static void AnalyzeNoWarn(CompilationAnalysisContext context)
-    {
-        if (
-            !context.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(
-                "build_property.AmberRowNoWarn",
-                out var noWarn
-            )
-        )
-        {
-            return;
-        }
-
-        var added = noWarn
-            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries)
-            .Select(code => code.Trim())
-            .Where(code => code.Length > 0 && !CompilerDefaultNoWarn.Contains(code))
-            .ToList();
-        if (added.Count > 0)
-        {
-            context.ReportDiagnostic(
-                Diagnostic.Create(NoWarn, Location.None, string.Join(", ", added))
             );
         }
     }

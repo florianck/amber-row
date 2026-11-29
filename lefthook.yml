@@ -26,3 +26,7 @@ pre-commit:
       root: src/ClientApp/
       glob: "src/ClientApp/**/*.{ts,tsx}"
       run: npm run --silent check:dependencies
+
+    - name: csharp format
+      glob: "*.cs"
+      run: dotnet csharpier check {staged_files}

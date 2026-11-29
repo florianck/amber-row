@@ -75,3 +75,76 @@ jobs:
       - name: Fail when the score is below the break threshold
         if: steps.stryker.outcome == 'failure'
         run: exit 1
+
+  backend:
+    name: Backend mutation score (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Domain, Application]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+      REPORT_DIR: ${{ github.workspace }}/artifacts/mutation/${{ matrix.project }}
+      SCORE_ARTIFACT: nightly-mutation-score-${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            .config/dotnet-tools.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+      - run: dotnet tool restore
+      - name: Download the previous night's score
+        run: |
+          mkdir -p "$REPORT_DIR"
+          previous_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow mutation-nightly.yml --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$previous_run" ]; then
+            gh run download "$previous_run" --repo "$GITHUB_REPOSITORY" --name "$SCORE_ARTIFACT" --dir "$REPORT_DIR" || true
+          fi
+      - name: Mutate all of AmberRow.${{ matrix.project }}
+        id: stryker
+        continue-on-error: true
+        working-directory: src/AmberRow.${{ matrix.project }}
+        run: dotnet stryker --output "$REPORT_DIR"
+      - name: Compare with the previous night
+        id: score
+        run: node src/ClientApp/scripts/compareNightlyMutationScore.ts "$REPORT_DIR/reports/mutation-report.json" "$REPORT_DIR/score.txt"
+      - name: Open an issue when the score dropped
+        if: steps.score.outputs.dropped == 'true' || steps.stryker.outcome == 'failure'
+        env:
+          PROJECT: ${{ matrix.project }}
+          CURRENT: ${{ steps.score.outputs.current }}
+          PREVIOUS: ${{ steps.score.outputs.previous }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Backend mutation score dropped: AmberRow.${PROJECT}"
+          body="The nightly Stryker.NET run over AmberRow.${PROJECT} scored ${CURRENT} % (the night before: ${PREVIOUS} %; the break threshold is in src/AmberRow.${PROJECT}/stryker-config.json). The surviving mutants are in the \`stryker-report-${PROJECT}\` artifact of ${RUN_URL}. Add or sharpen the tests that should kill them."
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --label needs-triage
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SCORE_ARTIFACT }}
+          path: ${{ env.REPORT_DIR }}/score.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stryker-report-${{ matrix.project }}
+          path: ${{ env.REPORT_DIR }}/reports
+          if-no-files-found: ignore
+      - name: Fail when the score is below the break threshold
+        if: steps.stryker.outcome == 'failure'
+        run: exit 1

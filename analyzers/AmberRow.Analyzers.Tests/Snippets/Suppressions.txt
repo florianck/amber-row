@@ -1,0 +1,24 @@
+=== pragma-with-code
+#pragma warning disable CS0168
+public static class Code { }
+
+=== pragma-without-code
+#pragma warning disable
+public static class Code { }
+
+=== suppress-message
+using System.Diagnostics.CodeAnalysis;
+[SuppressMessage("Style", "IDE0001")]
+public static class Code { }
+
+=== unconditional-suppress-message
+using System.Diagnostics.CodeAnalysis;
+[UnconditionalSuppressMessage("Trimming", "IL2026")]
+public static class Code { }
+
+=== suppress-message-attribute-full-name
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Style", "IDE0001")]
+public static class Code { }
+
+=== assembly-suppress-message
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0001")]

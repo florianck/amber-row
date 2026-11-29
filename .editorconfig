@@ -36,11 +36,13 @@ dotnet_diagnostic.CS1591.severity = none
 dotnet_diagnostic.CA1062.severity = none
 # ASP.NET Core and the xUnit v3 runner have no SynchronizationContext, so ConfigureAwait(false) changes nothing.
 dotnet_diagnostic.CA2007.severity = none
+# Same rule as CA2007, from Meziantou.
 dotnet_diagnostic.MA0004.severity = none
 # `==` on strings is already ordinal; MA0006 only asks to spell that out.
 dotnet_diagnostic.MA0006.severity = none
 # ADR-0009 names each Application feature class after its feature namespace (`Bottles` in `AmberRow.Application.Bottles`).
 dotnet_diagnostic.CA1724.severity = none
+# Same rule as CA1724, from Meziantou.
 dotnet_diagnostic.MA0049.severity = none
 # DI and the EF Core tools instantiate these internal classes, which CA1812 cannot see.
 dotnet_diagnostic.CA1812.severity = none

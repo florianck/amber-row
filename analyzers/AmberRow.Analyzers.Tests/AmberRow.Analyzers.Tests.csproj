@@ -15,6 +15,7 @@
       LinkBase="BannedApiAnalyzers"
       CopyToOutputDirectory="PreserveNewest"
     />
+    <None Include="Snippets/*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="$(MSBuildThisFileDirectory)../../BannedSymbols.txt"
       Link="BannedSymbols.txt"

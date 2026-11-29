@@ -1,0 +1,28 @@
+=== fact-skip
+using Xunit;
+public sealed class SomeTests
+{
+    [Fact(Skip = "flaky")]
+    public void Works() { }
+}
+
+=== theory-skip-unless
+using Xunit;
+public sealed class SomeTests
+{
+    public static bool Enabled => true;
+
+    [Theory(SkipUnless = nameof(Enabled), Skip = "off")]
+    [InlineData(1)]
+    public void Works(int value) { }
+}
+
+=== fact-skip-when
+using Xunit;
+public sealed class SomeTests
+{
+    public static bool Enabled => true;
+
+    [Fact(SkipWhen = nameof(Enabled), Skip = "off")]
+    public void Works() { }
+}

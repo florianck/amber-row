@@ -12,25 +12,12 @@ public sealed class BannedApiTests
 {
     [Theory]
     [InlineData(
-        "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Other\")]",
-        "InternalsVisibleToAttribute"
-    )]
-    [InlineData(
         "static class C { static object? F(object o) => o.GetType().GetField(\"f\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); }",
         "NonPublic"
     )]
     [InlineData(
         "static class C { [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"f\")] static extern ref int F(object o); }",
         "UnsafeAccessorAttribute"
-    )]
-    [InlineData("static class C { static void F() => Xunit.Assert.Skip(\"later\"); }", "Skip")]
-    [InlineData(
-        "static class C { static void F() => Xunit.Assert.SkipUnless(false, \"later\"); }",
-        "SkipUnless"
-    )]
-    [InlineData(
-        "static class C { static void F() => Xunit.Assert.SkipWhen(true, \"later\"); }",
-        "SkipWhen"
     )]
     [InlineData("static class C { static object F() => System.DateTime.Now; }", "Now")]
     [InlineData("static class C { static object F() => System.DateTime.UtcNow; }", "UtcNow")]
@@ -55,6 +42,16 @@ public sealed class BannedApiTests
         });
     }
 
+    [Theory]
+    [InlineData("internals-visible-to", "InternalsVisibleToAttribute")]
+    [InlineData("assert-skip", "Skip")]
+    [InlineData("assert-skip-unless", "SkipUnless")]
+    [InlineData("assert-skip-when", "SkipWhen")]
+    public Task A_banned_encapsulation_or_test_api_is_reported_with_what_to_use_instead(
+        string snippet,
+        string bannedName
+    ) => A_banned_api_is_reported_with_what_to_use_instead(Snippets.Named(snippet), bannedName);
+
     [Fact]
     public async Task The_clock_is_read_through_TimeProvider()
     {
@@ -70,14 +67,7 @@ public sealed class BannedApiTests
         var bannedSymbols = Path.Combine(AppContext.BaseDirectory, "BannedSymbols.txt");
         var diagnostics = await Task.WhenAll(
             BannedApiAnalyzers()
-                .Select(analyzer =>
-                    Analysis.Run(
-                        analyzer,
-                        source,
-                        new Dictionary<string, string>(StringComparer.Ordinal),
-                        [new FileText(bannedSymbols)]
-                    )
-                )
+                .Select(analyzer => Analysis.Run(analyzer, source, [new FileText(bannedSymbols)]))
         );
         return [.. diagnostics.SelectMany(found => found)];
     }

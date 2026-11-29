@@ -6,23 +6,32 @@ using AmberRow.Analyzers.TestSkipping;
 public sealed class SkippedTestTests
 {
     [Theory]
-    [InlineData("[Fact(Skip = \"flaky\")]")]
+    [InlineData("fact-skip")]
+    [InlineData("theory-skip-unless")]
+    [InlineData("fact-skip-when")]
+    public async Task A_test_that_is_skipped_is_reported(string snippet)
+    {
+        var diagnostics = await Analysis.Run(new SkippedTestAnalyzer(), Snippets.Named(snippet));
+
+        Assert.NotEmpty(diagnostics);
+        Assert.All(diagnostics, diagnostic => Assert.Equal("AR0007", diagnostic.Id));
+    }
+
+    [Theory]
     [InlineData("[Fact(Explicit = true)]")]
-    [InlineData("[Theory(SkipUnless = nameof(Enabled), Skip = \"off\")]")]
-    [InlineData("[Fact(SkipWhen = nameof(Enabled), Skip = \"off\")]")]
     [InlineData("[Fact(SkipExceptions = new[] { typeof(System.Exception) })]")]
-    [InlineData("[Fact, Trait(\"a\", \"b\")] [InlineData(Skip = \"broken\")]")]
-    public async Task A_test_that_is_skipped_or_made_explicit_is_reported(string attributes)
+    [InlineData("[Theory] [InlineData(1, Skip = \"broken\")]")]
+    public async Task A_test_that_is_made_explicit_or_skips_on_exceptions_or_data_is_reported(
+        string attributes
+    )
     {
         var source = $$"""
             using Xunit;
 
             public sealed class SomeTests
             {
-                public static bool Enabled => true;
-
                 {{attributes}}
-                public void Works() { }
+                public void Works(int value = 0) { }
             }
             """;
 

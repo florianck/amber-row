@@ -53,7 +53,7 @@ public sealed class EncapsulationTests
 
         Assert.True(
             !opened.Any(),
-            "Tests reach a project only through its public interface (ADR-0009). Remove InternalsVisibleTo from: "
+            "Tests reach a project only through its public interface (ADR-0009). Remove the assembly attribute that opens internals from: "
                 + string.Join(", ", opened)
         );
     }

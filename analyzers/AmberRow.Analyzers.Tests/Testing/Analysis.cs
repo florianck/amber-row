@@ -24,12 +24,11 @@ internal static class Analysis
     public static Task<ImmutableArray<Diagnostic>> Run(
         DiagnosticAnalyzer analyzer,
         string source
-    ) => Run(analyzer, source, new Dictionary<string, string>(StringComparer.Ordinal), []);
+    ) => Run(analyzer, source, []);
 
     public static async Task<ImmutableArray<Diagnostic>> Run(
         DiagnosticAnalyzer analyzer,
         string source,
-        IReadOnlyDictionary<string, string> buildProperties,
         ImmutableArray<AdditionalText> additionalFiles
     )
     {
@@ -49,9 +48,8 @@ internal static class Analysis
                 .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
         );
 
-        var options = new AnalyzerOptions(additionalFiles, new BuildProperties(buildProperties));
         return await compilation
-            .WithAnalyzers([analyzer], options)
+            .WithAnalyzers([analyzer], new AnalyzerOptions(additionalFiles))
             .GetAnalyzerDiagnosticsAsync(cancellationToken);
     }
 

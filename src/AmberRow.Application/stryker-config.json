@@ -1,0 +1,19 @@
+{
+  "stryker-config": {
+    "project": "AmberRow.Application.csproj",
+    "test-projects": [
+      "../../tests/AmberRow.Application.Tests/AmberRow.Application.Tests.csproj"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 80
+    },
+    "reporters": [
+      "progress",
+      "html",
+      "json"
+    ],
+    "test-runner": "mtp"
+  }
+}

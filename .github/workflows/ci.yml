@@ -33,6 +33,10 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: src/ClientApp
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
       - run: npm run gates:typecheck
       - run: npm run gates:test
       - name: Check every tracked file
@@ -92,7 +96,23 @@ jobs:
             Directory.Packages.props
             .config/dotnet-tools.json
       - run: dotnet tool restore
+      - name: Check the C# formatting
+        run: dotnet csharpier check .
       - run: dotnet build AmberRow.slnx --configuration Release
+      - name: Check that the committed OpenAPI document matches the build
+        run: |
+          if ! git diff --exit-code -- src/AmberRow.Api/openapi.json; then
+            echo "::error file=src/AmberRow.Api/openapi.json::The build generated a different OpenAPI document. Build the solution, commit src/AmberRow.Api/openapi.json and regenerate the API client with 'npm --prefix src/ClientApp run generate:api'."
+            exit 1
+          fi
+      - name: Check that the migrations match the EF Core model
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/AmberRow.Infrastructure
+          --startup-project src/AmberRow.Infrastructure
+          --configuration Release
+          --no-build
+          || { echo "::error::The EF Core model has changes no migration covers. Add one: dotnet ef migrations add <Name> --project src/AmberRow.Infrastructure --startup-project src/AmberRow.Infrastructure --output-dir Persistence/Migrations"; exit 1; }
       - run: dotnet test --solution AmberRow.slnx --configuration Release --no-build
       - name: Build the EF Core migration bundle
         run: >-
@@ -107,6 +127,33 @@ jobs:
           name: migration-bundle
           path: artifacts/efbundle
           if-no-files-found: error
+
+  backend-mutation:
+    name: Backend mutation testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            .config/dotnet-tools.json
+      - run: dotnet tool restore
+      - name: Mutate the Domain and Application code this change touched
+        run: tools/mutation/mutate-diff.sh "$MUTATION_BASE"
+        env:
+          MUTATION_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stryker-report-backend
+          path: src/AmberRow.*/StrykerOutput
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend
