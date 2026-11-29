@@ -5,9 +5,8 @@ using Microsoft.EntityFrameworkCore.Design;
 
 internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AmberRowDbContext>
 {
-    // `dotnet ef` needs a connection string to build the model; the migration bundle receives the real one via --connection.
-    private const string LocalConnectionString =
-        "Host=localhost;Database=amberrow;Username=amberrow;Password=amberrow";
+    // `dotnet ef` needs a connection string to build the model but never connects with it; the migration bundle receives the real one via --connection.
+    private const string LocalConnectionString = "Host=localhost;Database=amberrow";
 
     public AmberRowDbContext CreateDbContext(string[] args)
     {

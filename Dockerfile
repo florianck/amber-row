@@ -9,7 +9,7 @@ RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS backend
 WORKDIR /repo
-COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig BannedSymbols.txt ./
 COPY .config/dotnet-tools.json .config/
 COPY analyzers/AmberRow.Analyzers/AmberRow.Analyzers.csproj analyzers/AmberRow.Analyzers/
 COPY src/AmberRow.Domain/AmberRow.Domain.csproj src/AmberRow.Domain/

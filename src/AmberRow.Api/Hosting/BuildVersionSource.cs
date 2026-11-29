@@ -9,8 +9,11 @@ internal static class BuildVersionSource
         services.AddSingleton(
             new BuildVersion(
                 typeof(BuildVersionSource)
-                    .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
-                    .InformationalVersion
+                    .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                    ?.InformationalVersion
+                    ?? throw new InvalidOperationException(
+                        "The Api assembly has no informational version; the SDK sets it from <Version>."
+                    )
             )
         );
 }

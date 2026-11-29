@@ -14,7 +14,10 @@ public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory
     {
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync(
+            new Uri(path, UriKind.Relative),
+            TestContext.Current.CancellationToken
+        );
 
         Assert.Equal("noindex", Assert.Single(response.Headers.GetValues("X-Robots-Tag")));
     }
@@ -25,7 +28,7 @@ public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(
-            "/robots.txt",
+            new Uri("/robots.txt", UriKind.Relative),
             TestContext.Current.CancellationToken
         );
 
@@ -41,7 +44,7 @@ public sealed class CrawlerExclusionTests(WebApplicationFactory<Program> factory
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(
-            "/api/does-not-exist",
+            new Uri("/api/does-not-exist", UriKind.Relative),
             TestContext.Current.CancellationToken
         );
 

@@ -1,0 +1,11 @@
+=== internals-visible-to
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Other")]
+
+=== assert-skip
+static class C { static void F() => Xunit.Assert.Skip("later"); }
+
+=== assert-skip-unless
+static class C { static void F() => Xunit.Assert.SkipUnless(false, "later"); }
+
+=== assert-skip-when
+static class C { static void F() => Xunit.Assert.SkipWhen(true, "later"); }

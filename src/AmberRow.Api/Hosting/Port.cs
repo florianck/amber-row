@@ -9,7 +9,7 @@ internal static class Port
     )
     {
         var port = builder.Configuration.GetValue("PORT", Default);
-        builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.ListenAnyIP(port));
         return builder;
     }
 }

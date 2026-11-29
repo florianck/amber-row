@@ -26,6 +26,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     private readonly PostgreSqlContainer database;
     private readonly IContainer photoStore;
+    private ServiceProvider? services;
     private Respawner? respawner;
 
     public AmberRowTestHost()
@@ -47,7 +48,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .Build();
     }
 
-    public IServiceProvider Services { get; private set; } = null!;
+    public IServiceProvider Services => services ?? throw NotInitialized();
 
     public Uri PhotoStoreEndpoint =>
         new UriBuilder(
@@ -62,20 +63,20 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(
-                new Dictionary<string, string?>
+                new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["ConnectionStrings:AmberRow"] = database.GetConnectionString(),
                 }
             )
             .Build();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSingleton(new BuildVersion(BuildVersion));
-        services.AddApplication();
-        services.AddInfrastructure(configuration);
-        Services = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
-        );
+        services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(new BuildVersion(BuildVersion))
+            .AddApplication()
+            .AddInfrastructure(configuration)
+            .BuildServiceProvider(
+                new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
+            );
 
         await Services.MigrateDatabase(TestContext.Current.CancellationToken);
 
@@ -96,16 +97,19 @@ public sealed class AmberRowTestHost : IAsyncLifetime
     {
         await using var connection = new NpgsqlConnection(database.GetConnectionString());
         await connection.OpenAsync();
-        await respawner!.ResetAsync(connection);
+        await (respawner ?? throw NotInitialized()).ResetAsync(connection);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (Services is IAsyncDisposable disposable)
+        if (services is not null)
         {
-            await disposable.DisposeAsync();
+            await services.DisposeAsync();
         }
 
         await Task.WhenAll(database.DisposeAsync().AsTask(), photoStore.DisposeAsync().AsTask());
     }
+
+    private static InvalidOperationException NotInitialized() =>
+        new("The test host is used before xUnit initialized it.");
 }
