@@ -16,7 +16,7 @@ The research in [Component library and OpenAPI client generator](https://github.
 
 ## Query layer shape
 
-Researched in `docs/research/tanstack-query-key-patterns.md` (branch `research/tanstack-query-keys`, TanStack Query 5.108) and accepted by the owner. No query-key library is used; the factories are plain TypeScript.
+Researched in `docs/research/tanstack-query-key-patterns.md` (TanStack Query 5.108) and accepted by the owner. No query-key library is used; the factories are plain TypeScript.
 
 - **Real server data** gets a hierarchical factory per feature: `all` → `lists()` → `list(...)` → `details()` → `detail(id)`.
   - The prefixes are bare key arrays, used for fuzzy invalidation.
