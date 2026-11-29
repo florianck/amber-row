@@ -1,29 +1,22 @@
 # AGENTS.md
 
-This repo is worked on exclusively in Claude Code cloud sessions (claude.ai/code). The `gh` CLI there is restricted to search; all other GitHub operations go through the GitHub MCP tools (`mcp__github__*`).
+Worked on only in Claude Code cloud sessions: `gh` is search-only; every other GitHub operation uses the GitHub MCP tools (`mcp__github__*`).
 
-## Start here
+## Read first
 
-- `docs/requirements.md`: the owner's standing requirements (product, stack, architecture, factory). Read before any feature work.
-- `GLOSSARY.md` and `docs/adr/`: domain language and decisions (see **Domain docs** below).
-- `CODING_STANDARDS.md`: judgement-call rules the reviewer enforces. Mechanical rules live in automated checks, not there.
+- `docs/requirements.md`: the owner's standing requirements. Read before any feature work.
+- `GLOSSARY.md`: domain terms. Name code, tests and issues with them; a missing term is a gap for `domain-modeling`.
+- `docs/adr/`: decisions. Read the ones touching your area; if your work contradicts one, say so explicitly.
+- `CODING_STANDARDS.md`: judgement rules the reviewer enforces, including when a comment or document may exist (code documents itself). Mechanical rules are checks, not text.
 
-## Workflow rules
+## Workflow
 
-- Never weaken, skip or bypass a required check. The owner reviews PRs until they are satisfied with the code quality; do not merge a PR they have not approved.
-- Work test-first (`tdd` skill). A behaviour change without a failing test first is not done.
-- One `feat/<slug>` or `fix/<slug>` branch and one PR per ticket. Commits and PR titles follow Conventional Commits.
+- Required checks are never weakened, skipped or bypassed. A PR merges only after the owner approves it.
+- Test-first (`tdd` skill): a behaviour change starts with a failing test.
+- One ticket, one `feat/<slug>` or `fix/<slug>` branch, one PR. Commits and PR titles follow Conventional Commits.
 
-## Agent skills
+## Skill configuration
 
-### Issue tracker
-
-Issues live in GitHub Issues of `florianck/amber-row`, driven via GitHub MCP tools. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default canonical vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Issue tracker: GitHub Issues of `florianck/amber-row`, see `docs/agents/issue-tracker.md`.
+- Triage labels: the canonical names verbatim (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
+- Domain docs: single context, one `GLOSSARY.md` and `docs/adr/` at the root.

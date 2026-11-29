@@ -16,3 +16,15 @@ Read by the reviewer, not the implementer. Only judgement calls belong here; any
 
 - Tests describe behaviour through public interfaces, not implementation details. A test that breaks on a pure refactor is a finding.
 - Every user-visible flow touched by the PR is covered by a Playwright test that clicks through it.
+
+## Comments and documentation
+
+The code is the primary source: names, types and tests carry its meaning. Everything else written down is a secondary source that goes stale, so it earns its place only by holding what the code cannot show.
+
+- A comment states a fact from outside the code that the reader needs and cannot derive from it: an external constraint, a third-party quirk, a contract imposed by another system. This applies to doc comments (`///`, JSDoc) too. Findings:
+  - a comment that explains or restates the code: rename, extract or restructure until it reads on its own
+  - a decision or its rationale: that is an ADR
+  - a comment that no longer matches the code
+  - a justification for a workaround: fix the cause
+- The repo's documentation is ADRs (`docs/adr/`) and `GLOSSARY.md`. Beyond those, a document is a **reference**: the owner's requirements, an external system, the environment, research behind a decision. A Markdown file that explains the code is a finding: delete it, the agent reads the code.
+- Agent-facing documents (`AGENTS.md`, `docs/agents/`, skills) follow the `writing-for-agents` skill: each line changes behaviour, and nothing restates what the code, config or a command already shows.
