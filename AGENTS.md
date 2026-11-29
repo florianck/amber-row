@@ -16,6 +16,12 @@ Worked on only in Claude Code cloud sessions: `gh` is search-only; every other G
 - Test-first (`tdd` skill): a behaviour change starts with a failing test.
 - One ticket, one `feat/<slug>` or `fix/<slug>` branch, one PR. Commits and PR titles follow Conventional Commits.
 
+## Cloud environment
+
+- The Docker daemon is stopped at session start: run `dockerd` in the background before Docker, Compose or Testcontainers.
+- Pull Docker Hub images through `mirror.gcr.io`; anonymous Docker Hub pulls hit rate limits here. RustFS comes from `ghcr.io`.
+- The host `pg_dump` is older than the Postgres server; run `pg_dump` and `pg_restore` inside the Postgres container.
+
 ## Skill configuration
 
 - Issue tracker: GitHub Issues of `florianck/amber-row`, see `docs/agents/issue-tracker.md`.
