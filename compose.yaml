@@ -1,0 +1,107 @@
+name: amber-row
+
+x-photo-store: &photo-store
+  PHOTO_STORE_ENDPOINT: http://photo-store:9000
+  PHOTO_STORE_BUCKET: photos
+  PHOTO_STORE_ACCESS_KEY: amberrow
+  PHOTO_STORE_SECRET_KEY: amberrow-secret
+
+services:
+  postgres:
+    image: mirror.gcr.io/library/postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: amberrow
+      POSTGRES_USER: amberrow
+      POSTGRES_PASSWORD: amberrow
+    ports:
+      - ${POSTGRES_PORT:-5432}:5432
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready --username amberrow --dbname amberrow
+      interval: 1s
+      retries: 30
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    command: --connection "Host=postgres;Database=amberrow;Username=amberrow;Password=amberrow;GSS Encryption Mode=Disable"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  photo-store:
+    image: ghcr.io/rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: amberrow
+      RUSTFS_SECRET_KEY: amberrow-secret
+    ports:
+      - ${PHOTO_STORE_PORT:-9000}:9000
+    volumes:
+      - photo-store:/data
+    healthcheck:
+      test: curl --fail --silent http://localhost:9000/health
+      interval: 1s
+      retries: 30
+
+  photo-store-bucket:
+    image: mirror.gcr.io/library/node:22.23.5-alpine
+    command: node /scripts/create-public-bucket.mjs
+    environment: *photo-store
+    volumes:
+      - ./dev/photo-store:/scripts:ro
+    depends_on:
+      photo-store:
+        condition: service_healthy
+
+  anthropic-stub:
+    image: mirror.gcr.io/library/node:22.23.5-alpine
+    command: node /stub/server.mjs
+    environment:
+      ANTHROPIC_STUB_SCENARIO: ${ANTHROPIC_STUB_SCENARIO:-bottle-recognised}
+    ports:
+      - ${ANTHROPIC_STUB_PORT:-4010}:4010
+    volumes:
+      - ./dev/anthropic-stub:/stub:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:4010/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 1s
+      retries: 30
+
+  setup:
+    image: mirror.gcr.io/library/node:22.23.5-alpine
+    command: [sleep, infinity]
+    init: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      photo-store-bucket:
+        condition: service_completed_successfully
+      anthropic-stub:
+        condition: service_healthy
+
+  app:
+    profiles: [app]
+    build:
+      context: .
+      target: app
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-local}
+    environment:
+      ConnectionStrings__AmberRow: Host=postgres;Database=amberrow;Username=amberrow;Password=amberrow
+      Anthropic__BaseUrl: http://anthropic-stub:4010
+      PhotoStore__ServiceUrl: http://photo-store:9000
+      PhotoStore__Bucket: photos
+      PhotoStore__AccessKey: amberrow
+      PhotoStore__SecretKey: amberrow-secret
+      PhotoStore__PublicBaseUrl: http://localhost:${PHOTO_STORE_PORT:-9000}/photos
+    ports:
+      - ${APP_PORT:-8080}:8080
+    depends_on:
+      setup:
+        condition: service_started
+
+volumes:
+  postgres:
+  photo-store:

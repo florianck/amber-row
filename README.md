@@ -1,0 +1,36 @@
+# Amber Row
+
+Amber Row lets people manage the spirits in their home bar and show them to guests as a menu, on screen or on paper.
+
+## Run it locally
+
+Needs Docker, the .NET 10 SDK and Node 22.
+
+Start the local services: Postgres, RustFS with a public-read `photos` bucket, the Anthropic stub, and the database migrations:
+
+```sh
+docker compose up --wait --build setup
+```
+
+Then run the app with hot reload, the API on <http://localhost:8080> and the PWA on <http://localhost:5173>:
+
+```sh
+dotnet watch --project src/AmberRow.Api
+npm --prefix src/ClientApp ci && npm --prefix src/ClientApp run dev
+```
+
+Or run the production image on <http://localhost:8080> instead:
+
+```sh
+docker compose up --wait --build app
+```
+
+The Anthropic stub answers with `dev/anthropic-stub/scenarios/<name>.json`, chosen by `ANTHROPIC_STUB_SCENARIO` (default `bottle-recognised`). The host ports are `POSTGRES_PORT`, `PHOTO_STORE_PORT`, `ANTHROPIC_STUB_PORT` and `APP_PORT`.
+
+## Test it
+
+```sh
+dotnet test --solution AmberRow.slnx    # needs Docker for Testcontainers
+npm --prefix src/ClientApp test
+docker compose up --wait --build app && npm --prefix src/ClientApp run e2e
+```
