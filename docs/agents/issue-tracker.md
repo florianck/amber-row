@@ -21,6 +21,7 @@ This repo is worked on only in Claude Code cloud sessions. There, the `gh` CLI i
   ```
 
   Edit it with `issue_write` `method: "update"` (send the full new `body`). A ticket is unblocked when every listed blocker is closed.
+
 - **Count open blockers**: parse the `Blocked by:` line, then `issue_read` `get` each blocker and count those with `state: "open"`. 0 means startable.
 - **Comment on an issue**: `mcp__github__add_issue_comment` with `issue_number` and `body`.
 - **Apply / remove labels**: `issue_write` `method: "update"` with `labels` **replaces the whole label set**. So first read the current labels (`issue_read` `method: "get_labels"`), add/remove locally, then write the complete list back.

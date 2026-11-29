@@ -18,13 +18,13 @@ Sources were read as raw files from the projects' GitHub repos: alan2207/bulletp
 
 ## Comparison
 
-| | bulletproof-react | Feature-Sliced Design | Route-colocated |
-|---|---|---|---|
-| Axis | `app/`, `features/<x>/{api,components,hooks,stores,…}`, shared `components/ lib/ hooks/ stores/ testing/` | 7 layers (app, processes (deprecated), pages, widgets, features, entities, shared) × slices × segments | Folder per route; `-`-prefixed colocated files (TanStack Router) |
-| Public API | Direct file imports; barrels discouraged because they hurt Vite tree-shaking (`project-structure.md`) | `index.ts` per slice, plus `@x` cross-import files | None |
-| Cross-slice | "It might not be a good idea to import across the features. Instead, compose different features at the application level." | Only strictly lower layers; same-layer only via `@x` | Free |
-| Fit with our rules | Good. Its feature folder's segment subfolders map to our private `lib/`, and its entry points become root files | Conflicts (barrels, layers vs. root-entry convention) | Weak (no domain modules; route subfolders collide with "subfolders are private") |
-| Currency | Docs current; `react-vite` code dated (React 18.3, Zustand 4.5, Vite 5) | Maintained; query factories in `entities/*/api` or `shared/api` | Supported by TanStack Router |
+|                    | bulletproof-react                                                                                                          | Feature-Sliced Design                                                                                  | Route-colocated                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Axis               | `app/`, `features/<x>/{api,components,hooks,stores,…}`, shared `components/ lib/ hooks/ stores/ testing/`                  | 7 layers (app, processes (deprecated), pages, widgets, features, entities, shared) × slices × segments | Folder per route; `-`-prefixed colocated files (TanStack Router)                 |
+| Public API         | Direct file imports; barrels discouraged because they hurt Vite tree-shaking (`project-structure.md`)                      | `index.ts` per slice, plus `@x` cross-import files                                                     | None                                                                             |
+| Cross-slice        | "It might not be a good idea to import across the features. Instead, compose different features at the application level." | Only strictly lower layers; same-layer only via `@x`                                                   | Free                                                                             |
+| Fit with our rules | Good. Its feature folder's segment subfolders map to our private `lib/`, and its entry points become root files            | Conflicts (barrels, layers vs. root-entry convention)                                                  | Weak (no domain modules; route subfolders collide with "subfolders are private") |
+| Currency           | Docs current; `react-vite` code dated (React 18.3, Zustand 4.5, Vite 5)                                                    | Maintained; query factories in `entities/*/api` or `shared/api`                                        | Supported by TanStack Router                                                     |
 
 Bulletproof's query code already uses `queryOptions` + thin hooks (`features/discussions/api/get-discussions.ts`). TkDodo has since dropped the hook wrappers: "my preferred way to create Query abstractions is not with custom hooks anymore but with `queryOptions`" (Creating Query Abstractions, 2026-02-23). We follow TkDodo.
 
@@ -45,13 +45,13 @@ Bulletproof's query code already uses `queryOptions` + thin hooks (`features/dis
 
 ### Client state: Zustand vs URL vs Query vs component
 
-| State | Home | Amber Row examples |
-|---|---|---|
-| Server data, including the session | TanStack Query | Bottles, Cabinets, Menu, `authQueries.me()`, Autofill allowance |
-| Shareable or bookmarkable view state | URL path or search params | Selected Cabinet (`/cabinets/$cabinetId`), Bottle (`/bottles/$bottleId`), list filters (category, show Finished) |
-| Form input | Component or form state | Bottle form, Autofill review before saving |
-| Transient UI | `useState` | Open dialog, active tab |
-| Client state across routes, not shareable | Zustand, per feature | Candidates only: a multi-step Autofill draft that must survive navigation; persisted UI preferences |
+| State                                     | Home                      | Amber Row examples                                                                                               |
+| ----------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Server data, including the session        | TanStack Query            | Bottles, Cabinets, Menu, `authQueries.me()`, Autofill allowance                                                  |
+| Shareable or bookmarkable view state      | URL path or search params | Selected Cabinet (`/cabinets/$cabinetId`), Bottle (`/bottles/$bottleId`), list filters (category, show Finished) |
+| Form input                                | Component or form state   | Bottle form, Autofill review before saving                                                                       |
+| Transient UI                              | `useState`                | Open dialog, active tab                                                                                          |
+| Client state across routes, not shareable | Zustand, per feature      | Candidates only: a multi-step Autofill draft that must survive navigation; persisted UI preferences              |
 
 - TanStack Router: search params are "a form of global state living inside of the URL", JSON-first and validated per route with `validateSearch` (Zod or any validator) (`guide/search-params.md`). So filters belong there, not in a store.
 - TkDodo: do not copy server data into another store. Query "is a proper, real, global state manager… resist the urge to sync server data to a different state manager" (React Query as a State Manager).
@@ -168,6 +168,7 @@ Paths relative to `ClientApp/src/`. "Module" = `app`, `api`, `apiClient`, `compo
 8. **No orphans** (`orphan: true`) except generated files, config and `*.d.ts`.
 
 Checks outside dependency-cruiser, existing or new:
+
 - module-tests check, skipping `apiClient`
 - token limit, skipping `apiClient` and `routeTree.gen.ts`
 - oxlint `no-restricted-imports` for `memo`

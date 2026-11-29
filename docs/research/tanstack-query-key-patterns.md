@@ -17,9 +17,9 @@ Sources: TanStack docs and changelogs read from the TanStack/query `main` branch
 - `@tanstack/react-query` **5.108.4**, published 2026-11-23 (npm `latest`). No v6 of core/React is published. The npm dist-tags show only v5 pre-release tags. A `v6/store-experiments` branch exists (verify, from search snippets only).
 - Relevant v5 additions since the owner's pattern first circulated (2021):
   - `queryOptions` / `infiniteQueryOptions`, v5.0 (2023). The returned `queryKey` carries a `DataTag`, so `getQueryData(opts.queryKey)` is typed. Source: `docs/framework/react/typescript.md`, "Typing Query Options".
-  - `mutationOptions`, first shipped in `@tanstack/react-query` **5.82.0** (2025-07-09). Checked by `npm pack`: absent in 5.81.5, present in 5.82.0. It has two overloads: one with a *required* `mutationKey` (for `useMutationState` / `isMutating` lookups) and one without (`build/modern/mutationOptions.d.ts`).
+  - `mutationOptions`, first shipped in `@tanstack/react-query` **5.82.0** (2025-07-09). Checked by `npm pack`: absent in 5.81.5, present in 5.82.0. It has two overloads: one with a _required_ `mutationKey` (for `useMutationState` / `isMutating` lookups) and one without (`build/modern/mutationOptions.d.ts`).
   - `queryClient.query()` / `queryClient.infiniteQuery()`, **5.102.0** (2026-08-22, PR #10658). They deprecate `fetchQuery`, `prefetchQuery` and `ensureQueryData` ("will be removed in the next major version"). Use `queryClient.query({ ...opts, staleTime: 'static' })` in place of `ensureQueryData`. Source: `packages/query-core/CHANGELOG.md` and the `QueryClient` JSDoc in query-core 5.108.4.
-  - `staleTime: 'static'`, a `StaleTime = number | 'static'` value. It makes a query with data never refetch, even on manual invalidation. Since 5.105.3, a static query *without* data can still refetch.
+  - `staleTime: 'static'`, a `StaleTime = number | 'static'` value. It makes a query with data never refetch, even on manual invalidation. Since 5.105.3, a static query _without_ data can still refetch.
   - The mutation callbacks now get a fourth argument, `context`, with `context.client`: `onSuccess(data, variables, onMutateResult, context)`. Invalidation can therefore live inside `mutationOptions` without `useQueryClient()`. Source: `docs/framework/react/guides/mutations.md`.
   - The ESLint rule **`@tanstack/query/prefer-query-options`**, in `flat/recommended-strict`. It flags inline `queryKey` + `queryFn` objects in `useQuery`, `useQueries`, `queryClient.*` and so on. It also flags hand-typed **array literals** as `queryKey` in `QueryClient` methods and filters, e.g. `invalidateQueries({ queryKey: ['todo', id] })`. Source: `docs/eslint/prefer-query-options.md`, and the rule source in `@tanstack/eslint-plugin-query@5.108.4` (`src/rules/prefer-query-options/prefer-query-options.rule.ts`). That rule only checks for `ArrayExpression`, so a call like `bottleQueries.lists()` passes.
   - Registering global `queryKey` / `mutationKey` types through `Register` (`typescript.md`, "Registering the query and mutation key types").
@@ -27,26 +27,34 @@ Sources: TanStack docs and changelogs read from the TanStack/query `main` branch
 ## What the maintainers recommend
 
 - **Effective React Query Keys** (TkDodo, 2021-06-13): one key factory per feature, co-located in the feature folder, not in a global `queryKeys.ts`. Shape: `all → lists() → list(filters) → details() → detail(id)`, generic to specific. The docs' Query Keys guide still links this post and the lukemorales package under "Further reading" (`docs/framework/react/guides/query-keys.md`).
-- **The Query Options API** (TkDodo, 2024-01-17) revises that post: *"Separating QueryKey from QueryFunction was a mistake"*. The key is the queryFn's dependency list, so the two belong together. His recommended "query factory" mixes the two kinds of entry:
+- **The Query Options API** (TkDodo, 2024-01-17) revises that post: _"Separating QueryKey from QueryFunction was a mistake"_. The key is the queryFn's dependency list, so the two belong together. His recommended "query factory" mixes the two kinds of entry:
 
   ```ts
   const todoQueries = {
-    all: () => ['todos'],
-    lists: () => [...todoQueries.all(), 'list'],
+    all: () => ["todos"],
+    lists: () => [...todoQueries.all(), "list"],
     list: (filters: string) =>
-      queryOptions({ queryKey: [...todoQueries.lists(), filters], queryFn: () => fetchTodos(filters) }),
-    details: () => [...todoQueries.all(), 'detail'],
+      queryOptions({
+        queryKey: [...todoQueries.lists(), filters],
+        queryFn: () => fetchTodos(filters),
+      }),
+    details: () => [...todoQueries.all(), "detail"],
     detail: (id: number) =>
-      queryOptions({ queryKey: [...todoQueries.details(), id], queryFn: () => fetchTodo(id), staleTime: 5000 }),
-  }
+      queryOptions({
+        queryKey: [...todoQueries.details(), id],
+        queryFn: () => fetchTodo(id),
+        staleTime: 5000,
+      }),
+  };
   ```
 
   In his words, it "contains a mix of key-only entries that we can use to build a hierarchy and for query invalidation, as well as full query objects created with the `queryOptions` helper". He also says custom hooks that only wrap `useQuery(options)` are no longer his first choice.
-- **Creating Query Abstractions** (TkDodo, 2026-02-23, the most recent post): *"Since v5, my preferred way to create Query abstractions is not with custom hooks anymore but with `queryOptions`."* The options object holds only what every caller shares, and is not configurable. Callers spread it and add `select`, `throwOnError` and so on at the call site. Custom hooks, if any, "should likely be built on top of `queryOptions`". He warns against `Partial<UseQueryOptions>` parameters, which widen `data` to `unknown`.
-- **Automatic Query Invalidation after Mutations** (TkDodo, 2024-05-25): a global `MutationCache.onSuccess` can invalidate everything, or only `mutation.options.mutationKey`, or tags in `meta.invalidates` matched with `matchQuery`. "MutationKey and QueryKey have nothing in common" unless you tie them yourself. Invalidation only refetches *active* queries; the rest are just marked stale.
+
+- **Creating Query Abstractions** (TkDodo, 2026-02-23, the most recent post): _"Since v5, my preferred way to create Query abstractions is not with custom hooks anymore but with `queryOptions`."_ The options object holds only what every caller shares, and is not configurable. Callers spread it and add `select`, `throwOnError` and so on at the call site. Custom hooks, if any, "should likely be built on top of `queryOptions`". He warns against `Partial<UseQueryOptions>` parameters, which widen `data` to `unknown`.
+- **Automatic Query Invalidation after Mutations** (TkDodo, 2024-05-25): a global `MutationCache.onSuccess` can invalidate everything, or only `mutation.options.mutationKey`, or tags in `meta.invalidates` matched with `matchQuery`. "MutationKey and QueryKey have nothing in common" unless you tie them yourself. Invalidation only refetches _active_ queries; the rest are just marked stale.
 - **Docs, Query Options guide**: `queryOptions` is "one of the best ways to share `queryKey` and `queryFn` between multiple places, yet keep them co-located" (`docs/framework/react/guides/query-options.md`).
 
-**Community convergence:** a factory of query *options*, with key-only prefixes for invalidation. TkDodo, the official docs, the ESLint rule and the newer community packages all point the same way. One example is Query Key Kit, which "return[s] queryOptions()-shaped objects with DataTag keys" (`docs/community-resources.md`). A pure factory of key arrays is the 2021 pattern.
+**Community convergence:** a factory of query _options_, with key-only prefixes for invalidation. TkDodo, the official docs, the ESLint rule and the newer community packages all point the same way. One example is Query Key Kit, which "return[s] queryOptions()-shaped objects with DataTag keys" (`docs/community-resources.md`). A pure factory of key arrays is the 2021 pattern.
 
 ## Mutations and invalidation
 
@@ -78,17 +86,24 @@ Sources: TanStack docs and changelogs read from the TanStack/query `main` branch
 - **Key collisions across features.** Each feature owns exactly one root string: `'cabinets'`, `'bottles'`, `'menus'`, `'auth'`. Register the union so a typo or a stray root fails `tsc`:
 
   ```ts
-  declare module '@tanstack/react-query' {
+  declare module "@tanstack/react-query" {
     interface Register {
-      queryKey: ['cabinets' | 'bottles' | 'menus' | 'auth', ...ReadonlyArray<unknown>]
-      mutationKey: ['cabinets' | 'bottles' | 'menus' | 'auth', ...ReadonlyArray<unknown>]
+      queryKey: [
+        "cabinets" | "bottles" | "menus" | "auth",
+        ...ReadonlyArray<unknown>,
+      ];
+      mutationKey: [
+        "cabinets" | "bottles" | "menus" | "auth",
+        ...ReadonlyArray<unknown>,
+      ];
     }
   }
   ```
 
   The other collision is **one key, two `queryFn`s**: for example, a Bottle detail and a Bottle summary DTO both under `['bottles', 'detail', id]`. That is exactly what `prefer-query-options` exists to prevent. Every key must come from the one factory entry that owns it.
+
 - **Cabinet id in Bottle keys.** Following ADR-0005:
-  - Bottle **lists** are per Cabinet (`/api/cabinets/{id}/bottles`), so the Cabinet id belongs in the list key, *before* the filters. `bottleQueries.cabinetLists(cabinetId)` then invalidates all lists of one Cabinet.
+  - Bottle **lists** are per Cabinet (`/api/cabinets/{id}/bottles`), so the Cabinet id belongs in the list key, _before_ the filters. `bottleQueries.cabinetLists(cabinetId)` then invalidates all lists of one Cabinet.
   - Bottle **details** are fetched by their globally unique id (`/api/bottles/{id}`), and moving a Bottle is a field change. So the detail key is `['bottles', 'detail', bottleId]`, **without** the Cabinet id. Otherwise a moved Bottle would leave a stale detail under the old Cabinet, and a deep link would need the Cabinet id just to build a key.
   - A move invalidates the lists of both Cabinets, or simply `bottleQueries.lists()`.
 - **The Menu is a separate resource** (`/api/menus/{cabinetId}`) derived from Bottles. Bottle mutations must also invalidate `menuQueries.detail(cabinetId)`; fuzzy matching on `['bottles']` will not reach it.
@@ -108,73 +123,98 @@ The generated method names below (`cabinetsBottlesList`, `bottlesDetail`, ...) a
 
 ```ts
 // src/api/client.ts: the only place the generated classes are instantiated
-import { HttpClient } from './generated/http-client'
-import { Bottles } from './generated/Bottles'
-import { Cabinets } from './generated/Cabinets'
-import { Auth } from './generated/Auth'
+import { HttpClient } from "./generated/http-client";
+import { Bottles } from "./generated/Bottles";
+import { Cabinets } from "./generated/Cabinets";
+import { Auth } from "./generated/Auth";
 
-const http = new HttpClient({ baseUrl: '', baseApiParams: { credentials: 'include' } })
-export const api = { bottles: new Bottles(http), cabinets: new Cabinets(http), auth: new Auth(http) } // with --single-http-client
+const http = new HttpClient({
+  baseUrl: "",
+  baseApiParams: { credentials: "include" },
+});
+export const api = {
+  bottles: new Bottles(http),
+  cabinets: new Cabinets(http),
+  auth: new Auth(http),
+}; // with --single-http-client
 ```
 
 ```ts
 // src/features/bottles/queries.ts
-import { queryOptions, mutationOptions, skipToken } from '@tanstack/react-query'
-import { api } from '../../api/client'
-import type { BottleCreate, BottleUpdate } from '../../api/generated/data-contracts'
-import { menuQueries } from '../menu/queries'
+import {
+  queryOptions,
+  mutationOptions,
+  skipToken,
+} from "@tanstack/react-query";
+import { api } from "../../api/client";
+import type {
+  BottleCreate,
+  BottleUpdate,
+} from "../../api/generated/data-contracts";
+import { menuQueries } from "../menu/queries";
 
-export type BottleListFilters = { includeFinished?: boolean; category?: string }
+export type BottleListFilters = {
+  includeFinished?: boolean;
+  category?: string;
+};
 
 export const bottleQueries = {
-  all: () => ['bottles'] as const,
-  lists: () => [...bottleQueries.all(), 'list'] as const,
-  cabinetLists: (cabinetId: string) => [...bottleQueries.lists(), cabinetId] as const,
+  all: () => ["bottles"] as const,
+  lists: () => [...bottleQueries.all(), "list"] as const,
+  cabinetLists: (cabinetId: string) =>
+    [...bottleQueries.lists(), cabinetId] as const,
   list: (cabinetId: string, filters: BottleListFilters = {}) =>
     queryOptions({
       queryKey: [...bottleQueries.cabinetLists(cabinetId), filters],
       queryFn: ({ signal }) =>
-        api.bottles.cabinetsBottlesList(cabinetId, filters, { signal }).then((r) => r.data),
+        api.bottles
+          .cabinetsBottlesList(cabinetId, filters, { signal })
+          .then((r) => r.data),
     }),
-  details: () => [...bottleQueries.all(), 'detail'] as const,
+  details: () => [...bottleQueries.all(), "detail"] as const,
   detail: (bottleId: string | undefined) =>
     queryOptions({
       queryKey: [...bottleQueries.details(), bottleId],
       queryFn: bottleId
-        ? ({ signal }) => api.bottles.bottlesDetail(bottleId, { signal }).then((r) => r.data)
+        ? ({ signal }) =>
+            api.bottles.bottlesDetail(bottleId, { signal }).then((r) => r.data)
         : skipToken,
     }),
-}
+};
 
 export const bottleMutations = {
   create: (cabinetId: string) =>
     mutationOptions({
-      mutationKey: ['bottles', 'create', cabinetId],
+      mutationKey: ["bottles", "create", cabinetId],
       mutationFn: (body: BottleCreate) =>
         api.bottles.cabinetsBottlesCreate(cabinetId, body).then((r) => r.data),
       onSuccess: (bottle, _vars, _onMutateResult, { client }) => {
-        client.setQueryData(bottleQueries.detail(bottle.id).queryKey, bottle)
+        client.setQueryData(bottleQueries.detail(bottle.id).queryKey, bottle);
         return Promise.all([
-          client.invalidateQueries({ queryKey: bottleQueries.cabinetLists(cabinetId) }),
-          client.invalidateQueries({ queryKey: menuQueries.detail(cabinetId).queryKey }),
-        ])
+          client.invalidateQueries({
+            queryKey: bottleQueries.cabinetLists(cabinetId),
+          }),
+          client.invalidateQueries({
+            queryKey: menuQueries.detail(cabinetId).queryKey,
+          }),
+        ]);
       },
     }),
   update: () =>
     mutationOptions({
-      mutationKey: ['bottles', 'update'],
+      mutationKey: ["bottles", "update"],
       mutationFn: ({ id, body }: { id: string; body: BottleUpdate }) =>
         api.bottles.bottlesUpdate(id, body).then((r) => r.data),
       onSuccess: (bottle, _vars, _onMutateResult, { client }) => {
-        client.setQueryData(bottleQueries.detail(bottle.id).queryKey, bottle)
+        client.setQueryData(bottleQueries.detail(bottle.id).queryKey, bottle);
         // a move changes two Cabinets: hit all lists and all menus
         return Promise.all([
           client.invalidateQueries({ queryKey: bottleQueries.lists() }),
           client.invalidateQueries({ queryKey: menuQueries.all() }),
-        ])
+        ]);
       },
     }),
-}
+};
 
 // usage
 // const { data } = useQuery(bottleQueries.list(cabinetId, { includeFinished: false }))
@@ -186,13 +226,14 @@ export const bottleMutations = {
 ```ts
 // src/features/menu/queries.ts: Guest-facing, public
 export const menuQueries = {
-  all: () => ['menus'] as const,
+  all: () => ["menus"] as const,
   detail: (cabinetId: string) =>
     queryOptions({
       queryKey: [...menuQueries.all(), cabinetId],
-      queryFn: ({ signal }) => api.menus.menusDetail(cabinetId, { signal }).then((r) => r.data),
+      queryFn: ({ signal }) =>
+        api.menus.menusDetail(cabinetId, { signal }).then((r) => r.data),
     }),
-}
+};
 ```
 
 ```ts
@@ -200,47 +241,54 @@ export const menuQueries = {
 export const authQueries = {
   me: () =>
     queryOptions({
-      queryKey: ['auth', 'me'],
+      queryKey: ["auth", "me"],
       queryFn: ({ signal }) => api.auth.meList({ signal }).then((r) => r.data), // 401 → treat as signed out (map in one place)
       staleTime: 5 * 60_000,
       retry: false,
     }),
-}
+};
 
 export const authMutations = {
   login: () =>
     mutationOptions({
-      mutationKey: ['auth', 'login'],
-      mutationFn: (body: LoginRequest) => api.auth.loginCreate(body).then((r) => r.data),
+      mutationKey: ["auth", "login"],
+      mutationFn: (body: LoginRequest) =>
+        api.auth.loginCreate(body).then((r) => r.data),
       onSuccess: (_d, _v, _r, { client }) => {
         // drop queries left from a previous Owner; removeQueries, not clear(),
         // because clear() also empties the mutation cache this mutation lives in
-        client.removeQueries()
-        return client.invalidateQueries({ queryKey: authQueries.me().queryKey })
+        client.removeQueries();
+        return client.invalidateQueries({
+          queryKey: authQueries.me().queryKey,
+        });
       },
     }),
   register: () =>
     mutationOptions({
-      mutationKey: ['auth', 'register'],
-      mutationFn: (body: RegisterRequest) => api.auth.registerCreate(body).then((r) => r.data),
+      mutationKey: ["auth", "register"],
+      mutationFn: (body: RegisterRequest) =>
+        api.auth.registerCreate(body).then((r) => r.data),
       // the response holds the one-time recovery code: read it from mutation.data, never cache it
-      onSuccess: (_d, _v, _r, { client }) => client.invalidateQueries({ queryKey: authQueries.me().queryKey }),
+      onSuccess: (_d, _v, _r, { client }) =>
+        client.invalidateQueries({ queryKey: authQueries.me().queryKey }),
     }),
   logout: () =>
     mutationOptions({
-      mutationKey: ['auth', 'logout'],
+      mutationKey: ["auth", "logout"],
       mutationFn: () => api.auth.logoutCreate(),
       onSettled: (_d, _e, _v, _r, { client }) => client.clear(),
     }),
   resetPassword: () =>
     mutationOptions({
-      mutationKey: ['auth', 'reset-password'],
-      mutationFn: (body: RecoveryResetRequest) => api.auth.recoveryResetCreate(body),
+      mutationKey: ["auth", "reset-password"],
+      mutationFn: (body: RecoveryResetRequest) =>
+        api.auth.recoveryResetCreate(body),
     }),
-}
+};
 ```
 
 Two design notes on this sketch:
+
 - The detail and list entries stay non-configurable, per "Creating Query Abstractions". Callers spread and override, rather than passing an options parameter.
 - Thin hooks (`useBottle(id)`) are optional sugar on top. They are not the abstraction.
 

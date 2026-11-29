@@ -1,6 +1,7 @@
 # TanStack Router, not React Router
 
 The frontend routes with TanStack Router v1 using file-based routes and `autoCodeSplitting`, without TanStack Start, since there is no Node server. The owner has always used React Router, so the reasons are recorded here:
+
 - In a software factory, a wrong link, path param or search param should fail `tsgo`, not the running app. React Router never types search params, and it types links only in framework mode.
 - Its loaders use `queryClient.query(...)` exactly as ADR-0006 describes.
 - React Router's framework mode needs a default export per route, which the lint rules forbid.

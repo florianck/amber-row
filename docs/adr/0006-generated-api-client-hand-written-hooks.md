@@ -1,6 +1,7 @@
 # swagger-typescript-api generates the API client in modular files; TanStack Query hooks are hand-written
 
 The frontend's API client is generated from the backend's OpenAPI spec with [swagger-typescript-api](https://github.com/acacode/swagger-typescript-api) (npm `swagger-typescript-api`, 13.x, pinned). It runs with `--modular`, `--module-name-first-tag` and `--single-http-client`, so the output is split into separate files:
+
 - `http-client.ts`: the shared transport, instantiated and configured once (base URL, credentials, error mapping) and passed into every route class, thanks to `--single-http-client`
 - `data-contracts.ts`: the models
 - one route class per first OpenAPI tag, e.g. `Cabinets.ts`, `Bottles.ts`, `Menus.ts`
@@ -10,6 +11,7 @@ The backend therefore tags every endpoint with exactly one resource tag first. T
 The generator produces types and request functions only. The TanStack Query layer on top is written by hand, one deep module per feature, against the generated client. That layer covers query keys, `queryOptions`, hooks, mutations and cache invalidation.
 
 The research in [Component library and OpenAPI client generator](https://github.com/florianck/amber-row/issues/7) recommended Orval, which also generates the TanStack hooks. The owner chose otherwise:
+
 - Caching, invalidation and optimistic updates are design decisions that belong in reviewed code, not in a generator's template.
 - Keeping the generator to the transport layer keeps it replaceable.
 - swagger-typescript-api runs on Node, so CI needs no JVM, which OpenAPI Generator would.

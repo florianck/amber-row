@@ -28,6 +28,7 @@ The ports are there to keep the dependency rule and the feature isolation intact
 From the .NET microservices e-book (`dotnet/docs`):
 
 **`infrastructure-persistence-layer-design.md`** (ms.date 2018-10-08)
+
 - "EF DbContext implements both the Repository and the Unit of Work patterns."
 - Define **one repository per aggregate root**: "the only channel you should use to update the database should be the repositories". "It's okay to query the database through other channels (as you can do following a CQRS approach)". "You should never create a repository for each table."
 - Repository interfaces go "in the domain model layer", and their implementations go in Infrastructure.
@@ -35,10 +36,12 @@ From the .NET microservices e-book (`dotnet/docs`):
 - It concludes: "Repositories might be useful, but they are not critical for your DDD design in the way that the Aggregate pattern and a rich domain model are."
 
 **`infrastructure-persistence-layer-implementation-entity-framework-core.md`** (ms.date 2021-01-13)
+
 - "In cases where you want the simplest code possible, you might want to directly use the DbContext class". Custom repositories "provide several benefits when implementing more complex microservices".
 - "The `IUnitOfWork` interface is part of your domain layer, not an EF Core type."
 
 **`ddd-oriented-microservice.md`** (2021) quotes Evans:
+
 - The application layer "is kept thin. It does not contain business rules or knowledge, but only coordinates tasks and delegates work to collaborations of domain objects".
 - The domain layer "must completely ignore data persistence details".
 
@@ -47,20 +50,22 @@ From the .NET microservices e-book (`dotnet/docs`):
 **`cqrs-microservice-reads.md`** (ms.date 2026-10-19): queries are "independent from the DDD model", may join across aggregates, and may use "any micro ORM, Entity Framework Core, or even plain ADO.NET". For long-lived services it recommends static DTOs over dynamic ones.
 
 EF Core testing docs (`dotnet/EntityFramework.Docs`):
+
 - `testing/choosing-a-testing-strategy.md`: in-memory is "highly discouraged" and SQLite behaves differently from the production database. "If you've decided to write tests which don't involve your production database system, then a repository layer is the only approach allowing the comprehensive and reliable stubbing/mocking… However, that approach has a significant cost". Local database tests are "usually extremely fast", with EF's own 30,000+ SQL Server tests run on every commit as the example.
 - `testing/testing-without-the-database.md`: a repository should return `IEnumerable`/`IAsyncEnumerable`, "and not `IQueryable<Blog>`… this would defeat the purpose of having a repository in the first place."
 - `testing/testing-with-the-database.md`: recommends Testcontainers. Tests are isolated by wrapping each one in a rolled-back transaction, except tests whose product code manages transactions itself. Those need cleanup and must not run in parallel.
 
 ## Reference implementations (main, 2026-11-29)
 
-| Repo | Writes | Reads | EF Core referenced by |
-|---|---|---|---|
-| **dotnet/eShop**, Ordering | `IOrderRepository : IRepository<Order>` in Domain, with `Add`, `Update`, `GetAsync(id)` and an `IUnitOfWork` property. `OrderingContext : DbContext, IUnitOfWork`, whose `SaveEntitiesAsync` dispatches domain events through MediatR. | `OrderQueries(OrderingContext)` in the Api project: EF `Include` plus manual mapping to view models. | Infrastructure and Api |
-| **dotnet/eShop**, Catalog (CRUD) | `CatalogContext` used directly in minimal-API endpoints | same | Api |
-| **jasontaylordev/CleanArchitecture** | `IApplicationDbContext` in Application exposes `DbSet<TodoList>`, `DbSet<TodoItem>` and `SaveChangesAsync`. Handlers call `_context.TodoItems.Add(...)`. | handlers query `DbSet`s directly | **Application** (`Microsoft.EntityFrameworkCore` in `Application.csproj`) |
-| **ardalis/CleanArchitecture** (`clean-arch`) | Generic `IRepository<T> where T : IAggregateRoot` from Ardalis.SharedKernel/Ardalis.Specification 10.0.0. `EfRepository<T>(AppDbContext) : RepositoryBase<T>` in Infrastructure. `AddAsync` calls `SaveChangesAsync` itself. | per-use-case ports such as `IListContributorsQueryService` in UseCases, implemented in `Infrastructure/Data/Queries` with EF projection and `AsNoTracking` | Infrastructure only (Core and UseCases have no EF) |
+| Repo                                         | Writes                                                                                                                                                                                                                                 | Reads                                                                                                                                                      | EF Core referenced by                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **dotnet/eShop**, Ordering                   | `IOrderRepository : IRepository<Order>` in Domain, with `Add`, `Update`, `GetAsync(id)` and an `IUnitOfWork` property. `OrderingContext : DbContext, IUnitOfWork`, whose `SaveEntitiesAsync` dispatches domain events through MediatR. | `OrderQueries(OrderingContext)` in the Api project: EF `Include` plus manual mapping to view models.                                                       | Infrastructure and Api                                                    |
+| **dotnet/eShop**, Catalog (CRUD)             | `CatalogContext` used directly in minimal-API endpoints                                                                                                                                                                                | same                                                                                                                                                       | Api                                                                       |
+| **jasontaylordev/CleanArchitecture**         | `IApplicationDbContext` in Application exposes `DbSet<TodoList>`, `DbSet<TodoItem>` and `SaveChangesAsync`. Handlers call `_context.TodoItems.Add(...)`.                                                                               | handlers query `DbSet`s directly                                                                                                                           | **Application** (`Microsoft.EntityFrameworkCore` in `Application.csproj`) |
+| **ardalis/CleanArchitecture** (`clean-arch`) | Generic `IRepository<T> where T : IAggregateRoot` from Ardalis.SharedKernel/Ardalis.Specification 10.0.0. `EfRepository<T>(AppDbContext) : RepositoryBase<T>` in Infrastructure. `AddAsync` calls `SaveChangesAsync` itself.           | per-use-case ports such as `IListContributorsQueryService` in UseCases, implemented in `Infrastructure/Data/Queries` with EF projection and `AsNoTracking` | Infrastructure only (Core and UseCases have no EF)                        |
 
 Sources:
+
 - https://raw.githubusercontent.com/dotnet/eShop/main/src/Ordering.Domain/AggregatesModel/OrderAggregate/IOrderRepository.cs
 - `…/src/Ordering.Infrastructure/OrderingContext.cs`
 - `…/src/Ordering.API/Application/Queries/OrderQueries.cs`
@@ -70,6 +75,7 @@ Sources:
 - https://raw.githubusercontent.com/ardalis/Specification/main/src/Ardalis.Specification.EntityFrameworkCore/RepositoryBaseOfT.cs
 
 Both of these are **not an outbox**:
+
 - Jason Taylor's `DispatchDomainEventsInterceptor` publishes events through MediatR in `SavingChangesAsync`, before the commit (`…/src/Infrastructure/Data/Interceptors/DispatchDomainEventsInterceptor.cs`).
 - eShop's `SaveEntitiesAsync` also dispatches before `SaveChangesAsync`.
 
@@ -101,19 +107,20 @@ Both run handlers inside the transaction that is about to commit. ADR-0001 needs
 
 ## Options compared for this repo
 
-| | (a) Ports for reads and writes | (b) `DbContext` / `IApplicationDbContext` in Application | (c) Hybrid: aggregate repos for writes, read ports with EF projections |
-|---|---|---|---|
-| EF in Application | no | yes: `Application.csproj` references EF, and `DbSet<T>`, `Include` and `AsNoTracking` spread into use cases | no |
-| Feature isolation (ArchUnitNET) | each feature sees only its own ports | a single `IApplicationDbContext` hands every feature every `DbSet`. Per-feature interfaces would avoid that, but then they are just repositories. | same as (a) |
-| `InternalsVisibleTo` ban | ports are public in Domain/Application, adapters `internal` in Infrastructure: fine | `DbContext` must be public, or the port must expose EF types | same as (a) |
-| Aggregate integrity | writes can only load whole aggregates | any handler can `Add` a child entity or query half an aggregate | same as (a) |
-| Read side | read logic squeezed into repositories, or one more port per query | very easy, with projections in the handler | one port per screen with EF `Select`. This is ardalis's query service and Microsoft's "other channels" |
-| Outbox | interceptor in Infrastructure, works the same everywhere | works too | same as (a) |
-| Testing (Testcontainers only) | through the feature class with real adapters. Mocking is possible but not needed. | through the feature class with the real database. Mocking is impractical: EF docs reject in-memory and SQLite fakes. | same as (a) |
-| Tests through the module interface | yes: ports are implementation details behind `Bottles` | yes | yes |
-| Cost | the most code, because reads go through repositories | the least code, at the cost of the boundary | small: about 3 repositories + 1 unit of work + about 4 read ports |
+|                                    | (a) Ports for reads and writes                                                      | (b) `DbContext` / `IApplicationDbContext` in Application                                                                                          | (c) Hybrid: aggregate repos for writes, read ports with EF projections                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| EF in Application                  | no                                                                                  | yes: `Application.csproj` references EF, and `DbSet<T>`, `Include` and `AsNoTracking` spread into use cases                                       | no                                                                                                     |
+| Feature isolation (ArchUnitNET)    | each feature sees only its own ports                                                | a single `IApplicationDbContext` hands every feature every `DbSet`. Per-feature interfaces would avoid that, but then they are just repositories. | same as (a)                                                                                            |
+| `InternalsVisibleTo` ban           | ports are public in Domain/Application, adapters `internal` in Infrastructure: fine | `DbContext` must be public, or the port must expose EF types                                                                                      | same as (a)                                                                                            |
+| Aggregate integrity                | writes can only load whole aggregates                                               | any handler can `Add` a child entity or query half an aggregate                                                                                   | same as (a)                                                                                            |
+| Read side                          | read logic squeezed into repositories, or one more port per query                   | very easy, with projections in the handler                                                                                                        | one port per screen with EF `Select`. This is ardalis's query service and Microsoft's "other channels" |
+| Outbox                             | interceptor in Infrastructure, works the same everywhere                            | works too                                                                                                                                         | same as (a)                                                                                            |
+| Testing (Testcontainers only)      | through the feature class with real adapters. Mocking is possible but not needed.   | through the feature class with the real database. Mocking is impractical: EF docs reject in-memory and SQLite fakes.                              | same as (a)                                                                                            |
+| Tests through the module interface | yes: ports are implementation details behind `Bottles`                              | yes                                                                                                                                               | yes                                                                                                    |
+| Cost                               | the most code, because reads go through repositories                                | the least code, at the cost of the boundary                                                                                                       | small: about 3 repositories + 1 unit of work + about 4 read ports                                      |
 
 The real advantages of (b) are less code and the full power of EF in every use case, which is Bogard's argument. Its real costs here are three:
+
 - Application depends on EF, so ArchUnitNET's "Application uses no infrastructure" rule is gone.
 - The feature boundary is gone, because every `DbSet` is visible everywhere.
 - Aggregate rules depend on reviewer discipline instead of the compiler.

@@ -6,7 +6,9 @@ import { BuildStatus } from "../BuildStatus";
 import { aStatusReport, statusHandlers } from "../statusHandlers";
 
 test("shows the running build version and the database schema", async () => {
-  server.use(statusHandlers.current(aStatusReport({ version: "1.4.0+3f2a9c1", schema: "20261129212639_InitialSchema" })));
+  server.use(
+    statusHandlers.current(aStatusReport({ version: "1.4.0+3f2a9c1", schema: "20261129212639_InitialSchema" })),
+  );
 
   renderWithProviders(<BuildStatus />);
 

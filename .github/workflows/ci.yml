@@ -62,9 +62,42 @@ jobs:
           cache: npm
           cache-dependency-path: src/ClientApp/package-lock.json
       - run: npm ci
+      - run: npm run check:format
+      - run: npm run lint
       - run: npm run typecheck
+      - run: npm run check:dependencies
+      - run: npm run check:module-tests
+      - run: npm run check:drift
       - run: npm test
       - run: npm run build
+
+  frontend-mutation:
+    name: Frontend mutation testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/ClientApp
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+          cache: npm
+          cache-dependency-path: src/ClientApp/package-lock.json
+      - run: npm ci
+      - name: Mutate the feature logic this change touched
+        run: npm run mutate
+        env:
+          MUTATION_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stryker-report
+          path: src/ClientApp/reports/mutation
+          if-no-files-found: ignore
 
   e2e:
     name: End-to-end
