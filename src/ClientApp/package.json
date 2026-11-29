@@ -1,0 +1,42 @@
+{
+  "name": "amber-row-client",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "generate:api": "swagger-typescript-api generate --path ../AmberRow.Api/openapi.json --output src/apiClient/generated --modular --module-name-first-tag --single-http-client --type-only-imports --clean-output",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@babel/core": "8.1.4",
+    "@playwright/test": "1.65.1",
+    "@rolldown/plugin-babel": "0.3.2",
+    "@tanstack/router-plugin": "1.170.0",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "babel-plugin-react-compiler": "1.0.0",
+    "jsdom": "31.0.1",
+    "msw": "3.0.8",
+    "swagger-typescript-api": "13.15.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

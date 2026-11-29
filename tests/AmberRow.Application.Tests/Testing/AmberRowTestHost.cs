@@ -1,0 +1,111 @@
+[assembly: AssemblyFixture(typeof(AmberRow.Application.Tests.Testing.AmberRowTestHost))]
+
+// Test classes share one database that each class resets, so they must not run concurrently.
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
+
+namespace AmberRow.Application.Tests.Testing;
+
+using AmberRow.Application;
+using AmberRow.Infrastructure;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
+using DotNet.Testcontainers.Containers;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Respawn;
+using Testcontainers.PostgreSql;
+
+public sealed class AmberRowTestHost : IAsyncLifetime
+{
+    public const string BuildVersion = "1.2.3-test";
+
+    public const string PhotoStoreAccessKey = "amberrow";
+    public const string PhotoStoreSecretKey = "amberrow-secret";
+    private const int PhotoStorePort = 9000;
+
+    private readonly PostgreSqlContainer database;
+    private readonly IContainer photoStore;
+    private Respawner? respawner;
+
+    public AmberRowTestHost()
+    {
+        // Docker Hub rate-limits anonymous pulls; mirror.gcr.io serves the same images.
+        TestcontainersSettings.HubImageNamePrefix = "mirror.gcr.io";
+
+        database = new PostgreSqlBuilder("postgres:18.7-alpine").Build();
+        photoStore = new ContainerBuilder("ghcr.io/rustfs/rustfs:1.0.7")
+            .WithEnvironment("RUSTFS_ACCESS_KEY", PhotoStoreAccessKey)
+            .WithEnvironment("RUSTFS_SECRET_KEY", PhotoStoreSecretKey)
+            .WithPortBinding(PhotoStorePort, assignRandomHostPort: true)
+            .WithWaitStrategy(
+                Wait.ForUnixContainer()
+                    .UntilHttpRequestIsSucceeded(request =>
+                        request.ForPort(PhotoStorePort).ForPath("/health")
+                    )
+            )
+            .Build();
+    }
+
+    public IServiceProvider Services { get; private set; } = null!;
+
+    public Uri PhotoStoreEndpoint =>
+        new UriBuilder(
+            "http",
+            photoStore.Hostname,
+            photoStore.GetMappedPublicPort(PhotoStorePort)
+        ).Uri;
+
+    public async ValueTask InitializeAsync()
+    {
+        await Task.WhenAll(database.StartAsync(), photoStore.StartAsync());
+
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:AmberRow"] = database.GetConnectionString(),
+                }
+            )
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(new BuildVersion(BuildVersion));
+        services.AddApplication();
+        services.AddInfrastructure(configuration);
+        Services = services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
+        );
+
+        await Services.MigrateDatabase(TestContext.Current.CancellationToken);
+
+        await using var connection = new NpgsqlConnection(database.GetConnectionString());
+        await connection.OpenAsync();
+        respawner = await Respawner.CreateAsync(
+            connection,
+            new RespawnerOptions
+            {
+                DbAdapter = DbAdapter.Postgres,
+                SchemasToInclude = ["public"],
+                TablesToIgnore = ["__EFMigrationsHistory"],
+            }
+        );
+    }
+
+    public async Task ResetDatabase()
+    {
+        await using var connection = new NpgsqlConnection(database.GetConnectionString());
+        await connection.OpenAsync();
+        await respawner!.ResetAsync(connection);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Services is IAsyncDisposable disposable)
+        {
+            await disposable.DisposeAsync();
+        }
+
+        await Task.WhenAll(database.DisposeAsync().AsTask(), photoStore.DisposeAsync().AsTask());
+    }
+}

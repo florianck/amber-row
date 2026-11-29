@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/AmberRow.Application/AmberRow.Application.csproj" />
+    <ProjectReference Include="../../src/AmberRow.Infrastructure/AmberRow.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

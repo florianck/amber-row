@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/analyzers/">
+    <Project Path="analyzers/AmberRow.Analyzers.Tests/AmberRow.Analyzers.Tests.csproj" />
+    <Project Path="analyzers/AmberRow.Analyzers/AmberRow.Analyzers.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AmberRow.Api/AmberRow.Api.csproj" />
+    <Project Path="src/AmberRow.Application/AmberRow.Application.csproj" />
+    <Project Path="src/AmberRow.Domain/AmberRow.Domain.csproj" />
+    <Project Path="src/AmberRow.Infrastructure/AmberRow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AmberRow.Api.Tests/AmberRow.Api.Tests.csproj" />
+    <Project Path="tests/AmberRow.Application.Tests/AmberRow.Application.Tests.csproj" />
+    <Project Path="tests/AmberRow.Architecture.Tests/AmberRow.Architecture.Tests.csproj" />
+    <Project Path="tests/AmberRow.Domain.Tests/AmberRow.Domain.Tests.csproj" />
+    <Project Path="tests/AmberRow.Infrastructure.Tests/AmberRow.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
