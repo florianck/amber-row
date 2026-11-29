@@ -25,8 +25,12 @@ One physical bottle in a Cabinet, together with everything that describes the sp
 _Avoid_: Drink, product, item, whisky (as a generic term)
 
 **Spirit Category** (Spirituosenart):
-The kind of spirit in a Bottle, such as Whisky, Brandy, Rum or Gin.
+The kind of spirit in a Bottle, chosen from a fixed list: Whisky, Brandy & Cognac, Rum, Gin, Vodka, Tequila & Mezcal, Liqueur, Other. The Menu is grouped by it.
 _Avoid_: Type, sort, Drink type
+
+**Style** (Stil):
+A free-text refinement of the Spirit Category, such as Single Malt or Bourbon. Shown on the Bottle's page, never used for grouping.
+_Avoid_: Subcategory, subtype
 
 **Finished** (Ausgetrunken):
 The state of a Bottle that has been emptied. It stays in the Cabinet's history but is never on the Menu.
