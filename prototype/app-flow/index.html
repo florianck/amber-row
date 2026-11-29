@@ -1,0 +1,548 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throw away. Ticket: "Visual design in Claude Design" (florianck/amber-row#11), second round.
+  Question: how does the app flow, and does the chosen look (B "Vitrine" with classic touches from A "Bibliothek") hold up across it?
+  ?mode=ablauf (default): every flow as a row of screens with the step that leads to the next.
+  ?mode=klick: one phone you can click through; state lives in memory only.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PROTOTYPE · Amber Row · App-Ablauf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cormorant+SC:wght@500;600&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #26262a; color: #ddd; font-family: Inter, system-ui, sans-serif; }
+  body { padding: 32px 36px 110px; }
+
+  /* ---------- board shell (not part of the design) */
+  .doc-title { font: 600 13px Inter; letter-spacing: .08em; text-transform: uppercase; color: #9a9aa2; }
+  .doc-h { font: 700 28px Inter; color: #f2f2f4; margin: 6px 0 8px; }
+  .doc-p { font: 400 14.5px/1.55 Inter; color: #c4c4cc; max-width: 980px; }
+  .ia { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 18px; margin: 22px 0 10px; max-width: 1500px; }
+  .ia .box { background: #1d1d21; border: 1px solid #36363c; border-radius: 12px; padding: 14px 16px; font: 400 13px/1.55 Inter; color: #c9c9d0; }
+  .ia .box h4 { font: 600 12px Inter; letter-spacing: .08em; text-transform: uppercase; color: #ff9d3c; margin-bottom: 6px; }
+  .ia .box code { font: 500 11.5px "IBM Plex Mono"; color: #f0c48a; }
+  .ia .box ul { list-style: none; } .ia .box li { padding: 2px 0; } .ia .box li b { color: #f2f2f4; font-weight: 600; }
+  .lane { margin-top: 44px; }
+  .lane-h { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid #3a3a40; padding-bottom: 8px; margin-bottom: 18px; }
+  .lane-h .no { font: 700 13px "IBM Plex Mono"; color: #ff9d3c; } .lane-h h2 { font: 700 20px Inter; color: #f2f2f4; } .lane-h p { font: 400 13.5px Inter; color: #a9a9b1; margin-left: 8px; }
+  .steps { display: flex; align-items: flex-start; gap: 0; flex-wrap: wrap; row-gap: 28px; }
+  .step { display: flex; flex-direction: column; gap: 8px; width: 292px; }
+  .step .cap { font: 500 12.5px/1.45 Inter; color: #c9c9d0; min-height: 92px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .step .cap b { color: #fff; font-weight: 600; } .step .cap code { font: 500 11px "IBM Plex Mono"; color: #f0c48a; display: block; margin-top: 2px; }
+  .arrow { width: 74px; align-self: center; margin-top: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 500 11px/1.3 Inter; color: #ff9d3c; text-align: center; }
+  .arrow::before { content: "→"; font-size: 26px; line-height: 1; }
+  .zoom { zoom: .748; }
+  .a5wrap { zoom: .69; }
+  .proto-switcher { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; background: #fff; border-radius: 999px; padding: 5px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5), 0 0 0 2px #ff2d87; z-index: 1000; font: 600 13px Inter; }
+  .proto-switcher a { color: #111; text-decoration: none; padding: 9px 16px; border-radius: 999px; } .proto-switcher a.on { background: #111; color: #fff; }
+  .klick { display: flex; gap: 40px; align-items: flex-start; }
+  .klick aside { max-width: 360px; font: 400 14px/1.6 Inter; color: #c4c4cc; } .klick aside b { color: #fff; }
+  .klick aside button { margin-top: 12px; font: 600 13px Inter; padding: 8px 14px; border-radius: 8px; border: 0; cursor: pointer; }
+
+  /* ---------- design tokens */
+  .app { --bg: #0f0d0b; --surface: #1a1714; --raised: #25201b; --line: #342c23; --text: #f4ece0; --muted: #a99c8a; --faint: #6f6457;
+         --amber: #e2a24c; --amber-hi: #f6c47a; --brass: #8f6630; --glow: rgba(226,162,76,.32); --danger: #ff7a5c; --ok: #9fcf8a;
+         --display: "Playfair Display", Georgia, serif; --classic: "Cormorant Garamond", Georgia, serif; --sc: "Cormorant SC", serif; --sans: Inter, sans-serif;
+         --r-field: 14px; --r-card: 16px; --r-pill: 999px; }
+
+  /* ---------- phone */
+  .phone { width: 390px; height: 844px; border-radius: 46px; overflow: hidden; position: relative; background: var(--bg); color: var(--text); font-family: var(--sans);
+           box-shadow: 0 0 0 10px #0b0b0c, 0 0 0 11px #48484e, 0 26px 50px rgba(0,0,0,.5); }
+  .board .phone * { pointer-events: none; }
+  .phone .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 110px; }
+  .phone .scroll.notab { padding-bottom: 0; }
+  .statusbar { height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 4px 32px 0; font: 600 15px var(--sans); position: relative; z-index: 6; }
+  [data-go], [data-act] { cursor: pointer; }
+
+  /* classic touches (from A) */
+  .kicker { font: 600 12.5px var(--sc); letter-spacing: .26em; text-transform: uppercase; color: var(--amber); }
+  .rule { display: flex; align-items: center; gap: 12px; color: var(--amber); font: 600 13px var(--sc); letter-spacing: .26em; text-transform: uppercase; margin: 26px 22px 10px; }
+  .rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--brass), transparent); }
+  .rule small { font: 500 11px var(--sans); letter-spacing: 0; color: var(--faint); }
+  .orn { color: var(--amber); letter-spacing: .5em; font-size: 11px; text-align: center; }
+  .shelf { position: relative; } .shelf::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #c48a3d, transparent); box-shadow: 0 0 22px var(--glow); }
+
+  /* top bars */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 6px 20px 4px; min-height: 48px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--text); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--raised); border: 1px solid var(--brass); display: flex; align-items: center; justify-content: center; font: 600 16px var(--classic); color: var(--amber-hi); }
+  .cab-switch { display: flex; flex-direction: column; }
+  .cab-switch small { font: 600 11px var(--sc); letter-spacing: .22em; color: var(--muted); text-transform: uppercase; }
+  .cab-switch b { font: 700 27px/1.1 var(--display); display: flex; align-items: center; gap: 8px; } .cab-switch b i { font: 400 14px var(--sans); color: var(--amber); font-style: normal; }
+  .title-c { font: 600 16px var(--sans); text-align: center; flex: 1; }
+
+  /* buttons */
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: var(--r-pill); font: 600 15.5px var(--sans); border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  .btn.primary { background: linear-gradient(180deg, var(--amber-hi), var(--amber)); color: #1d1308; border-color: transparent; box-shadow: 0 8px 24px var(--glow); }
+  .btn.ghost { background: transparent; border-color: var(--brass); color: var(--amber-hi); }
+  .btn.disabled { background: var(--raised); color: var(--faint); box-shadow: none; }
+  .btn.danger { background: transparent; color: var(--danger); border-color: rgba(255,122,92,.4); }
+  .btn.sm { height: 40px; font-size: 14px; padding: 0 16px; }
+  .link { color: var(--amber-hi); font-weight: 600; }
+
+  /* tab bar */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 10px 26px 30px; background: linear-gradient(180deg, rgba(15,13,11,0), var(--bg) 22%); display: grid; grid-template-columns: 1fr 84px 1fr; align-items: center; z-index: 5; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 11.5px var(--sans); color: var(--faint); } .tab span { font-size: 20px; line-height: 1; }
+  .tab.on { color: var(--amber-hi); }
+  .tab-add { justify-self: center; width: 62px; height: 62px; border-radius: 50%; background: linear-gradient(180deg, var(--amber-hi), var(--amber)); color: #1d1308; font: 400 34px/1 var(--sans); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 28px var(--glow), 0 0 0 5px var(--bg); margin-top: -18px; }
+
+  /* lists */
+  .row { display: flex; align-items: center; gap: 13px; padding: 9px 20px; }
+  .row .th { width: 46px; height: 62px; border-radius: 12px; background: radial-gradient(80% 70% at 50% 85%, #3a260f, #17150f 80%); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; flex: none; }
+  .row .tx { flex: 1; min-width: 0; } .row .tx b { display: block; font: 600 15.5px var(--sans); } .row .tx span { font-size: 12.5px; color: var(--muted); }
+  .row .chev { color: var(--faint); }
+  .row + .row { border-top: 1px solid rgba(52,44,35,.6); }
+  .row.dim .th { filter: grayscale(.85) brightness(.6); } .row.dim .tx b { color: var(--muted); }
+  .collapsed { margin: 6px 20px 0; padding: 13px 16px; border-radius: var(--r-field); background: var(--surface); border: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+  .collapsed b { color: var(--text); font-weight: 600; }
+  .lead { display: flex; align-items: baseline; gap: 8px; } .lead .dots { flex: 1; border-bottom: 1px dotted var(--faint); transform: translateY(-4px); } .lead .v { font: 600 14px var(--sc); letter-spacing: .08em; color: var(--amber); }
+
+  /* forms */
+  .field { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-field); padding: 9px 14px 10px; position: relative; }
+  .field small { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; } .field div { font-size: 16px; margin-top: 2px; min-height: 22px; }
+  .field.sugg { background: linear-gradient(90deg, rgba(226,162,76,.13), var(--surface) 65%); border-color: rgba(226,162,76,.38); }
+  .field.added { border: 1px dashed var(--amber); }
+  .field.unknown div { color: var(--faint); }
+  .field.blocking { border-color: var(--danger); } .field.blocking div { color: var(--danger); }
+  .field.loading div { height: 14px; margin-top: 6px; border-radius: 7px; background: linear-gradient(90deg, var(--raised), #3a3026, var(--raised)); width: 70%; }
+  .mark { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .mark.s { background: rgba(226,162,76,.18); color: var(--amber-hi); } .mark.e { background: var(--amber); color: #1d1308; } .mark.n { background: var(--raised); color: var(--muted); } .mark.x { background: var(--danger); color: #1d0c07; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 20px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .g3 .mark { font-size: 0; width: 8px; height: 8px; padding: 0; }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sectlabel { font: 600 12px var(--sc); letter-spacing: .24em; color: var(--amber); text-transform: uppercase; padding: 16px 22px 8px; }
+  .sticky-save { position: sticky; bottom: 0; padding: 16px 20px 30px; background: linear-gradient(180deg, rgba(15,13,11,0), var(--bg) 20px); margin-top: 6px; z-index: 4; }
+  .sticky-save small { display: block; text-align: center; font-size: 12.5px; color: var(--danger); margin-top: 7px; }
+
+  /* autofill banner over photo */
+  .photo { height: 250px; position: relative; background: radial-gradient(70% 75% at 50% 85%, #4d3010, #14120f 82%); display: flex; align-items: flex-end; justify-content: center; margin-top: -50px; padding-top: 50px; }
+  .photo .chip-btn { position: absolute; right: 18px; top: 60px; font: 600 12.5px var(--sans); background: rgba(0,0,0,.55); padding: 7px 12px; border-radius: 999px; }
+  .photo .x { position: absolute; left: 18px; top: 58px; }
+  .afbar { position: absolute; left: 20px; right: 20px; bottom: 14px; background: rgba(15,13,11,.86); backdrop-filter: blur(6px); border: 1px solid rgba(226,162,76,.45); border-radius: var(--r-field); padding: 10px 12px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+  .afbar .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--amber); color: #1d1308; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+  .afbar .dot.spin { background: conic-gradient(var(--amber) 0 70%, var(--raised) 70%); color: transparent; }
+  .afbar small { display: block; color: var(--muted); font-size: 12px; } .afbar .q { margin-left: auto; text-align: right; font-size: 11.5px; color: var(--muted); } .afbar .q b { display: block; color: var(--text); font-size: 14px; }
+
+  /* sheets & toasts */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.6); z-index: 8; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--brass); border-radius: 26px 26px 0 0; padding: 10px 20px 34px; z-index: 9; }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h3 { font: 700 21px var(--display); margin-bottom: 4px; } .sheet p.sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+  .opt { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--r-field); background: var(--raised); margin-top: 8px; }
+  .opt .ic { width: 42px; height: 42px; border-radius: 12px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 19px; color: var(--amber-hi); flex: none; }
+  .opt b { display: block; font-size: 15.5px; } .opt span { font-size: 12.5px; color: var(--muted); }
+  .opt.on { outline: 1px solid var(--amber); } .opt .check { margin-left: auto; color: var(--amber-hi); font-size: 18px; }
+  .catgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .catgrid div { padding: 14px 12px; border-radius: var(--r-field); background: var(--raised); font-weight: 600; font-size: 14.5px; text-align: center; }
+  .catgrid div.on { background: var(--amber); color: #1d1308; }
+  .toast { position: absolute; left: 16px; right: 16px; top: 58px; z-index: 7; background: #1f2a1b; border: 1px solid #4f7a43; color: #dff3d6; border-radius: var(--r-field); padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .toast b { margin-left: auto; color: #b8ee9f; white-space: nowrap; }
+
+  /* bottle page */
+  .hero { height: 440px; position: relative; margin-top: -50px; background: radial-gradient(70% 60% at 50% 76%, #5a3812 0%, #23170b 45%, var(--bg) 100%); display: flex; align-items: flex-end; justify-content: center; }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(180deg, transparent, var(--bg)); }
+  .hero .nav { position: absolute; left: 18px; right: 18px; top: 58px; display: flex; justify-content: space-between; z-index: 3; }
+  .hero .nav .icon-btn { background: rgba(0,0,0,.45); border-color: transparent; }
+  .bbody { position: relative; z-index: 2; margin-top: -64px; padding: 0 22px; text-align: center; }
+  .bbody h1 { font: 700 31px/1.1 var(--display); margin: 8px 0 4px; } .bbody .prod { font: italic 500 18px var(--classic); color: var(--muted); }
+  .facts { display: flex; margin: 18px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .facts div { flex: 1; padding: 11px 4px; } .facts div + div { border-left: 1px solid var(--line); }
+  .facts b { display: block; font: 600 16px var(--sans); color: var(--amber-hi); } .facts small { font: 600 11px var(--sc); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+  .bdesc { font: italic 400 17px/1.55 var(--display); color: #ebe1d1; margin-top: 18px; }
+  .notes { text-align: left; margin-top: 4px; } .notes dt { font: 600 12.5px var(--sc); letter-spacing: .22em; color: var(--amber); text-transform: uppercase; margin-top: 12px; }
+  .notes dd { font: italic 500 18px/1.35 var(--classic); }
+  .owner-box { margin: 22px 20px 0; padding: 14px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); text-align: left; }
+  .owner-box h5 { font: 600 11.5px var(--sc); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .owner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 20px 0; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-field); font-size: 15px; }
+  .toggle small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .sw { width: 46px; height: 28px; border-radius: 14px; background: var(--raised); position: relative; flex: none; } .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); }
+  .sw.on { background: var(--amber); } .sw.on::after { left: 21px; background: #1d1308; }
+
+  /* landing & auth */
+  .land { position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(90% 55% at 50% 42%, #3e2610 0%, #17110b 55%, var(--bg) 100%); }
+  .land .stage { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 30px; }
+  .land .logo { font: italic 500 50px/1 var(--classic); color: var(--amber-hi); text-align: center; }
+  .land p { font: 400 15.5px/1.5 var(--sans); color: var(--muted); text-align: center; padding: 0 34px; margin-top: 12px; }
+  .land .cta { padding: 0 22px 40px; display: grid; gap: 10px; }
+  .input { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-field); padding: 15px 16px; font-size: 16px; color: var(--text); }
+  .input.focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(226,162,76,.15); }
+  .input.ph { color: var(--faint); }
+  .lbl { font-size: 12.5px; font-weight: 500; color: var(--muted); margin: 14px 0 6px; }
+
+  /* camera */
+  .cam { position: absolute; inset: 0; background: #050505; }
+  .cam .view { position: absolute; left: 0; right: 0; top: 0; bottom: 200px; background: radial-gradient(60% 50% at 50% 55%, #3a2a18, #0b0907 80%); display: flex; align-items: center; justify-content: center; }
+  .cam .frame { width: 210px; height: 430px; border: 2px solid rgba(246,196,122,.85); border-radius: 26px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; }
+  .cam .hint { position: absolute; top: 70px; left: 0; right: 0; text-align: center; font-size: 14px; color: #f0e4d0; } .cam .hint small { display: block; color: #a99c8a; font-size: 12.5px; }
+  .cam .ctrl { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; display: flex; align-items: center; justify-content: space-around; padding-bottom: 30px; }
+  .cam .shutter { width: 78px; height: 78px; border-radius: 50%; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; } .cam .shutter i { width: 62px; height: 62px; border-radius: 50%; background: #fff; }
+  .cam .side { font-size: 14px; color: #ddd; width: 80px; text-align: center; }
+
+  /* share */
+  .qrcard { margin: 6px 20px 0; padding: 22px; border-radius: var(--r-card); background: #fbf6ee; color: #1c1712; text-align: center; }
+  .qrcard .k { font: 600 11px var(--sc); letter-spacing: .3em; color: #9a6a28; } .qrcard h3 { font: 700 26px var(--display); margin: 4px 0 12px; }
+  .qrcard small { display: block; font: 500 11.5px "IBM Plex Mono"; color: #6e655b; margin-top: 10px; }
+  .menu-list { margin: 10px 20px 0; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+  .menu-list .opt { margin: 0; border-radius: 0; background: transparent; } .menu-list .opt + .opt { border-top: 1px solid var(--line); }
+
+  /* guest */
+  .g-hero { height: 290px; position: relative; margin-top: -50px; background: radial-gradient(90% 80% at 50% 100%, #4a2e10 0%, #1a120a 48%, var(--bg) 100%); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding-bottom: 18px; }
+  .g-hero .shelfrow { position: absolute; left: 0; right: 0; bottom: 100px; display: flex; justify-content: center; gap: 4px; align-items: flex-end; }
+  .g-hero h1 { font: italic 500 44px/1 var(--classic); color: var(--amber-hi); margin-top: 6px; }
+  .chips { display: flex; gap: 8px; padding: 16px 20px 0; overflow: hidden; }
+  .chip { font-size: 13px; font-weight: 500; padding: 7px 13px; border-radius: 999px; background: var(--surface); color: var(--muted); white-space: nowrap; border: 1px solid var(--line); } .chip.on { background: var(--amber); color: #1d1308; border-color: transparent; }
+
+  /* A5 print */
+  .a5 { width: 420px; height: 595px; overflow: hidden; position: relative; background: #fff; color: #1c1712; box-shadow: 0 20px 40px rgba(0,0,0,.45); font-family: Inter, sans-serif; }
+  .a5 .frame { position: absolute; inset: 14px; border: 1px solid #b07b33; pointer-events: none; z-index: 2; } .a5 .frame::after { content: ""; position: absolute; inset: 3px; border: .5px solid rgba(176,123,51,.45); }
+  .a5 .k { font: 600 10px "Cormorant SC", serif; letter-spacing: .3em; color: #9a6a28; }
+  .a5-cover { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .a5-cover .top { flex: 1; background: radial-gradient(70% 80% at 50% 100%, #f3dfbf, #fbf6ee 70%); display: flex; align-items: flex-end; justify-content: center; gap: 2px; position: relative; }
+  .a5-cover .top::after { content: ""; position: absolute; left: 50px; right: 50px; bottom: 0; height: 2px; background: #b07b33; }
+  .a5-cover .bot { padding: 20px 34px 34px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .a5-cover h1 { font: italic 500 46px/1 "Cormorant Garamond", serif; margin-top: 4px; } .a5-cover .qr small { display: block; font-size: 8.5px; color: #7a7065; text-align: center; margin-top: 4px; }
+  .a5-page .ph { height: 290px; background: radial-gradient(60% 80% at 50% 100%, #f1dcb9, #fbf7f0 75%); display: flex; align-items: flex-end; justify-content: center; position: relative; }
+  .a5-page .ph::after { content: ""; position: absolute; left: 70px; right: 70px; bottom: 0; height: 2px; background: #b07b33; }
+  .a5-page .tx { padding: 14px 34px; text-align: center; }
+  .a5-page h2 { font: 700 24px/1.1 "Playfair Display", serif; margin: 4px 0 1px; } .a5-page .prod { font: italic 500 14px "Cormorant Garamond", serif; color: #6e655b; }
+  .a5-page .fx { font: 600 10.5px "Cormorant SC", serif; letter-spacing: .14em; color: #6e655b; margin-top: 8px; }
+  .a5-page p { font: italic 12px/1.45 "Playfair Display", serif; margin-top: 8px; }
+  .a5-page dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; text-align: left; margin-top: 8px; font: italic 500 13px/1.3 "Cormorant Garamond", serif; } .a5-page dt { font: 600 9px "Cormorant SC", serif; letter-spacing: .2em; color: #9a6a28; padding-top: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="proto-switcher"><a href="?mode=ablauf" id="m-ablauf">Abläufe</a><a href="?mode=klick" id="m-klick">Klickbar</a></div>
+<script>
+const BOTTLES = [
+  { id: 1, name: "Lagavulin 16", producer: "Lagavulin Distillery", cat: "Whisky", style: "Single Malt", country: "Schottland", region: "Islay", age: 16, abv: 43, shape: "round", liquid: "#a8601c" },
+  { id: 2, name: "Talisker 10", producer: "Talisker Distillery", cat: "Whisky", style: "Single Malt", country: "Schottland", region: "Skye", age: 10, abv: 45.8, shape: "round", liquid: "#b77221" },
+  { id: 3, name: "Buffalo Trace", producer: "Buffalo Trace Distillery", cat: "Whisky", style: "Bourbon", country: "USA", region: "Kentucky", age: null, abv: 40, shape: "square", liquid: "#b5621a" },
+  { id: 5, name: "Hennessy VSOP", producer: "Hennessy", cat: "Brandy & Cognac", style: "VSOP", country: "Frankreich", region: "Cognac", age: null, abv: 40, shape: "flask", liquid: "#8f4510" },
+  { id: 6, name: "Diplomático Reserva Exclusiva", producer: "Destilerías Unidas", cat: "Rum", style: "Añejo", country: "Venezuela", region: null, age: 12, abv: 40, shape: "round", liquid: "#7a3510" },
+  { id: 7, name: "Monkey 47", producer: "Black Forest Distillers", cat: "Gin", style: "Dry Gin", country: "Deutschland", region: "Schwarzwald", age: null, abv: 47, shape: "apothecary", liquid: "#e9e2cf" },
+  { id: 8, name: "Don Julio Reposado", producer: "Tequila Don Julio", cat: "Tequila & Mezcal", style: "Reposado", country: "Mexiko", region: "Jalisco", age: null, abv: 38, shape: "square", liquid: "#d4a04a" },
+];
+const METAXA = { id: 4, name: "Metaxa 12 Stars", producer: "Metaxa", cat: "Brandy & Cognac", style: "Amber Spirit", country: "Griechenland", region: "Attika", age: 12, abv: 40, ml: 700, shape: "flask", liquid: "#9c4f15",
+  desc: "Griechischer Brandy, vermählt mit Muskatwein aus Samos und Rosenblättern. Weich, blumig, mit Honig im Abgang.",
+  nose: "Honig, Rosenblätter, Rosinen", palate: "Weich, Karamell, Eiche, Muskat", finish: "Mittellang, warm und süß", note: "Geschenk von Niko, Athen 2025." };
+const OFF = [{ id: 10, name: "Cointreau", cat: "Liqueur", style: "Triple Sec", abv: 40, shape: "square", liquid: "#d6b06a" }];
+const DONE = [{ id: 9, name: "Ardbeg Uigeadail", cat: "Whisky", style: "Single Malt", abv: 54.2, shape: "round", liquid: "#9a5a1c" }];
+const CATS = ["Whisky", "Brandy & Cognac", "Rum", "Gin", "Vodka", "Tequila & Mezcal", "Liqueur", "Other"];
+const CAT_DE = { Liqueur: "Likör", Other: "Sonstiges" };
+const catName = c => CAT_DE[c] ?? c;
+const abv = v => v.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %";
+
+function bottleSvg(b, h = 200, light = false) {
+  const w = Math.round(h * 0.42), L = b.liquid || "#a8601c", glass = light ? "rgba(80,50,20,.12)" : "rgba(255,240,215,.16)", label = light ? "#fff" : "#efe3cb";
+  const bodies = {
+    round: `<path d="M38 8h24v26c0 8 22 14 22 36v118c0 6-4 10-10 10H26c-6 0-10-4-10-10V70c0-22 22-28 22-36z"/>`,
+    square: `<path d="M36 8h28v30c0 4 20 6 20 14v136c0 6-4 10-10 10H26c-6 0-10-4-10-10V52c0-8 20-10 20-14z"/>`,
+    flask: `<path d="M40 6h20v34c0 6 30 18 30 46v100c0 7-5 12-12 12H22c-7 0-12-5-12-12V86c0-28 30-40 30-46z"/>`,
+    apothecary: `<path d="M34 14h32v18c0 6 24 10 24 30v126c0 6-4 10-10 10H20c-6 0-10-4-10-10V62c0-20 24-24 24-30z"/>`,
+  };
+  const id = "g" + b.id + Math.random().toString(36).slice(2, 7);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 100 200" style="display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))">
+    <defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${L}" stop-opacity=".95"/><stop offset=".45" stop-color="${L}" stop-opacity=".7"/><stop offset=".55" stop-color="#fff" stop-opacity=".25"/><stop offset=".7" stop-color="${L}" stop-opacity=".85"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+    <clipPath id="c${id}">${bodies[b.shape]}</clipPath></defs><g fill="${glass}">${bodies[b.shape]}</g>
+    <g clip-path="url(#c${id})"><rect x="0" y="70" width="100" height="130" fill="url(#${id})"/><rect x="18" y="104" width="64" height="52" rx="2" fill="${label}"/><rect x="26" y="114" width="48" height="4" fill="#5a3a1a" opacity=".7"/><rect x="30" y="124" width="40" height="8" fill="#2a1a0c" opacity=".85"/><rect x="34" y="138" width="32" height="3" fill="#5a3a1a" opacity=".5"/></g>
+    <rect x="${b.shape === "flask" ? 38 : 36}" y="0" width="${b.shape === "flask" ? 24 : 28}" height="14" rx="2" fill="#2b1a0e"/></svg>`;
+}
+function qrSvg(size = 90, fg = "#1c1712") {
+  let s = 0x9e3779b9, cells = ""; const n = 25, c = size / n, rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const f = (x, y) => `<rect x="${x*c}" y="${y*c}" width="${7*c}" height="${7*c}" fill="${fg}"/><rect x="${(x+1)*c}" y="${(y+1)*c}" width="${5*c}" height="${5*c}" fill="#fff"/><rect x="${(x+2)*c}" y="${(y+2)*c}" width="${3*c}" height="${3*c}" fill="${fg}"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const inF = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9); if (!inF && rnd() > .52) cells += `<rect x="${x*c}" y="${y*c}" width="${c}" height="${c}" fill="${fg}"/>`; }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#fff"/>${cells}${f(0,0)}${f(n-7,0)}${f(0,n-7)}</svg>`;
+}
+
+/* ---------------- in-memory state (klick mode mutates it, board renders fixed variants) */
+const initial = () => ({ screen: "landing", sheet: null, cabinets: ["Zuhause", "Büro"], cabinet: "Zuhause", picked: null, saved: false, metaxaOnMenu: true, metaxaFinished: false, firstRun: false });
+let S = initial();
+
+const status = `<div class="statusbar"><span>21:47</span><span>●●● ▮</span></div>`;
+const tabbar = on => `<div class="tabbar"><div class="tab ${on === "cabinet" ? "on" : ""}" data-go="cabinet"><span>▤</span>Flaschen</div><div class="tab-add" data-sheet="add">＋</div><div class="tab ${on === "share" ? "on" : ""}" data-go="share"><span>▦</span>Karte</div></div>`;
+const cabHeader = (s, title) => `<div class="top"><div class="cab-switch" data-sheet="cabinets"><small>Barschrank</small><b>${title ?? s.cabinet}<i>▾</i></b></div><div class="avatar" data-go="account">F</div></div>`;
+const rowB = (b, go = "bottleOwner", extra = "") => `<div class="row ${extra}" data-go="${go}"><div class="th">${bottleSvg(b, 54)}</div><div class="tx"><b>${b.name}</b><span>${[b.style, b.age && b.age + " Jahre", abv(b.abv)].filter(Boolean).join(" · ")}</span></div><span class="chev">›</span></div>`;
+
+function menuBottles(s) { return [...BOTTLES, ...(s.saved && s.metaxaOnMenu && !s.metaxaFinished ? [METAXA] : [])]; }
+const groups = list => CATS.map(c => [c, list.filter(b => b.cat === c)]).filter(([, l]) => l.length);
+
+/* ---------------- screens */
+const SCREENS = {
+  landing: { tab: false, route: "/", render: () => `<div class="land">${status}<div class="stage">
+      <div class="shelf" style="display:flex;gap:4px;align-items:flex-end;margin-bottom:46px;padding:0 10px">${[BOTTLES[0], METAXA, BOTTLES[5], BOTTLES[4], BOTTLES[3]].map(b => bottleSvg(b, 150)).join("")}</div>
+      <div class="kicker" style="text-align:center">Deine Hausbar</div><div class="logo" style="margin-top:8px">Amber Row</div><div class="orn" style="margin-top:12px">✦ ✦ ✦</div>
+      <p>Behalte deine Flaschen im Blick und zeig deinen Gästen eine Karte, auf dem Handy oder gedruckt.</p></div>
+      <div class="cta"><div class="btn primary" data-go="register">Konto erstellen</div><div class="btn ghost" data-go="login">Anmelden</div></div></div>` },
+  register: { tab: false, route: "/sign-up", render: () => `${status}<div class="top"><div class="icon-btn" data-go="landing">‹</div><div class="title-c">Konto erstellen</div><div style="width:40px"></div></div>
+      <div style="padding:16px 22px"><div class="kicker">Willkommen</div><div style="font:700 28px/1.15 var(--display);margin:6px 0 4px">Deine Bar,<br>schön sortiert.</div>
+      <div class="lbl">Benutzername</div><div class="input focus">florian</div><div class="lbl">Passwort</div><div class="input">••••••••••••</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:8px">Mindestens 12 Zeichen.</div>
+      <div class="btn primary" style="margin-top:26px" data-act="register">Konto erstellen</div>
+      <div style="text-align:center;font-size:14px;color:var(--muted);margin-top:18px">Schon ein Konto? <span class="link" data-go="login">Anmelden</span></div></div>` },
+  login: { tab: false, route: "/sign-in", render: () => `${status}<div class="top"><div class="icon-btn" data-go="landing">‹</div><div class="title-c">Anmelden</div><div style="width:40px"></div></div>
+      <div style="padding:16px 22px"><div style="font:700 28px/1.15 var(--display);margin:6px 0 4px">Schön, dass du da bist.</div>
+      <div class="lbl">Benutzername</div><div class="input">florian</div><div class="lbl">Passwort</div><div class="input focus">••••••••••••</div>
+      <div class="btn primary" style="margin-top:26px" data-act="login">Anmelden</div></div>` },
+  firstCabinet: { tab: false, route: "/cabinets/new", render: () => `${status}<div style="padding:40px 22px 0;text-align:center"><div class="orn">✦ ✦ ✦</div>
+      <div style="font:700 30px/1.15 var(--display);margin:16px 0 8px">Lege deinen ersten Barschrank an</div>
+      <p style="color:var(--muted);font-size:15px;line-height:1.5">Ein Barschrank ist ein Ort mit Flaschen, etwa „Zuhause“ oder „Büro“. Jeder bekommt seine eigene Karte.</p></div>
+      <div style="padding:26px 22px 0"><div class="lbl">Name</div><div class="input focus">Zuhause</div><div class="btn primary" style="margin-top:20px" data-act="createFirst">Barschrank anlegen</div></div>` },
+  cabinetEmpty: { tab: "cabinet", route: "/cabinets/:id", render: s => `${status}${cabHeader(s, s.cabinet)}
+      <div style="padding:70px 30px 0;text-align:center"><div class="shelf" style="display:inline-flex;padding:0 30px;height:140px;align-items:flex-end;opacity:.35">${bottleSvg(BOTTLES[0], 120)}</div>
+      <div style="font:700 24px var(--display);margin-top:26px">Noch keine Flaschen</div>
+      <p style="color:var(--muted);font-size:15px;line-height:1.5;margin-top:8px">Fotografiere eine Flasche, Amber Row füllt die Angaben für dich aus.</p>
+      <div class="btn primary" style="margin-top:24px" data-sheet="add">＋ Erste Flasche hinzufügen</div></div>` },
+  cabinet: { tab: "cabinet", route: "/cabinets/:id", render: s => {
+      const off = [...OFF, ...(s.saved && !s.metaxaOnMenu && !s.metaxaFinished ? [METAXA] : [])], done = [...DONE, ...(s.saved && s.metaxaFinished ? [METAXA] : [])];
+      return `${status}${cabHeader(s)}
+      <div style="padding:2px 20px 0;font-size:13px;color:var(--muted)">${menuBottles(s).length} auf der Karte</div>
+      ${groups(menuBottles(s)).map(([c, l]) => `<div class="rule">${catName(c)}<small>${l.length}</small></div>${l.map(b => rowB(b, b.id === 4 ? "bottleOwner" : "bottleOwnerOther")).join("")}`).join("")}
+      <div class="rule" style="margin-top:30px">Nicht auf der Karte</div>${off.map(b => rowB(b, b.id === 4 ? "bottleOwner" : "bottleOwnerOther", "dim")).join("")}
+      <div class="collapsed" data-act="noop"><span>Ausgetrunken</span><b>${done.length} ›</b></div>`; } },
+  bottleOwnerOther: { alias: "bottleOwner" },
+  bottleOwner: { tab: false, route: "/bottles/:id", render: s => {
+      const b = METAXA;
+      return `${s.justSaved ? `<div class="toast">✓ Gespeichert und auf der Karte<b data-go="printPage">Kartenseite drucken</b></div>` : ""}
+      <div class="hero"><div class="nav"><div class="icon-btn" data-go="cabinet">‹</div><div class="icon-btn" data-go="edit">✎</div></div>${status.replace("statusbar", "statusbar\" style=\"position:absolute;top:0;left:0;right:0")}${bottleSvg(b, 360)}</div>
+      <div class="bbody"><div class="kicker">${catName(b.cat)} · ${b.style}</div><h1>${b.name}</h1><div class="prod">${b.producer}</div>
+        <div class="facts"><div><b>${b.age} J.</b><small>Alter</small></div><div><b>${abv(b.abv)}</b><small>Vol.</small></div><div><b>${b.country}</b><small>${b.region}</small></div></div>
+        <div class="bdesc">${b.desc}</div>
+        <div class="rule" style="margin:24px 0 0">Verkostung</div><dl class="notes"><dt>Nase</dt><dd>${b.nose}</dd><dt>Gaumen</dt><dd>${b.palate}</dd><dt>Abgang</dt><dd>${b.finish}</dd></dl></div>
+      <div class="owner-box"><h5>Nur für dich</h5><div style="font-size:14.5px">${b.note}</div></div>
+      <div class="owner-actions"><div class="btn sm" data-go="printPage">⎙ Kartenseite</div><div class="btn sm" data-go="edit">✎ Bearbeiten</div></div>
+      <div style="height:30px"></div>`; } },
+  camera: { tab: false, route: "/bottles/new", render: () => `<div class="cam">${status}<div class="hint">Die ganze Flasche, Etikett lesbar<small>Eine Flasche pro Foto</small></div>
+      <div class="view"><div class="frame">${bottleSvg(METAXA, 330)}</div></div>
+      <div class="ctrl"><div class="side" data-go="cabinet">Abbrechen</div><div class="shutter" data-act="shoot"><i></i></div><div class="side" data-go="formLoading">Fotos</div></div></div>` },
+  formLoading: { tab: false, route: "/bottles/new", render: () => form("loading") },
+  formReview: { tab: false, route: "/bottles/new", render: s => form(s.picked ? "picked" : "review") },
+  formManual: { tab: false, route: "/bottles/new", render: () => form("manual") },
+  printPage: { tab: false, route: "PDF · /api/bottles/:id/menu-page", render: () => `${status}<div class="top"><div class="icon-btn" data-go="bottleOwner">✕</div><div class="title-c">Kartenseite</div><div style="width:40px"></div></div>
+      <div style="display:flex;justify-content:center;padding:8px 0 0"><div style="zoom:.72">${a5Page()}</div></div>
+      <div style="padding:20px 20px 0;font-size:13px;color:var(--muted);text-align:center">A5 hochformatig, ohne Seitenzahl. Zum Einlegen in die Mappe.</div>
+      <div style="padding:14px 20px 0;display:grid;gap:10px"><div class="btn primary">⎙ Drucken</div><div class="btn">PDF teilen</div></div>` },
+  edit: { tab: false, route: "/bottles/:id/edit", render: s => `${status}<div class="top"><div class="icon-btn" data-go="bottleOwner">✕</div><div class="title-c">Bearbeiten</div><div class="link" data-go="bottleOwner" style="width:64px;text-align:right">Fertig</div></div>
+      <div class="sectlabel">Auf der Karte</div>
+      <div class="stack"><div class="toggle" data-act="toggleMenu"><div>Auf der Karte zeigen<small>Aus: bleibt im Barschrank, Gäste sehen sie nicht</small></div><span class="sw ${s.metaxaOnMenu ? "on" : ""}"></span></div>
+      <div class="toggle" data-act="toggleFinished"><div>Ausgetrunken<small>Verschwindet von der Karte, bleibt in der Historie</small></div><span class="sw ${s.metaxaFinished ? "on" : ""}"></span></div></div>
+      <div class="sectlabel">Angaben</div>
+      <div class="stack"><div class="field"><small>Name *</small><div>Metaxa 12 Stars</div></div><div class="field"><small>Hersteller</small><div>Metaxa</div></div>
+      <div class="g2"><div class="field"><small>Spirituosenart *</small><div>Brandy & Cognac</div></div><div class="field"><small>Stil</small><div>Amber Spirit</div></div></div>
+      <div class="g3"><div class="field"><small>Alter</small><div>12 J.</div></div><div class="field"><small>Alkohol</small><div>40 %</div></div><div class="field unknown"><small>Volumen</small><div>—</div></div></div>
+      <div class="btn ghost sm">✦ Leere Felder automatisch ausfüllen</div>
+      <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:-2px">Noch 26 von 30 im November · überschreibt nichts</div>
+      <div class="btn sm">Foto ersetzen</div><div class="btn danger sm" style="margin-top:8px">Flasche löschen</div></div><div style="height:30px"></div>` },
+  share: { tab: "share", route: "/cabinets/:id/menu", render: s => `${status}${cabHeader(s)}
+      <div style="padding:0 20px 6px;font-size:13px;color:var(--muted)">So sehen deine Gäste ${s.cabinet}.</div>
+      <div class="qrcard"><div class="k">DIE KARTE</div><h3>${s.cabinet}</h3><div style="display:flex;justify-content:center">${qrSvg(150)}</div><small>amber-row.app/menu/3f6c…9e44</small></div>
+      <div class="menu-list"><div class="opt" data-go="guestMenu"><div class="ic">◉</div><div><b>Als Gast ansehen</b><span>Genau das, was der QR-Code zeigt</span></div></div>
+        <div class="opt"><div class="ic">⧉</div><div><b>Link kopieren</b><span>Zum Verschicken</span></div></div>
+        <div class="opt" data-go="printAll"><div class="ic">⎙</div><div><b>Gedruckte Karte</b><span>Titelseite + ${menuBottles(s).length} Kartenseiten, A5</span></div></div></div>` },
+  printAll: { tab: false, route: "PDF · /api/cabinets/:id/printed-menu", render: s => `${status}<div class="top"><div class="icon-btn" data-go="share">✕</div><div class="title-c">Gedruckte Karte</div><div style="width:40px"></div></div>
+      <div style="display:flex;gap:10px;justify-content:center;padding:10px 0 0"><div style="zoom:.42">${a5Cover(s)}</div><div style="zoom:.42">${a5Page()}</div></div>
+      <div style="text-align:center;font-size:13px;color:var(--muted);margin-top:12px">${menuBottles(s).length + 1} Seiten · A5 hochformatig · eine Flasche pro Seite</div>
+      <div style="padding:20px;display:grid;gap:10px"><div class="btn primary">⎙ Alles drucken</div><div class="btn" data-act="noop">Nur Titelseite</div><div class="btn">PDF teilen</div></div>` },
+  account: { tab: false, route: "/account", render: s => `${status}<div class="top"><div class="icon-btn" data-go="cabinet">‹</div><div class="title-c">Konto</div><div style="width:40px"></div></div>
+      <div style="text-align:center;padding:12px 0 6px"><div class="avatar" style="width:64px;height:64px;margin:0 auto;font-size:26px">F</div><div style="font:700 22px var(--display);margin-top:10px">florian</div></div>
+      <div class="sectlabel">Barschränke</div><div class="menu-list" style="margin-top:0">${s.cabinets.map(c => `<div class="opt"><div class="ic">▤</div><div><b>${c}</b><span>${c === "Zuhause" ? "8 Flaschen" : "0 Flaschen"}</span></div><span class="check" style="color:var(--faint)">⋯</span></div>`).join("")}</div>
+      <div class="sectlabel">Sicherheit</div><div class="menu-list" style="margin-top:0"><div class="opt"><div class="ic">⚿</div><div><b>Passwort ändern</b></div></div></div>
+      <div style="padding:24px 20px"><div class="btn danger" data-act="logout">Abmelden</div></div>` },
+  deleteCabinet: { tab: false, route: "/cabinets/:id/settings", render: s => `${status}<div class="top"><div class="icon-btn" data-go="cabinet">‹</div><div class="title-c">Barschrank „Büro“</div><div style="width:40px"></div></div>
+      <div class="stack" style="margin-top:8px"><div class="lbl" style="margin:4px 0 0">Name</div><div class="input">Büro</div></div>
+      <div style="margin:30px 20px 0;padding:16px;border-radius:var(--r-card);border:1px solid rgba(255,122,92,.4)"><div style="font:700 18px var(--display);color:var(--danger)">Barschrank löschen</div>
+      <p style="font-size:13.5px;line-height:1.5;color:var(--muted);margin:6px 0 12px">Löscht „Büro“ mit allen 3 Flaschen. Gedruckte QR-Codes führen danach ins Leere. Tippe zur Bestätigung den Namen ein.</p>
+      <div class="input focus">Büro</div><div class="btn danger" style="margin-top:12px;background:var(--danger);color:#1d0c07">Endgültig löschen</div></div>` },
+  guestMenu: { tab: false, guest: true, route: "/menu/:cabinetId", render: s => `<div class="g-hero"><div class="shelfrow shelf">${BOTTLES.slice(0, 6).map(b => bottleSvg(b, 140)).join("")}</div>${status.replace("statusbar", "statusbar\" style=\"position:absolute;top:0;left:0;right:0")}
+      <div class="kicker">Die Karte von Florian</div><h1>${s.cabinet}</h1></div>
+      <div class="chips">${["Alle", ...groups(menuBottles(s)).map(([c]) => catName(c))].map((c, i) => `<span class="chip ${i ? "" : "on"}">${c}</span>`).join("")}</div>
+      ${groups(menuBottles(s)).map(([c, l]) => `<div class="rule">${catName(c)}</div>${l.map(b => `<div class="row" data-go="guestBottle"><div class="th">${bottleSvg(b, 54)}</div><div class="tx"><div class="lead"><b style="display:inline">${b.name}</b><span class="dots"></span><span class="v">${b.age ? b.age + " J." : abv(b.abv)}</span></div><span>${[b.style, b.region ?? b.country].filter(Boolean).join(" · ")}</span></div></div>`).join("")}`).join("")}
+      <div class="orn" style="padding:28px 0 10px">✦</div><div style="text-align:center;font:italic 500 15px var(--classic);color:var(--faint);padding-bottom:40px">Wohl bekomm's.</div>` },
+  guestBottle: { tab: false, guest: true, route: "/menu/:cabinetId/:bottleId", render: () => { const b = METAXA;
+      return `<div class="hero"><div class="nav"><div class="icon-btn" data-go="guestMenu">‹</div><span></span></div>${status.replace("statusbar", "statusbar\" style=\"position:absolute;top:0;left:0;right:0")}${bottleSvg(b, 360)}</div>
+      <div class="bbody"><div class="kicker">${catName(b.cat)} · ${b.style}</div><h1>${b.name}</h1><div class="prod">${b.producer}</div>
+        <div class="facts"><div><b>${b.age} J.</b><small>Alter</small></div><div><b>${abv(b.abv)}</b><small>Vol.</small></div><div><b>${b.country}</b><small>${b.region}</small></div></div>
+        <div class="bdesc">${b.desc}</div><div class="rule" style="margin:24px 0 0">Verkostung</div><dl class="notes"><dt>Nase</dt><dd>${b.nose}</dd><dt>Gaumen</dt><dd>${b.palate}</dd><dt>Abgang</dt><dd>${b.finish}</dd></dl>
+        <div class="orn" style="padding:26px 0 40px">✦</div></div>`; } },
+};
+
+function form(mode) {
+  const L = mode === "loading", M = mode === "manual", picked = mode === "picked";
+  const f = (label, value, state) => {
+    if (L) return `<div class="field loading"><small><span>${label}</span></small><div></div></div>`;
+    if (M) return `<div class="field"><small><span>${label}</span></small><div style="color:var(--faint)">${label === "Spirituosenart *" ? "Wählen ▾" : ""}</div></div>`;
+    const marks = { s: "Vorschlag", e: "Ergänzt – bitte prüfen", n: "Nicht erkannt", x: "Bitte wählen" };
+    return `<div class="field ${{ s: "sugg", e: "added", n: "unknown", x: "blocking", o: "" }[state]}" ${label.startsWith("Spirit") ? `data-sheet="category"` : ""}><small><span>${label}</span>${state !== "o" ? `<span class="mark ${state}">${marks[state]}</span>` : ""}</small><div>${value}</div></div>`;
+  };
+  const cat = picked ? f("Spirituosenart *", "Brandy & Cognac ▾", "o") : f("Spirituosenart *", "Wählen ▾", "x");
+  const bar = L ? `<div class="afbar"><span class="dot spin">✦</span><div>Wird automatisch ausgefüllt …<small>Du kannst schon tippen</small></div><div class="q"><b>27 / 30</b>November</div></div>`
+    : M ? "" : `<div class="afbar"><span class="dot">✦</span><div>Automatisch ausgefüllt<small>Prüfe die markierten Felder</small></div><div class="q"><b>27 / 30</b>November</div></div>`;
+  return `${status}<div class="photo"><div class="icon-btn x" data-go="cabinet">✕</div>${M ? `<div style="position:absolute;inset:50px 0 0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px">＋ Foto hinzufügen</div>` : `<span class="chip-btn">Foto ersetzen</span>${bottleSvg(METAXA, 200)}`}${bar}</div>
+    <div class="stack" style="margin-top:14px">${f("Name *", "Metaxa 12 Stars", "s")}${f("Hersteller", "Metaxa", "s")}${cat}${f("Stil", "Amber Spirit", "e")}${f("Herkunft", "Griechenland · Attika", "e")}
+    <div class="g3">${f("Alter", "12 J.", "s")}${f("Alkohol", "40 %", "s")}${f("Volumen", "—", "n")}</div>
+    ${L ? f("Beschreibung", "", "s") : M ? f("Beschreibung", "", "o") : `<div class="field sugg"><small><span>Beschreibung</span><span class="mark s">Vorschlag</span></small><div style="font:italic 15px/1.45 var(--display)">${METAXA.desc}</div></div>`}
+    ${L || M ? "" : `<div class="field sugg"><small><span>Verkostung · Nase, Gaumen, Abgang</span><span class="mark s">Vorschlag</span></small><div style="font-size:14px">${METAXA.nose} · …</div></div>`}
+    <div class="field"><small><span>Notiz · nur für dich</span></small><div style="color:var(--faint)">z. B. Geschenk von …</div></div>
+    <div class="toggle"><div>Auf der Karte zeigen</div><span class="sw on"></span></div></div>
+    <div class="sticky-save">${picked || (M && false) ? `<div class="btn primary" data-act="save">Speichern</div>` : `<div class="btn disabled">Speichern</div><small>${L ? "&nbsp;" : "Bitte wähle eine Spirituosenart."}</small>`}</div>`;
+}
+
+const SHEETS = {
+  add: () => `<div class="sheet"><div class="grab"></div><h3>Flasche hinzufügen</h3><p class="sub">Ein Foto der ganzen Flasche genügt. Amber Row füllt den Rest aus.</p>
+    <div class="opt" data-go="camera"><div class="ic">◎</div><div><b>Foto aufnehmen</b><span>Empfohlen</span></div></div>
+    <div class="opt" data-go="formLoading"><div class="ic">▧</div><div><b>Aus Fotos wählen</b><span>Ein vorhandenes Bild</span></div></div>
+    <div class="opt" data-go="formManual"><div class="ic">✎</div><div><b>Ohne Foto fortfahren</b><span>Alles von Hand eintragen</span></div></div>
+    <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:14px">✦ Noch 27 von 30 Autofills im November</div></div>`,
+  cabinets: s => `<div class="sheet"><div class="grab"></div><h3>Barschränke</h3><p class="sub">Jeder Barschrank hat seine eigene Karte und seinen eigenen QR-Code.</p>
+    ${s.cabinets.map(c => `<div class="opt ${c === s.cabinet ? "on" : ""}" data-act="switch:${c}"><div class="ic">▤</div><div><b>${c}</b><span>${c === "Zuhause" ? "8 Flaschen" : "3 Flaschen"}</span></div>${c === s.cabinet ? `<span class="check">✓</span>` : `<span class="check" style="color:var(--faint)" data-go="deleteCabinet">⋯</span>`}</div>`).join("")}
+    <div class="opt" data-sheet="newCabinet" style="background:transparent;border:1px dashed var(--brass)"><div class="ic">＋</div><div><b>Neuer Barschrank</b></div></div></div>`,
+  newCabinet: () => `<div class="sheet"><div class="grab"></div><h3>Neuer Barschrank</h3><p class="sub">Zum Beispiel „Büro“ oder „Ferienhaus“.</p>
+    <div class="input focus">Ferienhaus</div><div class="btn primary" style="margin-top:14px" data-act="createCabinet">Anlegen</div></div>`,
+  category: s => `<div class="sheet"><div class="grab"></div><h3>Spirituosenart</h3><p class="sub">Danach ist die Karte gruppiert.</p>
+    <div class="catgrid">${CATS.map(c => `<div class="${s.picked === c ? "on" : ""}" data-act="pick:${c}">${catName(c)}</div>`).join("")}</div></div>`,
+};
+
+function a5Cover(s = S) {
+  return `<div class="a5"><div class="frame"></div><div class="a5-cover"><div class="top">${[...BOTTLES.slice(0, 3), METAXA, ...BOTTLES.slice(3, 6)].map(b => bottleSvg(b, 160, true)).join("")}</div>
+    <div class="bot"><div><div class="k">DIE KARTE</div><h1>${s.cabinet}</h1></div><div class="qr">${qrSvg(84)}<small>Digitale Karte</small></div></div></div></div>`;
+}
+function a5Page(b = METAXA) {
+  return `<div class="a5 a5-page"><div class="frame"></div><div class="ph">${bottleSvg(b, 270, true)}</div><div class="tx"><div class="k">${catName(b.cat).toUpperCase()} · ${b.style.toUpperCase()}</div>
+    <h2>${b.name}</h2><div class="prod">${b.producer}</div><div class="fx">${b.age} Jahre · ${abv(b.abv)} vol. · ${b.country} · ${b.region}</div>
+    <p>${b.desc}</p><dl><dt>NASE</dt><dd>${b.nose}</dd><dt>GAUMEN</dt><dd>${b.palate}</dd><dt>ABGANG</dt><dd>${b.finish}</dd></dl></div></div>`;
+}
+
+function phone(name, s, sheet) {
+  const def = SCREENS[name].alias ? SCREENS[SCREENS[name].alias] : SCREENS[name];
+  const sh = sheet ? `<div class="scrim" data-act="closeSheet"></div>${SHEETS[sheet](s)}` : "";
+  return `<div class="phone app"><div class="scroll ${def.tab ? "" : "notab"}">${def.render(s)}</div>${def.tab ? tabbar(def.tab) : ""}${sh}</div>`;
+}
+
+/* ---------------- board ("Abläufe") */
+const st = o => ({ ...initial(), ...o });
+const step = (name, cap, s = st({}), sheet = null) => {
+  const def = SCREENS[name].alias ? SCREENS[SCREENS[name].alias] : SCREENS[name];
+  return `<div class="step"><div class="cap"><div>${cap}</div><code>${def.route}</code></div><div class="zoom">${phone(name, s, sheet)}</div></div>`;
+};
+const arrow = t => `<div class="arrow">${t}</div>`;
+const lane = (no, title, sub, items) => `<section class="lane"><div class="lane-h"><span class="no">${no}</span><h2>${title}</h2><p>${sub}</p></div><div class="steps">${items.join("")}</div></section>`;
+const print = (cap, html) => `<div class="step"><div class="cap"><div>${cap}</div><code>PDF</code></div><div class="a5wrap">${html}</div></div>`;
+
+function board() {
+  const home = st({ saved: true });
+  return `<div class="board">
+  <div class="doc-title">Prototyp · Amber Row · Richtung „Vitrine“ mit klassischen Elementen</div>
+  <div class="doc-h">Wie die App funktioniert</div>
+  <div class="doc-p">Die Startseite nach dem Anmelden ist immer der <b>Barschrank</b>, den du zuletzt offen hattest. Von dort ist alles höchstens zwei Tipps entfernt. Unten gibt es nur drei Dinge: <b>Flaschen</b>, den großen <b>＋</b>-Knopf und die <b>Karte</b> (teilen und drucken). Den Barschrank wechselst du oben über seinen Namen.</div>
+  <div class="ia">
+    <div class="box"><h4>Navigation des Besitzers</h4><ul>
+      <li><b>Barschrank-Name oben</b> ▾ → Liste aller Barschränke, wechseln, neuen anlegen</li>
+      <li><b>Flaschen</b> (Start) → alle Flaschen nach Spirituosenart, darunter „Nicht auf der Karte“ und „Ausgetrunken“</li>
+      <li><b>＋</b> → Foto aufnehmen, Formular füllt sich, Speichern</li>
+      <li><b>Karte</b> → QR-Code, Link, „Als Gast ansehen“, Gedruckte Karte</li>
+      <li><b>Avatar</b> → Konto (Passwort, Abmelden, Barschränke verwalten)</li></ul></div>
+    <div class="box"><h4>Gast</h4><ul><li>Scannt den QR-Code auf der Titelseite oder öffnet den Link</li><li>Landet direkt auf der Karte, ohne Anmeldung und ohne App-Navigation</li><li>Tippt eine Flasche an → Seite der Flasche → zurück</li></ul></div>
+    <div class="box"><h4>Was bewusst fehlt</h4><ul><li>Keine Tab-Leiste für Gäste</li><li>Kein eigener Prüfschritt: „Speichern“ <i>ist</i> die Prüfung</li><li>Kein Kontingent-Zähler außerhalb von Autofill</li><li>Kein automatischer erster Barschrank: du benennst ihn selbst</li></ul></div>
+  </div>
+  ${lane("01", "Erster Start", "Besucher wird Besitzer", [
+    step("landing", "<b>Startseite</b> für alle, die nicht angemeldet sind"), arrow("Konto erstellen"),
+    step("register", "<b>Registrieren</b> mit Benutzername und Passwort"), arrow("Konto erstellen"),
+    step("firstCabinet", "<b>Erster Barschrank</b>: Name wählen. Kommt nur, solange du keinen hast."), arrow("anlegen"),
+    step("cabinetEmpty", "<b>Leerer Barschrank</b> mit einem einzigen Weg nach vorn", st({ cabinet: "Zuhause" })),
+  ])}
+  ${lane("02", "Flasche anlegen", "der wichtigste Ablauf: Foto → Formular füllt sich → Speichern", [
+    step("cabinet", "<b>Barschrank</b>: ＋ in der Mitte unten, immer erreichbar"), arrow("＋"),
+    step("cabinet", "<b>Auswahl</b>: Foto ist der Normalfall, „Ohne Foto“ bleibt möglich", st({}), "add"), arrow("Foto aufnehmen"),
+    step("camera", "<b>Kamera</b> mit Rahmen: ganze Flasche, Etikett lesbar"), arrow("auslösen"),
+    step("formLoading", "<b>Formular sofort da</b>, Autofill läuft. Was du tippst, wird nicht überschrieben."), arrow("~5–15 s"),
+    step("formReview", "<b>Vorschläge</b> markiert. „Ergänzt“ heißt: nicht vom Etikett, bitte prüfen. Spirituosenart fehlt → Speichern gesperrt."), arrow("Spirituosenart tippen"),
+    step("formReview", "<b>Spirituosenart wählen</b>", st({ picked: "Brandy & Cognac" }), "category"), arrow("Speichern"),
+    step("bottleOwner", "<b>Fertig</b>: die Seite der Flasche, mit Angebot, die Kartenseite zu drucken", st({ saved: true, justSaved: true })), arrow("Kartenseite drucken"),
+    step("printPage", "<b>Kartenseite</b>: nur diese eine Seite, für die Mappe"),
+  ])}
+  ${lane("03", "Barschränke", "wechseln, anlegen, löschen", [
+    step("cabinet", "<b>Barschrank-Name</b> oben antippen", home), arrow("Zuhause ▾"),
+    step("cabinet", "<b>Alle Barschränke</b> in einem Blatt: wechseln mit einem Tipp", home, "cabinets"), arrow("Neuer Barschrank"),
+    step("cabinet", "<b>Neuer Barschrank</b>: nur ein Name", home, "newCabinet"), arrow("⋯ bei „Büro“"),
+    step("deleteCabinet", "<b>Einstellungen</b> eines Barschranks: umbenennen oder löschen, mit Namen als Bestätigung"),
+  ])}
+  ${lane("04", "Karte zeigen und drucken", "für den Abend mit Gästen", [
+    step("share", "<b>Karte</b> (Tab): QR-Code groß zum Hinhalten, Link, Vorschau, Druck", home), arrow("Gedruckte Karte"),
+    step("printAll", "<b>Gedruckte Karte</b>: alles oder nur die Titelseite", home), arrow("PDF"),
+    print("<b>Titelseite</b> A5, hell", a5Cover(home)), arrow(""),
+    print("<b>Kartenseite</b> A5, hell, keine Seitenzahl", a5Page()),
+  ])}
+  ${lane("05", "Flasche pflegen", "ändern, von der Karte nehmen, austrinken", [
+    step("cabinet", "<b>Flasche antippen</b>", home), arrow("Metaxa"),
+    step("bottleOwner", "<b>Seite der Flasche</b>, so wie Gäste sie sehen, plus „Nur für dich“", home), arrow("✎"),
+    step("edit", "<b>Bearbeiten</b>: oben die zwei Schalter, darunter Angaben, Autofill für leere Felder", home), arrow("Ausgetrunken an"),
+    step("cabinet", "<b>Zurück im Barschrank</b>: die Flasche steht unter „Ausgetrunken“", st({ saved: true, metaxaFinished: true })),
+  ])}
+  ${lane("06", "Gast", "ohne Konto, ohne Navigation", [
+    print("<b>QR-Code</b> auf der Titelseite oder Link", a5Cover(home)), arrow("scannen"),
+    step("guestMenu", "<b>Karte</b>: nach Spirituosenart, Punktlinie zum Alter wie auf einer Barkarte", home), arrow("Flasche antippen"),
+    step("guestBottle", "<b>Seite der Flasche</b>: groß, ruhig, ohne Bearbeiten-Knöpfe", home),
+  ])}
+  </div>`;
+}
+
+/* ---------------- klick mode */
+function klick() {
+  return `<div class="klick"><div id="kphone">${phone(S.screen, S, S.sheet)}</div><aside>
+    <div class="doc-title">Prototyp · klickbar</div><div class="doc-h" style="font-size:22px">Probier es aus</div>
+    <p>Starte bei <b>Konto erstellen</b>, lege eine Flasche über <b>＋</b> an, wähle die Spirituosenart und speichere. Danach erscheint der Metaxa auf der Karte (Tab <b>Karte</b> → <b>Als Gast ansehen</b>).</p>
+    <p style="margin-top:10px">Alles liegt nur im Speicher. Neu laden setzt zurück.</p>
+    <p style="margin-top:10px;font:500 12px 'IBM Plex Mono';color:#f0c48a" id="kroute"></p>
+    <button onclick="S=initial();draw()">Von vorn</button></aside></div>`;
+}
+function draw() {
+  document.getElementById("kphone").innerHTML = phone(S.screen, S, S.sheet);
+  const def = SCREENS[S.screen].alias ? SCREENS[SCREENS[S.screen].alias] : SCREENS[S.screen];
+  document.getElementById("kroute").textContent = "Route: " + def.route;
+}
+let loadingTimer;
+function go(screen) {
+  clearTimeout(loadingTimer);
+  if (screen === "cabinet" && !S.saved && S.firstRun) screen = "cabinetEmpty";
+  S.screen = screen; S.sheet = null; if (screen !== "bottleOwner") S.justSaved = false;
+  if (screen === "formLoading") { S.picked = null; loadingTimer = setTimeout(() => { S.screen = "formReview"; draw(); }, 2200); }
+  draw();
+}
+function act(a) {
+  const [k, v] = a.split(":");
+  if (k === "register" || k === "createFirst" || k === "login") { if (k === "register") { S.cabinets = []; S.firstRun = true; return go("firstCabinet"); } if (k === "createFirst") { S.cabinets = ["Zuhause"]; S.cabinet = "Zuhause"; return go("cabinetEmpty"); } return go("cabinet"); }
+  if (k === "shoot") return go("formLoading");
+  if (k === "pick") { S.picked = v; S.sheet = null; return draw(); }
+  if (k === "save") { S.saved = true; S.justSaved = true; S.firstRun = false; S.screen = "bottleOwner"; return draw(); }
+  if (k === "switch") { S.cabinet = v; S.sheet = null; return go(v === "Zuhause" ? "cabinet" : "cabinetEmpty"); }
+  if (k === "createCabinet") { S.cabinets = [...S.cabinets, "Ferienhaus"]; S.cabinet = "Ferienhaus"; return go("cabinetEmpty"); }
+  if (k === "toggleMenu") { S.metaxaOnMenu = !S.metaxaOnMenu; return draw(); }
+  if (k === "toggleFinished") { S.metaxaFinished = !S.metaxaFinished; return draw(); }
+  if (k === "closeSheet") { S.sheet = null; return draw(); }
+  if (k === "logout") { S = initial(); return draw(); }
+}
+
+const mode = new URLSearchParams(location.search).get("mode") ?? "ablauf";
+document.getElementById("m-" + (mode === "klick" ? "klick" : "ablauf")).classList.add("on");
+if (mode === "klick") {
+  document.getElementById("root").innerHTML = klick(); draw();
+  document.getElementById("kphone").addEventListener("click", e => {
+    const t = e.target.closest("[data-go],[data-sheet],[data-act]"); if (!t) return;
+    e.stopPropagation();
+    if (t.dataset.go) return go(t.dataset.go);
+    if (t.dataset.sheet) { S.sheet = t.dataset.sheet; return draw(); }
+    if (t.dataset.act) return act(t.dataset.act);
+  });
+} else {
+  document.getElementById("root").innerHTML = board();
+}
+</script>
+</body>
+</html>
