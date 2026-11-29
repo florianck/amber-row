@@ -1,0 +1,67 @@
+{
+  "back": "Zurück",
+  "landing": {
+    "kicker": "Deine Hausbar",
+    "title": "Amber Row",
+    "tagline": "Behalte deine Flaschen im Blick und zeig deinen Gästen eine Karte, auf dem Handy oder gedruckt.",
+    "signUp": "Konto erstellen",
+    "signIn": "Anmelden"
+  },
+  "fields": {
+    "username": "Benutzername",
+    "password": "Passwort",
+    "revealPassword": "Passwort anzeigen",
+    "bootstrapCode": "Einrichtungscode"
+  },
+  "signUp": {
+    "title": "Konto erstellen",
+    "kicker": "Willkommen",
+    "heading": "Deine Bar, schön sortiert.",
+    "bootstrapCodeHint": "Steht in der Konfiguration von Amber Row und gilt nur für das allererste Konto.",
+    "usernameHint": "3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.",
+    "passwordHint": "Mindestens 12 Zeichen.",
+    "submit": "Konto erstellen",
+    "submitting": "Konto wird erstellt …",
+    "haveAccount": "Schon ein Konto?",
+    "signIn": "Anmelden"
+  },
+  "recoveryCode": {
+    "kicker": "Nur dieses eine Mal",
+    "heading": "Dein Wiederherstellungscode",
+    "explanation": "Mit diesem Code setzt du dein Passwort zurück, falls du es vergisst. Amber Row zeigt ihn dir nie wieder: Schreib ihn auf oder leg ihn in deinem Passwort-Manager ab.",
+    "copy": "Code kopieren",
+    "copied": "Kopiert",
+    "stored": "Ich habe den Code sicher aufbewahrt.",
+    "storedRequired": "Bestätige bitte, dass du den Code aufbewahrt hast.",
+    "continue": "Weiter"
+  },
+  "signIn": {
+    "title": "Anmelden",
+    "heading": "Schön, dass du da bist.",
+    "submit": "Anmelden",
+    "submitting": "Wird angemeldet …",
+    "noAccount": "Noch kein Konto?",
+    "signUp": "Konto erstellen"
+  },
+  "ownerHome": {
+    "signedInAs": "Angemeldet als",
+    "comingSoon": "Bald legst du hier deinen ersten Barschrank an.",
+    "signOut": "Abmelden",
+    "signingOut": "Wird abgemeldet …"
+  },
+  "validation": {
+    "usernameRequired": "Gib einen Benutzernamen ein.",
+    "usernameInvalid": "Nur 3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.",
+    "passwordRequired": "Gib ein Passwort ein.",
+    "passwordTooShort": "Das Passwort braucht mindestens 12 Zeichen.",
+    "bootstrapCodeRequired": "Gib den Einrichtungscode ein."
+  },
+  "errors": {
+    "bootstrapCodeWrong": "Dieser Einrichtungscode stimmt nicht.",
+    "bootstrapClosed": "Amber Row ist schon eingerichtet. Ein neues Konto gibt es nur mit einer Einladung.",
+    "usernameInvalid": "Dieser Benutzername ist nicht erlaubt.",
+    "passwordTooShort": "Das Passwort braucht mindestens 12 Zeichen.",
+    "credentialsWrong": "Benutzername oder Passwort stimmt nicht.",
+    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+  }
+}

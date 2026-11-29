@@ -5,6 +5,7 @@
     "includes": ["**", "!src/apiClient/generated", "!src/app/routeTree.gen.ts", "!package-lock.json"]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 120 },
+  "css": { "parser": { "tailwindDirectives": true } },
   "linter": { "enabled": false },
   "assist": { "enabled": false }
 }

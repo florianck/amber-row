@@ -1,0 +1,92 @@
+import { useTranslation } from "react-i18next";
+import { withForm } from "../../../components/form";
+import { typedAsIs } from "./AuthScreen";
+import { explained, newPasswordProblem, requiredProblem, usernameProblem } from "./messages";
+
+export const signInDefaults = { username: "", password: "" };
+
+export const SignInFields = withForm({
+  defaultValues: signInDefaults,
+  render: function SignInFieldsRender({ form }) {
+    const { t } = useTranslation("auth");
+    return (
+      <>
+        <form.AppField
+          name="username"
+          validators={{ onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.usernameRequired")) }}
+        >
+          {(field) => (
+            <field.TextField label={t("fields.username")} autoComplete="username" enterKeyHint="next" {...typedAsIs} />
+          )}
+        </form.AppField>
+        <form.AppField
+          name="password"
+          validators={{ onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.passwordRequired")) }}
+        >
+          {(field) => (
+            <field.PasswordField
+              label={t("fields.password")}
+              revealLabel={t("fields.revealPassword")}
+              autoComplete="current-password"
+              enterKeyHint="go"
+            />
+          )}
+        </form.AppField>
+      </>
+    );
+  },
+});
+
+export const signUpDefaults = { bootstrapCode: "", username: "", password: "" };
+
+export const SignUpFields = withForm({
+  defaultValues: signUpDefaults,
+  render: function SignUpFieldsRender({ form }) {
+    const { t } = useTranslation("auth");
+    return (
+      <>
+        <form.AppField
+          name="bootstrapCode"
+          validators={{
+            onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.bootstrapCodeRequired")),
+          }}
+        >
+          {(field) => (
+            <field.TextField
+              label={t("fields.bootstrapCode")}
+              hint={t("signUp.bootstrapCodeHint")}
+              autoComplete="off"
+              enterKeyHint="next"
+              {...typedAsIs}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="username" validators={{ onDynamic: ({ value }) => explained(t, usernameProblem(value)) }}>
+          {(field) => (
+            <field.TextField
+              label={t("fields.username")}
+              hint={t("signUp.usernameHint")}
+              autoComplete="username"
+              enterKeyHint="next"
+              {...typedAsIs}
+            />
+          )}
+        </form.AppField>
+        <form.AppField
+          name="password"
+          validators={{ onDynamic: ({ value }) => explained(t, newPasswordProblem(value)) }}
+        >
+          {(field) => (
+            <field.PasswordField
+              label={t("fields.password")}
+              hint={t("signUp.passwordHint")}
+              revealLabel={t("fields.revealPassword")}
+              autoComplete="new-password"
+              enterKeyHint="go"
+            />
+          )}
+        </form.AppField>
+      </>
+    );
+  },
+});

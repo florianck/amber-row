@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-ext-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-ext-700.css";
+@import "@fontsource/playfair-display/latin-500.css";
+@import "@fontsource/playfair-display/latin-ext-500.css";
+@import "@fontsource/playfair-display/latin-700.css";
+@import "@fontsource/playfair-display/latin-ext-700.css";
+@import "@fontsource/playfair-display/latin-400-italic.css";
+@import "@fontsource/playfair-display/latin-ext-400-italic.css";
+@import "@fontsource/playfair-display/latin-500-italic.css";
+@import "@fontsource/playfair-display/latin-ext-500-italic.css";
+@import "@fontsource/cormorant-garamond/latin-500.css";
+@import "@fontsource/cormorant-garamond/latin-ext-500.css";
+@import "@fontsource/cormorant-garamond/latin-600.css";
+@import "@fontsource/cormorant-garamond/latin-ext-600.css";
+@import "@fontsource/cormorant-garamond/latin-500-italic.css";
+@import "@fontsource/cormorant-garamond/latin-ext-500-italic.css";
+@import "@fontsource/cormorant-sc/latin-500.css";
+@import "@fontsource/cormorant-sc/latin-ext-500.css";
+@import "@fontsource/cormorant-sc/latin-600.css";
+@import "@fontsource/cormorant-sc/latin-ext-600.css";
+
+@theme {
+  --color-*: initial;
+  --color-bg: #0f0d0b;
+  --color-surface: #1a1714;
+  --color-raised: #25201b;
+  --color-line: #342c23;
+  --color-text: #f4ece0;
+  --color-muted: #a99c8a;
+  --color-faint: #6f6457;
+  --color-amber: #e2a24c;
+  --color-amber-hi: #f6c47a;
+  --color-brass: #8f6630;
+  --color-danger: #ff7a5c;
+  --color-ok: #9fcf8a;
+  --color-on-amber: #1d1308;
+  --color-glow: rgb(226 162 76 / 0.32);
+
+  --radius-field: 14px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-classic: "Cormorant Garamond", Georgia, serif;
+  --font-sc: "Cormorant SC", Georgia, serif;
+  --font-sans: Inter, system-ui, sans-serif;
+
+  --tracking-sc: 0.25em;
+
+  --shadow-glow: 0 8px 24px var(--color-glow);
+  --shadow-focus: 0 0 0 3px rgb(226 162 76 / 0.15);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: rgb(226 162 76 / 0.35);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber-hi);
+    outline-offset: 2px;
+  }
+}

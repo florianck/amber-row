@@ -11,13 +11,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function Shell() {
   return (
-    <>
-      <header>
-        <h1>Amber Row</h1>
-      </header>
-      <main>
-        <Outlet />
-      </main>
-    </>
+    <main className="mx-auto min-h-dvh w-full max-w-md">
+      <Outlet />
+    </main>
   );
 }
