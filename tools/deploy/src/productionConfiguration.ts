@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 export type SettingLocation = "github-environment-secret" | "github-environment-variable" | "vercel-production";
 
-export type Setting = { name: string; location: SettingLocation };
+export type Setting = { name: string; location: SettingLocation; optional?: boolean };
 
 export type ProductionConfiguration = { state: "absent" | "partial" | "complete"; missing: string[] };
 
@@ -13,11 +13,13 @@ export const readProductionSettings = (): Setting[] =>
 
 export const isGitHubSetting = ({ location }: Setting): boolean => location !== "vercel-production";
 
+export const isRequiredGitHubSetting = (setting: Setting): boolean => isGitHubSetting(setting) && setting.optional !== true;
+
 export const checkProductionConfiguration = (
   settings: readonly Setting[],
   environment: Readonly<Record<string, string | undefined>>,
 ): ProductionConfiguration => {
-  const gitHubSettings = settings.filter(isGitHubSetting).map(({ name }) => name);
+  const gitHubSettings = settings.filter(isRequiredGitHubSetting).map(({ name }) => name);
   const missing = gitHubSettings.filter((name) => (environment[name] ?? "") === "");
   if (missing.length === 0) {
     return { state: "complete", missing };

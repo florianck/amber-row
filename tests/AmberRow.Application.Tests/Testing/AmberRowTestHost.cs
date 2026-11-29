@@ -6,6 +6,7 @@
 namespace AmberRow.Application.Tests.Testing;
 
 using AmberRow.Application;
+using AmberRow.Application.ErrorReporting;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -19,6 +20,12 @@ using Testcontainers.PostgreSql;
 public sealed class AmberRowTestHost : IAsyncLifetime
 {
     public const string BuildVersion = "1.2.3-test";
+
+    public static readonly ErrorReportingSettings ErrorReporting = new(
+        Dsn: null,
+        "test",
+        BuildVersion
+    );
 
     public const string PhotoStoreAccessKey = "amberrow";
     public const string PhotoStoreSecretKey = "amberrow-secret";
@@ -72,6 +79,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         services = new ServiceCollection()
             .AddLogging()
             .AddSingleton(new BuildVersion(BuildVersion))
+            .AddSingleton(ErrorReporting)
             .AddApplication()
             .AddInfrastructure(configuration)
             .BuildServiceProvider(

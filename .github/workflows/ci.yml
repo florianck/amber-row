@@ -337,6 +337,8 @@ jobs:
       PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
       # renovate: datasource=npm depName=vercel
       VERCEL_CLI_VERSION: 68.0.0
+      # renovate: datasource=npm depName=@sentry/cli
+      SENTRY_CLI_VERSION: 3.8.2
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -392,6 +394,30 @@ jobs:
       - name: Smoke-check production
         if: steps.configuration.outputs.configured == 'true'
         run: node tools/deploy/src/cli.ts smoke-check --base-url "$PUBLIC_BASE_URL" --expected-version "$GITHUB_SHA"
+      - name: Look for the Sentry auth token
+        id: sentry
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=PWA source maps not uploaded::Set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT in the production environment to upload them to Sentry."
+          fi
+      - name: Upload the PWA source maps to Sentry
+        id: source-maps
+        if: steps.configuration.outputs.configured == 'true' && steps.sentry.outputs.configured == 'true'
+        working-directory: src/ClientApp
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SOURCE_MAP_URL_PREFIX: "~/assets"
+        run: |
+          npm ci
+          npx vite build --sourcemap hidden
+          npx --yes "@sentry/cli@$SENTRY_CLI_VERSION" sourcemaps upload --release "$GITHUB_SHA" --url-prefix "$SOURCE_MAP_URL_PREFIX" dist/assets
       - name: Prune the container images
         if: ${{ !cancelled() && steps.promote.outcome == 'success' }}
         env:
