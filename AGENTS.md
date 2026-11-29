@@ -14,6 +14,7 @@ Worked on only in Claude Code cloud sessions: `gh` is search-only; every other G
 - Required checks are never weakened, skipped or bypassed.
 - Merge your own PR once every required check passes and you judge the owner would be fine with it (it follows `docs/requirements.md`, the ADRs and the ticket). When in doubt, leave it open for the owner.
 - Test-first (`tdd` skill): a behaviour change starts with a failing test.
+- Run `npm ci` at the repo root once per clone: it installs the Lefthook pre-commit hook. Never commit with `--no-verify`. A new gate adds a job to `lefthook.yml`, and the whole hook stays within 5 s on staged files.
 - One ticket, one `feat/<slug>` or `fix/<slug>` branch, one PR. Commits and PR titles follow Conventional Commits.
 
 ## Cloud environment
