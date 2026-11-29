@@ -18,7 +18,7 @@ jobs:
   frontend:
     name: Frontend mutation score
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: src/ClientApp

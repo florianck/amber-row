@@ -14,19 +14,19 @@ Why: QuestPDF adds ~11 MB of native code, needs no system packages or fonts, ren
 
 ## Comparison
 
-|                                      | QuestPDF 2026.9.2                                                                                           | Headless Chromium (PuppeteerSharp 25.18.1 / Microsoft.Playwright 1.65.1)                                                                                          | Browser print CSS (client)                                                                                                                                    |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Licence                              | Community licence, free for individuals (revenue < USD 1M) — see below. Source-available, not OSI.          | Libraries MIT; Chromium BSD-style. Free.                                                                                                                          | Free.                                                                                                                                                         |
-| Extra image size                     | ~11 MB native (`linux-x64`: `libquestpdf_skia.so` + `libquestpdf_qpdf.so`) + fonts (~0.6 MB per static TTF) | Chrome headless shell ~273 MB uncompressed + its system libs (`--with-deps`); Playwright also ships a Node driver (~144 MB for all platforms in the 229 MB nupkg) | none                                                                                                                                                          |
-| System deps                          | glibc ≥ 2.27, libstdc++ only (`readelf`); no fontconfig. Musl build exists.                                 | nss, nspr, X/GTK libs etc.; `--no-sandbox` as root                                                                                                                | none                                                                                                                                                          |
-| Cold path                            | first document ~200–250 ms (native load, font scan)                                                         | first launch 8.6 s on cold disk, ~240 ms warm                                                                                                                     | none on server                                                                                                                                                |
-| 40-Bottle Menu (1600 px WebP photos) | 1.6 s wall / 1.8–2.2 s CPU, +40 MB WS, **1.6 MB PDF**                                                       | 2.2 s wall, 1.0–1.1 GB PSS (browser), **28 MB PDF**; with JPEG photos 0.5 s, 0.6–0.7 GB, 1.4 MB                                                                   | client CPU                                                                                                                                                    |
-| Single Menu Page                     | 35–90 ms warm, 70 KB PDF                                                                                    | 0.4–0.6 s, 2.8 MB PDF (WebP) / 160 KB (JPEG)                                                                                                                      | —                                                                                                                                                             |
-| Fonts                                | Registered from app files; `UseSystemFonts=false` for reproducible output; subset-embedded as CID TrueType  | `@font-face` data URLs; subset-embedded                                                                                                                           | depends on browser and OS; Safari iOS print control weak                                                                                                      |
-| QR code                              | SVG via `.Svg(...)`                                                                                         | inline SVG                                                                                                                                                        | inline SVG                                                                                                                                                    |
-| Exact A5, no page numbers            | `PageSizes.A5`, no footer = no numbers                                                                      | `@page { size: A5 }`, `PreferCSSPageSize`                                                                                                                         | `@page size` supported in Chromium/Firefox; Safari from 18.2 per caniuse (verify A5); user must untick "headers and footers" or browser adds URL/page numbers |
-| Testability                          | `GenerateImages()` → PNG snapshots; byte-identical PDFs with fixed metadata; `Verify.QuestPDF` 3.1.0 (MIT)  | screenshot diffs via Playwright; PDF bytes not checked                                                                                                            | Playwright `page.pdf()` / screenshot of print media                                                                                                           |
-| Fit with Vercel                      | good                                                                                                        | poor: memory, image size, cold start, response size                                                                                                               | no server cost; output not controlled                                                                                                                         |
+|  | QuestPDF 2026.9.2 | Headless Chromium (PuppeteerSharp 25.18.1 / Microsoft.Playwright 1.65.1) | Browser print CSS (client) |
+| --- | --- | --- | --- |
+| Licence | Community licence, free for individuals (revenue < USD 1M) — see below. Source-available, not OSI. | Libraries MIT; Chromium BSD-style. Free. | Free. |
+| Extra image size | ~11 MB native (`linux-x64`: `libquestpdf_skia.so` + `libquestpdf_qpdf.so`) + fonts (~0.6 MB per static TTF) | Chrome headless shell ~273 MB uncompressed + its system libs (`--with-deps`); Playwright also ships a Node driver (~144 MB for all platforms in the 229 MB nupkg) | none |
+| System deps | glibc ≥ 2.27, libstdc++ only (`readelf`); no fontconfig. Musl build exists. | nss, nspr, X/GTK libs etc.; `--no-sandbox` as root | none |
+| Cold path | first document ~200–250 ms (native load, font scan) | first launch 8.6 s on cold disk, ~240 ms warm | none on server |
+| 40-Bottle Menu (1600 px WebP photos) | 1.6 s wall / 1.8–2.2 s CPU, +40 MB WS, **1.6 MB PDF** | 2.2 s wall, 1.0–1.1 GB PSS (browser), **28 MB PDF**; with JPEG photos 0.5 s, 0.6–0.7 GB, 1.4 MB | client CPU |
+| Single Menu Page | 35–90 ms warm, 70 KB PDF | 0.4–0.6 s, 2.8 MB PDF (WebP) / 160 KB (JPEG) | — |
+| Fonts | Registered from app files; `UseSystemFonts=false` for reproducible output; subset-embedded as CID TrueType | `@font-face` data URLs; subset-embedded | depends on browser and OS; Safari iOS print control weak |
+| QR code | SVG via `.Svg(...)` | inline SVG | inline SVG |
+| Exact A5, no page numbers | `PageSizes.A5`, no footer = no numbers | `@page { size: A5 }`, `PreferCSSPageSize` | `@page size` supported in Chromium/Firefox; Safari from 18.2 per caniuse (verify A5); user must untick "headers and footers" or browser adds URL/page numbers |
+| Testability | `GenerateImages()` → PNG snapshots; byte-identical PDFs with fixed metadata; `Verify.QuestPDF` 3.1.0 (MIT) | screenshot diffs via Playwright; PDF bytes not checked | Playwright `page.pdf()` / screenshot of print media |
+| Fit with Vercel | good | poor: memory, image size, cold start, response size | no server cost; output not controlled |
 
 ## QuestPDF details
 
@@ -68,14 +68,14 @@ From the package's `LICENSE.md` (2026.9.2, published 2026-11-12 on NuGet):
 
 Prototype: Cover Page + N Menu Pages, A5, 15 mm margins, title, style line, 110 mm photo, a paragraph. Synthetic noisy photos (worst case for JPEG), WebP q80. QuestPDF 2026.9.2, .NET 10.0.114, Release build.
 
-| Bottles / photo px / DPI      | Wall       | CPU       | Extra memory (WS) | PDF                 |
-| ----------------------------- | ---------- | --------- | ----------------- | ------------------- |
-| 1 page, cold (first document) | 200–250 ms | ~250 ms   | +30 MB            | 70 KB (static font) |
-| 1 page, warm                  | 35–90 ms   | same      | +4 MB             | 70 KB               |
-| 40 / 1600 / 288               | 1.6 s      | 1.8–2.2 s | +40 MB            | 1.6–1.8 MB          |
-| 40 / 1600 / 150               | 0.85 s     | 1.0–1.3 s | +40 MB            | 0.84 MB             |
-| 40 / 3000 / 288               | 3.0 s      | 3.3–3.6 s | +55 MB            | 1.7 MB              |
-| 100 / 1600 / 288              | 3.8 s      | 4.0–4.5 s | +60 MB            | **4.2 MB**          |
+| Bottles / photo px / DPI | Wall | CPU | Extra memory (WS) | PDF |
+| --- | --- | --- | --- | --- |
+| 1 page, cold (first document) | 200–250 ms | ~250 ms | +30 MB | 70 KB (static font) |
+| 1 page, warm | 35–90 ms | same | +4 MB | 70 KB |
+| 40 / 1600 / 288 | 1.6 s | 1.8–2.2 s | +40 MB | 1.6–1.8 MB |
+| 40 / 1600 / 150 | 0.85 s | 1.0–1.3 s | +40 MB | 0.84 MB |
+| 40 / 3000 / 288 | 3.0 s | 3.3–3.6 s | +55 MB | 1.7 MB |
+| 100 / 1600 / 288 | 3.8 s | 4.0–4.5 s | +60 MB | **4.2 MB** |
 
 - **Active CPU:** even 100 whole-Menu prints a month (~5 s each) is < 10 min of the ~4 h Hobby allowance. Vercel's 1 vCPU is slower than this VM (verify); still negligible.
 - **Memory:** tens of MB on top of the app; nowhere near 2 GB.

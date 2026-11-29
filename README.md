@@ -4,7 +4,11 @@ Amber Row lets people manage the spirits in their home bar and show them to gues
 
 ## Run it locally
 
-Needs Docker, the .NET 10 SDK and Node 22.
+Needs Docker, the .NET 10 SDK and Node 22. Install the pre-commit hook once:
+
+```sh
+npm ci
+```
 
 Start the local services: Postgres, RustFS with a public-read `photos` bucket, the Anthropic stub, and the database migrations:
 
@@ -34,4 +38,5 @@ dotnet test --solution AmberRow.slnx    # needs Docker for Testcontainers
 npm --prefix src/ClientApp test
 npm --prefix src/ClientApp run mutate   # StrykerJS on the feature lines changed since origin/main
 docker compose up --wait --build app && npm --prefix src/ClientApp run e2e
+npm run gates -- files                  # the repository gates over every tracked file
 ```

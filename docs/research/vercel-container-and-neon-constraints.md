@@ -6,12 +6,12 @@ Question (issue #5): which constraints of Vercel's container runtime (Hobby) and
 
 ## Design-shaping summary
 
-| Topic           | Constraint                                                                                                                | Design consequence                                                                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Topic | Constraint | Design consequence |
+| --- | --- | --- |
 | Background work | Request-driven: instances scale down after ~5 min without traffic (prod), SIGTERM with ~30 s grace. No always-on process. | No `BackgroundService` outbox poller. Dispatch the outbox **inline after commit** within the request (or `waitUntil`-style tail), and sweep leftovers on the next request / daily cron. |
-| Request body    | 4.5 MB max request (and non-streamed response) body; larger returns 413 `FUNCTION_PAYLOAD_TOO_LARGE`.                     | Downscale photos **in the browser** before upload (WebP, well under 4.5 MB; target a few hundred KB anyway for Neon storage). Set Kestrel/form limits to match.                         |
-| Migrations      | Running `Database.Migrate()` at startup races across instances and slows cold start.                                      | Build an EF Core **migration bundle** in GitHub Actions and run it against Neon's **direct** (non-pooler) endpoint **before** deploying the new image.                                  |
-| Cold start      | No published figure for container cold start (verify). Neon wake adds a few hundred ms.                                   | Expect a noticeable first request after idle (container + Neon wake stacked). Keep the image small, consider ReadyToRun/trimmed publish; measure after first deploy.                    |
+| Request body | 4.5 MB max request (and non-streamed response) body; larger returns 413 `FUNCTION_PAYLOAD_TOO_LARGE`. | Downscale photos **in the browser** before upload (WebP, well under 4.5 MB; target a few hundred KB anyway for Neon storage). Set Kestrel/form limits to match. |
+| Migrations | Running `Database.Migrate()` at startup races across instances and slows cold start. | Build an EF Core **migration bundle** in GitHub Actions and run it against Neon's **direct** (non-pooler) endpoint **before** deploying the new image. |
+| Cold start | No published figure for container cold start (verify). Neon wake adds a few hundred ms. | Expect a noticeable first request after idle (container + Neon wake stacked). Keep the image small, consider ReadyToRun/trimmed publish; measure after first deploy. |
 
 ## Vercel container runtime (Hobby)
 

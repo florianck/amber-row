@@ -27,14 +27,14 @@ What React Router still wins: familiarity for the owner, a larger installed base
 
 ## Current versions (npm, 2026-11-29)
 
-| Package                   | `latest`  | Published  | Notes                                                                                                                         |
-| ------------------------- | --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `@tanstack/react-router`  | 1.170.46  | 2026-10-22 | peer `react >=18 \|\| >=19`, engines `node >=20.19`. Still v1, no v2 dist-tag (only `pre`, `alpha`, `beta`).                  |
-| `@tanstack/router-plugin` | 1.170.0   | 2026-11-28 | peer `vite >=6`, `@tanstack/react-router ^1.170.46`                                                                           |
-| `@tanstack/router-cli`    | 1.168.1   |            | `tsr generate` for CI (see below)                                                                                             |
-| `@tanstack/react-start`   | 1.170.0   | 2026-11-28 | Docs: "TanStack Start is stable" with a "Migrate from the Release Candidate" guide (`docs/start/framework/react/overview.md`) |
-| `react-router`            | **8.5.3** | 2026-11-24 | v8.0.0 shipped 2026-06-17; v7 still patched (`version-7` = 7.18.7, same day)                                                  |
-| `@react-router/dev`       | 8.5.3     | 2026-11-24 | framework-mode Vite plugin and typegen                                                                                        |
+| Package | `latest` | Published | Notes |
+| --- | --- | --- | --- |
+| `@tanstack/react-router` | 1.170.46 | 2026-10-22 | peer `react >=18 \|\| >=19`, engines `node >=20.19`. Still v1, no v2 dist-tag (only `pre`, `alpha`, `beta`). |
+| `@tanstack/router-plugin` | 1.170.0 | 2026-11-28 | peer `vite >=6`, `@tanstack/react-router ^1.170.46` |
+| `@tanstack/router-cli` | 1.168.1 |  | `tsr generate` for CI (see below) |
+| `@tanstack/react-start` | 1.170.0 | 2026-11-28 | Docs: "TanStack Start is stable" with a "Migrate from the Release Candidate" guide (`docs/start/framework/react/overview.md`) |
+| `react-router` | **8.5.3** | 2026-11-24 | v8.0.0 shipped 2026-06-17; v7 still patched (`version-7` = 7.18.7, same day) |
+| `@react-router/dev` | 8.5.3 | 2026-11-24 | framework-mode Vite plugin and typegen |
 
 - **React Router v8** (CHANGELOG, "v8.0.0"):
   - It is "the first major release on our new planned yearly major release cadence", with v9 aimed at around May/June 2027 to track Node EOL.
@@ -195,12 +195,9 @@ frontend/src/
 Example of the intended thinness:
 
 ```tsx
-export const Route = createFileRoute("/menu/$cabinetId")({
+export const Route = createFileRoute('/menu/$cabinetId')({
   loader: ({ context, params }) =>
-    context.queryClient.query({
-      ...menuQueries.detail(params.cabinetId),
-      staleTime: "static",
-    }),
+    context.queryClient.query({ ...menuQueries.detail(params.cabinetId), staleTime: 'static' }),
   pendingComponent: MenuPending,
   errorComponent: MenuError,
   component: MenuRoute,

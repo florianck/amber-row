@@ -44,12 +44,12 @@ Positions of Bogard, Dahan, Vernon, Jovanović and Dudycz come from search snipp
 
 When each fits:
 
-|             | Pre-commit (same transaction)                              | Post-commit (outbox)                                                 |
-| ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| Consistency | atomic: handler failure rolls back the use case            | eventual; use case succeeds even if a handler fails                  |
-| Right for   | changes to other aggregates in the same DB                 | external calls, slow or CPU work, anything retryable                 |
-| Cost        | ~50 LOC, no new tables                                     | table, claim/retry/poison logic, idempotent handlers, drain triggers |
-| Risk        | a buggy handler blocks the main action; longer transaction | duplicates, delay, the "has it run yet?" question in tests and UI    |
+|  | Pre-commit (same transaction) | Post-commit (outbox) |
+| --- | --- | --- |
+| Consistency | atomic: handler failure rolls back the use case | eventual; use case succeeds even if a handler fails |
+| Right for | changes to other aggregates in the same DB | external calls, slow or CPU work, anything retryable |
+| Cost | ~50 LOC, no new tables | table, claim/retry/poison logic, idempotent handlers, drain triggers |
+| Risk | a buggy handler blocks the main action; longer transaction | duplicates, delay, the "has it run yet?" question in tests and UI |
 
 ## Positions of the usual authorities
 
@@ -69,14 +69,14 @@ When each fits:
 
 ## Libraries (versions and licences checked on NuGet, 2026-11-29)
 
-| Package                                             | Latest              | Licence                                                                                         | Fit here                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MediatR                                             | 15.0.0 (2026-11-12) | `LICENSE.md` in the package: Reciprocal Public License 1.5, or Lucky Penny's commercial licence | No. RPL is copyleft, the commercial licence is paid (a free community tier exists: verify terms), and AGENTS rules forbid MediatR.                                                                                                                                                                                                                                                                                                                    |
-| MassTransit                                         | 9.3.0 (2026-11-18)  | `licenseUrl` https://massient.com/license (commercial); last v8 is 8.5.12, Apache-2.0           | No: commercial, broker-oriented; v8 is frozen.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Mediator (martinothamar) `Mediator.SourceGenerator` | 3.0.2 (2026-03-22)  | MIT (package `LICENSE`)                                                                         | Possible but unnecessary; adds a dependency for a `foreach` over DI handlers.                                                                                                                                                                                                                                                                                                                                                                         |
-| WolverineFx (+ `.EntityFrameworkCore`)              | 6.66.0 (2026-11-27) | MIT                                                                                             | **No.** The durable outbox relies on a `DurabilityAgent` running in the background and on leader election that "holds a **session-level PostgreSQL advisory lock**". Wolverine docs say to "Avoid PgBouncer … in transaction-pooling mode … This _will_ break leader election". Neon's pooler is PgBouncer in transaction mode. https://github.com/JasperFx/wolverine/blob/main/docs/guide/durability/postgresql.md, `docs/guide/durability/index.md` |
-| DotNetCore.CAP                                      | 10.0.2 (2026-08-01) | MIT                                                                                             | No. The README lists only broker transports (Kafka, RabbitMQ, ASB, SQS, NATS, Redis Streams, Pulsar). Retries run on a polling schedule (`FailedRetryInterval`, fallback window 4 min), which assumes a live process. https://github.com/dotnetcore/CAP                                                                                                                                                                                               |
-| Paramore.Brighter (+ `.Outbox.PostgreSql`)          | 10.8.2 (2026-11-23) | MIT                                                                                             | No. The outbox (`DepositPost`/`ClearOutbox`) targets an external broker; its in-memory transport is "for testing". https://github.com/BrighterCommand/Brighter                                                                                                                                                                                                                                                                                        |
+| Package | Latest | Licence | Fit here |
+| --- | --- | --- | --- |
+| MediatR | 15.0.0 (2026-11-12) | `LICENSE.md` in the package: Reciprocal Public License 1.5, or Lucky Penny's commercial licence | No. RPL is copyleft, the commercial licence is paid (a free community tier exists: verify terms), and AGENTS rules forbid MediatR. |
+| MassTransit | 9.3.0 (2026-11-18) | `licenseUrl` https://massient.com/license (commercial); last v8 is 8.5.12, Apache-2.0 | No: commercial, broker-oriented; v8 is frozen. |
+| Mediator (martinothamar) `Mediator.SourceGenerator` | 3.0.2 (2026-03-22) | MIT (package `LICENSE`) | Possible but unnecessary; adds a dependency for a `foreach` over DI handlers. |
+| WolverineFx (+ `.EntityFrameworkCore`) | 6.66.0 (2026-11-27) | MIT | **No.** The durable outbox relies on a `DurabilityAgent` running in the background and on leader election that "holds a **session-level PostgreSQL advisory lock**". Wolverine docs say to "Avoid PgBouncer … in transaction-pooling mode … This _will_ break leader election". Neon's pooler is PgBouncer in transaction mode. https://github.com/JasperFx/wolverine/blob/main/docs/guide/durability/postgresql.md, `docs/guide/durability/index.md` |
+| DotNetCore.CAP | 10.0.2 (2026-08-01) | MIT | No. The README lists only broker transports (Kafka, RabbitMQ, ASB, SQS, NATS, Redis Streams, Pulsar). Retries run on a polling schedule (`FailedRetryInterval`, fallback window 4 min), which assumes a live process. https://github.com/dotnetcore/CAP |
+| Paramore.Brighter (+ `.Outbox.PostgreSql`) | 10.8.2 (2026-11-23) | MIT | No. The outbox (`DepositPost`/`ClearOutbox`) targets an external broker; its in-memory transport is "for testing". https://github.com/BrighterCommand/Brighter |
 
 All the durable options assume an always-on process (a poller, sweeper or durability agent). Amber Row has none (`docs/research/vercel-container-and-neon-constraints.md`). A library would fight the hosting model and add a large dependency for a handful of events. **Hand-roll.**
 
@@ -92,12 +92,12 @@ From `docs/requirements.md` and `GLOSSARY.md`. The CODING_STANDARDS examples don
 
 Candidates that would actually exist:
 
-| Event (raiser)                                         | Handler (reactor)                                                               | Kind                                                                                                                           |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `CabinetDeleted` (Cabinets)                            | Bottles: remove or Finish the Cabinet's Bottles, delete their photos            | pre-commit; or no event at all if the Cabinet invariant is "only empty Cabinets can be deleted" (domain decision for grilling) |
-| `OwnerRegistered` (Auth)                               | Cabinets: create a first Cabinet; Autofill: open the Owner's Autofill Allowance | pre-commit (or lazy creation, which needs no event)                                                                            |
-| `OwnerDeleted` (Auth), if account deletion is in scope | Cabinets, Bottles, Autofill: delete the Owner's data                            | pre-commit                                                                                                                     |
-| `BottleAdded` / `BottleFinished` (Bottles)             | none in v1; future: "print this Menu Page" prompt, cache invalidation, stats    | none yet                                                                                                                       |
+| Event (raiser) | Handler (reactor) | Kind |
+| --- | --- | --- |
+| `CabinetDeleted` (Cabinets) | Bottles: remove or Finish the Cabinet's Bottles, delete their photos | pre-commit; or no event at all if the Cabinet invariant is "only empty Cabinets can be deleted" (domain decision for grilling) |
+| `OwnerRegistered` (Auth) | Cabinets: create a first Cabinet; Autofill: open the Owner's Autofill Allowance | pre-commit (or lazy creation, which needs no event) |
+| `OwnerDeleted` (Auth), if account deletion is in scope | Cabinets, Bottles, Autofill: delete the Owner's data | pre-commit |
+| `BottleAdded` / `BottleFinished` (Bottles) | none in v1; future: "print this Menu Page" prompt, cache invalidation, stats | none yet |
 
 So v1 has **0 to 3 handlers, all pure database work on other aggregates in the same Postgres**. None needs post-commit delivery. Autofill consumes the Allowance inside its own use case, because the allowance check must be atomic with the call. This changes the recommendation: keep the event seam for extensibility, which is the owner's explicit requirement, but **don't build the outbox until a handler needs it**.
 
