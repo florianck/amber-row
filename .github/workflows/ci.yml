@@ -320,7 +320,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
+    needs: [repository, renovate-config, backend, backend-mutation, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
