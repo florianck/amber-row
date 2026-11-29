@@ -12,6 +12,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 - The owner can generate a **printed menu** (PDF) with one simple action: A5 portrait, one bottle per page with photo, plus a cover page with the cabinet's name and QR code. When a bottle is added, the owner can print **just that one page** and insert it into the folder, so pages carry no page numbers (decided 2026-11-29).
 - Adding a bottle is AI-assisted from day one: Claude Sonnet fills in the details from a photo of the whole bottle with its label readable, from model knowledge only (no web search), using the owner's Claude API key, with a monthly limit per account (decided 2026-11-29).
 - UI in German, built on i18n keys; code and docs in English.
+- Amber Row is a private hobby app for the owner and invited friends, not an advertised product: v1 has no Impressum and no privacy page, but an Owner can delete their account with everything in it (decided 2026-11-29, ADR-0017).
 - Menus in several languages come later, not in v1, but the data is prepared for them: a Bottle's texts are stored per language, with German as the Source Language in v1 (decided 2026-11-29, ADR-0012).
 - Look and feel: amber, classic, refined. A drink in a warm living room, or in Harvey Specter's office after a successful day. App and digital menu dark only; printed menu light for printing. The visual design reference is the HTML prototype on the never-merged branch `prototype/visual-design` (decided 2026-11-29); every UI ticket links to it.
 
