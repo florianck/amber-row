@@ -10,6 +10,14 @@ Amber Row lets people manage the spirits in their home bar and show them to gues
 A person with an account who manages one or more Cabinets.
 _Avoid_: User, admin, host
 
+**Operator** (Betreiber):
+The person who runs Amber Row and pays for Claude. Inside the app the Operator is an ordinary **Owner** with no extra rights.
+_Avoid_: Admin, host
+
+**Invitation** (Einladung):
+A single-use, time-limited link with which an **Owner** lets one person become an **Owner**. Nobody can become an Owner without one.
+_Avoid_: Invite code, referral, sign-up code
+
 **Guest** (Gast):
 Someone browsing an Owner's Menu without an account. Guests only look; they never act.
 _Avoid_: Visitor, customer
@@ -47,6 +55,10 @@ _Avoid_: AI import, scan, recognition
 **Autofill Allowance** (Autofill-Kontingent):
 How many Autofills an Owner may use in one calendar month. Once it is used up, Autofill is refused until the next month; the Owner can still add Bottles by hand.
 _Avoid_: Quota, credits, limit
+
+**Autofill Budget** (Autofill-Budget):
+How many Autofills all **Owners** together may use in one calendar month. Once it is used up, Autofill is refused for everyone, even an Owner with **Autofill Allowance** left.
+_Avoid_: Global quota, cap, spend limit
 
 **Tasting Notes** (Verkostungsnotizen):
 A Bottle's description of its nose, palate and finish, each optional.
