@@ -41,8 +41,12 @@ A Bottle the Owner keeps out of the Menu without it being Finished.
 _Avoid_: Hidden, private
 
 **Autofill** (Automatisch ausfüllen):
-Claude's suggestion of a Bottle's details from a photo of its label, which the Owner reviews before saving. Each Owner has a monthly allowance.
+Claude's suggestion of a Bottle's details from a photo of its label, which the Owner reviews before saving. Each use counts against the Owner's Autofill Allowance.
 _Avoid_: AI import, scan, recognition
+
+**Autofill Allowance** (Autofill-Kontingent):
+How many Autofills an Owner may use in one calendar month. Once it is used up, Autofill is refused until the next month; the Owner can still add Bottles by hand.
+_Avoid_: Quota, credits, limit
 
 ### Menu
 
