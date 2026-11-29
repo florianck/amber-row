@@ -29,6 +29,7 @@ interface PasswordReset {
 }
 
 async function resetThePassword(page: Page, { recoveryCode, password, username = "florian" }: PasswordReset) {
+  await expect(page.getByRole("heading", { level: 1, name: "Passwort zurücksetzen" })).toBeVisible();
   await page.getByLabel("Benutzername").fill(username);
   await page.getByLabel("Wiederherstellungscode").fill(recoveryCode);
   await page.getByLabel("Neues Passwort", { exact: true }).fill(password);
