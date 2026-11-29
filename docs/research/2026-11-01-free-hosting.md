@@ -48,3 +48,14 @@ Caveat: the research session's network blocked most vendor domains, so figures c
 - https://neon.com/pricing
 - https://developers.cloudflare.com/r2/pricing/
 - https://upstash.com/blog/backblaze-b2-pricing-explained-2026.md
+
+## Update 2026-11-29: no credit card allowed
+
+The owner rules out any credit card. Findings (web search only; vercel.com was not reachable from the session):
+
+- **Koyeb** now requires a card ($29 pre-authorization hold) since 2026-02. Out. https://www.koyeb.com/docs/faqs/pricing
+- **Cloud Run, Azure, Cloudflare R2** need a card or billing account. Out.
+- **Vercel** has a **Container Runtime (beta, all plans incl. Hobby)** that runs a plain Dockerfile on Vercel Functions, with an official ASP.NET Core (.NET 10) guide. Gotcha: the app must bind to `PORT` (default 80), not .NET's default 8080. Hobby (no card, non-commercial) is reported at roughly 1M invocations, 4 active-CPU hours, 2 GB memory / 1 vCPU, 300 s max duration per month/request; on exceeding an allowance, features pause (no overage billing). Cold start and container-specific limits are unverified. https://vercel.com/kb/guide/dot-net-asp-net-on-vercel-with-docker, https://vercel.com/docs/functions/runtimes/container, https://dev.to/abhijais1/is-vercel-free-what-the-hobby-plan-covers-in-2026-2ke
+- **Render** free web services can deploy a prebuilt image from GHCR (redeploy triggered via deploy hook/API; image-backed services don't auto-deploy). Sleeps after 15 min idle. https://render.com/docs/deploying-an-image
+- **Neon** needs no card and stays the database.
+- Photos: with no card, store them downscaled (WebP, a few hundred KB) in Postgres behind a storage port so they can move later.
