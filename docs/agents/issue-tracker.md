@@ -29,19 +29,11 @@ This repo is worked on only in Claude Code cloud sessions. There, the `gh` CLI i
 
 File issues only into `florianck/amber-row`. Never file into `mattpocock/skills` (the repo these skills come from).
 
-**Creating a repo label**: MCP has no label-create endpoint, but GitHub auto-creates unknown labels when they're applied. So applying a new label via `issue_write` `labels` creates it (grey `ededed`, no description). Check first with `mcp__github__get_label`. Only create labels a skill or `docs/agents/triage-labels.md` actually defines; never invent near-duplicates. Colour/description can be set afterwards at https://github.com/florianck/amber-row/labels.
+**Creating a repo label**: MCP has no label-create endpoint, but GitHub auto-creates unknown labels when they're applied. So applying a new label via `issue_write` `labels` creates it (grey `ededed`, no description). Check first with `mcp__github__get_label`. Only create labels a skill or the triage list in `AGENTS.md` defines; never invent near-duplicates. Colour/description can be set afterwards at https://github.com/florianck/amber-row/labels.
 
 ## Pull requests as a triage surface
 
-**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
-
-When set to `yes`, PRs run through the same labels and states as issues, using the MCP equivalents:
-
-- **Read a PR**: `mcp__github__pull_request_read` with `method: "get"`, `"get_comments"`, and `"get_diff"`.
-- **List external PRs for triage**: `gh api -X GET search/issues -f q='repo:florianck/amber-row is:pr is:open -author:florianck'`, then read each with `pull_request_read`.
-- **Comment**: `add_issue_comment` with the PR number as `issue_number`.
-- **Labels**: `issue_write` `method: "update"` with the PR number (PRs are issues for labels; same replace semantics).
-- **Close**: `mcp__github__update_pull_request` with `state: "closed"`.
+**PRs as a request surface: no.** Only collaborators can open PRs. `/triage` reads this flag.
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: try `pull_request_read` `get` first and fall back to `issue_read` `get`.
 
