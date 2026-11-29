@@ -1,0 +1,26 @@
+import { queryOptions } from "@tanstack/react-query";
+import { authApi } from "../../apiClient/apiClient";
+import { AppError, callApi } from "../../apiClient/appError";
+import type { Owner } from "../../apiClient/generated/data-contracts";
+
+const all = ["auth"] as const;
+
+async function signedInOwner(signal: AbortSignal): Promise<Owner | null> {
+  try {
+    return await callApi(authApi.getMe({ signal }));
+  } catch (error) {
+    if (error instanceof AppError && error.status === 401) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export const authQueries = {
+  all,
+  me: () =>
+    queryOptions({
+      queryKey: [...all, "me"] as const,
+      queryFn: ({ signal }) => signedInOwner(signal),
+    }),
+};

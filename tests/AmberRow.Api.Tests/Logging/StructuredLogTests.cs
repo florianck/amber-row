@@ -8,30 +8,42 @@ using AmberRow.Api.Tests.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-public sealed class StructuredLogTests : IDisposable
+public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
 {
     private const string Password = "Correct-Horse-Battery-Staple-7";
+    private const string WrongPassword = "Wrong-Horse-Battery-Staple-8";
+    private const string BootstrapCode = "bootstrap-code-6a1f9c";
     private const string RecoveryCode = "RECOVERY-4F7Q-9ZXK-22MB";
     private const string InvitationToken = "invitation-token-c2VjcmV0LXRva2Vu";
     private const string PhotoContent = "PHOTO-BYTES-OF-A-BOTTLE";
     private const string RequestBodyMarker = "request-body-marker-31337";
 
-    private static readonly string[] Secrets =
+    private readonly List<string> secrets =
     [
         Password,
+        WrongPassword,
+        BootstrapCode,
         RecoveryCode,
         InvitationToken,
         PhotoContent,
         RequestBodyMarker,
     ];
 
-    private readonly ProductionApp factory = new(services =>
-        services
-            .AddSingleton<CapturedConsole>()
-            .AddSingleton<ILoggerProvider>(provider =>
-                provider.GetRequiredService<CapturedConsole>()
-            )
-    );
+    private ProductionApp? factory;
+
+    private ProductionApp Factory =>
+        factory ?? throw new InvalidOperationException("xUnit starts the app before each test.");
+
+    public async ValueTask InitializeAsync() =>
+        factory = await postgres.StartProductionApp(
+            [new("Auth:BootstrapCode", BootstrapCode)],
+            services =>
+                services
+                    .AddSingleton<CapturedConsole>()
+                    .AddSingleton<ILoggerProvider>(provider =>
+                        provider.GetRequiredService<CapturedConsole>()
+                    )
+        );
 
     [Fact]
     public async Task The_console_log_is_one_JSON_object_per_line()
@@ -48,22 +60,34 @@ public sealed class StructuredLogTests : IDisposable
     }
 
     [Fact]
-    public async Task Request_bodies_photos_recovery_codes_invitation_tokens_and_passwords_are_never_logged()
+    public async Task Request_bodies_photos_codes_invitation_tokens_and_passwords_are_never_logged()
     {
         await DriveTheFlows();
 
         var log = string.Join(Environment.NewLine, Console().Lines);
-        Assert.All(Secrets, secret => Assert.DoesNotContain(secret, log, StringComparison.Ordinal));
+        Assert.All(secrets, secret => Assert.DoesNotContain(secret, log, StringComparison.Ordinal));
     }
 
-    public void Dispose() => factory.Dispose();
+    public async ValueTask DisposeAsync()
+    {
+        if (factory is not null)
+        {
+            await factory.DisposeAsync();
+        }
+    }
 
-    private CapturedConsole Console() => factory.Services.GetRequiredService<CapturedConsole>();
+    private CapturedConsole Console() => Factory.Services.GetRequiredService<CapturedConsole>();
 
     private async Task DriveTheFlows()
     {
+        using var client = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
+        await DriveTheAuthFlows(client);
+        await DriveTheFlowsStillToCome(client);
+    }
+
+    private async Task DriveTheAuthFlows(HttpClient client)
+    {
         var cancellationToken = TestContext.Current.CancellationToken;
-        using var client = factory.CreateClient();
 
         using var registration = await client.PostAsJsonAsync(
             new Uri("/api/auth/register", UriKind.Relative),
@@ -71,11 +95,44 @@ public sealed class StructuredLogTests : IDisposable
             {
                 Username = "owner",
                 Password,
+                BootstrapCode,
                 InvitationToken,
                 RequestBodyMarker,
             },
             cancellationToken
         );
+        registration.EnsureSuccessStatusCode();
+        var registered = await registration.Content.ReadFromJsonAsync<JsonElement>(
+            cancellationToken
+        );
+        var recoveryCode = registered.GetProperty("recoveryCode").GetString() ?? "";
+        secrets.AddRange([recoveryCode, recoveryCode.Replace("-", "", StringComparison.Ordinal)]);
+
+        using var me = await client.GetAsync(
+            new Uri("/api/auth/me", UriKind.Relative),
+            cancellationToken
+        );
+        using var signOut = await client.PostAsync(
+            new Uri("/api/auth/sign-out", UriKind.Relative),
+            content: null,
+            cancellationToken
+        );
+        using var wrongSignIn = await client.PostAsJsonAsync(
+            new Uri("/api/auth/sign-in", UriKind.Relative),
+            new { Username = "owner", Password = WrongPassword },
+            cancellationToken
+        );
+        using var signIn = await client.PostAsJsonAsync(
+            new Uri("/api/auth/sign-in", UriKind.Relative),
+            new { Username = "owner", Password },
+            cancellationToken
+        );
+        signIn.EnsureSuccessStatusCode();
+    }
+
+    private static async Task DriveTheFlowsStillToCome(HttpClient client)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
         using var passwordReset = await client.PostAsJsonAsync(
             new Uri("/api/auth/password-reset", UriKind.Relative),
             new

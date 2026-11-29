@@ -90,6 +90,7 @@ services:
         BUILD_VERSION: ${BUILD_VERSION:-local}
     environment:
       ConnectionStrings__AmberRow: Host=postgres;Database=amberrow;Username=amberrow;Password=amberrow
+      Auth__BootstrapCode: ${AUTH_BOOTSTRAP_CODE:-local-bootstrap-code}
       Anthropic__BaseUrl: http://anthropic-stub:4010
       PhotoStore__ServiceUrl: http://photo-store:9000
       PhotoStore__Bucket: photos

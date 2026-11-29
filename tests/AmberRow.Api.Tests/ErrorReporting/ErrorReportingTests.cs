@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Sentry;
 
-public sealed class ErrorReportingTests
+public sealed class ErrorReportingTests(PostgresServer postgres)
 {
     private const string Password = "Correct-Horse-Battery-Staple-7";
     private const string InvitationToken = "invitation-token-c2VjcmV0LXRva2Vu";
@@ -19,7 +19,7 @@ public sealed class ErrorReportingTests
     [Fact]
     public async Task Without_a_DSN_Sentry_is_not_started_and_the_PWA_gets_no_DSN()
     {
-        await using var factory = App(configuration: []);
+        await using var factory = await App(configuration: []);
 
         await RequestThatFails(factory);
 
@@ -31,7 +31,7 @@ public sealed class ErrorReportingTests
     public async Task With_a_DSN_an_unhandled_exception_reaches_Sentry_with_environment_and_release()
     {
         await using var ingest = await FakeSentryIngest.Start();
-        await using var factory = App([
+        await using var factory = await App([
             new("Sentry:Dsn", ingest.Dsn),
             new("Sentry:Environment", "preview"),
             new("Sentry:Release", "0123abc"),
@@ -53,7 +53,7 @@ public sealed class ErrorReportingTests
     public async Task A_captured_event_carries_no_personal_data_request_body_cookies_or_query()
     {
         await using var ingest = await FakeSentryIngest.Start();
-        await using var factory = App([new("Sentry:Dsn", ingest.Dsn)]);
+        await using var factory = await App([new("Sentry:Dsn", ingest.Dsn)]);
 
         await RequestThatFails(factory);
 
@@ -73,7 +73,7 @@ public sealed class ErrorReportingTests
     [Fact]
     public async Task With_a_DSN_the_PWA_gets_the_DSN_environment_and_release()
     {
-        await using var factory = App([
+        await using var factory = await App([
             new("Sentry:Dsn", "https://public@o1.ingest.de.sentry.io/2"),
             new("Sentry:Environment", "preview"),
             new("Sentry:Release", "0123abc"),
@@ -89,8 +89,10 @@ public sealed class ErrorReportingTests
         Assert.Equal("0123abc", configuration.GetProperty("release").GetString());
     }
 
-    private static ProductionApp App(IEnumerable<KeyValuePair<string, string>> configuration) =>
-        new(configuration, services => services.AddTransient<IStartupFilter, FailingEndpoint>());
+    private Task<ProductionApp> App(IEnumerable<KeyValuePair<string, string>> configuration) =>
+        postgres.StartProductionApp(configuration, services =>
+            services.AddTransient<IStartupFilter, FailingEndpoint>()
+        );
 
     private static async Task RequestThatFails(ProductionApp factory)
     {

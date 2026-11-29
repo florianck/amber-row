@@ -1,3 +1,4 @@
+using AmberRow.Api.Auth;
 using AmberRow.Api.Crawlers;
 using AmberRow.Api.ErrorReporting;
 using AmberRow.Api.Hosting;
@@ -10,19 +11,29 @@ builder.ListenOnPortFromEnvironment();
 builder.WriteJsonLogsToTheConsole();
 builder.ReportErrorsToSentryWhenConfigured();
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
 builder.Services.AddBuildVersion();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAuth(builder.Configuration);
+if (BuildTimeOpenApiDocument.IsBeingGenerated)
+{
+    builder.Services.KeepDataProtectionKeysInMemory();
+}
 
 var app = builder.Build();
+app.UseExceptionHandler();
 app.UseCrawlerExclusion();
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.MapRobotsTxt();
+app.MapAuthEndpoints();
 app.MapStatusEndpoints();
 app.MapErrorReportingEndpoints();
 app.MapSinglePageAppFallback();

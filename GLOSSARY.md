@@ -18,6 +18,14 @@ _Avoid_: Admin, host
 A single-use, time-limited link with which an **Owner** lets one person become an **Owner**. Nobody can become an Owner without one.
 _Avoid_: Invite code, referral, sign-up code
 
+**Bootstrap Code** (Einrichtungscode):
+A secret from the configuration with which the **Operator** registers the first **Owner**. It works only while no Owner exists.
+_Avoid_: Setup token, admin code, sign-up code
+
+**Recovery Code** (Wiederherstellungscode):
+A code shown to an **Owner** exactly once, at registration, with which they reset a forgotten password. Amber Row keeps only its hash.
+_Avoid_: Backup code, reset token
+
 **Guest** (Gast):
 Someone browsing an Owner's Menu without an account. Guests only look; they never act.
 _Avoid_: Visitor, customer

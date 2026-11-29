@@ -1,0 +1,17 @@
+namespace AmberRow.Application.Auth;
+
+using AmberRow.Domain;
+using AmberRow.Domain.Auth;
+
+public interface IOwnerAccounts
+{
+    Task<Result<OwnerId>> Register(
+        NewOwner owner,
+        Func<bool, Result> admission,
+        CancellationToken cancellationToken
+    );
+
+    Task<OwnerId?> FindByCredentials(Credentials credentials, CancellationToken cancellationToken);
+
+    Task<OwnerProfile?> Find(OwnerId owner, CancellationToken cancellationToken);
+}

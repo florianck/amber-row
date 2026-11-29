@@ -1,0 +1,59 @@
+namespace AmberRow.Infrastructure.Auth;
+
+using AmberRow.Application.Auth;
+using AmberRow.Domain;
+using AmberRow.Domain.Auth;
+using AmberRow.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccount> accounts)
+    : IOwnerAccounts
+{
+    public async Task<Result<OwnerId>> Register(
+        NewOwner owner,
+        Func<bool, Result> admission,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await OwnerAccountsModel.LockAgainstConcurrentRegistrations(db, cancellationToken);
+        if (admission(await db.Users.AnyAsync(cancellationToken)).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        var account = new OwnerAccount
+        {
+            Id = Guid.NewGuid(),
+            UserName = owner.Username.Value,
+            RecoveryCodeHash = owner.RecoveryCodeHash.Value,
+        };
+        var created = await accounts.CreateAsync(account, owner.Password.Value);
+        if (!created.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Identity refused an Owner the domain accepted: {string.Join(", ", created.Errors.Select(error => error.Code))}"
+            );
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return new OwnerId(account.Id);
+    }
+
+    public async Task<OwnerId?> FindByCredentials(
+        Credentials credentials,
+        CancellationToken cancellationToken
+    ) =>
+        await accounts.FindByNameAsync(credentials.Username) is { } account
+        && await accounts.CheckPasswordAsync(account, credentials.Password)
+            ? new OwnerId(account.Id)
+            : null;
+
+    public async Task<OwnerProfile?> Find(OwnerId owner, CancellationToken cancellationToken) =>
+        await db
+            .Users.AsNoTracking()
+            .Where(account => account.Id == owner.Value)
+            .Select(account => new OwnerProfile(owner, account.UserName ?? ""))
+            .SingleOrDefaultAsync(cancellationToken);
+}

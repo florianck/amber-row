@@ -1,19 +1,20 @@
 namespace AmberRow.Api.Tests.OpenApi;
 
 using System.Reflection;
+using AmberRow.Api.Tests.Testing;
 using AmberRow.Application;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
-public sealed class OpenApiTagTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class OpenApiTagTests(PostgresServer postgres)
 {
     [Fact]
-    public void Every_endpoint_has_its_feature_as_its_first_and_only_OpenAPI_tag()
+    public async Task Every_endpoint_has_its_feature_as_its_first_and_only_OpenAPI_tag()
     {
-        var mistagged = Endpoints()
+        await using var app = await postgres.StartApp();
+
+        var mistagged = Endpoints(app)
             .Select(endpoint =>
                 (endpoint.Route, endpoint.Tags, Feature: FeatureOf(endpoint.Handler))
             )
@@ -37,15 +38,19 @@ public sealed class OpenApiTagTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public void The_OpenAPI_document_describes_at_least_one_endpoint() =>
-        Assert.NotEmpty(Endpoints());
+    public async Task The_OpenAPI_document_describes_at_least_one_endpoint()
+    {
+        await using var app = await postgres.StartApp();
 
-    private IEnumerable<(
+        Assert.NotEmpty(Endpoints(app));
+    }
+
+    private static IEnumerable<(
         string Route,
         IReadOnlyList<string> Tags,
         MethodInfo? Handler
-    )> Endpoints() =>
-        factory
+    )> Endpoints(AmberRowApp app) =>
+        app
             .Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>()
             .ApiDescriptionGroups.Items.SelectMany(group => group.Items)
             .Select(description =>
