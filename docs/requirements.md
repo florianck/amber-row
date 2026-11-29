@@ -17,7 +17,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 ## Tech stack
 
 - Frontend: React, TanStack (server state), Zustand (client state).
-- The API client (models and request functions) is always generated from the backend's OpenAPI spec with OpenAPI Generator; never hand-written. The TanStack Query hooks on top are written by hand (decided 2026-11-29, ADR-0006).
+- The API client (models and request functions) is always generated from the backend's OpenAPI spec with swagger-typescript-api in modular mode (separate files for http client, data contracts and one route module per tag); never hand-written. The TanStack Query hooks on top are written by hand (decided 2026-11-29, ADR-0006).
 - A modern component library, restyled to Amber Row's look.
 - The frontend is a PWA.
 - Backend: ASP.NET Core, EF Core, PostgreSQL, shipped as one Docker container that also serves the frontend.
