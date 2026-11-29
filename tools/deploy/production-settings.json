@@ -93,7 +93,32 @@
     {
       "name": "Sentry__Dsn",
       "location": "vercel-production",
-      "purpose": "DSN of the Sentry project in the EU (Germany) data region, for the backend and the PWA."
+      "optional": true,
+      "purpose": "DSN of the Sentry project in an organization with the EU (Germany) data region, so its host ends in ingest.de.sentry.io. It turns on error reporting for the backend and the PWA; without it Sentry stays off."
+    },
+    {
+      "name": "Sentry__Environment",
+      "location": "vercel-production",
+      "optional": true,
+      "purpose": "Environment name the Sentry events carry, e.g. production or preview. Without it the hosting environment name (Production) is used."
+    },
+    {
+      "name": "SENTRY_AUTH_TOKEN",
+      "location": "github-environment-secret",
+      "optional": true,
+      "purpose": "Sentry organization auth token (Settings > Developer Settings > Organization Tokens). With it the deploy uploads the PWA source maps for the deployed release; without it that step is skipped."
+    },
+    {
+      "name": "SENTRY_ORG",
+      "location": "github-environment-variable",
+      "optional": true,
+      "purpose": "Slug of the Sentry organization, needed with SENTRY_AUTH_TOKEN."
+    },
+    {
+      "name": "SENTRY_PROJECT",
+      "location": "github-environment-variable",
+      "optional": true,
+      "purpose": "Slug of the Sentry project that Sentry__Dsn belongs to, needed with SENTRY_AUTH_TOKEN."
     }
   ]
 }

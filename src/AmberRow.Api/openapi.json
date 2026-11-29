@@ -24,10 +24,52 @@
           }
         }
       }
+    },
+    "/api/error-reporting": {
+      "get": {
+        "tags": [
+          "ErrorReporting"
+        ],
+        "operationId": "GetErrorReporting",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorReportingSettings"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ErrorReportingSettings": {
+        "required": [
+          "dsn",
+          "environment",
+          "release"
+        ],
+        "type": "object",
+        "properties": {
+          "dsn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "environment": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          }
+        }
+      },
       "StatusReport": {
         "required": [
           "version",
@@ -48,6 +90,9 @@
   "tags": [
     {
       "name": "Status"
+    },
+    {
+      "name": "ErrorReporting"
     }
   ]
 }

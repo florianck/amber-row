@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { parse } from "yaml";
-import { isGitHubSetting, readProductionSettings } from "../src/productionConfiguration.ts";
+import { isGitHubSetting, isRequiredGitHubSetting, readProductionSettings } from "../src/productionConfiguration.ts";
 
 type Step = { id?: string; name?: string; run?: string; if?: string; env?: Record<string, string> };
 type Job = { if?: string; needs?: string[]; environment?: string; env?: Record<string, string>; steps: Step[] };
@@ -28,10 +28,10 @@ describe("the production deploy job", () => {
     assert.equal(deploy?.environment, "production");
   });
 
-  test("hands every GitHub environment setting to the configuration check", () => {
+  test("hands every required GitHub environment setting to the configuration check", () => {
     const configurationEnvironment = { ...deploy?.env, ...steps[stepIndex("configuration")]?.env };
     const expected = readProductionSettings()
-      .filter(isGitHubSetting)
+      .filter(isRequiredGitHubSetting)
       .map(({ name }) => name);
 
     assert.deepEqual(
@@ -47,5 +47,20 @@ describe("the production deploy job", () => {
     for (const step of steps.slice(migrate, stepIndex("promote") + 1)) {
       assert.equal(step.if, "steps.configuration.outputs.configured == 'true'");
     }
+  });
+
+  test("uploads the PWA source maps after the promotion only when the Sentry auth token exists", () => {
+    const upload = steps[stepIndex("source-maps")];
+    const optionalSettings = readProductionSettings()
+      .filter((setting) => isGitHubSetting(setting) && setting.optional === true)
+      .map(({ name }) => name);
+
+    assert.ok(stepIndex("promote") < stepIndex("sentry") && stepIndex("sentry") < stepIndex("source-maps"));
+    assert.match(steps[stepIndex("sentry")]?.env?.["SENTRY_AUTH_TOKEN"] ?? "", /secrets\.SENTRY_AUTH_TOKEN/u);
+    assert.equal(upload?.if, "steps.configuration.outputs.configured == 'true' && steps.sentry.outputs.configured == 'true'");
+    assert.deepEqual(
+      optionalSettings.filter((name) => !(upload?.env?.[name] ?? "").includes(name)),
+      [],
+    );
   });
 });

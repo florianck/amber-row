@@ -29,4 +29,20 @@ describe("production configuration", () => {
       missing: [],
     });
   });
+
+  test("ignores optional settings, which turn on extras such as the source map upload", () => {
+    const withOptional = [
+      ...settings,
+      { name: "SENTRY_AUTH_TOKEN", location: "github-environment-secret", optional: true },
+    ] as const;
+
+    assert.deepEqual(checkProductionConfiguration(withOptional, { VERCEL_TOKEN: "token", PUBLIC_BASE_URL: "https://x" }), {
+      state: "complete",
+      missing: [],
+    });
+    assert.deepEqual(checkProductionConfiguration(withOptional, { SENTRY_AUTH_TOKEN: "token" }), {
+      state: "absent",
+      missing: ["VERCEL_TOKEN", "PUBLIC_BASE_URL"],
+    });
+  });
 });

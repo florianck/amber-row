@@ -10,6 +10,12 @@
  * ---------------------------------------------------------------
  */
 
+export interface ErrorReportingSettings {
+  dsn: null | string;
+  environment: string;
+  release: string;
+}
+
 export interface StatusReport {
   version: string;
   schema: string;
