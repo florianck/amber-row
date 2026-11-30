@@ -25,7 +25,7 @@ async function registerTheFirstOwner(page: Page, username: string) {
 }
 
 async function openTheAccountPage(page: Page) {
-  await page.getByRole("link", { name: "Konto" }).click();
+  await page.getByRole("link", { name: "Konto", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Konto löschen" })).toBeVisible();
 }
 
@@ -79,7 +79,7 @@ test("once the last Owner deleted their account, the bootstrap code registers a 
 
   await registerTheFirstOwner(page, "anna");
 
-  await expect(page.getByRole("heading", { name: "anna" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
 });
 
 test("each side of an Invitation sees 'Gelöschtes Konto' once the other deleted their account", async ({
@@ -112,7 +112,7 @@ test("a deleted account is signed out on the Owner's other devices too", async (
   await laptop.getByLabel("Benutzername").fill("florian");
   await laptop.getByLabel("Passwort", { exact: true }).fill(password);
   await laptop.getByRole("button", { name: "Anmelden" }).click();
-  await expect(laptop.getByRole("heading", { name: "florian" })).toBeVisible();
+  await expect(laptop.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
   await openTheAccountPage(laptop);
 
   await openTheAccountPage(page);

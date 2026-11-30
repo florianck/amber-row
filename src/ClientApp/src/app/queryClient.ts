@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 
-type RootKey = "auth" | "status";
+type RootKey = "auth" | "cabinets" | "status";
 
 declare module "@tanstack/react-query" {
   interface Register {

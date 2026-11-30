@@ -1,9 +1,9 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { OwnerRegistration, Registration } from "../../../apiClient/generated/data-contracts";
-import { revalidateLogic, useAppForm } from "../../../components/form";
+import { FormProblem, revalidateLogic, useAppForm } from "../../../components/form";
 import { Kicker } from "../../../components/ornament";
-import { AuthForm, DisplayHeading, FormProblem, SwitchLink } from "./AuthScreen";
+import { AuthForm, DisplayHeading, SwitchLink } from "./AuthScreen";
 import { BootstrapCodeField, NewCredentialFields, signUpDefaults } from "./CredentialFields";
 import { problemMessage } from "./messages";
 

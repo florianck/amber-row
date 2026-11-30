@@ -2,6 +2,7 @@
 
 namespace AmberRow.Api.Tests.Testing;
 
+using AmberRow.Application;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Configurations;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,7 @@ public sealed class PostgresServer : IAsyncLifetime
         await using (
             var services = new ServiceCollection()
                 .AddLogging()
+                .AddSingleton<ICurrentOwner, NobodySignedIn>()
                 .AddInfrastructure(
                     new ConfigurationBuilder()
                         .AddInMemoryCollection(

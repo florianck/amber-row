@@ -22,7 +22,7 @@ async function theFirstOwnerOnTheirAccountPage(page: Page) {
   await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Konto erstellen" }).click();
   await keepTheRecoveryCode(page);
-  await page.getByRole("link", { name: "Konto" }).click();
+  await page.getByRole("link", { name: "Konto", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Einladungen" })).toBeVisible();
 }
 
@@ -55,7 +55,7 @@ test("an Owner invites a friend, who registers through the link and then shows a
 
   const friend = await registerThroughTheLink(browser, link, "niko");
   await keepTheRecoveryCode(friend);
-  await expect(friend.getByRole("heading", { name: "niko" })).toBeVisible();
+  await expect(friend.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("listitem")).toHaveText(/niko.*hat die Einladung angenommen/u);

@@ -5,6 +5,7 @@ import { AuthScreen } from "./lib/AuthScreen";
 import { Avatar } from "./lib/Avatar";
 import { InvitationList } from "./lib/InvitationList";
 import { InvitedBy } from "./lib/InvitedBy";
+import { SignOut } from "./lib/SignOut";
 
 export function AccountPage({ owner }: { owner: Owner }) {
   const { t } = useTranslation("auth");
@@ -16,6 +17,7 @@ export function AccountPage({ owner }: { owner: Owner }) {
         <InvitedBy />
       </div>
       <InvitationList />
+      <SignOut />
       <AccountDeletion username={owner.username} />
     </AuthScreen>
   );

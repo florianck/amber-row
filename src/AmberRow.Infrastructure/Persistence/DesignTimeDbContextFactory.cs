@@ -1,5 +1,7 @@
 namespace AmberRow.Infrastructure.Persistence;
 
+using AmberRow.Application;
+using AmberRow.Domain.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -12,7 +14,16 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<A
     {
         var options = new DbContextOptionsBuilder<AmberRowDbContext>();
         options.UseAmberRowDatabase(LocalConnectionString);
-        return new AmberRowDbContext(options.Options, new DomainEventDispatcher(new NoServices()));
+        return new AmberRowDbContext(
+            options.Options,
+            new DomainEventDispatcher(new NoServices()),
+            new NobodySignedIn()
+        );
+    }
+
+    private sealed class NobodySignedIn : ICurrentOwner
+    {
+        public OwnerId? Id => null;
     }
 
     private sealed class NoServices : IServiceProvider

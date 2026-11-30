@@ -71,6 +71,31 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                     b.ToTable("invitations", (string)null);
                 });
 
+            modelBuilder.Entity("AmberRow.Domain.Cabinets.Cabinet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("Owner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cabinets");
+
+                    b.HasIndex("Owner")
+                        .HasDatabaseName("ix_cabinets_owner_id");
+
+                    b.ToTable("cabinets", (string)null);
+                });
+
             modelBuilder.Entity("AmberRow.Infrastructure.Auth.OwnerAccount", b =>
                 {
                     b.Property<Guid>("Id")

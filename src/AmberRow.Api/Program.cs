@@ -1,4 +1,5 @@
 using AmberRow.Api.Auth;
+using AmberRow.Api.Cabinets;
 using AmberRow.Api.Crawlers;
 using AmberRow.Api.ErrorReporting;
 using AmberRow.Api.Hosting;
@@ -35,6 +36,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapRobotsTxt();
 app.MapAuthEndpoints();
+app.MapCabinetsEndpoints();
 app.MapStatusEndpoints();
 app.MapErrorReportingEndpoints();
 app.MapSinglePageAppFallback();

@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { revalidateLogic, useAppForm } from "../../components/form";
+import { FormProblem, revalidateLogic, useAppForm } from "../../components/form";
 import { authMutations } from "./authMutations";
-import { AuthForm, AuthScreen, DisplayHeading, FormProblem, SwitchLink } from "./lib/AuthScreen";
+import { AuthForm, AuthScreen, DisplayHeading, SwitchLink } from "./lib/AuthScreen";
 import { SignInFields, signInDefaults } from "./lib/CredentialFields";
 import { problemMessage } from "./lib/messages";
 

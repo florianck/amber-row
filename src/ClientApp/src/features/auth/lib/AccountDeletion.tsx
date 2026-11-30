@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/button";
-import { useAppForm } from "../../../components/form";
+import { FormProblem, useAppForm } from "../../../components/form";
 import { authMutations } from "../authMutations";
-import { AuthForm, FormProblem, typedAsIs } from "./AuthScreen";
+import { AuthForm, typedAsIs } from "./AuthScreen";
 import { problemMessage } from "./messages";
 
 export function AccountDeletion({ username }: { username: string }) {

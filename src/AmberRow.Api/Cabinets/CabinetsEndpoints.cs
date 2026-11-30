@@ -1,0 +1,55 @@
+namespace AmberRow.Api.Cabinets;
+
+using AmberRow.Api.Problems;
+using AmberRow.Application.Cabinets;
+using AmberRow.Domain.Cabinets;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+internal static class CabinetsEndpoints
+{
+    public static IEndpointRouteBuilder MapCabinetsEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var cabinets = endpoints
+            .MapGroup("/api/cabinets")
+            .WithTags("Cabinets")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        cabinets.MapGet("", List).WithName("ListCabinets");
+        cabinets
+            .MapPost("", Create)
+            .WithName("CreateCabinet")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+        cabinets
+            .MapGet("/{id:guid}", Get)
+            .WithName("GetCabinet")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        return endpoints;
+    }
+
+    private static async Task<Ok<Cabinet[]>> List(
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) => TypedResults.Ok((await cabinets.All(cancellationToken)).Select(Cabinet.From).ToArray());
+
+    private static async Task<Results<Created<Cabinet>, ProblemHttpResult>> Create(
+        NewCabinet cabinet,
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) =>
+        (await cabinets.Create(cabinet, cancellationToken)).Match<
+            Results<Created<Cabinet>, ProblemHttpResult>
+        >(
+            created =>
+                TypedResults.Created($"/api/cabinets/{created.Id.Value}", Cabinet.From(created)),
+            error => error.ToProblem()
+        );
+
+    private static async Task<Results<Ok<Cabinet>, ProblemHttpResult>> Get(
+        Guid id,
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) =>
+        (await cabinets.Find(new CabinetId(id), cancellationToken)).Match<
+            Results<Ok<Cabinet>, ProblemHttpResult>
+        >(found => TypedResults.Ok(Cabinet.From(found)), error => error.ToProblem());
+}

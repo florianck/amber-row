@@ -3,6 +3,7 @@ namespace AmberRow.Api.Auth;
 using System.Globalization;
 using System.Security.Claims;
 using AmberRow.Api.Problems;
+using AmberRow.Application;
 using AmberRow.Application.Auth;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
@@ -35,6 +36,8 @@ internal static class OwnerSessions
                     SignedOut.ToProblem().ExecuteAsync(context.HttpContext);
             });
         services.AddAuthorization();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentOwner, SessionOwner>();
         return services;
     }
 
