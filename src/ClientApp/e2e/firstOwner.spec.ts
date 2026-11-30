@@ -28,8 +28,10 @@ test("the Operator registers the first Owner, keeps the recovery code, signs out
   await page.getByRole("checkbox", { name: "Ich habe den Code sicher aufbewahrt." }).click();
   await page.getByRole("button", { name: "Weiter" }).click();
 
-  await expect(page.getByRole("heading", { name: "florian" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
   await page.reload();
+  await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
+  await page.getByRole("link", { name: "Konto", exact: true }).click();
   await expect(page.getByRole("heading", { name: "florian" })).toBeVisible();
   await page.getByRole("button", { name: "Abmelden" }).click();
 
@@ -39,7 +41,7 @@ test("the Operator registers the first Owner, keeps the recovery code, signs out
   await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();
 
-  await expect(page.getByRole("heading", { name: "florian" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
 });
 
 test("once an Owner exists, the bootstrap code creates no further account", async ({ page }) => {

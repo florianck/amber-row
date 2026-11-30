@@ -58,7 +58,7 @@ test("an Owner who forgot their password resets it with the recovery code, keeps
   await page.getByLabel("Passwort", { exact: true }).fill(newPassword);
   await page.getByRole("button", { name: "Anmelden" }).click();
 
-  await expect(page.getByRole("heading", { name: "florian" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
 });
 
 test("a used recovery code resets nothing and the refusal does not say whether the username exists", async ({
