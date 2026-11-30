@@ -1,0 +1,16 @@
+▲ vercel vcr image delete <repository> <imageId> [options]
+Delete an image from a repository
+
+Options:
+  --json                      Output as JSON
+  -p, --project <NAME_OR_ID>  Project name or ID (default: linked project).
+  -y, --yes                   Accept default value for all prompts
+
+Global Options: See `vercel --help`
+
+Examples:
+  Delete an image by id
+    vercel vcr image delete my-app img_abc123
+
+  Delete an image without the confirmation prompt
+    vercel vcr image delete my-app img_abc123 --yes

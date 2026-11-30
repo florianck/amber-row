@@ -98,7 +98,13 @@
       "name": "Sentry__Dsn",
       "location": "vercel-preview",
       "optional": true,
-      "purpose": "DSN of the Sentry project; previews report with the environment name preview."
+      "purpose": "DSN of the backend's Sentry project; previews report with the environment name preview."
+    },
+    {
+      "name": "Sentry__PwaDsn",
+      "location": "vercel-preview",
+      "optional": true,
+      "purpose": "DSN of the PWA's Sentry project; previews report with the environment name preview."
     }
   ],
   "setPerDeployment": [

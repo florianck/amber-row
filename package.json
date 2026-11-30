@@ -13,6 +13,7 @@
     "deploy": "node tools/deploy/src/cli.ts",
     "deploy:typecheck": "tsc --project tools/deploy",
     "deploy:test": "node --test --test-reporter=dot \"tools/deploy/tests/**/*.test.ts\"",
+    "cli-help:record": "node tools/deploy/tests/recordCliHelp.ts",
     "backup": "node tools/backup/src/cli.ts",
     "backup:typecheck": "tsc --project tools/backup",
     "backup:test": "node --test --test-reporter=dot \"tools/backup/tests/**/*.test.ts\"",

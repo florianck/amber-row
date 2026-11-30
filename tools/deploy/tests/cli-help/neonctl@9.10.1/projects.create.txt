@@ -1,0 +1,58 @@
+neon projects create
+
+Create a project
+
+Options:
+--secrets
+└────────────────>  Include connection credentials in command output. Use
+                    --no-secrets to omit them [boolean] [default: true]
+--block-public-connections
+└────────────────>  When set, connections from the public internet
+                    are disallowed. This supersedes the AllowedIPs list.
+                    This parameter is under active development and its
+                    semantics may change in the future.
+                    [boolean]
+--block-vpc-connections
+└────────────────>  When set, connections using VPC endpoints are
+                    disallowed.
+                    This parameter is under active development and its
+                    semantics may change in the future.
+                    [boolean]
+--hipaa
+└────────────────>  Enables HIPAA compliance mode for the project,
+                    including audit logging. [boolean]
+--name
+└────────────────>  The project name. If not specified, the name will be
+                    identical to the generated project ID [string]
+--region-id
+└────────────────>  The region ID. Possible values: aws-us-west-2,
+                    aws-ap-southeast-1, aws-ap-southeast-2,
+                    aws-eu-central-1, aws-us-east-2, aws-us-east-1,
+                    azure-eastus2 [string]
+--org-id
+└────────────────>  The project's organization ID [string]
+--psql
+└────────────────>  Connect to a new project via psql [boolean] [default:
+                    false]
+--database
+└────────────────>  The database name. If not specified, the default
+                    database name, `neondb`, will be used.
+                    [string]
+--role
+└────────────────>  The role name. If not specified, the default role name,
+                    `{database_name}_owner`, will be used.
+                    [string]
+--pg-version
+└────────────────>  Major PostgreSQL version (14–19). Version 19 is
+                    available only in regions where it has been enabled.
+                    [number] [choices: 14, 15, 16, 17, 18, 19]
+--set-context
+└────────────────>  Set the current context to the new project [boolean]
+                    [default: false]
+--cu
+└────────────────>  The number of Compute Units. Could be a fixed size
+                    (e.g. "2") or a range delimited by a dash (e.g.
+                    "0.5-3"). [string]
+
+Global options: see neon --help
+

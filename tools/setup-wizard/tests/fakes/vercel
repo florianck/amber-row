@@ -1,4 +1,0 @@
-#!/usr/bin/env node
-import { runFake } from "./fakeCli.js";
-
-runFake(process.argv[1]);

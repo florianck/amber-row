@@ -1,0 +1,18 @@
+▲ vercel project inspect [name] [options]
+Displays information related to a project
+
+Options:
+  --json     Output as JSON
+  -y, --yes  Accept default value for all prompts
+
+Global Options: See `vercel --help`
+
+Examples:
+  Inspect the linked project from the current directory
+    vercel project inspect
+
+  Inspect the project named "my-project"
+    vercel project inspect my-project
+
+  Inspect a project as JSON
+    vercel project inspect my-project --json

@@ -56,10 +56,11 @@ require_settings() {
 
 # redeploy_production re-runs the deploy job of the newest CI run on main, so Vercel picks up changed settings.
 redeploy_production() {
-  local run
+  local run job
   run=$(latest_green_main_run ci.yml)
-  say "Re-running '$DEPLOY_JOB' of CI run $run, so the new settings take effect."
-  rerun_job "$run" "$DEPLOY_JOB"
+  job=$(deploy_job)
+  say "Re-running '$job' of CI run $run, so the new settings take effect."
+  rerun_job "$run" "$job"
 }
 
 post_checks() {

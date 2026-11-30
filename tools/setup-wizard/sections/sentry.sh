@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Owner ticket #66: error reporting for the backend and the PWA in Sentry's EU region (ADR-0016).
 
-register_section sentry "Sentry" 6 gh jq curl vercel docker
-SENTRY_OWNS=(Sentry__Dsn Sentry__Environment SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT)
+register_section sentry "Sentry" 6 gh jq curl node npx docker
+SENTRY_OWNS=(Sentry__Dsn Sentry__PwaDsn Sentry__Environment SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT)
 HANDLED_SETTINGS+=("${SENTRY_OWNS[@]}")
 SENTRY_CHECK_IMAGE=amber-row-sentry-check
 
@@ -12,15 +12,15 @@ section_sentry() {
   ensure_vercel_login
   _sentry_account || return 1
 
-  stage "Sentry project and alerts"
-  _sentry_project
+  stage "Sentry projects and alerts"
+  _sentry_projects
 
   stage "Source map upload token"
   open_url "https://sentry.io/settings/auth-tokens/"
   step "Settings → Developer Settings → Organization Tokens → Create New Token → name amber-row-deploy → copy."
   ask_secret_into "Paste the Sentry organization token:" "put_github_secret production SENTRY_AUTH_TOKEN"
   ask SENTRY_ORG "Organization slug (Settings → General Settings):"
-  ask SENTRY_PROJECT "Project slug:"
+  ask SENTRY_PROJECT "Slug of the PWA's project (amber-row-pwa), whose source maps the deploy uploads:"
   remember SENTRY_ORG "$SENTRY_ORG"
   remember SENTRY_PROJECT "$SENTRY_PROJECT"
   put_github_variable production SENTRY_ORG "$SENTRY_ORG"
@@ -49,24 +49,34 @@ _sentry_account() {
   record_check sentry "Sentry Developer plan without a card (ADR-0016)" pass "no card asked"
 }
 
-_sentry_project() {
-  say "The backend and the PWA report to one project: the app hands the backend's DSN to the PWA."
-  step "Projects → Create Project → platform ASP.NET Core → alert frequency 'Alert me on every new issue' → name amber-row."
-  step "Settings → Projects → amber-row → Client Keys (DSN) → copy the DSN."
-  open_url "https://sentry.io/organizations/new/projects/new/"
-  ask SENTRY_DSN "Paste the DSN:"
-  while ! sentry_dsn_in_eu "$SENTRY_DSN"; do
+# _ask_eu_dsn KEY "Project" asks until the DSN is one of Sentry's EU (Germany) region.
+_ask_eu_dsn() {
+  ask "$1" "Paste the DSN of $2:"
+  while ! sentry_dsn_in_eu "${!1}"; do
     warn "That DSN is not in the EU (Germany) region (its host must end in ingest.de.sentry.io, ADR-0016)."
-    ask SENTRY_DSN "Paste the DSN of the project in the EU organization:"
+    ask "$1" "Paste the DSN of $2 in the EU organization:"
   done
-  remember SENTRY_DSN "$SENTRY_DSN"
-  record_check sentry "Sentry in the EU (Germany) region" pass "the DSN's host is in ingest.de.sentry.io"
+  remember "$1" "${!1}"
+}
+
+_sentry_projects() {
+  say "The backend and the PWA report to projects of their own: each has its DSN, issues and alerts."
+  open_url "https://sentry.io/organizations/new/projects/new/"
+  step "Projects → Create Project → platform ASP.NET Core → alert frequency 'Alert me on every new issue' → name amber-row-backend."
+  step "Settings → Projects → amber-row-backend → Client Keys (DSN) → copy the DSN."
+  _ask_eu_dsn SENTRY_DSN "amber-row-backend"
+  step "Projects → Create Project → platform React → alert frequency 'Alert me on every new issue' → name amber-row-pwa."
+  step "Settings → Projects → amber-row-pwa → Client Keys (DSN) → copy the DSN."
+  _ask_eu_dsn SENTRY_PWA_DSN "amber-row-pwa"
+  record_check sentry "Sentry in the EU (Germany) region" pass "both DSNs' hosts are in ingest.de.sentry.io"
   put_vercel_value production Sentry__Dsn "$SENTRY_DSN"
+  put_vercel_value production Sentry__PwaDsn "$SENTRY_PWA_DSN"
   put_vercel_value production Sentry__Environment production
-  if [[ -f "$PREVIEW_SETTINGS" ]] && settings_at "$PREVIEW_SETTINGS" vercel-preview | grep -qxF Sentry__Dsn && confirm "Report errors from previews too?"; then
+  if confirm "Report errors from previews too?"; then
     put_vercel_value preview Sentry__Dsn "$SENTRY_DSN"
+    put_vercel_value preview Sentry__PwaDsn "$SENTRY_PWA_DSN"
   fi
-  if confirm "Does the project alert you by e-mail on every new issue (Alerts → the project's issue alert)?"; then
+  if confirm "Do both projects alert you by e-mail on every new issue (Alerts → each project's issue alert)?"; then
     record_check sentry "E-mail alert on a new issue" pass "confirmed by the owner"
   else
     record_check sentry "E-mail alert on a new issue" fail "no alert rule"
@@ -77,14 +87,14 @@ _sentry_redeploy() {
   local run served
   redeploy_production
   run=$(latest_green_main_run ci.yml)
-  if [[ "$(step_conclusion "$run" "$DEPLOY_JOB" "Upload the PWA source maps to Sentry")" == "success" ]]; then
+  if [[ "$(step_conclusion "$run" ci.yml deploy source-maps)" == "success" ]]; then
     record_check sentry "PWA source maps uploaded" pass "run $run"
   else
     record_check sentry "PWA source maps uploaded" fail "run $run"
   fi
   served=$(curl --silent --show-error "$(recall PUBLIC_BASE_URL)/api/error-reporting" | jq -r '.dsn // empty')
-  if [[ "$served" == "$(recall SENTRY_DSN)" ]]; then
-    record_check sentry "Production reports to Sentry" pass "/api/error-reporting hands out the DSN"
+  if [[ "$served" == "$(recall SENTRY_PWA_DSN)" ]]; then
+    record_check sentry "Production reports to Sentry" pass "/api/error-reporting hands out the PWA's DSN"
   else
     record_check sentry "Production reports to Sentry" fail "/api/error-reporting hands out '${served}'"
   fi
@@ -108,6 +118,7 @@ _sentry_test_errors() {
   docker stop "$container" >/dev/null
   say "In Sentry → Issues, both errors should show up within a minute."
   open_url "https://sentry.io/issues/"
+  step "One arrives in amber-row-pwa, the other in amber-row-backend."
   step "Open each: no IP address, no cookie, no query string, no e-mail address ('sentry-check-pii' must not appear)."
   if confirm "Did both errors arrive, without any of that?"; then
     record_check sentry "Test errors from the backend and the PWA without PII" pass "confirmed by the owner"

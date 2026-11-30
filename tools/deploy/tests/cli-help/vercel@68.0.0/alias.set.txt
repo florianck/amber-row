@@ -1,0 +1,4 @@
+▲ vercel alias set <deployment> <alias>
+Create a new alias
+
+Global Options: See `vercel --help`

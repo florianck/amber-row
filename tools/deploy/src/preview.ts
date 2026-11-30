@@ -33,10 +33,14 @@ const commentMarker = "<!-- amber-row-preview -->";
 
 const photoCredentialName = "amber-row-preview";
 
-const branchName = (pullRequest: number): string => `preview/pr-${pullRequest}`;
+export const previewBranchName = (pullRequest: number): string => `preview/pr-${pullRequest}`;
+
+const previewLabel = (aliasPrefix: string, pullRequest: number | "*"): string => `${aliasPrefix}-pr-${pullRequest}`;
+
+export const previewOrigins = (aliasPrefix: string): string => `https://${previewLabel(aliasPrefix, "*")}.vercel.app`;
 
 export const previewHost = (aliasPrefix: string, pullRequest: number): string => {
-  const label = `${aliasPrefix}-pr-${pullRequest}`;
+  const label = previewLabel(aliasPrefix, pullRequest);
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(label)) {
     throw new Error(`${label} is not a valid vercel.app subdomain; choose another PREVIEW_ALIAS_PREFIX.`);
   }
@@ -91,7 +95,7 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
   const { neon, database, role } = settings;
   const { pullRequest, commit } = source;
   const host = previewHost(settings.aliasPrefix, pullRequest);
-  const name = branchName(pullRequest);
+  const name = previewBranchName(pullRequest);
   const branch = refuseProduction((await findBranch(neon, name)) ?? (await createBranchFromDefault(neon, name)));
   const password = await resetRolePassword(neon, branch, role);
   maskInGitHubLog(password);
@@ -133,7 +137,7 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
 };
 
 export const removePreview = async (settings: PreviewSettings, { pullRequest }: { pullRequest: number }): Promise<void> => {
-  const name = branchName(pullRequest);
+  const name = previewBranchName(pullRequest);
   const branch = await findBranch(settings.neon, name);
   if (branch === undefined) {
     console.log(`Pull request #${pullRequest} has no Neon branch ${name}.`);

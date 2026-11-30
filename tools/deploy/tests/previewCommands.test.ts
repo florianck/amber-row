@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, test } from "node:test";
-import { readSetPerPreviewDeployment } from "../src/productionConfiguration.ts";
+import { readSetPerPreviewDeployment } from "../src/workflowSettings.ts";
 import { apiKey, type FakeNeonState, productionPassword, projectId, startFakeNeon } from "./fakeNeon.ts";
 
 const cli = join(import.meta.dirname, "../src/cli.ts");

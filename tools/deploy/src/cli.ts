@@ -8,7 +8,7 @@ import {
   readPreviewSettings,
   readProductionSettings,
   type Workflow,
-} from "./productionConfiguration.ts";
+} from "./workflowSettings.ts";
 import { pruneImages } from "./pruneImages.ts";
 import { smokeCheck } from "./smokeCheck.ts";
 

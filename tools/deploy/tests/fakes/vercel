@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { problemsOf } from "../cliHelp.ts";
 
 const args = process.argv.slice(2);
+const problems = problemsOf({ cli: "vercel", args });
+if (problems.length > 0) {
+  process.stderr.write(`${problems.join("\n")}\n`);
+  process.exit(3);
+}
 appendFileSync(process.env.FAKE_CALLS, `vercel ${args.join(" ")}\n`);
 const state = JSON.parse(readFileSync(process.env.FAKE_STATE, "utf8"));
 const save = () => writeFileSync(process.env.FAKE_STATE, JSON.stringify(state));

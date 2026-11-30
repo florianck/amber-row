@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { parse } from "yaml";
-import { isUsedBy, readPreviewSettings } from "../src/productionConfiguration.ts";
+import { isUsedBy, readPreviewSettings } from "../src/workflowSettings.ts";
 
 type Step = {
   id?: string;

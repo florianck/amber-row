@@ -1,0 +1,16 @@
+neon api-keys create
+
+Create an API key. The key is shown once and cannot be retrieved again
+
+Options:
+--name
+└────────────────>  A name to identify the key later [string] [required]
+--org-id
+└────────────────>  Create a key for this organization instead of your
+                    account [string]
+--project-id
+└────────────────>  Create a key that can access only this project. Its
+                    organization is looked up from the project [string]
+
+Global options: see neon --help
+
