@@ -28,6 +28,8 @@ internal sealed class BottleRepository(AmberRowDbContext db) : IBottleRepository
 
     public void Add(Bottle bottle) => db.Bottles.Add(bottle);
 
+    public void Remove(Bottle bottle) => db.Bottles.Remove(bottle);
+
     public Task RemoveEveryBottleOf(OwnerId owner, CancellationToken cancellationToken) =>
         db
             .Bottles.IgnoreQueryFilters([OwnerColumns.OwnershipFilter])

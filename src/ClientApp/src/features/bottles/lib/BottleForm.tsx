@@ -1,14 +1,14 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { withForm } from "../../../components/form";
 import { Identity, Numbers, Origin, Section, Texts } from "./BottleFields";
 import { bottleFormDefaults } from "./bottleForm";
-import { MenuSwitches } from "./MenuSwitches";
 import { SaveBar } from "./SaveBar";
 
 export const BottleForm = withForm({
   defaultValues: bottleFormDefaults,
-  props: { pending: false, failure: null as Error | null, withMenuSwitches: false },
-  render: function BottleFormRender({ form, pending, failure, withMenuSwitches }) {
+  props: { pending: false, failure: null as Error | null, leading: null as ReactNode, trailing: null as ReactNode },
+  render: function BottleFormRender({ form, pending, failure, leading, trailing }) {
     const { t } = useTranslation("bottles");
     return (
       <form
@@ -20,7 +20,7 @@ export const BottleForm = withForm({
         }}
       >
         <div className="flex flex-col gap-3 px-5">
-          {withMenuSwitches ? <MenuSwitches form={form} /> : null}
+          {leading}
           <Section title={t("form.details")}>
             <Identity form={form} />
             <Origin form={form} />
@@ -28,6 +28,7 @@ export const BottleForm = withForm({
           </Section>
           <Texts form={form} />
           <p className="pt-3 text-[12.5px] text-muted">{t("form.required")}</p>
+          {trailing}
         </div>
         <SaveBar form={form} pending={pending} failure={failure} />
       </form>

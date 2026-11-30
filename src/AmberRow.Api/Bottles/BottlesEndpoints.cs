@@ -32,6 +32,10 @@ internal static class BottlesEndpoints
             .WithName("EditBottle")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
+            .MapDelete("/bottles/{id:guid}", Delete)
+            .WithName("DeleteBottle")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
 
@@ -78,4 +82,13 @@ internal static class BottlesEndpoints
         (await bottles.Edit(new BottleId(id), changes.ToDomain(), cancellationToken)).Match<
             Results<Ok<Bottle>, ProblemHttpResult>
         >(edited => TypedResults.Ok(Bottle.From(edited)), error => error.ToProblem());
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
+        Guid id,
+        Application.Bottles.Bottles bottles,
+        CancellationToken cancellationToken
+    ) =>
+        (await bottles.Delete(new BottleId(id), cancellationToken)).IsFailure(out var refused)
+            ? refused.ToProblem()
+            : TypedResults.NoContent();
 }

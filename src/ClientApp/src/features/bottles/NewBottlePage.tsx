@@ -35,7 +35,7 @@ export function NewBottlePage({ cabinetId, cabinetName }: NewBottlePageProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <NewBottleHeader cabinetId={cabinetId} cabinetName={cabinetName} />
-      <BottleForm form={form} pending={add.isPending} failure={add.error} withMenuSwitches={false} />
+      <BottleForm form={form} pending={add.isPending} failure={add.error} leading={null} trailing={null} />
     </div>
   );
 }
