@@ -59,6 +59,8 @@ public sealed class Bottle
 
     public string? PrivateNote { get; private set; }
 
+    public PhotoKey? Photo { get; private set; }
+
     public bool IsOffMenu { get; private set; }
 
     public bool IsFinished { get; private set; }
@@ -95,6 +97,7 @@ public sealed class Bottle
             LanguageTag.SourceLanguage
         )
         {
+            Photo = valid.Photo,
             IsOffMenu = false,
             IsFinished = false,
         };
@@ -123,6 +126,17 @@ public sealed class Bottle
 
         IsOffMenu = changes.OffMenu ?? IsOffMenu;
         IsFinished = changes.Finished ?? IsFinished;
+        return Result.Success;
+    }
+
+    public Result ReplacePhoto(string key)
+    {
+        if (PhotoKey.Parse(key).IsFailure(out var invalid, out var photo))
+        {
+            return invalid;
+        }
+
+        Photo = photo;
         return Result.Success;
     }
 
@@ -166,6 +180,11 @@ public sealed class Bottle
             return unknownCountry;
         }
 
+        if (PhotoOf(draft.Photo).IsFailure(out var invalidPhoto, out var photo))
+        {
+            return invalidPhoto;
+        }
+
         if (TextsOf(draft.Texts).IsFailure(out var invalidTexts, out var typedTexts))
         {
             return invalidTexts;
@@ -182,6 +201,7 @@ public sealed class Bottle
             draft.AlcoholByVolume,
             draft.VolumeInMillilitres,
             Typed.Text(draft.PrivateNote),
+            photo.Key,
             typedTexts
         );
         return valid;
@@ -198,6 +218,7 @@ public sealed class Bottle
         decimal? AlcoholByVolume,
         int? VolumeInMillilitres,
         string? PrivateNote,
+        PhotoKey? Photo,
         IReadOnlyList<BottleTexts> Texts
     );
 
@@ -252,6 +273,18 @@ public sealed class Bottle
             : new OptionalCountry(Code: null);
 
     private sealed record OptionalCountry(CountryCode? Code);
+
+    private static Result<OptionalPhoto> PhotoOf(string? key) =>
+        key is null
+            ? new OptionalPhoto(Key: null)
+            : PhotoKey
+                .Parse(key)
+                .Match<Result<OptionalPhoto>>(
+                    parsed => new OptionalPhoto(parsed),
+                    invalid => invalid
+                );
+
+    private sealed record OptionalPhoto(PhotoKey? Key);
 
     private static Result<IReadOnlyList<BottleTexts>> TextsOf(IReadOnlyList<LanguageTexts> typed)
     {

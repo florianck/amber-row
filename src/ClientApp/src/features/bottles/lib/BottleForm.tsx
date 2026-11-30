@@ -1,14 +1,22 @@
 import { useTranslation } from "react-i18next";
+import type { Bottle } from "../../../apiClient/generated/data-contracts";
 import { withForm } from "../../../components/form";
 import { Identity, Numbers, Origin, Section, Texts } from "./BottleFields";
 import { bottleFormDefaults } from "./bottleForm";
 import { MenuSwitches } from "./MenuSwitches";
+import { ReplacePhoto } from "./ReplacePhoto";
 import { SaveBar } from "./SaveBar";
 
 export const BottleForm = withForm({
   defaultValues: bottleFormDefaults,
-  props: { pending: false, failure: null as Error | null, withMenuSwitches: false },
-  render: function BottleFormRender({ form, pending, failure, withMenuSwitches }) {
+  props: {
+    pending: false,
+    photoUploading: false,
+    failure: null as Error | null,
+    withMenuSwitches: false,
+    saved: null as Bottle | null,
+  },
+  render: function BottleFormRender({ form, pending, photoUploading, failure, withMenuSwitches, saved }) {
     const { t } = useTranslation("bottles");
     return (
       <form
@@ -27,9 +35,10 @@ export const BottleForm = withForm({
             <Numbers form={form} />
           </Section>
           <Texts form={form} />
+          {saved === null ? null : <ReplacePhoto bottle={saved} />}
           <p className="pt-3 text-[12.5px] text-muted">{t("form.required")}</p>
         </div>
-        <SaveBar form={form} pending={pending} failure={failure} />
+        <SaveBar form={form} pending={pending} photoUploading={photoUploading} failure={failure} />
       </form>
     );
   },

@@ -6,6 +6,7 @@ using AmberRow.Infrastructure.Auth;
 using AmberRow.Infrastructure.Bottles;
 using AmberRow.Infrastructure.Cabinets;
 using AmberRow.Infrastructure.Persistence;
+using AmberRow.Infrastructure.Photos;
 using AmberRow.Infrastructure.Status;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -33,6 +34,7 @@ public static class InfrastructureServices
         services.AddAuthInfrastructure();
         services.AddCabinetsInfrastructure();
         services.AddBottlesInfrastructure();
+        services.AddPhotoStore(configuration);
         services.AddScoped<IStatusReader, StatusReader>();
         return services;
     }

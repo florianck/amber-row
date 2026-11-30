@@ -32,7 +32,14 @@ export function EditBottlePage({ bottleId }: { bottleId: string }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <EditBottleHeader bottleId={bottleId} bottleName={bottle.name} />
-      <BottleForm form={form} pending={edit.isPending} failure={edit.error} withMenuSwitches />
+      <BottleForm
+        form={form}
+        pending={edit.isPending}
+        failure={edit.error}
+        withMenuSwitches
+        photoUploading={false}
+        saved={bottle}
+      />
     </div>
   );
 }

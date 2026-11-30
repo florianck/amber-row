@@ -58,8 +58,10 @@ public sealed class PostgresServer : IAsyncLifetime
         return ConnectionStringTo(database);
     }
 
-    public async Task<AmberRowApp> StartApp(TimeProvider? clock = null) =>
-        new(await CreateMigratedDatabase(), clock);
+    public async Task<AmberRowApp> StartApp(
+        TimeProvider? clock = null,
+        PhotoStoreServer? photoStore = null
+    ) => new(await CreateMigratedDatabase(), clock, photoStore);
 
     public async Task<ProductionApp> StartProductionApp(
         IEnumerable<KeyValuePair<string, string>> settings,

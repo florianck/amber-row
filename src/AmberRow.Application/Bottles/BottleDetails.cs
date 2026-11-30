@@ -1,5 +1,6 @@
 namespace AmberRow.Application.Bottles;
 
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 
@@ -33,6 +34,8 @@ public sealed record BottleDetails
 
     public required bool Finished { get; init; }
 
+    public PhotoKey? Photo { get; init; }
+
     public required bool OnMenu { get; init; }
 
     public required string SourceLanguage { get; init; }
@@ -56,6 +59,7 @@ public sealed record BottleDetails
             PrivateNote = bottle.PrivateNote,
             OffMenu = bottle.IsOffMenu,
             Finished = bottle.IsFinished,
+            Photo = bottle.Photo,
             OnMenu = bottle.IsOnMenu,
             SourceLanguage = bottle.SourceLanguage.Value,
             Texts =

@@ -8,7 +8,8 @@ public sealed class Bottles(
     IBottleRepository bottles,
     IBottleReader reader,
     IUnitOfWork unitOfWork,
-    ICurrentOwner currentOwner
+    ICurrentOwner currentOwner,
+    IPhotoStore photos
 )
 {
     public async Task<Result<BottleDetails>> Add(
@@ -73,4 +74,39 @@ public sealed class Bottles(
         BottleId id,
         CancellationToken cancellationToken
     ) => await reader.Find(id, cancellationToken) is { } found ? found : BottlesErrors.NotFound;
+
+    public async Task<Result<PhotoKey>> StorePhoto(
+        ReadOnlyMemory<byte> upload,
+        CancellationToken cancellationToken
+    )
+    {
+        if (Photo.Of(upload).IsFailure(out var refused, out var photo))
+        {
+            return refused;
+        }
+
+        var key = PhotoKey.NewRandom();
+        await photos.Put(key, photo, cancellationToken);
+        return key;
+    }
+
+    public async Task<Result<BottleDetails>> ReplacePhoto(
+        BottleId id,
+        string photo,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await bottles.Find(id, cancellationToken) is not { } bottle)
+        {
+            return BottlesErrors.NotFound;
+        }
+
+        if (bottle.ReplacePhoto(photo).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return BottleDetails.Of(bottle);
+    }
 }

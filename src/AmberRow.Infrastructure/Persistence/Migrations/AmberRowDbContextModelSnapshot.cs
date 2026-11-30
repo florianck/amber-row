@@ -113,6 +113,11 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");
 
+                    b.Property<string>("Photo")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("photo_key");
+
                     b.Property<string>("PrivateNote")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
