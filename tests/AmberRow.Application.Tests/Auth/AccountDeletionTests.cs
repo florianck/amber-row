@@ -1,6 +1,7 @@
 namespace AmberRow.Application.Tests.Auth;
 
 using AmberRow.Application.Auth;
+using AmberRow.Application.Cabinets;
 using AmberRow.Application.Tests.Testing;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
@@ -145,6 +146,8 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         (await RegisterInvited("anna", fromNiko.Token.Value)).Succeeded();
         (await Invite(Florian)).Succeeded();
         (await Withdraw(Florian, (await Invite(Florian)).Succeeded().Id)).Succeeded();
+        await CreateCabinet(Florian, "Zuhause");
+        await CreateCabinet(niko, "Büro");
 
         (await DeleteAccount(niko, "niko")).Succeeded();
         (await DeleteAccount(Florian, "florian")).Succeeded();
@@ -210,6 +213,16 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         Use(auth => auth.SignIn(new Credentials(username, Password), Cancellation));
 
     private Task<T> Use<T>(Func<Auth, Task<T>> use) => host.Use(use);
+
+    private async Task CreateCabinet(OwnerId owner, string name)
+    {
+        host.SignIn(owner);
+        (
+            await host.Use<Cabinets, Result<CabinetSummary>>(cabinets =>
+                cabinets.Create(new NewCabinet(name), Cancellation)
+            )
+        ).Succeeded();
+    }
 
     private async Task<string> EverythingStored()
     {

@@ -1,7 +1,9 @@
 namespace AmberRow.Infrastructure;
 
 using AmberRow.Application.Status;
+using AmberRow.Domain;
 using AmberRow.Infrastructure.Auth;
+using AmberRow.Infrastructure.Cabinets;
 using AmberRow.Infrastructure.Persistence;
 using AmberRow.Infrastructure.Status;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +26,11 @@ public static class InfrastructureServices
                     )
             )
         );
+        services.AddScoped<IUnitOfWork>(provider =>
+            provider.GetRequiredService<AmberRowDbContext>()
+        );
         services.AddAuthInfrastructure();
+        services.AddCabinetsInfrastructure();
         services.AddScoped<IStatusReader, StatusReader>();
         return services;
     }

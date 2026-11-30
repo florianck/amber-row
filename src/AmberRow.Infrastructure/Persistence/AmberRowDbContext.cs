@@ -1,22 +1,31 @@
 namespace AmberRow.Infrastructure.Persistence;
 
+using AmberRow.Application;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Auth;
+using AmberRow.Infrastructure.Cabinets;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 internal sealed class AmberRowDbContext(
     DbContextOptions<AmberRowDbContext> options,
-    DomainEventDispatcher dispatcher
-) : IdentityUserContext<OwnerAccount, Guid>(options), IDataProtectionKeyContext
+    DomainEventDispatcher dispatcher,
+    ICurrentOwner currentOwner
+) : IdentityUserContext<OwnerAccount, Guid>(options), IDataProtectionKeyContext, IUnitOfWork
 {
     private readonly List<IHasDomainEvents> enlisted = [];
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
+
+    public DbSet<Cabinet> Cabinets => Set<Cabinet>();
+
+    // EF Core reads a query filter's context members anew for every query, so each request sees its own Owner.
+    private OwnerId? SignedInOwner => currentOwner.Id;
 
     // For an aggregate whose rows EF maps to another type, such as the Owner, whose rows belong to Identity's OwnerAccount.
     public void Enlist(IHasDomainEvents aggregate) => enlisted.Add(aggregate);
@@ -57,7 +66,11 @@ internal sealed class AmberRowDbContext(
         base.OnModelCreating(builder);
         builder.MapOwnerAccounts();
         builder.MapInvitations();
+        builder.MapCabinets(cabinet => cabinet.Owner == SignedInOwner);
     }
+
+    Task IUnitOfWork.SaveChanges(CancellationToken cancellationToken) =>
+        SaveChangesAsync(cancellationToken);
 
     private IEnumerable<IHasDomainEvents> Aggregates() =>
         ChangeTracker

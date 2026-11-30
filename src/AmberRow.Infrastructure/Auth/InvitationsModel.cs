@@ -3,16 +3,10 @@ namespace AmberRow.Infrastructure.Auth;
 using AmberRow.Domain.Auth;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 internal static class InvitationsModel
 {
     public const string Table = "invitations";
-
-    private static readonly ValueConverter<OwnerId, Guid> OwnerIdColumn = new(
-        id => id.Value,
-        value => new OwnerId(value)
-    );
 
     public static void MapInvitations(this ModelBuilder model) =>
         model.Entity<Invitation>(invitation =>
@@ -25,11 +19,11 @@ internal static class InvitationsModel
                 .ValueGeneratedNever();
             invitation
                 .Property(sent => sent.Sender)
-                .HasConversion(OwnerIdColumn)
+                .HasConversion(OwnerColumns.OwnerIdConverter)
                 .HasColumnName("sender_id");
             invitation
                 .Property(sent => sent.Accepter)
-                .HasConversion(OwnerIdColumn)
+                .HasConversion(OwnerColumns.OwnerIdConverter)
                 .HasColumnName("accepter_id");
             invitation
                 .Property(sent => sent.TokenHash)

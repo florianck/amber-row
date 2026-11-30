@@ -64,6 +64,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public RecordedDomainEvents DomainEvents { get; } = new();
 
+    public SignedInOwner CurrentOwner { get; } = new();
+
     public string ConnectionString => database.GetConnectionString();
 
     public Uri PhotoStoreEndpoint =>
@@ -92,9 +94,11 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(ErrorReporting)
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
-            .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
+            .AddSingleton<ICurrentOwner>(CurrentOwner)
             .AddApplication()
             .AddInfrastructure(configuration)
+            // After the features' handlers, so a failing recorder fails a reaction that has already run.
+            .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
             .BuildServiceProvider(
                 new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
             );
@@ -128,7 +132,12 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
         Clock.Reset();
         DomainEvents.Reset();
+        SignOut();
     }
+
+    public void SignIn(OwnerId owner) => CurrentOwner.Id = owner;
+
+    public void SignOut() => CurrentOwner.Id = null;
 
     public async ValueTask DisposeAsync()
     {

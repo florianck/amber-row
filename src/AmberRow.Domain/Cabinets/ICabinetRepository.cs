@@ -1,0 +1,10 @@
+namespace AmberRow.Domain.Cabinets;
+
+using AmberRow.Domain.Auth;
+
+public interface ICabinetRepository
+{
+    void Add(Cabinet cabinet);
+
+    Task RemoveEveryCabinetOf(OwnerId owner, CancellationToken cancellationToken);
+}

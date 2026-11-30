@@ -1,5 +1,6 @@
 namespace AmberRow.Application;
 
+using AmberRow.Domain.Auth.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -9,6 +10,11 @@ public static class ApplicationServices
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<Auth.Auth>();
+        services.AddScoped<Cabinets.Cabinets>();
+        services.AddScoped<
+            IInTransactionHandler<OwnerDeleted>,
+            Cabinets.RemoveTheCabinetsOfADeletedOwner
+        >();
         services.AddScoped<Status.Status>();
         services.AddScoped<ErrorReporting.ErrorReporting>();
         return services;
