@@ -45,26 +45,44 @@ async function choose(request, response) {
   json(response, 200, { scenario });
 }
 
-const routes = new Map(Object.entries({
-  "GET /health": (_, response) => response.writeHead(200).end(),
-  "POST /v1/messages": answer,
-  "PUT /stub/scenario": choose,
-  "DELETE /stub/scenario": (_, response) => {
-    scenario = defaultScenario;
-    lastRequest = null;
-    json(response, 200, { scenario });
-  },
-  "GET /stub/last-request": (_, response) =>
-    lastRequest === null ? response.writeHead(404).end() : json(response, 200, lastRequest),
-}));
+function reset(response) {
+  scenario = defaultScenario;
+  lastRequest = null;
+  json(response, 200, { scenario });
+}
+
+function showLastRequest(response) {
+  if (lastRequest === null) {
+    response.writeHead(404).end();
+  } else {
+    json(response, 200, lastRequest);
+  }
+}
+
+async function route(request, response) {
+  switch (`${request.method} ${request.url}`) {
+    case "GET /health":
+      response.writeHead(200).end();
+      return;
+    case "POST /v1/messages":
+      await answer(request, response);
+      return;
+    case "PUT /stub/scenario":
+      await choose(request, response);
+      return;
+    case "DELETE /stub/scenario":
+      reset(response);
+      return;
+    case "GET /stub/last-request":
+      showLastRequest(response);
+      return;
+    default:
+      response.writeHead(404).end();
+  }
+}
 
 const server = createServer((request, response) => {
-  const route = routes.get(`${request.method} ${request.url}`);
-  if (route === undefined) {
-    response.writeHead(404).end();
-    return;
-  }
-  Promise.resolve(route(request, response)).catch((error) => {
+  route(request, response).catch((error) => {
     console.error(error.message);
     json(response, 500, { error: "stub failure" });
   });
