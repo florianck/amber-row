@@ -15,7 +15,10 @@
     "deploy:test": "node --test --test-reporter=dot \"tools/deploy/tests/**/*.test.ts\"",
     "backup": "node tools/backup/src/cli.ts",
     "backup:typecheck": "tsc --project tools/backup",
-    "backup:test": "node --test --test-reporter=dot \"tools/backup/tests/**/*.test.ts\""
+    "backup:test": "node --test --test-reporter=dot \"tools/backup/tests/**/*.test.ts\"",
+    "wizard:typecheck": "tsc --project tools/setup-wizard",
+    "wizard:test": "node --test --test-reporter=dot \"tools/setup-wizard/tests/**/*.test.ts\"",
+    "wizard:lint": "shellcheck --external-sources --check-sourced tools/setup-wizard/setup-wizard.sh"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

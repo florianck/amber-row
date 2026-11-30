@@ -16,6 +16,7 @@ blob-report/
 coverage/
 
 .env
+.vercel/
 src/ClientApp/reports/
 src/ClientApp/.stryker-tmp/
 
