@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useConnection } from "../../../components/connection";
 import { type NewBottlePhoto, takeNewBottlePhoto, useNewBottlePhoto } from "../newBottlePhoto";
 import { PhotoPicker } from "./PhotoPicker";
 
@@ -28,12 +29,15 @@ function pick(photo: File) {
 export function NewBottlePhotoArea() {
   const { t } = useTranslation("bottles");
   const photo = useNewBottlePhoto();
+  const connection = useConnection();
   return (
     <section aria-label={t("photo.section")} className="mt-3">
       {photo.status === "none" ? (
         <PhotoPicker
           label={t("photo.add")}
           onPicked={pick}
+          disabled={connection.offline}
+          describedBy={connection.describedBy}
           className={`${stage} w-full text-sm text-muted focus-visible:shadow-focus`}
         >
           <span aria-hidden="true">＋&nbsp;</span>
@@ -45,12 +49,15 @@ export function NewBottlePhotoArea() {
           <PhotoPicker
             label={t("photo.replace")}
             onPicked={pick}
+            disabled={connection.offline}
+            describedBy={connection.describedBy}
             className="absolute top-2.5 right-4.5 rounded-pill bg-black/55 px-3 py-1.75 text-[12.5px] font-semibold focus-visible:shadow-focus"
           >
             {t("photo.replace")}
           </PhotoPicker>
         </div>
       )}
+      {connection.hint}
       <PhotoStatus photo={photo} />
     </section>
   );

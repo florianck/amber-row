@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/button";
+import { useConnection } from "../../../components/connection";
 import { FormProblem, withForm } from "../../../components/form";
 import { bottleFormDefaults, spiritCategoryProblem } from "./bottleForm";
 import { problemMessage } from "./messages";
@@ -11,6 +12,7 @@ export const SaveBar = withForm({
   render: function SaveBarRender({ form, pending, photoUploading, failure }) {
     const { t } = useTranslation("bottles");
     const blockedId = useId();
+    const connection = useConnection();
     return (
       <div className="sticky bottom-0 mt-auto bg-linear-to-b from-bg/0 to-bg to-20% px-5 pt-4 pb-7.5">
         {failure === null ? null : <FormProblem>{t(problemMessage(failure))}</FormProblem>}
@@ -23,9 +25,11 @@ export const SaveBar = withForm({
             <>
               <Button
                 type="submit"
-                disabled={blocked !== undefined || pending}
+                disabled={blocked !== undefined || pending || connection.offline}
                 focusableWhenDisabled
-                aria-describedby={blocked === undefined ? undefined : blockedId}
+                aria-describedby={
+                  blocked === undefined ? connection.describedBy : `${blockedId} ${connection.describedBy ?? ""}`
+                }
                 className="mt-3 w-full"
               >
                 {pending ? t("form.saving") : t("form.save")}
@@ -35,6 +39,7 @@ export const SaveBar = withForm({
                   {t(blocked)}
                 </p>
               )}
+              {connection.hint}
             </>
           )}
         </form.Subscribe>

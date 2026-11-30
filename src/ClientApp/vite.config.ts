@@ -48,10 +48,24 @@ const installableApp = VitePWA({
     clientsClaim: true,
     navigateFallback: "/index.html",
     navigateFallbackDenylist: [/^\/api\//u, /^\/robots\.txt$/u],
+    runtimeCaching: [
+      {
+        // Bottle photos come straight from the public bucket, another origin. <img> loads them without CORS, so the
+        // responses are opaque (status 0), and Workbox's CacheFirst caches them only when status 0 is allowed.
+        urlPattern: ({ request, sameOrigin }) => !sameOrigin && request.destination === "image",
+        handler: "CacheFirst",
+        options: {
+          cacheName: "bottle-photos",
+          cacheableResponse: { statuses: [0, 200] },
+          expiration: { maxEntries: 300, purgeOnQuotaError: true },
+        },
+      },
+    ],
   },
 });
 
 export default defineConfig({
+  define: { "import.meta.env.BUILD_VERSION": JSON.stringify(buildVersion) },
   plugins: [
     tanstackRouter(),
     tailwindcss(),

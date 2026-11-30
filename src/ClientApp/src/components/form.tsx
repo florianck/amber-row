@@ -2,6 +2,7 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import type { ReactNode } from "react";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
+import { useConnection } from "./connection";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field";
 import { Input, type InputProps } from "./input";
 import { PasswordInput } from "./password-input";
@@ -191,10 +192,20 @@ function SwitchField({ label, hint }: LabelledProps) {
 }
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
+  const connection = useConnection();
   return (
-    <Button type="submit" disabled={pending} focusableWhenDisabled className="w-full">
-      {children}
-    </Button>
+    <>
+      <Button
+        type="submit"
+        disabled={pending || connection.offline}
+        focusableWhenDisabled
+        aria-describedby={connection.describedBy}
+        className="w-full"
+      >
+        {children}
+      </Button>
+      {connection.hint}
+    </>
   );
 }
 

@@ -1,0 +1,26 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { useOnline } from "../../components/connection";
+import { offlineCache } from "../../state/offlineCache";
+
+const dateAndTime = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
+
+function useLoadedAt(): number | undefined {
+  const queryClient = useQueryClient();
+  return useSyncExternalStore(
+    (onChange) => queryClient.getQueryCache().subscribe(onChange),
+    () => offlineCache.loadedAt(queryClient)?.getTime(),
+  );
+}
+
+export function OfflineBanner() {
+  const { t } = useTranslation("offline");
+  const online = useOnline();
+  const loadedAt = useLoadedAt();
+  return online || loadedAt === undefined ? null : (
+    <output className="sticky top-0 z-40 block border-b border-brass bg-raised px-5 py-2 text-center text-[13px] text-muted">
+      {t("banner", { date: dateAndTime.format(loadedAt) })}
+    </output>
+  );
+}

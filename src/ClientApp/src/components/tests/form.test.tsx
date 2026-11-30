@@ -1,6 +1,8 @@
+import { onlineManager } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { renderWithProviders } from "../../testing/renderWithProviders";
 import { revalidateLogic, useAppForm } from "../form";
 
 function NameForm({ onSubmit }: { onSubmit: (name: string) => void }) {
@@ -63,4 +65,18 @@ test("a valid form is submitted with what was entered", async () => {
   await person.click(screen.getByRole("button", { name: "Speichern" }));
 
   expect(submitted).toHaveBeenCalledWith("Niko");
+});
+
+test("offline, the form cannot be submitted and says why", async () => {
+  onlineManager.setOnline(false);
+  const submitted = vi.fn<(name: string) => void>();
+  renderWithProviders(<NameForm onSubmit={submitted} />);
+  const person = userEvent.setup();
+  await person.type(await screen.findByRole("textbox", { name: "Name" }), "Niko");
+  await person.click(screen.getByRole("checkbox", { name: "Einverstanden" }));
+
+  await person.click(screen.getByRole("button", { name: "Speichern" }));
+
+  expect(screen.getByRole("button", { name: "Speichern" })).toHaveAccessibleDescription("Nur mit Verbindung möglich");
+  expect(submitted).not.toHaveBeenCalled();
 });
