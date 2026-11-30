@@ -1,5 +1,6 @@
 namespace AmberRow.Api.Tests.Autofill;
 
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -97,6 +98,47 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
     }
 
     [Fact]
+    public async Task A_used_up_Budget_is_a_conflict_of_its_own()
+    {
+        await using var app = await StartApp(budget: 1);
+        using var florian = await SignedInFirstOwner(app);
+        var photo = await Upload(florian);
+        (await Suggest(florian, photo)).Dispose();
+
+        await AssertProblem(
+            await Suggest(florian, photo),
+            HttpStatusCode.Conflict,
+            "autofill.budget-used-up"
+        );
+    }
+
+    [Fact]
+    public async Task A_call_refused_by_the_workspace_spend_limit_is_a_failed_Autofill_that_costs_nothing()
+    {
+        Claude.Status = StatusCodes.Status400BadRequest;
+        Claude.Answer = """
+            {"type":"error","error":{"type":"invalid_request_error","message":"You have reached your specified workspace API usage limits."}}
+            """;
+        await using var app = await StartApp(budget: 1);
+        using var florian = await SignedInFirstOwner(app);
+        var photo = await Upload(florian);
+
+        await AssertProblem(
+            await Suggest(florian, photo),
+            HttpStatusCode.ServiceUnavailable,
+            "autofill.reading-failed"
+        );
+
+        Claude.Status = StatusCodes.Status200OK;
+        Claude.Answer = FakeClaude.Recognising("Lagavulin 16");
+        using var answered = await Suggest(florian, photo);
+        Assert.Equal(
+            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            (await Json(answered)).GetProperty("allowance").GetRawText()
+        );
+    }
+
+    [Fact]
     public async Task A_failed_reading_is_a_service_outage()
     {
         Claude.Status = StatusCodes.Status500InternalServerError;
@@ -143,10 +185,15 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         );
     }
 
-    private async Task<AmberRowApp> StartApp() =>
+    private async Task<AmberRowApp> StartApp(int budget = 10) =>
         new(await postgres.CreateMigratedDatabase(), new FakeClock(), photoStore)
         {
-            Settings = [.. Claude.Settings, new("Autofill:Allowance", "2")],
+            Settings =
+            [
+                .. Claude.Settings,
+                new("Autofill:Allowance", "2"),
+                new("Autofill:Budget", budget.ToString(CultureInfo.InvariantCulture)),
+            ],
         };
 
     private static Uri Uri(string path) => new(path, UriKind.Relative);

@@ -1,6 +1,11 @@
 const stub = `http://localhost:${process.env["ANTHROPIC_STUB_PORT"] ?? "4010"}`;
 
-export type StubScenario = "bottle-recognised" | "nothing-recognised" | "timeout" | "overloaded";
+export type StubScenario =
+  | "bottle-recognised"
+  | "nothing-recognised"
+  | "timeout"
+  | "overloaded"
+  | "spend-limit-reached";
 
 export async function claudeAnswers(scenario: StubScenario): Promise<void> {
   const chosen = await fetch(`${stub}/stub/scenario`, {

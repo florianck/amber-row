@@ -32,6 +32,13 @@ function fillWithTheSuggestion() {
   }
 }
 
+const refusals = new Map<string | undefined, "allowanceUsedUp" | "budgetUsedUp">([
+  ["autofill.allowance-used-up", "allowanceUsedUp"],
+  ["autofill.budget-used-up", "budgetUsedUp"],
+]);
+
+const refusalOf = (error: unknown) => (error instanceof AppError ? refusals.get(error.code) : undefined) ?? "failed";
+
 async function readTheLabel(photo: string, queryClient: QueryClient): Promise<void> {
   store.dispatch({ type: "reading", photo });
   try {
@@ -41,11 +48,7 @@ async function readTheLabel(photo: string, queryClient: QueryClient): Promise<vo
     store.dispatch({ type: "answered", photo, suggestion });
     fillWithTheSuggestion();
   } catch (error) {
-    store.dispatch(
-      error instanceof AppError && error.code === "autofill.allowance-used-up"
-        ? { type: "allowanceUsedUp", photo }
-        : { type: "failed", photo },
-    );
+    store.dispatch({ type: refusalOf(error), photo });
     await queryClient.invalidateQueries({ queryKey: autofillQueries.allowance().queryKey });
   }
 }

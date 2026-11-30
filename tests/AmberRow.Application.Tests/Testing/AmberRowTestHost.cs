@@ -35,6 +35,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
     );
 
     public const int Allowance = 3;
+    public const int Budget = 5;
     public const string PublicBaseUrl = "https://amber-row.test";
 
     public const string PhotoStoreAccessKey = "amberrow";
@@ -89,7 +90,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BuildVersion(BuildVersion))
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
-            .AddSingleton(new AutofillSettings(Allowance))
+            .AddSingleton(new AutofillSettings(Allowance, Budget))
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
             .AddSingleton<ICurrentOwner>(CurrentOwner)

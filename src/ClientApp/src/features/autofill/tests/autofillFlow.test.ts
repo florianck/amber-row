@@ -15,6 +15,7 @@ const states: Record<string, AutofillFlow> = {
   notRecognised: { status: "notRecognised", photo },
   failed: { status: "failed", photo },
   allowanceUsedUp: { status: "allowanceUsedUp", photo },
+  budgetUsedUp: { status: "budgetUsedUp", photo },
 };
 
 describe("a photo", () => {
@@ -68,6 +69,13 @@ describe("the answer for the photo being read", () => {
       photo,
     });
   });
+
+  test("refused for the used-up Budget says so", () => {
+    expect(autofillFlow(reading, { type: "budgetUsedUp", photo })).toEqual({
+      status: "budgetUsedUp",
+      photo,
+    });
+  });
 });
 
 describe("an answer that comes too late", () => {
@@ -75,6 +83,7 @@ describe("an answer that comes too late", () => {
     { type: "answered", photo, suggestion: aSuggestion() },
     { type: "failed", photo },
     { type: "allowanceUsedUp", photo },
+    { type: "budgetUsedUp", photo },
   ] as const;
 
   test.each(lateAnswers)("for an older photo is ignored: $type", (answer) => {

@@ -2,9 +2,9 @@ namespace AmberRow.Domain.Autofill;
 
 using AmberRow.Domain.Auth;
 
-public interface IAutofillAllowanceRepository
+public interface IAllowanceAndBudgetRepository
 {
-    Task<AutofillAllowance?> Find(
+    Task<AutofillAllowance?> FindAllowance(
         OwnerId owner,
         AutofillMonth month,
         CancellationToken cancellationToken
@@ -13,7 +13,7 @@ public interface IAutofillAllowanceRepository
     Task<Result<T>> Change<T>(
         OwnerId owner,
         AutofillMonth month,
-        Func<AutofillAllowance, Result<T>> change,
+        Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
         where T : notnull;
@@ -21,7 +21,7 @@ public interface IAutofillAllowanceRepository
     Task Change(
         OwnerId owner,
         AutofillMonth month,
-        Action<AutofillAllowance> change,
+        Action<AutofillAllowance, AutofillBudget> change,
         CancellationToken cancellationToken
     );
 

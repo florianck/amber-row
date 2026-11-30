@@ -9,6 +9,8 @@ import { monthsOf } from "./lib/months";
 
 const fewLeft = 3;
 
+const usedUp = new Set<AutofillFlow["status"]>(["allowanceUsedUp", "budgetUsedUp"]);
+
 function Remaining({ allowance }: { allowance: AutofillAllowance | undefined }) {
   const { t } = useTranslation("autofill");
   if (allowance === undefined) {
@@ -52,6 +54,9 @@ function Message({
     case "allowanceUsedUp": {
       return allowance === undefined ? null : <Lines title={t("panel.allowanceUsedUp", monthsOf(allowance.month))} />;
     }
+    case "budgetUsedUp": {
+      return allowance === undefined ? null : <Lines title={t("panel.budgetUsedUp", monthsOf(allowance.month))} />;
+    }
   }
 }
 
@@ -89,7 +94,7 @@ export function AutofillPanel() {
         <output>
           <Message flow={flow} allowance={allowance} />
         </output>
-        {flow.status === "allowanceUsedUp" ? null : <Remaining allowance={allowance} />}
+        {usedUp.has(flow.status) ? null : <Remaining allowance={allowance} />}
       </div>
       {flow.status === "failed" ? (
         <Button variant="ghost" size="sm" onClick={retryAutofill}>

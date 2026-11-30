@@ -5,7 +5,7 @@ using AmberRow.Domain.Auth;
 using AmberRow.Domain.Autofill;
 
 public sealed class Autofill(
-    IAutofillAllowanceRepository allowances,
+    IAllowanceAndBudgetRepository allowancesAndBudgets,
     IPhotoStore photos,
     ILabelReader labels,
     ICurrentOwner currentOwner,
@@ -32,10 +32,10 @@ public sealed class Autofill(
         var month = AutofillMonth.Of(clock.GetUtcNow());
         if (
             (
-                await allowances.Change(
+                await allowancesAndBudgets.Change(
                     owner,
                     month,
-                    allowance => allowance.Reserve(settings.Allowance),
+                    (allowance, budget) => allowance.Reserve(settings.Limits, budget),
                     cancellationToken
                 )
             ).IsFailure(out var refused, out var remaining)
@@ -54,7 +54,7 @@ public sealed class Autofill(
     {
         var owner = SignedInOwner();
         var month = AutofillMonth.Of(clock.GetUtcNow());
-        var allowance = await allowances.Find(owner, month, cancellationToken)
+        var allowance = await allowancesAndBudgets.FindAllowance(owner, month, cancellationToken)
             ?? AutofillAllowance.Unused(owner, month);
         return new(allowance.RemainingOf(settings.Allowance), settings.Allowance, month);
     }
@@ -87,7 +87,12 @@ public sealed class Autofill(
 
     // The reservation goes back even when the Owner's request was cancelled, so it never leaks.
     private Task Release(OwnerId owner, AutofillMonth month) =>
-        allowances.Change(owner, month, allowance => allowance.Release(), CancellationToken.None);
+        allowancesAndBudgets.Change(
+            owner,
+            month,
+            (allowance, budget) => allowance.Release(budget),
+            CancellationToken.None
+        );
 
     private OwnerId SignedInOwner() =>
         currentOwner.Id
