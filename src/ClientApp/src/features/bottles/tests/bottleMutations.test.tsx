@@ -7,6 +7,7 @@ import { server } from "../../../testing/server";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
 import { bottleMutations } from "../bottleMutations";
 import { bottleQueries } from "../bottleQueries";
+import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
 
 function renderMutation<Result, Variables>(
   queryClient: QueryClient,
@@ -51,6 +52,23 @@ test("a refused Bottle changes nothing cached", async () => {
   expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(false);
 });
 
+test("replacing a photo uploads it, then caches the Bottle and refetches its Cabinet's list", async () => {
+  fakeBrowserPhotos();
+  const replaced = aBottle({ id: "b1", cabinetId: "c1", photoUrl: "http://localhost:9000/photos/k2" });
+  const received: unknown[] = [];
+  server.use(bottleHandlers.storesPhoto("k2"), bottleHandlers.replacesPhoto(replaced, received));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(bottleQueries.list("c1").queryKey, []);
+  queryClient.setQueryData(bottleQueries.list("c2").queryKey, []);
+  const { result } = renderMutation(queryClient, bottleMutations.replacePhoto(queryClient));
+
+  await expect(result.current.mutateAsync({ bottleId: "b1", photo: aPhoto() })).resolves.toEqual(replaced);
+
+  expect(received).toEqual([{ key: "k2" }]);
+  expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(replaced);
+  expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
+});
 test("editing a Bottle caches the edited Bottle and refetches only its Cabinet's list", async () => {
   const edited = aBottle({ id: "b1", cabinetId: "c1", finished: true, onMenu: false });
   const received: unknown[] = [];

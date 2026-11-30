@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { onlyWhenSignedIn } from "../features/auth/authGuards";
 import { NewBottlePage } from "../features/bottles/NewBottlePage";
+import { forgetNewBottlePhoto } from "../features/bottles/newBottlePhoto";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { cabinetQueries } from "../features/cabinets/cabinetQueries";
 import { openCabinet } from "../features/cabinets/openCabinet";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/bottles/new")({
       await openCabinet(context.queryClient, deps.cabinet);
     }
   },
+  onLeave: forgetNewBottlePhoto,
   notFoundComponent: CabinetNotFound,
   component: NewBottle,
 });

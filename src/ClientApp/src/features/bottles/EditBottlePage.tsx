@@ -5,8 +5,8 @@ import { revalidateLogic, useAppForm } from "../../components/form";
 import { toasts } from "../../components/toast";
 import { bottleMutations } from "./bottleMutations";
 import { bottleQueries } from "./bottleQueries";
+import { BottleForm } from "./lib/BottleForm";
 import { bottleFormValues, toBottleChanges } from "./lib/bottleForm";
-import { EditBottleForm } from "./lib/EditBottleForm";
 import { EditBottleHeader } from "./lib/EditBottleHeader";
 
 export function EditBottlePage({ bottleId }: { bottleId: string }) {
@@ -32,13 +32,13 @@ export function EditBottlePage({ bottleId }: { bottleId: string }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <EditBottleHeader bottleId={bottleId} bottleName={bottle.name} />
-      <EditBottleForm
+      <BottleForm
         form={form}
-        bottleId={bottleId}
-        bottleName={bottle.name}
-        cabinetId={bottle.cabinetId}
         pending={edit.isPending}
         failure={edit.error}
+        withMenuSwitches
+        photoUploading={false}
+        saved={bottle}
       />
     </div>
   );

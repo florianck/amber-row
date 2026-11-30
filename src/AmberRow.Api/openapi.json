@@ -920,6 +920,132 @@
         }
       }
     },
+    "/api/bottles/{id}/photo": {
+      "put": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "ReplaceBottlePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoReplacement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photos": {
+      "post": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "StorePhoto",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photo": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredPhoto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -990,6 +1116,7 @@
           "privateNote",
           "offMenu",
           "finished",
+          "photoUrl",
           "onMenu",
           "sourceLanguage",
           "texts"
@@ -1066,6 +1193,12 @@
           },
           "finished": {
             "type": "boolean"
+          },
+          "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "onMenu": {
             "type": "boolean"
@@ -1235,6 +1368,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "Invitation": {
         "required": [
           "id",
@@ -1281,7 +1418,8 @@
           "alcoholByVolume",
           "offMenu",
           "finished",
-          "onMenu"
+          "onMenu",
+          "photoUrl"
         ],
         "type": "object",
         "properties": {
@@ -1323,6 +1461,12 @@
           },
           "onMenu": {
             "type": "boolean"
+          },
+          "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1391,6 +1535,12 @@
             "format": "int32"
           },
           "privateNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photo": {
             "type": [
               "null",
               "string"
@@ -1488,6 +1638,17 @@
           }
         }
       },
+      "PhotoReplacement": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1581,6 +1742,17 @@
             "type": "string"
           },
           "schema": {
+            "type": "string"
+          }
+        }
+      },
+      "StoredPhoto": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
             "type": "string"
           }
         }

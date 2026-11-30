@@ -5,8 +5,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-public sealed class AmberRowApp(string connectionString, TimeProvider? clock = null)
-    : WebApplicationFactory<Program>
+public sealed class AmberRowApp(
+    string connectionString,
+    TimeProvider? clock = null,
+    PhotoStoreServer? photoStore = null
+) : WebApplicationFactory<Program>
 {
     public const string BootstrapCode = "api-test-bootstrap-code";
 
@@ -23,6 +26,11 @@ public sealed class AmberRowApp(string connectionString, TimeProvider? clock = n
     {
         builder.UseSetting("ConnectionStrings:AmberRow", connectionString);
         builder.UseSetting("Auth:BootstrapCode", BootstrapCode);
+        foreach (var (key, value) in photoStore?.Settings ?? [])
+        {
+            builder.UseSetting(key, value);
+        }
+
         if (clock is not null)
         {
             builder.ConfigureTestServices(services => services.AddSingleton(clock));

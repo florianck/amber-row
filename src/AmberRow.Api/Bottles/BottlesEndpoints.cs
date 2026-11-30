@@ -1,5 +1,6 @@
 namespace AmberRow.Api.Bottles;
 
+using AmberRow.Api.Photos;
 using AmberRow.Api.Problems;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
@@ -36,18 +37,33 @@ internal static class BottlesEndpoints
             .MapDelete("/bottles/{id:guid}", Delete)
             .WithName("DeleteBottle")
             .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
+            .MapPut("/bottles/{id:guid}/photo", ReplacePhoto)
+            .WithName("ReplaceBottlePhoto")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
+            .MapPost("/photos", StorePhoto)
+            .WithName("StorePhoto")
+            // The session cookie is SameSite=Lax, so another site's form cannot post a photo in an Owner's name.
+            .DisableAntiforgery()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return endpoints;
     }
 
     private static async Task<Results<Ok<ListedBottle[]>, ProblemHttpResult>> List(
         Guid cabinetId,
         Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
         (await bottles.InCabinet(new CabinetId(cabinetId), cancellationToken)).Match<
             Results<Ok<ListedBottle[]>, ProblemHttpResult>
         >(
-            listed => TypedResults.Ok(listed.Select(ListedBottle.From).ToArray()),
+            listed =>
+                TypedResults.Ok(
+                    listed.Select(summary => ListedBottle.From(summary, photos)).ToArray()
+                ),
             error => error.ToProblem()
         );
 
@@ -55,33 +71,68 @@ internal static class BottlesEndpoints
         Guid cabinetId,
         NewBottle bottle,
         Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
         (await bottles.Add(new CabinetId(cabinetId), bottle.ToDraft(), cancellationToken)).Match<
             Results<Created<Bottle>, ProblemHttpResult>
         >(
-            added => TypedResults.Created($"/api/bottles/{added.Id.Value}", Bottle.From(added)),
+            added =>
+                TypedResults.Created($"/api/bottles/{added.Id.Value}", Bottle.From(added, photos)),
             error => error.ToProblem()
         );
 
     private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> Get(
         Guid id,
         Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
         (await bottles.Find(new BottleId(id), cancellationToken)).Match<
             Results<Ok<Bottle>, ProblemHttpResult>
-        >(found => TypedResults.Ok(Bottle.From(found)), error => error.ToProblem());
+        >(found => TypedResults.Ok(Bottle.From(found, photos)), error => error.ToProblem());
+
+    private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> ReplacePhoto(
+        Guid id,
+        PhotoReplacement replacement,
+        Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (await bottles.ReplacePhoto(new BottleId(id), replacement.Key, cancellationToken)).Match<
+            Results<Ok<Bottle>, ProblemHttpResult>
+        >(replaced => TypedResults.Ok(Bottle.From(replaced, photos)), error => error.ToProblem());
+
+    private static async Task<Results<Created<StoredPhoto>, ProblemHttpResult>> StorePhoto(
+        IFormFile? photo,
+        Application.Bottles.Bottles bottles,
+        CancellationToken cancellationToken
+    )
+    {
+        using var upload = new MemoryStream();
+        if (photo is not null)
+        {
+            await photo.CopyToAsync(upload, cancellationToken);
+        }
+
+        return (await bottles.StorePhoto(upload.ToArray(), cancellationToken)).Match<
+            Results<Created<StoredPhoto>, ProblemHttpResult>
+        >(
+            key => TypedResults.Created((string?)null, new StoredPhoto(key.Value)),
+            error => error.ToProblem()
+        );
+    }
 
     private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> Edit(
         Guid id,
         BottleChanges changes,
         Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
         (await bottles.Edit(new BottleId(id), changes.ToDomain(), cancellationToken)).Match<
             Results<Ok<Bottle>, ProblemHttpResult>
-        >(edited => TypedResults.Ok(Bottle.From(edited)), error => error.ToProblem());
+        >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
         Guid id,

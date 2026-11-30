@@ -1,12 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { revalidateLogic, useAppForm } from "../../components/form";
-import { toasts } from "../../components/toast";
-import { bottleMutations } from "./bottleMutations";
 import { BottleForm } from "./lib/BottleForm";
-import { bottleFormDefaults, toNewBottle } from "./lib/bottleForm";
 import { NewBottleHeader } from "./lib/NewBottleHeader";
+import { NewBottlePhotoArea } from "./lib/NewBottlePhotoArea";
+import { useNewBottleForm } from "./lib/useNewBottleForm";
+import { useNewBottlePhoto } from "./newBottlePhoto";
 
 interface NewBottlePageProps {
   cabinetId: string;
@@ -14,28 +10,20 @@ interface NewBottlePageProps {
 }
 
 export function NewBottlePage({ cabinetId, cabinetName }: NewBottlePageProps) {
-  const { t } = useTranslation("bottles");
-  const navigate = useNavigate();
-  const add = useMutation(bottleMutations.add(useQueryClient()));
-  const form = useAppForm({
-    defaultValues: bottleFormDefaults,
-    validationLogic: revalidateLogic(),
-    onSubmit: ({ value }) => {
-      add.mutate(
-        { cabinetId, bottle: toNewBottle(value) },
-        {
-          onSuccess: (bottle) => {
-            toasts.add({ title: t("form.saved") });
-            void navigate({ to: "/bottles/$bottleId", params: { bottleId: bottle.id } });
-          },
-        },
-      );
-    },
-  });
+  const { form, add } = useNewBottleForm(cabinetId);
+  const photoUploading = useNewBottlePhoto().status === "uploading";
   return (
     <div className="flex min-h-dvh flex-col">
       <NewBottleHeader cabinetId={cabinetId} cabinetName={cabinetName} />
-      <BottleForm form={form} pending={add.isPending} failure={add.error} leading={null} trailing={null} />
+      <NewBottlePhotoArea />
+      <BottleForm
+        form={form}
+        pending={add.isPending}
+        photoUploading={photoUploading}
+        failure={add.error}
+        withMenuSwitches={false}
+        saved={null}
+      />
     </div>
   );
 }

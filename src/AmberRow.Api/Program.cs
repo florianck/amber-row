@@ -5,6 +5,7 @@ using AmberRow.Api.Cabinets;
 using AmberRow.Api.Crawlers;
 using AmberRow.Api.ErrorReporting;
 using AmberRow.Api.Hosting;
+using AmberRow.Api.Photos;
 using AmberRow.Api.Status;
 using AmberRow.Application;
 using AmberRow.Infrastructure;
@@ -22,6 +23,7 @@ builder.Services.AddBuildVersion();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAuth(builder.Configuration);
+builder.Services.AddPhotoAddresses(builder.Configuration);
 if (BuildTimeOpenApiDocument.IsBeingGenerated)
 {
     builder.Services.KeepDataProtectionKeysInMemory();

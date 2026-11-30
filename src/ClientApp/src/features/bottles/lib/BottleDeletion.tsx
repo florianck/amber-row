@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { Bottle } from "../../../apiClient/generated/data-contracts";
 import { Button } from "../../../components/button";
 import { FormProblem } from "../../../components/form";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "../../../components/sheet";
@@ -8,23 +9,17 @@ import { toasts } from "../../../components/toast";
 import { bottleMutations } from "../bottleMutations";
 import { problemMessage } from "./messages";
 
-interface BottleDeletionProps {
-  bottleId: string;
-  bottleName: string;
-  cabinetId: string;
-}
-
-export function BottleDeletion({ bottleId, bottleName, cabinetId }: BottleDeletionProps) {
+export function BottleDeletion({ bottle }: { bottle: Bottle }) {
   const { t } = useTranslation("bottles");
   const navigate = useNavigate();
   const deletion = useMutation(bottleMutations.delete(useQueryClient()));
   const remove = () => {
     deletion.mutate(
-      { bottleId, cabinetId },
+      { bottleId: bottle.id, cabinetId: bottle.cabinetId },
       {
         onSuccess: () => {
           toasts.add({ title: t("deletion.deleted") });
-          void navigate({ to: "/cabinets/$cabinetId", params: { cabinetId } });
+          void navigate({ to: "/cabinets/$cabinetId", params: { cabinetId: bottle.cabinetId } });
         },
       },
     );
@@ -34,7 +29,7 @@ export function BottleDeletion({ bottleId, bottleName, cabinetId }: BottleDeleti
       <SheetTrigger render={<Button type="button" variant="danger" size="sm" className="mt-6 w-full" />}>
         {t("deletion.open")}
       </SheetTrigger>
-      <SheetContent title={t("deletion.title")} description={t("deletion.description", { bottle: bottleName })}>
+      <SheetContent title={t("deletion.title")} description={t("deletion.description", { bottle: bottle.name })}>
         {deletion.isError ? <FormProblem>{t(problemMessage(deletion.error))}</FormProblem> : null}
         <div className="mt-3 grid gap-2.5">
           <Button

@@ -5,6 +5,8 @@
 
 namespace AmberRow.Application.Tests.Testing;
 
+using Amazon.S3;
+using Amazon.S3.Model;
 using AmberRow.Application;
 using AmberRow.Application.ErrorReporting;
 using AmberRow.Domain.Auth;
@@ -33,6 +35,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public const string PhotoStoreAccessKey = "amberrow";
     public const string PhotoStoreSecretKey = "amberrow-secret";
+    public const string PhotoBucket = "photos";
     private const int PhotoStorePort = 9000;
 
     private readonly PostgreSqlContainer database;
@@ -76,15 +79,22 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             photoStore.GetMappedPublicPort(PhotoStorePort)
         ).Uri;
 
+    public Uri PhotoBucketAddress => new(PhotoStoreEndpoint, $"{PhotoBucket}/");
+
     public async ValueTask InitializeAsync()
     {
         await Task.WhenAll(database.StartAsync(), photoStore.StartAsync());
+        await CreatePublicPhotoBucket();
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(
                 new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["ConnectionStrings:AmberRow"] = database.GetConnectionString(),
+                    ["PhotoStore:ServiceUrl"] = PhotoStoreEndpoint.ToString(),
+                    ["PhotoStore:Bucket"] = PhotoBucket,
+                    ["PhotoStore:AccessKey"] = PhotoStoreAccessKey,
+                    ["PhotoStore:SecretKey"] = PhotoStoreSecretKey,
                 }
             )
             .Build();
@@ -149,6 +159,25 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         }
 
         await Task.WhenAll(database.DisposeAsync().AsTask(), photoStore.DisposeAsync().AsTask());
+    }
+
+    private async Task CreatePublicPhotoBucket()
+    {
+        using var s3 = new AmazonS3Client(
+            PhotoStoreAccessKey,
+            PhotoStoreSecretKey,
+            new AmazonS3Config { ServiceURL = PhotoStoreEndpoint.ToString(), ForcePathStyle = true }
+        );
+        await s3.PutBucketAsync(new PutBucketRequest { BucketName = PhotoBucket });
+        await s3.PutBucketPolicyAsync(
+            new PutBucketPolicyRequest
+            {
+                BucketName = PhotoBucket,
+                Policy = $$"""
+                {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::{{PhotoBucket}}/*"]}]}
+                """,
+            }
+        );
     }
 
     private static InvalidOperationException NotInitialized() =>

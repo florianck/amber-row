@@ -41,7 +41,7 @@ public sealed class BottleEndpointTests(PostgresServer postgres)
             ).EnumerateArray()
         );
         Assert.Equal(
-            $$"""{"id":"{{id}}","name":"Metaxa 12 Stars","spiritCategory":"brandy-and-cognac","style":"Amber Spirit","ageInYears":12,"alcoholByVolume":40.5,"offMenu":false,"finished":false,"onMenu":true}""",
+            $$"""{"id":"{{id}}","name":"Metaxa 12 Stars","spiritCategory":"brandy-and-cognac","style":"Amber Spirit","ageInYears":12,"alcoholByVolume":40.5,"offMenu":false,"finished":false,"onMenu":true,"photoUrl":null}""",
             listed.ToString()
         );
     }

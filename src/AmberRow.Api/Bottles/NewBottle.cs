@@ -24,6 +24,8 @@ internal sealed record NewBottle
 
     public string? PrivateNote { get; init; }
 
+    public string? Photo { get; init; }
+
     public BottleTexts[] Texts { get; init; } = [];
 
     public BottleDraft ToDraft() =>
@@ -39,6 +41,7 @@ internal sealed record NewBottle
             AlcoholByVolume = AlcoholByVolume,
             VolumeInMillilitres = VolumeInMillilitres,
             PrivateNote = PrivateNote,
+            Photo = Photo,
             Texts = [.. Texts.Select(texts => texts.ToDomain())],
         };
 }

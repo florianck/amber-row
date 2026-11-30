@@ -3,6 +3,12 @@ import { bottlesApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "./bottleQueries";
+import { storePhoto } from "./lib/storePhoto";
+
+interface PhotoToReplace {
+  bottleId: string;
+  photo: Blob;
+}
 
 interface BottleToAdd {
   cabinetId: string;
@@ -48,6 +54,15 @@ export const bottleMutations = {
       onSuccess: async (_deleted, { bottleId, cabinetId }) => {
         queryClient.removeQueries({ queryKey: bottleQueries.detail(bottleId).queryKey });
         await queryClient.invalidateQueries({ queryKey: bottleQueries.list(cabinetId).queryKey });
+      },
+    }),
+  replacePhoto: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: async ({ bottleId, photo }: PhotoToReplace) =>
+        callApi(bottlesApi.replaceBottlePhoto(bottleId, { key: await storePhoto(photo) })),
+      onSuccess: async (replaced) => {
+        queryClient.setQueryData(bottleQueries.detail(replaced.id).queryKey, replaced);
+        await queryClient.invalidateQueries({ queryKey: bottleQueries.list(replaced.cabinetId).queryKey });
       },
     }),
 };
