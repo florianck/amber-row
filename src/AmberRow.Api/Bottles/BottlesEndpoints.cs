@@ -51,7 +51,6 @@ internal static class BottlesEndpoints
         bottles
             .MapPost("/photos", StorePhoto)
             .WithName("StorePhoto")
-            // The session cookie is SameSite=Lax, so another site's form cannot post a photo in an Owner's name.
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(PhotoUploadLimit))
             .ProducesProblem(StatusCodes.Status400BadRequest)

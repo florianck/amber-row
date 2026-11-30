@@ -14,4 +14,5 @@ The browser downscales a photo to at most 2,000 px on the long side and about 1 
 ## Consequences
 
 - An upload whose Bottle is never saved is an orphan, which the daily sweep removes (ADR-0013).
+- `POST /api/photos` takes no antiforgery token. The session cookie is `SameSite=Lax`, so another site's form cannot post a photo in an Owner's name.
 - Re-running Autofill on the edit page reuses the stored key; replacing the photo uploads a new one.

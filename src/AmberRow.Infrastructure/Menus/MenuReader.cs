@@ -8,7 +8,6 @@ using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-// The Bottles and Cabinets features own these tables; the Menu reads their rows without their aggregates, so it stays free of both.
 internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
 {
     public async Task<Menu?> Of(CabinetId cabinet, CancellationToken cancellationToken)

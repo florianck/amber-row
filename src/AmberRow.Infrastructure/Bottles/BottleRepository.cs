@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 internal sealed class BottleRepository(AmberRowDbContext db) : IBottleRepository
 {
-    // The Cabinets feature owns the cabinets table; the Bottles feature reads only who owns a Cabinet, so it stays free of the Cabinet aggregate.
     public async Task<OwnerId?> OwnerOfCabinet(
         CabinetId cabinet,
         CancellationToken cancellationToken

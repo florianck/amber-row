@@ -68,20 +68,19 @@ public sealed class Autofill(
         }
         catch
         {
-            await Release(owner, month);
+            await ReleaseEvenIfTheRequestIsCancelled(owner, month);
             throw;
         }
 
         if (!reading.IsSuccess)
         {
-            await Release(owner, month);
+            await ReleaseEvenIfTheRequestIsCancelled(owner, month);
         }
 
         return reading;
     }
 
-    // The reservation goes back even when the Owner's request was cancelled, so it never leaks.
-    private Task Release(OwnerId owner, AutofillMonth month) =>
+    private Task ReleaseEvenIfTheRequestIsCancelled(OwnerId owner, AutofillMonth month) =>
         allowancesAndBudgets.Change(
             owner,
             month,
