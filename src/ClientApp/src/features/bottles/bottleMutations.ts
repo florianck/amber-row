@@ -2,6 +2,7 @@ import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { bottlesApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
+import { menuQueries } from "../menus/menuQueries";
 import { bottleQueries } from "./bottleQueries";
 import { storePhoto } from "./lib/storePhoto";
 
@@ -20,13 +21,20 @@ interface BottleToEdit {
   changes: BottleChanges;
 }
 
+async function refetchCabinet(queryClient: QueryClient, cabinetId: string) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: bottleQueries.list(cabinetId).queryKey }),
+    queryClient.invalidateQueries({ queryKey: menuQueries.detail(cabinetId).queryKey }),
+  ]);
+}
+
 export const bottleMutations = {
   add: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: ({ cabinetId, bottle }: BottleToAdd) => callApi(bottlesApi.addBottle(cabinetId, bottle)),
       onSuccess: async (added) => {
         queryClient.setQueryData(bottleQueries.detail(added.id).queryKey, added);
-        await queryClient.invalidateQueries({ queryKey: bottleQueries.list(added.cabinetId).queryKey });
+        await refetchCabinet(queryClient, added.cabinetId);
       },
     }),
   edit: (queryClient: QueryClient) =>
@@ -34,7 +42,7 @@ export const bottleMutations = {
       mutationFn: ({ bottleId, changes }: BottleToEdit) => callApi(bottlesApi.editBottle(bottleId, changes)),
       onSuccess: async (edited) => {
         queryClient.setQueryData(bottleQueries.detail(edited.id).queryKey, edited);
-        await queryClient.invalidateQueries({ queryKey: bottleQueries.list(edited.cabinetId).queryKey });
+        await refetchCabinet(queryClient, edited.cabinetId);
       },
     }),
   replacePhoto: (queryClient: QueryClient) =>
@@ -43,7 +51,7 @@ export const bottleMutations = {
         callApi(bottlesApi.replaceBottlePhoto(bottleId, { key: await storePhoto(photo) })),
       onSuccess: async (replaced) => {
         queryClient.setQueryData(bottleQueries.detail(replaced.id).queryKey, replaced);
-        await queryClient.invalidateQueries({ queryKey: bottleQueries.list(replaced.cabinetId).queryKey });
+        await refetchCabinet(queryClient, replaced.cabinetId);
       },
     }),
 };

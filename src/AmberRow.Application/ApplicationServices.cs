@@ -25,6 +25,7 @@ public static class ApplicationServices
             IInTransactionHandler<CabinetDeleted>,
             Bottles.RemoveTheBottlesOfADeletedCabinet
         >();
+        services.AddScoped<Menus.Menus>();
         services.AddScoped<Status.Status>();
         services.AddScoped<ErrorReporting.ErrorReporting>();
         return services;

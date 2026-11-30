@@ -1,0 +1,46 @@
+import { expect, test } from "vitest";
+import { createTestQueryClient } from "../../../testing/createTestQueryClient";
+import { renderMutation } from "../../../testing/renderMutation";
+import { server } from "../../../testing/server";
+import { aMenu } from "../../menus/menuHandlers";
+import { menuQueries } from "../../menus/menuQueries";
+import { aBottle, bottleHandlers } from "../bottleHandlers";
+import { bottleMutations } from "../bottleMutations";
+import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
+
+test("every change to a Bottle refetches the Menu of its Cabinet and no other", async () => {
+  fakeBrowserPhotos();
+  const bottle = aBottle({ id: "b1", cabinetId: "c1" });
+  server.use(
+    bottleHandlers.adds(bottle, []),
+    bottleHandlers.edits(bottle, []),
+    bottleHandlers.storesPhoto("k2"),
+    bottleHandlers.replacesPhoto(bottle, []),
+  );
+  const queryClient = createTestQueryClient();
+  const changes = [
+    () =>
+      renderMutation(queryClient, bottleMutations.add(queryClient)).result.current.mutateAsync({
+        cabinetId: "c1",
+        bottle: { name: "Metaxa 12 Stars", spiritCategory: "rum" },
+      }),
+    () =>
+      renderMutation(queryClient, bottleMutations.edit(queryClient)).result.current.mutateAsync({
+        bottleId: "b1",
+        changes: { offMenu: true },
+      }),
+    () =>
+      renderMutation(queryClient, bottleMutations.replacePhoto(queryClient)).result.current.mutateAsync({
+        bottleId: "b1",
+        photo: aPhoto(),
+      }),
+  ];
+
+  for (const change of changes) {
+    queryClient.setQueryData(menuQueries.detail("c1").queryKey, aMenu());
+    queryClient.setQueryData(menuQueries.detail("c2").queryKey, aMenu());
+    await change();
+    expect(queryClient.getQueryState(menuQueries.detail("c1").queryKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(menuQueries.detail("c2").queryKey)?.isInvalidated).toBe(false);
+  }
+});

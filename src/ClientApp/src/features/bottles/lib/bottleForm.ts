@@ -1,5 +1,5 @@
 import type { Bottle, BottleChanges, NewBottle, SpiritCategory } from "../../../apiClient/generated/data-contracts";
-import { formatNumber, parseDecimalNumber, parseWholeNumber } from "./numbers";
+import { formatNumber, parseDecimalNumber, parseWholeNumber } from "../../../i18n/numbers";
 
 export const limits = {
   name: 100,

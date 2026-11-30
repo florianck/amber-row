@@ -3,9 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ListedBottle } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "./bottleQueries";
-import { BottleGlyph } from "./lib/BottleGlyph";
+import { BottleGlyph } from "../../components/bottle-glyph";
 import { EmptyCabinet } from "./lib/EmptyCabinet";
-import { formatNumber } from "./lib/numbers";
+import { formatNumber } from "../../i18n/numbers";
 import { spiritCategories } from "./lib/spiritCategories";
 
 function RuleHeading({ id, children }: { id: string; children: string }) {

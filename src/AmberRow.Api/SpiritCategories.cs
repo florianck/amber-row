@@ -1,6 +1,6 @@
-namespace AmberRow.Api.Bottles;
+namespace AmberRow.Api;
 
-using DomainCategory = AmberRow.Domain.Bottles.SpiritCategory;
+using DomainCategory = AmberRow.Domain.SpiritCategory;
 
 internal static class SpiritCategories
 {
