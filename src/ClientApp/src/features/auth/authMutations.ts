@@ -22,13 +22,14 @@ async function endSession(queryClient: QueryClient): Promise<void> {
   await forgetThePreviousOwner();
 }
 
+const forgetTheSecretOnceItsScreenIsGone = 0;
+
 export const authMutations = {
   register: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: (registration: OwnerRegistration) => callApi(authApi.register(registration)),
       onSuccess: () => startSession(queryClient),
-      // The response carries the recovery code, which must not outlive the screen that shows it.
-      gcTime: 0,
+      gcTime: forgetTheSecretOnceItsScreenIsGone,
     }),
   signIn: (queryClient: QueryClient) =>
     mutationOptions({
@@ -39,8 +40,7 @@ export const authMutations = {
     mutationOptions({
       mutationFn: () => callApi(authApi.createInvitation()),
       onSuccess: () => queryClient.invalidateQueries(authQueries.invitations()),
-      // The response carries the Invitation token, which must not outlive the screen that shows it.
-      gcTime: 0,
+      gcTime: forgetTheSecretOnceItsScreenIsGone,
     }),
   withdrawInvitation: (queryClient: QueryClient) =>
     mutationOptions({
@@ -50,8 +50,7 @@ export const authMutations = {
   resetPassword: () =>
     mutationOptions({
       mutationFn: (reset: PasswordReset) => callApi(authApi.resetPassword(reset)),
-      // The response carries the new recovery code, which must not outlive the screen that shows it.
-      gcTime: 0,
+      gcTime: forgetTheSecretOnceItsScreenIsGone,
     }),
   deleteAccount: (queryClient: QueryClient) =>
     mutationOptions({

@@ -18,6 +18,6 @@ allow-licenses:
   - Python-2.0
   - Unlicense
   - Zlib
-# QuestPDF ships its own Community licence (no SPDX id); ADR-0009 and the Printed Menu research accept it for this individual's hobby project.
+# QuestPDF ships its own Community licence (no SPDX id); docs/research/pdf-generation-for-printed-menu.md accepts it for this individual's hobby project.
 allow-dependencies-licenses:
   - pkg:nuget/QuestPDF
