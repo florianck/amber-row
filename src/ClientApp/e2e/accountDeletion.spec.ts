@@ -104,3 +104,24 @@ test("each side of an Invitation sees 'Gelöschtes Konto' once the other deleted
   await anna.reload();
   await expect(anna.getByText("Eingeladen von Gelöschtes Konto")).toBeVisible();
 });
+
+test("a deleted account is signed out on the Owner's other devices too", async ({ page, browser }) => {
+  await registerTheFirstOwner(page, "florian");
+  const laptop = await (await browser.newContext()).newPage();
+  await laptop.goto("/sign-in");
+  await laptop.getByLabel("Benutzername").fill("florian");
+  await laptop.getByLabel("Passwort", { exact: true }).fill(password);
+  await laptop.getByRole("button", { name: "Anmelden" }).click();
+  await expect(laptop.getByRole("heading", { name: "florian" })).toBeVisible();
+  await openTheAccountPage(laptop);
+
+  await openTheAccountPage(page);
+  await deleteTheAccount(page, "florian");
+  await expect(page.getByRole("link", { name: "Konto erstellen" })).toBeVisible();
+
+  const invitation = laptop.waitForResponse((response) => response.url().endsWith("/api/auth/invitations"));
+  await laptop.getByRole("button", { name: "Einladung erstellen" }).click();
+  expect((await invitation).status()).toBe(401);
+  await laptop.reload();
+  await expect(laptop).toHaveURL(/\/sign-in$/u);
+});

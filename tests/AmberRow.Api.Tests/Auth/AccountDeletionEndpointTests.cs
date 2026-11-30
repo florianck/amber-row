@@ -36,6 +36,54 @@ public sealed class AccountDeletionEndpointTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task A_deleted_Owners_session_on_another_device_is_signed_out_everywhere()
+    {
+        await using var app = await postgres.StartApp();
+        using var phone = await SignedInFirstOwner(app);
+        using var laptop = app.CreateBrowser();
+        (
+            await laptop.PostAsJsonAsync(
+                Uri("/api/auth/sign-in"),
+                new { username = "florian", password = Password },
+                Cancellation
+            )
+        ).EnsureSuccessStatusCode();
+
+        (await DeleteAccount(phone, "florian")).EnsureSuccessStatusCode();
+
+        await AssertProblem(
+            await laptop.PostAsync(Uri("/api/auth/invitations"), content: null, Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await laptop.GetAsync(Uri("/api/auth/invitations"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await laptop.GetAsync(Uri("/api/auth/invitations/received"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await laptop.DeleteAsync(Uri($"/api/auth/invitations/{Guid.NewGuid()}"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await DeleteAccount(laptop, "florian"),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await laptop.GetAsync(Uri("/api/auth/me"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+    }
+
+    [Fact]
     public async Task A_mistyped_username_is_a_bad_request_and_keeps_the_session()
     {
         await using var app = await postgres.StartApp();
