@@ -7,7 +7,9 @@ using AmberRow.Infrastructure.Tests.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-public sealed class ClaudeLabelReaderTests(AnthropicStub stub) : IAsyncLifetime
+public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
+    : IClassFixture<AnthropicStub>,
+        IAsyncLifetime
 {
     private const string ApiKey = "sk-ant-test-key";
     private const string Model = "claude-sonnet-test";

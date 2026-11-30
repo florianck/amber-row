@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MenuSharing } from "../features/menus/MenuSharing";
-import { PrintedMenuComingSoon } from "../features/menus/PrintedMenuComingSoon";
 import { menuQueries } from "../features/menus/menuQueries";
 
 export const Route = createFileRoute("/cabinets/$cabinetId/menu")({
@@ -15,5 +14,5 @@ export const Route = createFileRoute("/cabinets/$cabinetId/menu")({
 
 function Sharing() {
   const { cabinetId } = Route.useParams();
-  return <MenuSharing cabinetId={cabinetId} printedMenu={<PrintedMenuComingSoon />} />;
+  return <MenuSharing cabinetId={cabinetId} />;
 }

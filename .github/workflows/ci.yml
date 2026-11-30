@@ -115,7 +115,8 @@ jobs:
           --configuration Release
           --no-build
           || { echo "::error::The EF Core model has changes no migration covers. Add one: dotnet ef migrations add <Name> --project src/AmberRow.Infrastructure --startup-project src/AmberRow.Infrastructure --output-dir Persistence/Migrations"; exit 1; }
-      - run: dotnet test --solution AmberRow.slnx --configuration Release --no-build
+      - name: Test, leaving the page snapshots to their container
+        run: dotnet test --solution AmberRow.slnx --configuration Release --no-build --filter-not-trait "Rendering=Snapshots"
       - name: Build the EF Core migration bundle
         run: >-
           dotnet ef migrations bundle
@@ -129,6 +130,23 @@ jobs:
           name: migration-bundle
           path: artifacts/efbundle
           if-no-files-found: error
+
+  printed-menu-snapshots:
+    name: Printed Menu snapshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Rasterised pages may differ between platforms, so the approved snapshots come from this image only.
+    container: mcr.microsoft.com/dotnet/sdk:10.0.404
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the rendered pages with the approved snapshots
+        run: dotnet test --project tests/AmberRow.Infrastructure.Tests --configuration Release --filter-trait "Rendering=Snapshots"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: printed-menu-snapshots
+          path: tests/AmberRow.Infrastructure.Tests/**/*.received.png
+          if-no-files-found: ignore
 
   backend-mutation:
     name: Backend mutation testing (${{ matrix.project }})
@@ -357,7 +375,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
+    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production

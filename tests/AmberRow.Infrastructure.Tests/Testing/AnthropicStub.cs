@@ -1,5 +1,3 @@
-[assembly: AssemblyFixture(typeof(AmberRow.Infrastructure.Tests.Testing.AnthropicStub))]
-
 // The stub answers one scenario at a time, so the tests that choose one must not run concurrently.
 [assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 

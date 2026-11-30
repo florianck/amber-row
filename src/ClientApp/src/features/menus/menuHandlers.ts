@@ -51,4 +51,19 @@ export const menuHandlers = {
   notFound: (cabinetId: string) => http.get(`*/api/menus/${cabinetId}`, () => problem(404, "menus.not-found")),
   link: (cabinetId: string, link: MenuLink = aMenuLink(cabinetId)) =>
     http.get(`*/api/menus/${cabinetId}/link`, () => HttpResponse.json(link)),
+  printedMenu: (cabinetId: string, fileName: string) => printed(`*/api/menus/${cabinetId}/printed-menu`, fileName),
+  coverPage: (cabinetId: string, fileName: string) => printed(`*/api/menus/${cabinetId}/cover-page`, fileName),
+  menuPage: (bottleId: string, fileName: string) => printed(`*/api/bottles/${bottleId}/menu-page`, fileName),
+  refusesPrinting: (path: string, code: string) => http.get(`*${path}`, () => problem(404, code)),
 };
+
+function printed(path: string, fileName: string) {
+  return http.get(path, () =>
+    HttpResponse.text("%PDF-1.4", {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      },
+    }),
+  );
+}
