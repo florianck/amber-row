@@ -1,0 +1,40 @@
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "../../../components/button";
+import { FormProblem, withForm } from "../../../components/form";
+import { bottleFormDefaults, spiritCategoryProblem } from "./bottleForm";
+import { problemMessage } from "./messages";
+
+export const SaveBar = withForm({
+  defaultValues: bottleFormDefaults,
+  props: { pending: false, failure: null as Error | null },
+  render: function SaveBarRender({ form, pending, failure }) {
+    const { t } = useTranslation("bottles");
+    const blockedId = useId();
+    return (
+      <div className="sticky bottom-0 mt-auto bg-linear-to-b from-bg/0 to-bg to-20% px-5 pt-4 pb-7.5">
+        {failure === null ? null : <FormProblem>{t(problemMessage(failure))}</FormProblem>}
+        <form.Subscribe selector={(state) => spiritCategoryProblem(state.values.spiritCategory)}>
+          {(blocked) => (
+            <>
+              <Button
+                type="submit"
+                disabled={blocked !== undefined || pending}
+                focusableWhenDisabled
+                aria-describedby={blocked === undefined ? undefined : blockedId}
+                className="mt-3 w-full"
+              >
+                {pending ? t("form.saving") : t("form.save")}
+              </Button>
+              {blocked === undefined ? null : (
+                <p id={blockedId} className="mt-1.75 text-center text-[12.5px] text-danger">
+                  {t(blocked)}
+                </p>
+              )}
+            </>
+          )}
+        </form.Subscribe>
+      </div>
+    );
+  },
+});

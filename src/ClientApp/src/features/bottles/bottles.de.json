@@ -1,0 +1,108 @@
+{
+  "spiritCategory": {
+    "whisky": "Whisky",
+    "brandy-and-cognac": "Brandy & Cognac",
+    "rum": "Rum",
+    "gin": "Gin",
+    "vodka": "Wodka",
+    "tequila-and-mezcal": "Tequila & Mezcal",
+    "liqueur": "Likör",
+    "other": "Sonstiges"
+  },
+  "addSheet": {
+    "title": "Flasche hinzufügen",
+    "description": "Ein Foto der ganzen Flasche genügt. Amber Row füllt den Rest aus.",
+    "takePhoto": "Foto aufnehmen",
+    "choosePhoto": "Aus Fotos wählen",
+    "photoSoon": "Bald verfügbar",
+    "withoutPhoto": "Ohne Foto fortfahren",
+    "withoutPhotoHint": "Alles von Hand eintragen",
+    "open": "Flasche hinzufügen"
+  },
+  "list": {
+    "onMenu_one": "{{count}} Flasche auf der Karte",
+    "onMenu_other": "{{count}} Flaschen auf der Karte",
+    "age_one": "{{count}} Jahr",
+    "age_other": "{{count}} Jahre",
+    "empty": {
+      "heading": "Noch keine Flaschen",
+      "explanation": "Fotografiere eine Flasche, Amber Row füllt die Angaben für dich aus.",
+      "addFirstBottle": "Erste Flasche hinzufügen"
+    }
+  },
+  "form": {
+    "heading": "Flasche hinzufügen",
+    "inCabinet": "in {{cabinet}}",
+    "close": "Abbrechen, zurück zum Barschrank",
+    "details": "Angaben",
+    "name": "Name",
+    "producer": "Hersteller oder Brennerei",
+    "spiritCategory": "Spirituosenart",
+    "choose": "Wählen",
+    "spiritCategorySheet": "Danach ist die Karte gruppiert.",
+    "style": "Stil",
+    "stylePlaceholder": "z. B. Single Malt",
+    "country": "Land",
+    "noCountry": "Nicht angegeben",
+    "frequentCountries": "Häufig",
+    "allCountries": "Alle Länder",
+    "region": "Region",
+    "regionPlaceholder": "z. B. Islay",
+    "age": "Alter (Jahre)",
+    "alcohol": "Alkohol (% vol.)",
+    "volume": "Inhalt (ml)",
+    "descriptionSection": "Beschreibung",
+    "description": "Beschreibung",
+    "tasting": "Verkostung",
+    "nose": "Nase",
+    "palate": "Gaumen",
+    "finish": "Abgang",
+    "privateSection": "Nur für dich",
+    "privateNote": "Notiz",
+    "privateNoteHint": "Gäste sehen die Notiz nie, weder auf der Karte noch gedruckt.",
+    "privateNotePlaceholder": "z. B. Geschenk von …",
+    "required": "Mit * markierte Felder brauchen eine Angabe.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert …",
+    "saved": "Gespeichert und auf der Karte"
+  },
+  "validation": {
+    "nameRequired": "Gib der Flasche einen Namen.",
+    "nameTooLong": "Der Name hat höchstens 100 Zeichen.",
+    "spiritCategoryRequired": "Bitte wähle eine Spirituosenart.",
+    "producerTooLong": "Höchstens 100 Zeichen.",
+    "styleTooLong": "Höchstens 60 Zeichen.",
+    "countryUnknown": "Wähle das Land aus der Liste.",
+    "regionTooLong": "Höchstens 60 Zeichen.",
+    "ageInvalid": "Ganze Jahre von 1 bis 100.",
+    "alcoholInvalid": "Von 0 bis 100, höchstens eine Nachkommastelle.",
+    "volumeInvalid": "Ganze Milliliter von 1 bis 10.000.",
+    "textTooLong": "Ein Text ist zu lang.",
+    "cabinetNotFound": "Diesen Barschrank gibt es nicht mehr."
+  },
+  "errors": {
+    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+  },
+  "page": {
+    "back": "Zurück zum Barschrank",
+    "age": "Alter",
+    "ageValue": "{{count}} J.",
+    "alcohol": "Vol.",
+    "volume": "Inhalt",
+    "origin": "Herkunft",
+    "tasting": "Verkostung",
+    "nose": "Nase",
+    "palate": "Gaumen",
+    "finish": "Abgang",
+    "privateNote": "Nur für dich",
+    "noPrivateNote": "Keine Notiz.",
+    "menuPage": "Kartenseite",
+    "edit": "Bearbeiten",
+    "soon": "Kartenseite und Bearbeiten kommen bald."
+  },
+  "notFound": {
+    "heading": "Diese Flasche gibt es nicht",
+    "explanation": "Vielleicht wurde sie gelöscht, oder der Link ist unvollständig.",
+    "home": "Zur Startseite"
+  }
+}
