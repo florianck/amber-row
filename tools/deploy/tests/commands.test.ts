@@ -136,3 +136,47 @@ describe("smoke-check command", () => {
     assert.match(output, /\/menu\/.* answered 404/);
   });
 });
+
+const checkPreviewConfiguration = async (env: Record<string, string>) => {
+  const outputFile = join(mkdtempSync(join(tmpdir(), "check-preview-configuration-")), "output");
+  writeFileSync(outputFile, "");
+  const result = await runCli(["check-configuration", "preview"], { ...env, GITHUB_OUTPUT: outputFile });
+  return { ...result, stepOutput: readFileSync(outputFile, "utf8") };
+};
+
+const allPreviewSettings = {
+  VERCEL_TOKEN: "token",
+  VERCEL_ORG_ID: "team_1",
+  VERCEL_PROJECT_ID: "prj_1",
+  NEON_API_KEY: "neon-key",
+  NEON_PROJECT_ID: "shiny-wind-028834",
+  NEON_DATABASE_NAME: "amberrow",
+  NEON_ROLE_NAME: "amberrow_owner",
+  PHOTO_STORE_BUCKET: "photos",
+  PREVIEW_ALIAS_PREFIX: "amber-row",
+};
+
+describe("check-configuration preview command", () => {
+  test("skips the preview with a notice while the preview environment is not configured", async () => {
+    const { status, output, stepOutput } = await checkPreviewConfiguration({});
+
+    assert.equal(status, 0);
+    assert.equal(stepOutput, "configured=false\n");
+    assert.match(output, /::notice title=Preview skipped::.*preview-settings\.json/u);
+  });
+
+  test("fails and names what is missing while the preview environment is configured only in part", async () => {
+    const { status, output, stepOutput } = await checkPreviewConfiguration({ ...allPreviewSettings, NEON_API_KEY: "" });
+
+    assert.equal(status, 1);
+    assert.equal(stepOutput, "configured=false\n");
+    assert.match(output, /::error title=Preview configuration incomplete::.*NEON_API_KEY/u);
+  });
+
+  test("lets the preview run once the preview environment is configured", async () => {
+    const { status, stepOutput } = await checkPreviewConfiguration(allPreviewSettings);
+
+    assert.equal(status, 0);
+    assert.equal(stepOutput, "configured=true\n");
+  });
+});
