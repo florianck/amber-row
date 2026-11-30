@@ -41,3 +41,25 @@ export const findDeployment = (urlOrId: string): Deployment => {
   ]);
   return { id, commitSha: meta?.[commitShaMeta] };
 };
+
+export const deployPreview = ({
+  env,
+  buildEnv,
+  meta,
+}: {
+  env: Readonly<Record<string, string>>;
+  buildEnv: Readonly<Record<string, string>>;
+  meta: Readonly<Record<string, string>>;
+}): string => {
+  const pairs = (flag: string, values: Readonly<Record<string, string>>) =>
+    Object.entries(values).flatMap(([name, value]) => [flag, `${name}=${value}`]);
+  return run("vercel", ["deploy", "--yes", ...pairs("--env", env), ...pairs("--build-env", buildEnv), ...pairs("--meta", meta)]).trim();
+};
+
+export const setAlias = (deploymentUrl: string, alias: string): void => {
+  run("vercel", ["alias", "set", deploymentUrl, alias]);
+};
+
+export const removeAlias = (alias: string): void => {
+  run("vercel", ["alias", "rm", alias, "--yes"]);
+};

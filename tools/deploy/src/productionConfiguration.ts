@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 
-export type SettingLocation = "github-environment-secret" | "github-environment-variable" | "vercel-production";
+export type SettingLocation =
+  | "github-environment-secret"
+  | "github-environment-variable"
+  | "vercel-production"
+  | "vercel-preview";
 
 export type Setting = { name: string; location: SettingLocation; optional?: boolean };
 
@@ -8,10 +12,18 @@ export type ProductionConfiguration = { state: "absent" | "partial" | "complete"
 
 export const productionSettingsFile = new URL("../production-settings.json", import.meta.url);
 
-export const readProductionSettings = (): Setting[] =>
-  (JSON.parse(readFileSync(productionSettingsFile, "utf8")) as { settings: Setting[] }).settings;
+export const previewSettingsFile = new URL("../preview-settings.json", import.meta.url);
 
-export const isGitHubSetting = ({ location }: Setting): boolean => location !== "vercel-production";
+const readSettings = (file: URL): Setting[] => (JSON.parse(readFileSync(file, "utf8")) as { settings: Setting[] }).settings;
+
+export const readProductionSettings = (): Setting[] => readSettings(productionSettingsFile);
+
+export const readPreviewSettings = (): Setting[] => readSettings(previewSettingsFile);
+
+export const readSetPerPreviewDeployment = (): string[] =>
+  (JSON.parse(readFileSync(previewSettingsFile, "utf8")) as { setPerDeployment: string[] }).setPerDeployment;
+
+export const isGitHubSetting = ({ location }: Setting): boolean => location.startsWith("github-");
 
 export const isRequiredGitHubSetting = (setting: Setting): boolean => isGitHubSetting(setting) && setting.optional !== true;
 

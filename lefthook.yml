@@ -9,7 +9,7 @@ pre-commit:
       run: npm run --silent gates:typecheck && npm run --silent gates:test
 
     - name: deploy tool tests
-      glob: "{tools/deploy/**,.github/workflows/ci.yml}"
+      glob: "{tools/deploy/**,.github/workflows/ci.yml,.github/workflows/preview.yml}"
       run: npm run --silent deploy:typecheck && npm run --silent deploy:test
 
     - name: frontend format

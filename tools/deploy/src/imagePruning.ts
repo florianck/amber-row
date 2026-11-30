@@ -41,3 +41,18 @@ export const planImagePruning = ({ images, production, openPullRequests }: Pruni
   const keep = images.filter((image) => productionImages.includes(image) || pullRequestImages.includes(image));
   return { keep, remove: images.filter((image) => !keep.includes(image)), overLimit: keep.length > maxRemainingImages };
 };
+
+export type PullRequestPruningInput = {
+  images: readonly Image[];
+  pullRequest: PullRequest;
+  deployedCommit?: string | undefined;
+};
+
+export const planPullRequestImagePruning = ({ images, pullRequest, deployedCommit }: PullRequestPruningInput): Image[] => {
+  const pullRequestImages = images.filter((image) => isTaggedWithAny(image, pullRequest.commitShas.map(commitTag)));
+  if (deployedCommit === undefined) {
+    return pullRequestImages;
+  }
+  const deployed = pullRequestImages.filter((image) => isTaggedWithAny(image, [commitTag(deployedCommit)]));
+  return deployed.length === 0 ? [] : pullRequestImages.filter((image) => !deployed.includes(image));
+};

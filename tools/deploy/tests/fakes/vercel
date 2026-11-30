@@ -1,19 +1,35 @@
 #!/usr/bin/env node
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 appendFileSync(process.env.FAKE_CALLS, `vercel ${args.join(" ")}\n`);
 const state = JSON.parse(readFileSync(process.env.FAKE_STATE, "utf8"));
+const save = () => writeFileSync(process.env.FAKE_STATE, JSON.stringify(state));
 const print = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
+const valuesOf = (flag) => args.flatMap((arg, index) => (args[index - 1] === flag ? [arg] : []));
 
 if (args[0] === "vcr" && args[1] === "ls") {
   print({ repositories: Object.keys(state.repositories).map((name) => ({ name })), pagination: { next: null } });
 } else if (args[0] === "vcr" && args[1] === "image" && args[2] === "ls") {
   print({ images: state.repositories[args[3]], pagination: { next: null } });
 } else if (args[0] === "vcr" && args[1] === "image" && args[2] === "delete") {
+  state.repositories[args[3]] = state.repositories[args[3]].filter((image) => image.id !== args[4]);
+  save();
   print({ deleted: args[4] });
 } else if (args[0] === "api") {
   print(state.deployments[args[1].replace("/v13/deployments/", "")]);
+} else if (args[0] === "deploy") {
+  state.deploys ??= [];
+  const url = `https://amber-row-${state.deploys.length + 1}.vercel.app`;
+  state.deploys.push({ url, prod: args.includes("--prod"), env: valuesOf("--env"), buildEnv: valuesOf("--build-env"), meta: valuesOf("--meta") });
+  save();
+  process.stdout.write(`${url}\n`);
+} else if (args[0] === "alias" && args[1] === "set") {
+  state.aliases = { ...state.aliases, [args[3]]: args[2] };
+  save();
+} else if (args[0] === "alias" && args[1] === "rm") {
+  state.aliases = Object.fromEntries(Object.entries(state.aliases ?? {}).filter(([alias]) => alias !== args[2]));
+  save();
 } else {
   process.exitCode = 2;
 }
