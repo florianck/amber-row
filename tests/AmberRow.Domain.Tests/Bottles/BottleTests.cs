@@ -19,7 +19,7 @@ public sealed class BottleTests
     public void A_new_Bottle_is_neither_Off_menu_nor_Finished_and_so_on_the_Menu()
     {
         var bottle = Bottle
-            .Add(Florian, new CabinetId(Guid.NewGuid()), Florian, Cointreau)
+            .Add(Florian, new CabinetId(Guid.NewGuid()), Florian, Cointreau, photoIsStored: false)
             .Match(added => added, error => throw new InvalidOperationException(error.Code));
 
         Assert.False(bottle.IsOffMenu);
@@ -32,7 +32,7 @@ public sealed class BottleTests
         Assert.Equal(
             BottlesErrors.CabinetNotFound,
             Bottle
-                .Add(Florian, new CabinetId(Guid.NewGuid()), Niko, Cointreau)
+                .Add(Florian, new CabinetId(Guid.NewGuid()), Niko, Cointreau, photoIsStored: false)
                 .Match(added => throw new InvalidOperationException(added.Name), error => error)
         );
 }

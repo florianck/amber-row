@@ -75,7 +75,8 @@ public sealed class Bottle
         OwnerId owner,
         CabinetId cabinet,
         OwnerId? ownerOfCabinet,
-        BottleDraft draft
+        BottleDraft draft,
+        bool photoIsStored
     )
     {
         if (ownerOfCabinet != owner)
@@ -86,6 +87,11 @@ public sealed class Bottle
         if (Validated(draft).IsFailure(out var invalid, out var valid))
         {
             return invalid;
+        }
+
+        if (valid.Photo is not null && !photoIsStored)
+        {
+            return PhotoErrors.NotFound;
         }
 
         var bottle = new Bottle(
@@ -154,11 +160,16 @@ public sealed class Bottle
         return Result.Success;
     }
 
-    public Result ReplacePhoto(string key)
+    public Result ReplacePhoto(PhotoKey photo, bool isStored)
     {
-        if (PhotoKey.Parse(key).IsFailure(out var invalid, out var photo))
+        if (photo == Photo)
         {
-            return invalid;
+            return PhotoErrors.KeyReused;
+        }
+
+        if (!isStored)
+        {
+            return PhotoErrors.NotFound;
         }
 
         Photo = photo;
@@ -203,11 +214,6 @@ public sealed class Bottle
             return unknownCountry;
         }
 
-        if (PhotoOf(draft.Photo).IsFailure(out var invalidPhoto, out var photo))
-        {
-            return invalidPhoto;
-        }
-
         if (TextsOf(draft.Texts).IsFailure(out var invalidTexts, out var typedTexts))
         {
             return invalidTexts;
@@ -224,7 +230,7 @@ public sealed class Bottle
             draft.AlcoholByVolume,
             draft.VolumeInMillilitres,
             Typed.Text(draft.PrivateNote),
-            photo.Key,
+            draft.Photo,
             typedTexts
         );
         return valid;
@@ -296,18 +302,6 @@ public sealed class Bottle
             : new OptionalCountry(Code: null);
 
     private sealed record OptionalCountry(CountryCode? Code);
-
-    private static Result<OptionalPhoto> PhotoOf(string? key) =>
-        key is null
-            ? new OptionalPhoto(Key: null)
-            : PhotoKey
-                .Parse(key)
-                .Match<Result<OptionalPhoto>>(
-                    parsed => new OptionalPhoto(parsed),
-                    invalid => invalid
-                );
-
-    private sealed record OptionalPhoto(PhotoKey? Key);
 
     private static Result<IReadOnlyList<BottleTexts>> TextsOf(IReadOnlyList<LanguageTexts> typed)
     {

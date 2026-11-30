@@ -128,6 +128,40 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     }
 
     [Theory]
+    [InlineData("not-a-key", HttpStatusCode.BadRequest, "photos.key-invalid")]
+    [InlineData(
+        "0123456789ABCDEF0123456789ABCDEF",
+        HttpStatusCode.BadRequest,
+        "photos.key-invalid"
+    )]
+    [InlineData("0123456789abcdef0123456789abcdef", HttpStatusCode.NotFound, "photos.not-found")]
+    public async Task A_new_Bottle_refuses_a_photo_key_the_store_never_handed_out(
+        string key,
+        HttpStatusCode status,
+        string code
+    )
+    {
+        await using var app = await postgres.StartApp(photoStore: photoStore);
+        using var florian = await SignedInFirstOwner(app);
+        var cabinet = await CreateCabinet(florian);
+
+        await AssertProblem(
+            await florian.PostAsJsonAsync(
+                Uri($"/api/cabinets/{cabinet}/bottles"),
+                new
+                {
+                    name = "Monkey 47",
+                    spiritCategory = "gin",
+                    photo = key,
+                },
+                Cancellation
+            ),
+            status,
+            code
+        );
+    }
+
+    [Theory]
     [InlineData("image/gif")]
     [InlineData("image/jpeg")]
     public async Task A_file_that_is_no_JPEG_PNG_or_WebP_is_refused_whatever_it_claims_to_be(

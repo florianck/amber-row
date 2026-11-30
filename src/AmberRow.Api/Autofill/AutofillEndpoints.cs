@@ -1,6 +1,7 @@
 namespace AmberRow.Api.Autofill;
 
 using AmberRow.Api.Problems;
+using AmberRow.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 internal static class AutofillEndpoints
@@ -28,12 +29,14 @@ internal static class AutofillEndpoints
         Application.Autofill.Autofill autofill,
         CancellationToken cancellationToken
     ) =>
-        (await autofill.Suggest(photo.Photo, cancellationToken)).Match<
-            Results<Ok<AutofillSuggestion>, ProblemHttpResult>
-        >(
-            suggestion => TypedResults.Ok(AutofillSuggestion.From(suggestion)),
-            error => error.ToProblem()
-        );
+        PhotoKey.Parse(photo.Photo).IsFailure(out var invalid, out var key)
+            ? invalid.ToProblem()
+            : (await autofill.Suggest(key, cancellationToken)).Match<
+                Results<Ok<AutofillSuggestion>, ProblemHttpResult>
+            >(
+                suggestion => TypedResults.Ok(AutofillSuggestion.From(suggestion)),
+                error => error.ToProblem()
+            );
 
     private static async Task<Ok<AutofillAllowance>> Allowance(
         Application.Autofill.Autofill autofill,

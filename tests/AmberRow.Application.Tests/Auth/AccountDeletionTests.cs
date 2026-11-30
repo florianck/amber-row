@@ -266,7 +266,7 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         ).Succeeded();
         (
             await host.Use<Autofill, Result<AutofillSuggestion>>(autofill =>
-                autofill.Suggest(photo.Value, Cancellation)
+                autofill.Suggest(photo, Cancellation)
             )
         ).Succeeded();
     }

@@ -28,20 +28,26 @@ internal sealed record NewBottle
 
     public BottleTexts[] Texts { get; init; } = [];
 
-    public BottleDraft ToDraft() =>
-        new()
-        {
-            Name = Name,
-            Producer = Producer,
-            SpiritCategory = SpiritCategory?.ToDomain(),
-            Style = Style,
-            Country = Country,
-            Region = Region,
-            AgeInYears = AgeInYears,
-            AlcoholByVolume = AlcoholByVolume,
-            VolumeInMillilitres = VolumeInMillilitres,
-            PrivateNote = PrivateNote,
-            Photo = Photo,
-            Texts = [.. Texts.Select(texts => texts.ToDomain())],
-        };
+    public Domain.Result<BottleDraft> ToDraft()
+    {
+        Domain.PhotoKey? photo = null;
+        return
+            Photo is not null && Domain.PhotoKey.Parse(Photo).IsFailure(out var invalid, out photo)
+            ? invalid
+            : new BottleDraft
+            {
+                Name = Name,
+                Producer = Producer,
+                SpiritCategory = SpiritCategory?.ToDomain(),
+                Style = Style,
+                Country = Country,
+                Region = Region,
+                AgeInYears = AgeInYears,
+                AlcoholByVolume = AlcoholByVolume,
+                VolumeInMillilitres = VolumeInMillilitres,
+                PrivateNote = PrivateNote,
+                Photo = photo,
+                Texts = [.. Texts.Select(texts => texts.ToDomain())],
+            };
+    }
 }

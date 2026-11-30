@@ -341,9 +341,10 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
             cancellationToken
         );
         added.EnsureSuccessStatusCode();
+        var replacement = await DriveThePhotoUploads(client);
         using var replaced = await client.PutAsJsonAsync(
             new Uri($"{added.Headers.Location}/photo", UriKind.Relative),
-            new { Key = photo },
+            new { Key = replacement },
             cancellationToken
         );
         replaced.EnsureSuccessStatusCode();

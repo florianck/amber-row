@@ -82,13 +82,18 @@ internal static class BottlesEndpoints
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        (await bottles.Add(new CabinetId(cabinetId), bottle.ToDraft(), cancellationToken)).Match<
-            Results<Created<Bottle>, ProblemHttpResult>
-        >(
-            added =>
-                TypedResults.Created($"/api/bottles/{added.Id.Value}", Bottle.From(added, photos)),
-            error => error.ToProblem()
-        );
+        bottle.ToDraft().IsFailure(out var invalid, out var draft)
+            ? invalid.ToProblem()
+            : (await bottles.Add(new CabinetId(cabinetId), draft, cancellationToken)).Match<
+                Results<Created<Bottle>, ProblemHttpResult>
+            >(
+                added =>
+                    TypedResults.Created(
+                        $"/api/bottles/{added.Id.Value}",
+                        Bottle.From(added, photos)
+                    ),
+                error => error.ToProblem()
+            );
 
     private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> Get(
         Guid id,
@@ -107,9 +112,14 @@ internal static class BottlesEndpoints
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        (await bottles.ReplacePhoto(new BottleId(id), replacement.Key, cancellationToken)).Match<
-            Results<Ok<Bottle>, ProblemHttpResult>
-        >(replaced => TypedResults.Ok(Bottle.From(replaced, photos)), error => error.ToProblem());
+        PhotoKey.Parse(replacement.Key).IsFailure(out var invalid, out var key)
+            ? invalid.ToProblem()
+            : (await bottles.ReplacePhoto(new BottleId(id), key, cancellationToken)).Match<
+                Results<Ok<Bottle>, ProblemHttpResult>
+            >(
+                replaced => TypedResults.Ok(Bottle.From(replaced, photos)),
+                error => error.ToProblem()
+            );
 
     private static async Task<Results<Created<StoredPhoto>, ProblemHttpResult>> StorePhoto(
         IFormFile? photo,
@@ -143,9 +153,11 @@ internal static class BottlesEndpoints
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        (await bottles.Edit(new BottleId(id), changes.ToDomain(), cancellationToken)).Match<
-            Results<Ok<Bottle>, ProblemHttpResult>
-        >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
+        changes.ToDomain().IsFailure(out var invalid, out var domainChanges)
+            ? invalid.ToProblem()
+            : (await bottles.Edit(new BottleId(id), domainChanges, cancellationToken)).Match<
+                Results<Ok<Bottle>, ProblemHttpResult>
+            >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
         Guid id,

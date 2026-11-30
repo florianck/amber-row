@@ -14,17 +14,12 @@ public sealed class Autofill(
 )
 {
     public async Task<Result<AutofillSuggestion>> Suggest(
-        string photoKey,
+        PhotoKey photoKey,
         CancellationToken cancellationToken
     )
     {
         var owner = SignedInOwner();
-        if (PhotoKey.Parse(photoKey).IsFailure(out var invalid, out var key))
-        {
-            return invalid;
-        }
-
-        if (await photos.Read(key, cancellationToken) is not { } photo)
+        if (await photos.Read(photoKey, cancellationToken) is not { } photo)
         {
             return PhotoErrors.NotFound;
         }

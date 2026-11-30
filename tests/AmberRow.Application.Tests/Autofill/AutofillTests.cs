@@ -293,29 +293,20 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_photo_key_that_is_no_key_is_refused_without_spending()
-    {
-        Assert.Equal(PhotoErrors.KeyInvalid, (await Suggest("../bottle.jpg")).Failed());
-
-        Assert.Empty(host.LabelReader.Read);
-        Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
-    }
-
-    [Fact]
     public async Task A_photo_that_was_never_stored_is_refused_without_spending()
     {
-        Assert.Equal(PhotoErrors.NotFound, (await Suggest(PhotoKey.NewRandom().Value)).Failed());
+        Assert.Equal(PhotoErrors.NotFound, (await Suggest(PhotoKey.NewRandom())).Failed());
 
         Assert.Empty(host.LabelReader.Read);
         Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
     }
 
-    private Task<Result<AutofillSuggestion>> Suggest(string photo) =>
+    private Task<Result<AutofillSuggestion>> Suggest(PhotoKey photo) =>
         host.Use<Application.Autofill.Autofill, Result<AutofillSuggestion>>(autofill =>
             autofill.Suggest(photo, Cancellation)
         );
 
-    private async Task Suggest(string photo, int times)
+    private async Task Suggest(PhotoKey photo, int times)
     {
         for (var used = 0; used < times; used++)
         {
@@ -323,7 +314,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         }
     }
 
-    private Task UseUpTheAllowance(string photo) =>
+    private Task UseUpTheAllowance(PhotoKey photo) =>
         Suggest(photo, times: AmberRowTestHost.Allowance);
 
     private Task<RemainingAllowance> Allowance() =>
@@ -331,14 +322,12 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
             autofill.Allowance(Cancellation)
         );
 
-    private async Task<string> StorePhoto() =>
+    private async Task<PhotoKey> StorePhoto() =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>
                 bottles.StorePhoto(Jpeg, Cancellation)
             )
-        )
-            .Succeeded()
-            .Value;
+        ).Succeeded();
 
     private async Task<OwnerId> RegisterNiko()
     {

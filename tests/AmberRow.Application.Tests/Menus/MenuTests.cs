@@ -349,14 +349,12 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
             )
         ).Succeeded();
 
-    private async Task<string> StorePhoto() =>
+    private async Task<PhotoKey> StorePhoto() =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>
                 bottles.StorePhoto(TinyJpeg, Cancellation)
             )
-        )
-            .Succeeded()
-            .Value;
+        ).Succeeded();
 
     private static readonly byte[] TinyJpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
 
