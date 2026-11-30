@@ -126,23 +126,24 @@ public sealed class Bottle
         ?? texts.Single(entry => entry.Language == SourceLanguage);
 
     private static Error? Problem(BottleDraft draft) =>
-        NameProblem(Typed.Text(draft.Name))
-        ?? (
+        new[]
+        {
+            NameProblem(Typed.Text(draft.Name)),
             draft.SpiritCategory is { } category && Enum.IsDefined(category)
                 ? null
-                : BottlesErrors.SpiritCategoryRequired
-        )
-        ?? TooLong(draft.Producer, ProducerMaximumLength, BottlesErrors.ProducerTooLong)
-        ?? TooLong(draft.Style, StyleMaximumLength, BottlesErrors.StyleTooLong)
-        ?? TooLong(draft.Region, RegionMaximumLength, BottlesErrors.RegionTooLong)
-        ?? OutOfRange(draft.AgeInYears, MaximumAgeInYears, BottlesErrors.AgeInvalid)
-        ?? AlcoholProblem(draft.AlcoholByVolume)
-        ?? OutOfRange(
-            draft.VolumeInMillilitres,
-            MaximumVolumeInMillilitres,
-            BottlesErrors.VolumeInvalid
-        )
-        ?? TooLong(draft.PrivateNote, PrivateNoteMaximumLength, BottlesErrors.NoteTooLong);
+                : BottlesErrors.SpiritCategoryRequired,
+            TooLong(draft.Producer, ProducerMaximumLength, BottlesErrors.ProducerTooLong),
+            TooLong(draft.Style, StyleMaximumLength, BottlesErrors.StyleTooLong),
+            TooLong(draft.Region, RegionMaximumLength, BottlesErrors.RegionTooLong),
+            OutOfRange(draft.AgeInYears, MaximumAgeInYears, BottlesErrors.AgeInvalid),
+            AlcoholProblem(draft.AlcoholByVolume),
+            OutOfRange(
+                draft.VolumeInMillilitres,
+                MaximumVolumeInMillilitres,
+                BottlesErrors.VolumeInvalid
+            ),
+            TooLong(draft.PrivateNote, PrivateNoteMaximumLength, BottlesErrors.NoteTooLong),
+        }.FirstOrDefault(problem => problem is not null);
 
     private static Error? NameProblem(string? name) =>
         name switch

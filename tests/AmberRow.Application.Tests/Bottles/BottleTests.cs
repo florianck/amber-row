@@ -249,6 +249,56 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Empty((await InCabinet(Home)).Succeeded());
     }
 
+    [Fact]
+    public async Task A_Bottle_breaking_several_rules_is_refused_for_the_first_in_the_forms_order() =>
+        Assert.Equal(
+            BottlesErrors.ProducerTooLong,
+            (
+                await Add(
+                    Home,
+                    Metaxa with
+                    {
+                        Producer = new string('x', 101),
+                        AgeInYears = 0,
+                        PrivateNote = new string('x', 1001),
+                    }
+                )
+            ).Failed()
+        );
+
+    [Fact]
+    public async Task Texts_at_their_longest_are_kept()
+    {
+        var added = (
+            await Add(
+                Home,
+                Metaxa with
+                {
+                    Name = new string('n', 100),
+                    Producer = new string('p', 100),
+                    Style = new string('s', 60),
+                    Region = new string('r', 60),
+                    PrivateNote = new string('o', 1000),
+                    Texts =
+                    [
+                        Texts(
+                            "de",
+                            description: new string('d', 2000),
+                            nose: new string('a', 500),
+                            palate: new string('b', 500),
+                            finish: new string('c', 500)
+                        ),
+                    ],
+                }
+            )
+        ).Succeeded();
+
+        var found = (await Find(added.Id)).Succeeded();
+        Assert.Equal(100, found.Name.Length);
+        Assert.Equal(1000, found.PrivateNote?.Length);
+        Assert.Equal(2000, Assert.Single(found.Texts).Description?.Length);
+    }
+
     [Theory]
     [InlineData(1, 0, 1)]
     [InlineData(100, 100, 10_000)]

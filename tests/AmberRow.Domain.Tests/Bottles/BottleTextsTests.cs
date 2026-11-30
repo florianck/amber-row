@@ -66,6 +66,7 @@ public sealed class BottleTextsTests
     [InlineData("de-a")]
     [InlineData("de-abcdefghi")]
     [InlineData("de_AT")]
+    [InlineData("de-a!")]
     public void Malformed_language_tags_are_refused(string typed) =>
         Assert.Equal(
             BottlesErrors.LanguageInvalid,

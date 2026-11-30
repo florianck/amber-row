@@ -3,7 +3,7 @@ namespace AmberRow.Domain.Bottles;
 // A BCP 47 tag such as "de" or "de-AT"; only its shape is checked, not the IANA registry.
 public sealed record LanguageTag
 {
-    public static readonly LanguageTag SourceLanguage = new("de");
+    public static LanguageTag SourceLanguage => new("de");
 
     private LanguageTag(string value)
     {
