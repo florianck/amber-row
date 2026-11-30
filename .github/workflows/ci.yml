@@ -262,6 +262,8 @@ jobs:
             echo "::error title=Not installable::$(jq --raw-output '.audits["installable-manifest"] | .displayValue // .errorMessage' "$RUNNER_TEMP/lighthouse.json")"
             exit 1
           fi
+      - name: Sweep the photos with the one-off command of the production image
+        run: docker compose run --rm --no-deps app sweep-photos
       - name: Show the service logs
         if: failure()
         run: docker compose logs

@@ -147,6 +147,31 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         SignOut();
     }
 
+    public async Task EmptyPhotoBucket()
+    {
+        using var s3 = ConnectToThePhotoStore();
+        var pages = s3.Paginators.ListObjectsV2(
+            new ListObjectsV2Request { BucketName = PhotoBucket }
+        );
+        await foreach (var stored in pages.S3Objects)
+        {
+            await s3.DeleteObjectAsync(PhotoBucket, stored.Key);
+        }
+    }
+
+    public async Task PutIntoThePhotoBucket(string key)
+    {
+        using var s3 = ConnectToThePhotoStore();
+        await s3.PutObjectAsync(
+            new PutObjectRequest
+            {
+                BucketName = PhotoBucket,
+                Key = key,
+                ContentBody = "not a photo",
+            }
+        );
+    }
+
     public void SignIn(OwnerId owner) => CurrentOwner.Id = owner;
 
     public void SignOut() => CurrentOwner.Id = null;
@@ -163,11 +188,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     private async Task CreatePublicPhotoBucket()
     {
-        using var s3 = new AmazonS3Client(
-            PhotoStoreAccessKey,
-            PhotoStoreSecretKey,
-            new AmazonS3Config { ServiceURL = PhotoStoreEndpoint.ToString(), ForcePathStyle = true }
-        );
+        using var s3 = ConnectToThePhotoStore();
         await s3.PutBucketAsync(new PutBucketRequest { BucketName = PhotoBucket });
         await s3.PutBucketPolicyAsync(
             new PutBucketPolicyRequest
@@ -179,6 +200,13 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             }
         );
     }
+
+    private AmazonS3Client ConnectToThePhotoStore() =>
+        new(
+            PhotoStoreAccessKey,
+            PhotoStoreSecretKey,
+            new AmazonS3Config { ServiceURL = PhotoStoreEndpoint.ToString(), ForcePathStyle = true }
+        );
 
     private static InvalidOperationException NotInitialized() =>
         new("The test host is used before xUnit initialized it.");
