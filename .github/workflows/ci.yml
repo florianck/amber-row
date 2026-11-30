@@ -492,17 +492,14 @@ jobs:
       - name: Upload the PWA source maps to Sentry
         id: source-maps
         if: steps.configuration.outputs.configured == 'true' && steps.sentry.outputs.configured == 'true'
-        working-directory: src/ClientApp
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
-          SOURCE_MAP_URL_PREFIX: "~/assets"
-          BUILD_VERSION: ${{ github.sha }}
         run: |
-          npm ci
-          npx vite build --sourcemap hidden
-          npx --yes "@sentry/cli@$SENTRY_CLI_VERSION" sourcemaps upload --release "$GITHUB_SHA" --url-prefix "$SOURCE_MAP_URL_PREFIX" dist/assets
+          docker buildx build --target source-maps --build-arg "BUILD_VERSION=$GITHUB_SHA" \
+            --build-arg "SENTRY_CLI_VERSION=$SENTRY_CLI_VERSION" --output "type=local,dest=$RUNNER_TEMP/source-maps" .
+          npx --yes "@sentry/cli@$SENTRY_CLI_VERSION" sourcemaps upload --release "$GITHUB_SHA" "$RUNNER_TEMP/source-maps"
       - name: Prune the container images
         if: ${{ !cancelled() && steps.promote.outcome == 'success' }}
         env:
