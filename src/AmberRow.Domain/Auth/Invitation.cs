@@ -40,6 +40,9 @@ public sealed class Invitation
             _ => InvitationStatus.Open,
         };
 
+    public bool IsListedAt(DateTimeOffset now) =>
+        StatusAt(now) is InvitationStatus.Open or InvitationStatus.Accepted;
+
     public Result Accept(OwnerId accepter, DateTimeOffset now)
     {
         if (Refusal(StatusAt(now)) is { } refused)

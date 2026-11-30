@@ -79,9 +79,9 @@ public sealed class Bottle
         bool photoIsStored
     )
     {
-        if (ownerOfCabinet != owner)
+        if (CabinetBelongsTo(owner, ownerOfCabinet).IsFailure(out var notTheOwners))
         {
-            return BottlesErrors.CabinetNotFound;
+            return notTheOwners;
         }
 
         if (Validated(draft).IsFailure(out var invalid, out var valid))
@@ -149,11 +149,16 @@ public sealed class Bottle
         return Result.Success;
     }
 
+    public static Result CabinetBelongsTo(OwnerId? owner, OwnerId? ownerOfCabinet) =>
+        owner is not null && ownerOfCabinet == owner
+            ? Result.Success
+            : BottlesErrors.CabinetNotFound;
+
     public Result MoveTo(CabinetId cabinet, OwnerId? ownerOfCabinet)
     {
-        if (ownerOfCabinet != Owner)
+        if (CabinetBelongsTo(Owner, ownerOfCabinet).IsFailure(out var notTheOwners))
         {
-            return BottlesErrors.CabinetNotFound;
+            return notTheOwners;
         }
 
         Cabinet = cabinet;

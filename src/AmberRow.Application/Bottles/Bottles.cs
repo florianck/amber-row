@@ -79,9 +79,11 @@ public sealed class Bottles(
     )
     {
         var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
-        if (ownerOfCabinet is null || ownerOfCabinet != currentOwner.Id)
+        if (
+            Bottle.CabinetBelongsTo(currentOwner.Id, ownerOfCabinet).IsFailure(out var notTheOwners)
+        )
         {
-            return BottlesErrors.CabinetNotFound;
+            return notTheOwners;
         }
 
         BottleSummary[] listed = [.. await reader.InCabinet(cabinet, cancellationToken)];
