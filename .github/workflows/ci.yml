@@ -244,17 +244,6 @@ jobs:
         working-directory: src/ClientApp
       - run: npx playwright install --with-deps chromium
         working-directory: src/ClientApp
-      - name: "[DEBUG-sw54] Repeat the update prompt test"
-        working-directory: src/ClientApp
-        run: |
-          status=0
-          npx playwright test e2e/newVersion.spec.ts --repeat-each 10 --reporter=line || status=$?
-          for log in test-results/sw54-*.log; do
-            case "$log" in *-passed.log) ;; *) echo "=== $log"; grep -v -E "assets/.*(woff2|js) " "$log" ;; esac
-          done
-          echo "=== one passed run"
-          for log in test-results/sw54-*-passed.log; do grep -v -E "assets/.*(woff2|js) " "$log"; break; done
-          exit $status
       - run: npm run e2e
         working-directory: src/ClientApp
       - name: Check with Lighthouse that the production image is installable
