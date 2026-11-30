@@ -129,6 +129,15 @@ test("an Allowance used up refuses and the panel's Allowance is read again", asy
   });
 });
 
+test("a Budget used up refuses with its own state", async () => {
+  server.use(autofillHandlers.refuses("autofill.budget-used-up", 409), autofillHandlers.allowance());
+  const { flow } = follow(aPhotoWatch({ status: "stored", key }));
+
+  await waitFor(() => {
+    expect(flow.current).toEqual({ status: "budgetUsedUp", photo: key });
+  });
+});
+
 test("there is nothing to retry unless a reading failed", () => {
   const { flow } = follow();
 

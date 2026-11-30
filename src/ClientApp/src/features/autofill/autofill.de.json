@@ -12,6 +12,7 @@
     "failedHint": "Dein Kontingent bleibt unberührt.",
     "retry": "Erneut versuchen",
     "allowanceUsedUp": "Autofill-Kontingent für {{month}} aufgebraucht – ab 1. {{nextMonth}} wieder verfügbar. Du kannst die Flasche von Hand anlegen.",
+    "budgetUsedUp": "Autofill-Budget aller Besitzer für {{month}} aufgebraucht – ab 1. {{nextMonth}} wieder verfügbar. Dein eigenes Kontingent bleibt unberührt. Du kannst die Flasche von Hand anlegen.",
     "remaining": "Noch {{remaining}} von {{total}} im {{month}}"
   },
   "emptyFields": {
