@@ -58,18 +58,9 @@ function CabinetActions({ current, close }: SwitcherPartProps) {
   const { t } = useTranslation("cabinets");
   return (
     <>
-      <Link
-        to="/cabinets/$cabinetId/settings"
-        params={{ cabinetId: current.id }}
-        onClick={close}
-        aria-label={t("switcher.settingsOf", { name: current.name })}
-        className={option}
-      >
+      <Link to="/cabinets/$cabinetId/settings" params={{ cabinetId: current.id }} onClick={close} className={option}>
         <OptionIcon>⚙</OptionIcon>
-        <span>
-          <span className="block">{t("switcher.settings")}</span>
-          <span className="block text-[12.5px] font-normal text-muted">{t("switcher.settingsHint")}</span>
-        </span>
+        <span className="min-w-0 truncate">{t("switcher.settingsOf", { name: current.name })}</span>
       </Link>
       <Link
         to="/cabinets/new"

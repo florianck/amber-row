@@ -57,8 +57,6 @@
     "heading": "Barschränke",
     "explanation": "Jeder Barschrank hat seine eigene Karte und seinen eigenen QR-Code.",
     "cabinets": "Deine Barschränke",
-    "settings": "Einstellungen",
-    "settingsHint": "Name ändern",
     "settingsOf": "Einstellungen von „{{name}}“",
     "newCabinet": "Neuer Barschrank"
   },

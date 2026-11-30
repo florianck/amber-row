@@ -68,10 +68,9 @@ test("the sheet leads to a new Cabinet and to the current Cabinet's settings", a
 
   const sheet = await screen.findByRole("dialog", { name: "Barschränke" });
   expect(within(sheet).getByRole("link", { name: "Neuer Barschrank" })).toHaveAttribute("href", "/cabinets/new");
-  expect(within(sheet).getByRole("link", { name: "Einstellungen von „Zuhause“" })).toHaveAttribute(
-    "href",
-    "/cabinets/c1/settings",
-  );
+  const settings = within(sheet).getByRole("link", { name: "Einstellungen von „Zuhause“" });
+  expect(settings).toHaveAttribute("href", "/cabinets/c1/settings");
+  expect(settings).toHaveTextContent("⚙Einstellungen von „Zuhause“");
 });
 
 test("choosing another Cabinet closes the sheet and opens that Cabinet", async () => {

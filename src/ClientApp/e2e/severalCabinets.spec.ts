@@ -23,8 +23,8 @@ test("an Owner creates a second Cabinet, switches between both and renames one",
 
   await page.getByRole("button", { name: "Büro" }).click();
   await expect(sheet.getByRole("list", { name: "Deine Barschränke" }).getByRole("link")).toHaveText([
-    "Büro✓",
-    "Zuhause",
+    "▤Büro✓",
+    "▤Zuhause",
   ]);
   await sheet.getByRole("link", { name: "Zuhause" }).click();
   await expect(sheet).toBeHidden();
@@ -50,7 +50,7 @@ test("an Owner creates a second Cabinet, switches between both and renames one",
   expect(page.url()).toBe(home);
   await page.getByRole("button", { name: "Wohnzimmer" }).click();
   await expect(sheet.getByRole("list", { name: "Deine Barschränke" }).getByRole("link")).toHaveText([
-    "Büro",
-    "Wohnzimmer✓",
+    "▤Büro",
+    "▤Wohnzimmer✓",
   ]);
 });
