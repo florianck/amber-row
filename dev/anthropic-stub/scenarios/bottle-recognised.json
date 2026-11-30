@@ -7,12 +7,71 @@
     "model": "claude-sonnet-stub",
     "content": [
       {
-        "type": "text",
-        "text": "{\"name\":\"Lagavulin 16\",\"producer\":\"Lagavulin\",\"spiritCategory\":\"Whisky\",\"style\":\"Single Malt\",\"country\":\"GB\",\"region\":\"Islay\",\"ageYears\":16,\"abv\":43,\"volumeMl\":700}"
+        "type": "tool_use",
+        "id": "toolu_stub",
+        "name": "record_bottle",
+        "input": {
+          "spiritRecognised": true,
+          "name": {
+            "value": "Lagavulin 16",
+            "source": "label"
+          },
+          "producer": {
+            "value": "Lagavulin",
+            "source": "label"
+          },
+          "spiritCategory": {
+            "value": "whisky",
+            "source": "label"
+          },
+          "style": {
+            "value": "Single Malt",
+            "source": "label"
+          },
+          "country": {
+            "value": "GB",
+            "source": "model-knowledge"
+          },
+          "region": {
+            "value": "Islay",
+            "source": "label"
+          },
+          "ageInYears": {
+            "value": 16,
+            "source": "label"
+          },
+          "alcoholByVolume": {
+            "value": 43,
+            "source": "label"
+          },
+          "volumeInMillilitres": {
+            "value": null,
+            "source": "label"
+          },
+          "description": {
+            "value": "Ein kraftvoller Islay-Malt mit tiefem Torfrauch, Seeluft und einer süßen Sherry-Note.",
+            "source": "model-knowledge"
+          },
+          "nose": {
+            "value": "Torfrauch, Jod, Trockenfrüchte",
+            "source": "model-knowledge"
+          },
+          "palate": {
+            "value": null,
+            "source": "label"
+          },
+          "finish": {
+            "value": "Lang, rauchig, warm",
+            "source": "model-knowledge"
+          }
+        }
       }
     ],
-    "stop_reason": "end_turn",
+    "stop_reason": "tool_use",
     "stop_sequence": null,
-    "usage": { "input_tokens": 1500, "output_tokens": 120 }
+    "usage": {
+      "input_tokens": 1500,
+      "output_tokens": 420
+    }
   }
 }

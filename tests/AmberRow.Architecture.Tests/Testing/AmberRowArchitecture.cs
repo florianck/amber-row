@@ -53,6 +53,10 @@ internal static class AmberRowArchitecture
     public static IEnumerable<Dependency> Dependencies() =>
         Loaded
             .Types.SelectMany(origin => origin.Dependencies)
+            // ArchUnitNET loads compiler-generated types such as <PrivateImplementationDetails> without a namespace.
+            .Where(dependency =>
+                dependency.Origin.Namespace is not null && dependency.Target.Namespace is not null
+            )
             .Select(dependency => new Dependency(
                 dependency.Origin.Namespace.FullName,
                 dependency.Origin.FullName,

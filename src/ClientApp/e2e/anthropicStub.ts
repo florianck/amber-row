@@ -1,0 +1,18 @@
+const stub = `http://localhost:${process.env["ANTHROPIC_STUB_PORT"] ?? "4010"}`;
+
+export type StubScenario = "bottle-recognised" | "nothing-recognised" | "timeout" | "overloaded";
+
+export async function claudeAnswers(scenario: StubScenario): Promise<void> {
+  const chosen = await fetch(`${stub}/stub/scenario`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ scenario }),
+  });
+  if (!chosen.ok) {
+    throw new Error(`The Anthropic stub refused the scenario ${scenario}.`);
+  }
+}
+
+export async function resetClaude(): Promise<void> {
+  await fetch(`${stub}/stub/scenario`, { method: "DELETE" });
+}

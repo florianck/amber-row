@@ -4,12 +4,34 @@ const connectionString =
   process.env.E2E_DATABASE_URL ??
   `postgres://amberrow:amberrow@localhost:${process.env.POSTGRES_PORT ?? "5432"}/amberrow`;
 
-export async function removeEveryOwner(): Promise<void> {
+async function run(sql: string, values: unknown[] = []): Promise<void> {
   const client = new Client({ connectionString });
   await client.connect();
   try {
-    await client.query("TRUNCATE owners CASCADE");
+    await client.query(sql, values);
   } finally {
     await client.end();
   }
+}
+
+// The Allowance runs by the calendar month in Berlin, like the app's.
+function berlinMonth(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((found) => found.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-01`;
+}
+
+export async function useUpTheAllowanceOfEveryOwner(allowance: number): Promise<void> {
+  await run(
+    "INSERT INTO autofill_allowances (owner_id, month, used) SELECT id, $1::date, $2 FROM owners ON CONFLICT (owner_id, month) DO UPDATE SET used = $2",
+    [berlinMonth(), allowance],
+  );
+}
+
+export async function removeEveryOwner(): Promise<void> {
+  await run("TRUNCATE owners CASCADE");
 }

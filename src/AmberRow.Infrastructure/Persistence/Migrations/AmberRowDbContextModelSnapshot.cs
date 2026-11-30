@@ -71,6 +71,26 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                     b.ToTable("invitations", (string)null);
                 });
 
+            modelBuilder.Entity("AmberRow.Domain.Autofill.AutofillAllowance", b =>
+                {
+                    b.Property<Guid>("Owner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer")
+                        .HasColumnName("used");
+
+                    b.HasKey("Owner", "Month")
+                        .HasName("pk_autofill_allowances");
+
+                    b.ToTable("autofill_allowances", (string)null);
+                });
+
             modelBuilder.Entity("AmberRow.Domain.Bottles.Bottle", b =>
                 {
                     b.Property<Guid>("Id")

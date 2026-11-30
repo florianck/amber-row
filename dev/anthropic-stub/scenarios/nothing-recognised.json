@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "body": {
+    "id": "msg_stub_nothing_recognised",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-stub",
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "toolu_stub",
+        "name": "record_bottle",
+        "input": {
+          "spiritRecognised": false,
+          "name": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "producer": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "spiritCategory": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "style": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "country": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "region": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "ageInYears": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "alcoholByVolume": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "volumeInMillilitres": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "description": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "nose": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "palate": {
+            "value": null,
+            "source": "model-knowledge"
+          },
+          "finish": {
+            "value": null,
+            "source": "model-knowledge"
+          }
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1500,
+      "output_tokens": 420
+    }
+  }
+}
