@@ -5,6 +5,7 @@ WORKDIR /repo/src/ClientApp
 COPY src/ClientApp/package.json src/ClientApp/package-lock.json ./
 RUN npm ci
 COPY src/ClientApp/ ./
+ARG BUILD_VERSION=local
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS backend

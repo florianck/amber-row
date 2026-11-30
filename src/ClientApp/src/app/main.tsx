@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { Workbox } from "workbox-window";
 import { startErrorReporting } from "../features/errorReporting/errorReporting";
+import { watchForNewVersion } from "../features/newVersion/newVersion";
 import { App } from "./App";
 import "./styles.css";
 
@@ -10,6 +12,11 @@ if (root === null) {
 }
 
 void startErrorReporting();
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  watchForNewVersion(new Workbox("/sw.js"), () => {
+    globalThis.location.reload();
+  });
+}
 
 createRoot(root).render(
   <StrictMode>
