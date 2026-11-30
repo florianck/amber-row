@@ -33,34 +33,20 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         BuildVersion
     );
 
+    public const string PublicBaseUrl = "https://amber-row.test";
+
     public const string PhotoStoreAccessKey = "amberrow";
     public const string PhotoStoreSecretKey = "amberrow-secret";
     public const string PhotoBucket = "photos";
     private const int PhotoStorePort = 9000;
 
-    private readonly PostgreSqlContainer database;
-    private readonly IContainer photoStore;
+    // Stryker.NET runs every mutant's tests in the same test process, and xUnit builds the assembly
+    // fixture again for every run, so the containers start once per process, not once per run.
+    private static readonly Lazy<Task<Containers>> SharedContainers = new(Containers.Start);
+
+    private Containers? containers;
     private ServiceProvider? services;
     private Respawner? respawner;
-
-    public AmberRowTestHost()
-    {
-        // Docker Hub rate-limits anonymous pulls; mirror.gcr.io serves the same images.
-        TestcontainersSettings.HubImageNamePrefix = "mirror.gcr.io";
-
-        database = new PostgreSqlBuilder("postgres:18.7-alpine").Build();
-        photoStore = new ContainerBuilder("ghcr.io/rustfs/rustfs:1.0.7")
-            .WithEnvironment("RUSTFS_ACCESS_KEY", PhotoStoreAccessKey)
-            .WithEnvironment("RUSTFS_SECRET_KEY", PhotoStoreSecretKey)
-            .WithPortBinding(PhotoStorePort, assignRandomHostPort: true)
-            .WithWaitStrategy(
-                Wait.ForUnixContainer()
-                    .UntilHttpRequestIsSucceeded(request =>
-                        request.ForPort(PhotoStorePort).ForPath("/health")
-                    )
-            )
-            .Build();
-    }
 
     public IServiceProvider Services => services ?? throw NotInitialized();
 
@@ -70,31 +56,27 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public SignedInOwner CurrentOwner { get; } = new();
 
-    public string ConnectionString => database.GetConnectionString();
+    public string ConnectionString =>
+        (containers ?? throw NotInitialized()).Database.GetConnectionString();
 
-    public Uri PhotoStoreEndpoint =>
-        new UriBuilder(
-            "http",
-            photoStore.Hostname,
-            photoStore.GetMappedPublicPort(PhotoStorePort)
-        ).Uri;
+    public Uri PhotoStoreEndpoint => (containers ?? throw NotInitialized()).PhotoStoreEndpoint;
 
     public Uri PhotoBucketAddress => new(PhotoStoreEndpoint, $"{PhotoBucket}/");
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(database.StartAsync(), photoStore.StartAsync());
-        await CreatePublicPhotoBucket();
+        containers = await SharedContainers.Value;
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(
                 new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
-                    ["ConnectionStrings:AmberRow"] = database.GetConnectionString(),
+                    ["ConnectionStrings:AmberRow"] = ConnectionString,
                     ["PhotoStore:ServiceUrl"] = PhotoStoreEndpoint.ToString(),
                     ["PhotoStore:Bucket"] = PhotoBucket,
                     ["PhotoStore:AccessKey"] = PhotoStoreAccessKey,
                     ["PhotoStore:SecretKey"] = PhotoStoreSecretKey,
+                    ["PublicBaseUrl"] = PublicBaseUrl,
                 }
             )
             .Build();
@@ -117,17 +99,21 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
         await Services.MigrateDatabase(TestContext.Current.CancellationToken);
 
-        await using var connection = new NpgsqlConnection(database.GetConnectionString());
-        await connection.OpenAsync();
-        respawner = await Respawner.CreateAsync(
-            connection,
-            new RespawnerOptions
-            {
-                DbAdapter = DbAdapter.Postgres,
-                SchemasToInclude = ["public"],
-                TablesToIgnore = ["__EFMigrationsHistory"],
-            }
-        );
+        await using (var connection = new NpgsqlConnection(ConnectionString))
+        {
+            await connection.OpenAsync();
+            respawner = await Respawner.CreateAsync(
+                connection,
+                new RespawnerOptions
+                {
+                    DbAdapter = DbAdapter.Postgres,
+                    SchemasToInclude = ["public"],
+                    TablesToIgnore = ["__EFMigrationsHistory"],
+                }
+            );
+        }
+
+        await ResetDatabase();
     }
 
     public async Task<T> Use<TFeature, T>(Func<TFeature, Task<T>> use)
@@ -139,7 +125,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public async Task ResetDatabase()
     {
-        await using var connection = new NpgsqlConnection(database.GetConnectionString());
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
         Clock.Reset();
@@ -182,23 +168,6 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         {
             await services.DisposeAsync();
         }
-
-        await Task.WhenAll(database.DisposeAsync().AsTask(), photoStore.DisposeAsync().AsTask());
-    }
-
-    private async Task CreatePublicPhotoBucket()
-    {
-        using var s3 = ConnectToThePhotoStore();
-        await s3.PutBucketAsync(new PutBucketRequest { BucketName = PhotoBucket });
-        await s3.PutBucketPolicyAsync(
-            new PutBucketPolicyRequest
-            {
-                BucketName = PhotoBucket,
-                Policy = $$"""
-                {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::{{PhotoBucket}}/*"]}]}
-                """,
-            }
-        );
     }
 
     private AmazonS3Client ConnectToThePhotoStore() =>
@@ -210,4 +179,81 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     private static InvalidOperationException NotInitialized() =>
         new("The test host is used before xUnit initialized it.");
+
+    private sealed class Containers
+    {
+        private Containers(PostgreSqlContainer database, IContainer photoStore)
+        {
+            Database = database;
+            PhotoStore = photoStore;
+        }
+
+        public PostgreSqlContainer Database { get; }
+
+        public IContainer PhotoStore { get; }
+
+        public Uri PhotoStoreEndpoint =>
+            new UriBuilder(
+                "http",
+                PhotoStore.Hostname,
+                PhotoStore.GetMappedPublicPort(PhotoStorePort)
+            ).Uri;
+
+        public static async Task<Containers> Start()
+        {
+            // Docker Hub rate-limits anonymous pulls; mirror.gcr.io serves the same images.
+            TestcontainersSettings.HubImageNamePrefix = "mirror.gcr.io";
+
+            var containers = new Containers(
+                new PostgreSqlBuilder("postgres:18.7-alpine").Build(),
+                new ContainerBuilder("ghcr.io/rustfs/rustfs:1.0.7")
+                    .WithEnvironment("RUSTFS_ACCESS_KEY", PhotoStoreAccessKey)
+                    .WithEnvironment("RUSTFS_SECRET_KEY", PhotoStoreSecretKey)
+                    .WithPortBinding(PhotoStorePort, assignRandomHostPort: true)
+                    .WithWaitStrategy(
+                        Wait.ForUnixContainer()
+                            .UntilHttpRequestIsSucceeded(request =>
+                                request.ForPort(PhotoStorePort).ForPath("/health")
+                            )
+                    )
+                    .Build()
+            );
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => containers.Stop();
+
+            await Task.WhenAll(
+                containers.Database.StartAsync(),
+                containers.PhotoStore.StartAsync()
+            );
+            await containers.CreatePublicPhotoBucket();
+            return containers;
+        }
+
+        private void Stop() =>
+            Task.WhenAll(Database.DisposeAsync().AsTask(), PhotoStore.DisposeAsync().AsTask())
+                .GetAwaiter()
+                .GetResult();
+
+        private async Task CreatePublicPhotoBucket()
+        {
+            using var s3 = new AmazonS3Client(
+                PhotoStoreAccessKey,
+                PhotoStoreSecretKey,
+                new AmazonS3Config
+                {
+                    ServiceURL = PhotoStoreEndpoint.ToString(),
+                    ForcePathStyle = true,
+                }
+            );
+            await s3.PutBucketAsync(new PutBucketRequest { BucketName = PhotoBucket });
+            await s3.PutBucketPolicyAsync(
+                new PutBucketPolicyRequest
+                {
+                    BucketName = PhotoBucket,
+                    Policy = $$"""
+                    {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::{{PhotoBucket}}/*"]}]}
+                    """,
+                }
+            );
+        }
+    }
 }

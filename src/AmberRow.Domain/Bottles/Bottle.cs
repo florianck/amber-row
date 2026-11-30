@@ -166,9 +166,7 @@ public sealed class Bottle
     }
 
     public BottleTexts TextsIn(LanguageTag language) =>
-        texts.Find(entry => entry.Language == language)
-        ?? texts.Find(entry => entry.Language == language.Primary)
-        ?? texts.Single(entry => entry.Language == SourceLanguage);
+        Translations.In(texts, entry => entry.Language, language, SourceLanguage);
 
     private void Take(ValidDraft valid)
     {

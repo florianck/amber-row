@@ -24,7 +24,6 @@ public sealed class BottlesErrorTests
             { BottlesErrors.VolumeInvalid, "bottles.volume-invalid", ErrorKind.Invalid },
             { BottlesErrors.NoteTooLong, "bottles.note-too-long", ErrorKind.Invalid },
             { BottlesErrors.TextTooLong, "bottles.text-too-long", ErrorKind.Invalid },
-            { BottlesErrors.LanguageInvalid, "bottles.language-invalid", ErrorKind.Invalid },
             { BottlesErrors.LanguageRepeated, "bottles.language-repeated", ErrorKind.Invalid },
             { BottlesErrors.CabinetNotFound, "bottles.cabinet-not-found", ErrorKind.NotFound },
             { BottlesErrors.NotFound, "bottles.not-found", ErrorKind.NotFound },

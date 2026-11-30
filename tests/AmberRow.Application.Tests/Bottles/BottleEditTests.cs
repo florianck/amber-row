@@ -243,7 +243,7 @@ public sealed class BottleEditTests(AmberRowTestHost host) : IAsyncLifetime
                 },
                 BottlesErrors.TextTooLong
             },
-            { Metaxa with { Texts = [Texts("deutsch!")] }, BottlesErrors.LanguageInvalid },
+            { Metaxa with { Texts = [Texts("deutsch!")] }, LanguageErrors.TagInvalid },
             { Metaxa with { Texts = [Texts("de"), Texts("DE")] }, BottlesErrors.LanguageRepeated },
         };
 

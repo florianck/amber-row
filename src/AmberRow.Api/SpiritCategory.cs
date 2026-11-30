@@ -1,4 +1,4 @@
-namespace AmberRow.Api.Bottles;
+namespace AmberRow.Api;
 
 using System.Text.Json.Serialization;
 
