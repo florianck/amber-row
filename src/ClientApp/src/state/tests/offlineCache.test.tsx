@@ -92,10 +92,11 @@ test("a failed load is not written to the device", async () => {
 
 test("no mutation is written to the device, so none is replayed after a reload", async () => {
   const queryClient = createTestQueryClient();
-  await persisting(queryClient);
+  const { unmount } = await persisting(queryClient);
   queryClient.getMutationCache().build(queryClient, { mutationKey: ["bottles", "add"] });
   queryClient.setQueryData(cabinets, ["Zuhause"]);
   await untilStored(cabinets);
+  unmount();
 
   const reopened = await afterAReload();
 
