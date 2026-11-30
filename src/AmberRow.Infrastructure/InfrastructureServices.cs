@@ -5,6 +5,7 @@ using AmberRow.Domain;
 using AmberRow.Infrastructure.Auth;
 using AmberRow.Infrastructure.Bottles;
 using AmberRow.Infrastructure.Cabinets;
+using AmberRow.Infrastructure.Menus;
 using AmberRow.Infrastructure.Persistence;
 using AmberRow.Infrastructure.Photos;
 using AmberRow.Infrastructure.Status;
@@ -34,6 +35,7 @@ public static class InfrastructureServices
         services.AddAuthInfrastructure();
         services.AddCabinetsInfrastructure();
         services.AddBottlesInfrastructure();
+        services.AddMenusInfrastructure(configuration);
         services.AddPhotoStore(configuration);
         services.AddScoped<IStatusReader, StatusReader>();
         return services;

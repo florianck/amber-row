@@ -32,7 +32,7 @@ test("a new Owner names their first Cabinet and lands in it, empty, with the bot
   await expect(bottomBar.getByRole("link", { name: "Flaschen" })).toHaveAttribute("aria-current", "page");
 
   await bottomBar.getByRole("link", { name: "Karte" }).click();
-  await expect(page.getByRole("heading", { name: "Die Karte" })).toBeVisible();
+  await expect(page.getByText("So sehen deine Gäste Zuhause.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
 
   await bottomBar.getByRole("link", { name: "Flaschen" }).click();

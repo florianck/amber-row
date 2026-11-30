@@ -33,6 +33,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         BuildVersion
     );
 
+    public const string PublicBaseUrl = "https://amber-row.test";
+
     public const string PhotoStoreAccessKey = "amberrow";
     public const string PhotoStoreSecretKey = "amberrow-secret";
     public const string PhotoBucket = "photos";
@@ -74,6 +76,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
                     ["PhotoStore:Bucket"] = PhotoBucket,
                     ["PhotoStore:AccessKey"] = PhotoStoreAccessKey,
                     ["PhotoStore:SecretKey"] = PhotoStoreSecretKey,
+                    ["PublicBaseUrl"] = PublicBaseUrl,
                 }
             )
             .Build();

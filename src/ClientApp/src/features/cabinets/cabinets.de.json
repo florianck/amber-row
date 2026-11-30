@@ -23,12 +23,6 @@
     "bottles": "Flaschen",
     "menu": "Karte"
   },
-  "comingSoon": {
-    "menu": {
-      "heading": "Die Karte",
-      "explanation": "Hier zeigst du deinen Gästen bald die Karte dieses Barschranks, als QR-Code, Link oder gedruckt."
-    }
-  },
   "notFound": {
     "heading": "Diesen Barschrank gibt es nicht",
     "explanation": "Vielleicht wurde er gelöscht, oder der Link ist unvollständig.",

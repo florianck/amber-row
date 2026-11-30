@@ -1,22 +1,19 @@
-import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { Bottle } from "../../../apiClient/generated/data-contracts";
-import { BottleGlyph } from "./BottleGlyph";
+import { BottleGlyph } from "../../../components/bottle-glyph";
 
-export function BottleHero({ bottle }: { bottle: Bottle }) {
+interface HeroBottle {
+  name: string;
+  photoUrl: string | null;
+}
+
+export function BottleHero({ bottle, back }: { bottle: HeroBottle; back: ReactNode }) {
   const { t } = useTranslation("bottles");
   return (
     <div
       className={`relative flex ${bottle.photoUrl === null ? "h-65" : "h-100"} items-end justify-center bg-[radial-gradient(70%_60%_at_50%_76%,#5a3812_0%,#23170b_45%,var(--color-bg)_100%)] pb-16`}
     >
-      <Link
-        to="/cabinets/$cabinetId"
-        params={{ cabinetId: bottle.cabinetId }}
-        aria-label={t("page.back")}
-        className="absolute top-3 left-4.5 z-10 flex size-10 items-center justify-center rounded-full bg-black/45 text-[17px] focus-visible:shadow-focus"
-      >
-        <span aria-hidden="true">‹</span>
-      </Link>
+      <div className="absolute top-3 left-4.5 z-10">{back}</div>
       {bottle.photoUrl === null ? (
         <BottleGlyph height={170} />
       ) : (
