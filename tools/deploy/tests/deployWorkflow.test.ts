@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { parse } from "yaml";
-import { isGitHubSetting, isRequiredGitHubSetting, readProductionSettings } from "../src/productionConfiguration.ts";
+import { isRequiredBy, isUsedBy, readProductionSettings } from "../src/productionConfiguration.ts";
 
 type Step = { id?: string; name?: string; run?: string; if?: string; env?: Record<string, string> };
 type Job = { if?: string; needs?: string[]; environment?: string; env?: Record<string, string>; steps: Step[] };
@@ -31,7 +31,7 @@ describe("the production deploy job", () => {
   test("hands every required GitHub environment setting to the configuration check", () => {
     const configurationEnvironment = { ...deploy?.env, ...steps[stepIndex("configuration")]?.env };
     const expected = readProductionSettings()
-      .filter(isRequiredGitHubSetting)
+      .filter(isRequiredBy("deploy"))
       .map(({ name }) => name);
 
     assert.deepEqual(
@@ -52,7 +52,7 @@ describe("the production deploy job", () => {
   test("uploads the PWA source maps after the promotion only when the Sentry auth token exists", () => {
     const upload = steps[stepIndex("source-maps")];
     const optionalSettings = readProductionSettings()
-      .filter((setting) => isGitHubSetting(setting) && setting.optional === true)
+      .filter((setting) => isUsedBy("deploy")(setting) && setting.optional === true)
       .map(({ name }) => name);
 
     assert.ok(stepIndex("promote") < stepIndex("sentry") && stepIndex("sentry") < stepIndex("source-maps"));
