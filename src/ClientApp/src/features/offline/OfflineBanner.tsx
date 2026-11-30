@@ -18,9 +18,13 @@ export function OfflineBanner() {
   const { t } = useTranslation("offline");
   const online = useOnline();
   const loadedAt = useLoadedAt();
-  return online || loadedAt === undefined ? null : (
-    <output className="sticky top-0 z-40 block border-b border-brass bg-raised px-5 py-2 text-center text-[13px] text-muted">
-      {t("banner", { date: dateAndTime.format(loadedAt) })}
+  return (
+    <output aria-label={t("region")} className="sticky top-0 z-40 block">
+      {online || loadedAt === undefined ? null : (
+        <span className="block border-b border-brass bg-raised px-5 py-2 text-center text-[13px] text-muted">
+          {t("banner", { date: dateAndTime.format(loadedAt) })}
+        </span>
+      )}
     </output>
   );
 }
