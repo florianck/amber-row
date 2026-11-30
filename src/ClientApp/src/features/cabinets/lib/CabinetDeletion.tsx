@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/button";
+import { useConnection } from "../../../components/connection";
 import { FormProblem, useAppForm } from "../../../components/form";
 import { cabinetMutations } from "../cabinetMutations";
 import { problemMessage } from "./messages";
@@ -33,6 +34,7 @@ function ConfirmedDeletion({ cabinetId, name }: Omit<CabinetDeletionProps, "bott
   const { t } = useTranslation("cabinets");
   const navigate = useNavigate();
   const deletion = useMutation(cabinetMutations.delete(useQueryClient()));
+  const connection = useConnection();
   const form = useAppForm({
     defaultValues: { name: "" },
     onSubmit: () => {
@@ -62,13 +64,15 @@ function ConfirmedDeletion({ cabinetId, name }: Omit<CabinetDeletionProps, "bott
             type="submit"
             variant="danger"
             className="w-full"
-            disabled={!confirmed || deletion.isPending}
+            disabled={!confirmed || deletion.isPending || connection.offline}
             focusableWhenDisabled
+            aria-describedby={connection.describedBy}
           >
             {deletion.isPending ? t("settings.deletion.submitting") : t("settings.deletion.submit")}
           </Button>
         )}
       </form.Subscribe>
+      {connection.hint}
     </form>
   );
 }

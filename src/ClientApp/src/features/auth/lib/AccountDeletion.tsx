@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/button";
+import { useConnection } from "../../../components/connection";
 import { FormProblem, useAppForm } from "../../../components/form";
 import { authMutations } from "../authMutations";
 import { AuthForm, typedAsIs } from "./AuthScreen";
@@ -11,6 +12,7 @@ export function AccountDeletion({ username }: { username: string }) {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const deletion = useMutation(authMutations.deleteAccount(useQueryClient()));
+  const connection = useConnection();
   const form = useAppForm({
     defaultValues: { username: "" },
     onSubmit: ({ value }) => {
@@ -38,13 +40,15 @@ export function AccountDeletion({ username }: { username: string }) {
               type="submit"
               variant="danger"
               className="w-full"
-              disabled={!confirmed || deletion.isPending}
+              disabled={!confirmed || deletion.isPending || connection.offline}
               focusableWhenDisabled
+              aria-describedby={connection.describedBy}
             >
               {deletion.isPending ? t("account.deletion.submitting") : t("account.deletion.submit")}
             </Button>
           )}
         </form.Subscribe>
+        {connection.hint}
       </AuthForm>
     </section>
   );

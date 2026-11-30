@@ -1,0 +1,8 @@
+{
+  "banner": "Offline – Stand vom {{date}}",
+  "notLoaded": {
+    "heading": "Offline nicht verfügbar",
+    "explanation": "Diese Seite war noch nicht geladen, als du zuletzt online warst. Sobald du wieder Verbindung hast, geht es weiter.",
+    "retry": "Erneut versuchen"
+  }
+}

@@ -5,10 +5,11 @@ interface PhotoPickerProps {
   onPicked: (photo: File) => void;
   className: string;
   disabled?: boolean;
+  describedBy?: string | undefined;
   children: ReactNode;
 }
 
-export function PhotoPicker({ label, onPicked, className, disabled = false, children }: PhotoPickerProps) {
+export function PhotoPicker({ label, onPicked, className, disabled = false, describedBy, children }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -29,6 +30,7 @@ export function PhotoPicker({ label, onPicked, className, disabled = false, chil
       <button
         type="button"
         aria-disabled={disabled}
+        aria-describedby={describedBy}
         className={className}
         onClick={() => {
           if (!disabled) {

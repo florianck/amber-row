@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { offlineCache } from "../state/offlineCache";
 
 type RootKey = "auth" | "bottles" | "cabinets" | "status";
 
@@ -10,3 +11,4 @@ declare module "@tanstack/react-query" {
 }
 
 export const queryClient = new QueryClient();
+offlineCache.keepReadableOffline(queryClient);
