@@ -9,6 +9,7 @@ ARG BUILD_VERSION=local
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS backend
+ARG TARGETARCH
 WORKDIR /repo
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig BannedSymbols.txt ./
 COPY .config/dotnet-tools.json .config/
@@ -17,7 +18,7 @@ COPY src/AmberRow.Domain/AmberRow.Domain.csproj src/AmberRow.Domain/
 COPY src/AmberRow.Application/AmberRow.Application.csproj src/AmberRow.Application/
 COPY src/AmberRow.Infrastructure/AmberRow.Infrastructure.csproj src/AmberRow.Infrastructure/
 COPY src/AmberRow.Api/AmberRow.Api.csproj src/AmberRow.Api/
-RUN dotnet restore src/AmberRow.Api/AmberRow.Api.csproj && dotnet tool restore
+RUN dotnet restore src/AmberRow.Api/AmberRow.Api.csproj -a $TARGETARCH && dotnet tool restore
 COPY analyzers/AmberRow.Analyzers/ analyzers/AmberRow.Analyzers/
 COPY src/AmberRow.Domain/ src/AmberRow.Domain/
 COPY src/AmberRow.Application/ src/AmberRow.Application/
@@ -36,6 +37,8 @@ ARG BUILD_VERSION=local
 RUN dotnet publish src/AmberRow.Api \
       --configuration Release \
       --no-restore \
+      -a $TARGETARCH \
+      --self-contained false \
       --output /out \
       -p:OpenApiGenerateDocuments=false \
       -p:InformationalVersion=${BUILD_VERSION}
