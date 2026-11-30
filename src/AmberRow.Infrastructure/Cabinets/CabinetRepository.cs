@@ -9,6 +9,8 @@ internal sealed class CabinetRepository(AmberRowDbContext db) : ICabinetReposito
 {
     public void Add(Cabinet cabinet) => db.Cabinets.Add(cabinet);
 
+    public void Remove(Cabinet cabinet) => db.Cabinets.Remove(cabinet);
+
     public Task<Cabinet?> Find(CabinetId id, CancellationToken cancellationToken) =>
         db.Cabinets.SingleOrDefaultAsync(cabinet => cabinet.Id == id, cancellationToken);
 

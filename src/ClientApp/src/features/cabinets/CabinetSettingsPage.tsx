@@ -5,10 +5,16 @@ import { FormProblem, revalidateLogic, useAppForm } from "../../components/form"
 import { cabinetMutations } from "./cabinetMutations";
 import { cabinetQueries } from "./cabinetQueries";
 import { BackToCabinet } from "./lib/BackToCabinet";
+import { CabinetDeletion } from "./lib/CabinetDeletion";
 import { CabinetNameField } from "./lib/CabinetNameField";
 import { problemMessage } from "./lib/messages";
 
-export function CabinetSettingsPage({ cabinetId }: { cabinetId: string }) {
+interface CabinetSettingsPageProps {
+  cabinetId: string;
+  bottleCount: number;
+}
+
+export function CabinetSettingsPage({ cabinetId, bottleCount }: CabinetSettingsPageProps) {
   const { t } = useTranslation("cabinets");
   const navigate = useNavigate();
   const { data: cabinet } = useSuspenseQuery(cabinetQueries.detail(cabinetId));
@@ -51,6 +57,7 @@ export function CabinetSettingsPage({ cabinetId }: { cabinetId: string }) {
           </form.SubmitButton>
         </form.AppForm>
       </form>
+      <CabinetDeletion cabinetId={cabinetId} name={cabinet.name} bottleCount={bottleCount} />
     </div>
   );
 }

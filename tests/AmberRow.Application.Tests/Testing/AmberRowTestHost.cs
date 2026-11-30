@@ -11,6 +11,7 @@ using AmberRow.Application;
 using AmberRow.Application.ErrorReporting;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
+using AmberRow.Domain.Cabinets.Events;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -109,6 +110,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddInfrastructure(configuration)
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
+            .AddScoped<IInTransactionHandler<CabinetDeleted>, RecordingHandler<CabinetDeleted>>()
             .BuildServiceProvider(
                 new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
             );

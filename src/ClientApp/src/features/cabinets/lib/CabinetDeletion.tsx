@@ -1,0 +1,74 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { Button } from "../../../components/button";
+import { FormProblem, useAppForm } from "../../../components/form";
+import { cabinetMutations } from "../cabinetMutations";
+import { problemMessage } from "./messages";
+
+const typedAsIs = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
+
+interface CabinetDeletionProps {
+  cabinetId: string;
+  name: string;
+  bottleCount: number;
+}
+
+export function CabinetDeletion({ cabinetId, name, bottleCount }: CabinetDeletionProps) {
+  const { t } = useTranslation("cabinets");
+  return (
+    <section aria-labelledby="deletion-heading" className="mt-10 rounded-card border border-danger/40 p-4">
+      <h2 id="deletion-heading" className="font-display text-lg font-bold text-danger">
+        {t("settings.deletion.heading")}
+      </h2>
+      <p className="mt-1.5 text-[13.5px]/normal text-muted">
+        {t("settings.deletion.contents", { name, count: bottleCount })} {t("settings.deletion.explanation")}
+      </p>
+      <ConfirmedDeletion cabinetId={cabinetId} name={name} />
+    </section>
+  );
+}
+
+function ConfirmedDeletion({ cabinetId, name }: Omit<CabinetDeletionProps, "bottleCount">) {
+  const { t } = useTranslation("cabinets");
+  const navigate = useNavigate();
+  const deletion = useMutation(cabinetMutations.delete(useQueryClient()));
+  const form = useAppForm({
+    defaultValues: { name: "" },
+    onSubmit: () => {
+      deletion.mutate(cabinetId, {
+        onSuccess: () => {
+          void navigate({ to: "/" });
+        },
+      });
+    },
+  });
+  return (
+    <form
+      noValidate
+      className="mt-4 flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField name="name">
+        {(field) => <field.TextField label={t("settings.deletion.confirmation")} autoComplete="off" {...typedAsIs} />}
+      </form.AppField>
+      {deletion.isError ? <FormProblem>{t(problemMessage(deletion.error))}</FormProblem> : null}
+      <form.Subscribe selector={(state) => state.values.name === name}>
+        {(confirmed) => (
+          <Button
+            type="submit"
+            variant="danger"
+            className="w-full"
+            disabled={!confirmed || deletion.isPending}
+            focusableWhenDisabled
+          >
+            {deletion.isPending ? t("settings.deletion.submitting") : t("settings.deletion.submit")}
+          </Button>
+        )}
+      </form.Subscribe>
+    </form>
+  );
+}

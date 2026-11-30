@@ -52,6 +52,16 @@
   "settings": {
     "heading": "Barschrank „{{name}}“",
     "submit": "Speichern",
-    "submitting": "Wird gespeichert …"
+    "submitting": "Wird gespeichert …",
+    "deletion": {
+      "heading": "Barschrank löschen",
+      "contents_zero": "Löscht „{{name}}“. Er enthält keine Flaschen.",
+      "contents_one": "Löscht „{{name}}“ mit seiner einen Flasche.",
+      "contents_other": "Löscht „{{name}}“ mit allen {{count}} Flaschen.",
+      "explanation": "Gedruckte QR-Codes führen danach ins Leere. Tippe zur Bestätigung den Namen ein.",
+      "confirmation": "Name zur Bestätigung",
+      "submit": "Endgültig löschen",
+      "submitting": "Wird gelöscht …"
+    }
   }
 }

@@ -30,6 +30,7 @@ internal static class CabinetsModel
                 .Property(stored => stored.Name)
                 .HasConversion(name => name.Value, value => StoredName(value))
                 .HasMaxLength(CabinetName.MaximumLength);
+            cabinet.Ignore(stored => stored.DomainEvents);
             cabinet.HasQueryFilter(OwnerColumns.OwnershipFilter, ownedBySignedInOwner);
         });
 
