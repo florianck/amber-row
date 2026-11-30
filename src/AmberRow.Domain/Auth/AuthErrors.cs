@@ -64,4 +64,9 @@ public static class AuthErrors
         "auth.invitation-not-open",
         ErrorKind.Conflict
     );
+
+    public static readonly Error DeletionNotConfirmed = new(
+        "auth.deletion-not-confirmed",
+        ErrorKind.Invalid
+    );
 }

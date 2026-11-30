@@ -1,6 +1,7 @@
 namespace AmberRow.Infrastructure.Auth;
 
 using AmberRow.Domain.Auth;
+using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -37,4 +38,17 @@ internal static class InvitationsModel
             invitation.HasIndex(sent => sent.TokenHash).IsUnique();
             invitation.HasIndex(sent => sent.Sender);
         });
+
+    // The foreign keys set a deleted Owner's side of an Invitation to null, so this removes the rows that would then link nobody.
+    public static Task RemoveThoseLeftWithoutAnOwner(
+        AmberRowDbContext db,
+        OwnerId deleted,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Invitations.Where(invitation =>
+                (invitation.Sender == deleted && invitation.Accepter == null)
+                || (invitation.Accepter == deleted && invitation.Sender == null)
+            )
+            .ExecuteDeleteAsync(cancellationToken);
 }

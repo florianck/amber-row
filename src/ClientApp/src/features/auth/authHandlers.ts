@@ -4,6 +4,7 @@ import type {
   Invitation,
   NewRecoveryCode,
   Owner,
+  ReceivedInvitation,
   Registration,
 } from "../../apiClient/generated/data-contracts";
 
@@ -23,6 +24,10 @@ export function anInvitation(overrides: Partial<Invitation> = {}): Invitation {
     accepter: null,
     ...overrides,
   };
+}
+
+export function aReceivedInvitation(overrides: Partial<ReceivedInvitation> = {}): ReceivedInvitation {
+  return { id: "9e8d7c6b-5a49-4382-a1b0-c9d8e7f6a5b4", sender: "florian", ...overrides };
 }
 
 export function aCreatedInvitation(overrides: Partial<CreatedInvitation> = {}): CreatedInvitation {
@@ -51,6 +56,8 @@ export const authHandlers = {
   refusesSignIn: () => http.post("*/api/auth/sign-in", () => problem(401, "auth.credentials-wrong")),
   invitations: (invitations: Invitation[] = []) =>
     http.get("*/api/auth/invitations", () => HttpResponse.json(invitations)),
+  receivedInvitations: (received: ReceivedInvitation[] = []) =>
+    http.get("*/api/auth/invitations/received", () => HttpResponse.json(received)),
   createsInvitation: (invitation: CreatedInvitation = aCreatedInvitation()) =>
     http.post("*/api/auth/invitations", () => HttpResponse.json(invitation, { status: 201 })),
   refusesInvitation: (code = "auth.invitation-limit-reached") =>
@@ -62,5 +69,8 @@ export const authHandlers = {
     http.post("*/api/auth/password-reset", () => HttpResponse.json<NewRecoveryCode>({ recoveryCode })),
   refusesPasswordReset: (code: string, status = 401) =>
     http.post("*/api/auth/password-reset", () => problem(status, code)),
+  deletesAccount: () => http.post("*/api/auth/account-deletion", () => new HttpResponse(null, { status: 204 })),
+  refusesAccountDeletion: (code = "auth.deletion-not-confirmed") =>
+    http.post("*/api/auth/account-deletion", () => problem(400, code)),
   signsOut: () => http.post("*/api/auth/sign-out", () => new HttpResponse(null, { status: 204 })),
 };

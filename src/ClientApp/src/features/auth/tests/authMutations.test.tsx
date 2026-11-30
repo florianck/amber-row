@@ -185,3 +185,30 @@ test("a refused withdrawal still marks the list stale, as it has changed meanwhi
 
   expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
 });
+
+test("deleting the account sends the typed username and then clears the whole cache", async () => {
+  let sent: unknown = null;
+  server.use(
+    http.post("*/api/auth/account-deletion", async ({ request }) => {
+      sent = await request.json();
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const queryClient = aClientWithThePreviousOwnersQueries();
+  const { result } = renderMutation(queryClient, authMutations.deleteAccount(queryClient));
+
+  await result.current.mutateAsync("florian");
+
+  expect(sent).toEqual({ username: "florian" });
+  expect(queryClient.getQueryCache().getAll()).toEqual([]);
+});
+
+test("a refused account deletion keeps everything as it was", async () => {
+  server.use(authHandlers.refusesAccountDeletion());
+  const queryClient = aClientWithThePreviousOwnersQueries();
+  const { result } = renderMutation(queryClient, authMutations.deleteAccount(queryClient));
+
+  await expect(result.current.mutateAsync("Florian")).rejects.toMatchObject({ code: "auth.deletion-not-confirmed" });
+
+  expect(queryClient.getQueryData(previousOwnersCabinets)).toEqual(["Zuhause"]);
+});

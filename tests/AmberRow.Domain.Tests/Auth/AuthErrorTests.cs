@@ -27,6 +27,7 @@ public sealed class AuthErrorTests
             },
             { AuthErrors.InvitationNotFound, "auth.invitation-not-found", ErrorKind.NotFound },
             { AuthErrors.InvitationNotOpen, "auth.invitation-not-open", ErrorKind.Conflict },
+            { AuthErrors.DeletionNotConfirmed, "auth.deletion-not-confirmed", ErrorKind.Invalid },
         };
 
     [Theory]

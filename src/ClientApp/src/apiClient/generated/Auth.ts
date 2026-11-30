@@ -11,6 +11,7 @@
  */
 
 import type {
+  AccountDeletion,
   CreatedInvitation,
   Credentials,
   Invitation,
@@ -19,6 +20,7 @@ import type {
   OwnerRegistration,
   PasswordReset,
   ProblemDetails,
+  ReceivedInvitation,
   Registration,
 } from "./data-contracts";
 import { HttpClient, type RequestParams } from "./http-client";
@@ -108,6 +110,21 @@ export class Auth<SecurityDataType = unknown> {
    * No description
    *
    * @tags Auth
+   * @name DeleteAccount
+   * @request POST:/api/auth/account-deletion
+   */
+  deleteAccount = (data: AccountDeletion, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/auth/account-deletion`,
+      method: "POST",
+      body: data,
+      type: "application/json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
    * @name CreateInvitation
    * @request POST:/api/auth/invitations
    */
@@ -128,6 +145,20 @@ export class Auth<SecurityDataType = unknown> {
   listInvitations = (params: RequestParams = {}) =>
     this.http.request<Invitation[], ProblemDetails>({
       path: `/api/auth/invitations`,
+      method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
+   * @name ListReceivedInvitations
+   * @request GET:/api/auth/invitations/received
+   */
+  listReceivedInvitations = (params: RequestParams = {}) =>
+    this.http.request<ReceivedInvitation[], ProblemDetails>({
+      path: `/api/auth/invitations/received`,
       method: "GET",
       format: "json",
       ...params,

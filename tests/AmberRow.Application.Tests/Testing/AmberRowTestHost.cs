@@ -8,6 +8,7 @@ namespace AmberRow.Application.Tests.Testing;
 using AmberRow.Application;
 using AmberRow.Application.ErrorReporting;
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Auth.Events;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -61,6 +62,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public FakeClock Clock { get; } = new();
 
+    public RecordedDomainEvents DomainEvents { get; } = new();
+
     public string ConnectionString => database.GetConnectionString();
 
     public Uri PhotoStoreEndpoint =>
@@ -88,6 +91,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
             .AddSingleton<TimeProvider>(Clock)
+            .AddSingleton(DomainEvents)
+            .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
             .AddApplication()
             .AddInfrastructure(configuration)
             .BuildServiceProvider(
@@ -122,6 +127,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         await connection.OpenAsync();
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
         Clock.Reset();
+        DomainEvents.Reset();
     }
 
     public async ValueTask DisposeAsync()

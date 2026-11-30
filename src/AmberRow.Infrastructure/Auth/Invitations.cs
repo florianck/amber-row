@@ -73,4 +73,35 @@ internal sealed class Invitations(AmberRowDbContext db) : IInvitations
             )),
         ];
     }
+
+    public async Task<IReadOnlyList<ReceivedInvitation>> AcceptedBy(
+        OwnerId accepter,
+        CancellationToken cancellationToken
+    )
+    {
+        var accepted = await db
+            .Invitations.AsNoTracking()
+            .Where(invitation => invitation.Accepter == accepter)
+            .ToListAsync(cancellationToken);
+        var senders = accepted
+            .Select(invitation => invitation.Sender)
+            .OfType<OwnerId>()
+            .Select(sender => sender.Value)
+            .ToList();
+        var usernames = await db
+            .Users.AsNoTracking()
+            .Where(account => senders.Contains(account.Id))
+            .ToDictionaryAsync(
+                account => new OwnerId(account.Id),
+                account => account.UserName,
+                cancellationToken
+            );
+        return
+        [
+            .. accepted.Select(invitation => new ReceivedInvitation(
+                invitation.Id,
+                invitation.Sender is { } sender ? usernames.GetValueOrDefault(sender) : null
+            )),
+        ];
+    }
 }

@@ -210,6 +210,27 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
                 .GetString()
                 ?? ""
         );
+        await DriveTheAccountDeletion(friend);
+    }
+
+    private static async Task DriveTheAccountDeletion(HttpClient friend)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var received = await friend.GetAsync(
+            new Uri("/api/auth/invitations/received", UriKind.Relative),
+            cancellationToken
+        );
+        using var mistyped = await friend.PostAsJsonAsync(
+            new Uri("/api/auth/account-deletion", UriKind.Relative),
+            new { Username = "Friend", RequestBodyMarker },
+            cancellationToken
+        );
+        using var deletion = await friend.PostAsJsonAsync(
+            new Uri("/api/auth/account-deletion", UriKind.Relative),
+            new { Username = "friend", RequestBodyMarker },
+            cancellationToken
+        );
+        deletion.EnsureSuccessStatusCode();
     }
 
     private string KeepSecret(string recoveryCode)

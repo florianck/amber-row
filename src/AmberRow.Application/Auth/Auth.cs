@@ -131,6 +131,17 @@ public sealed class Auth(
             cancellationToken
         );
 
+    public Task<Result> DeleteAccount(
+        OwnerId owner,
+        AccountDeletion deletion,
+        CancellationToken cancellationToken
+    ) => accounts.Delete(owner, found => found.Delete(deletion.Username), cancellationToken);
+
+    public Task<IReadOnlyList<ReceivedInvitation>> ReceivedInvitations(
+        OwnerId accepter,
+        CancellationToken cancellationToken
+    ) => invitations.AcceptedBy(accepter, cancellationToken);
+
     private static async Task<Result<RegisteredOwner>> Register(
         string requestedUsername,
         string requestedPassword,

@@ -9,6 +9,7 @@ export const Route = createFileRoute("/account")({
     const [owner] = await Promise.all([
       context.queryClient.query(authQueries.me()),
       context.queryClient.query(authQueries.invitations()),
+      context.queryClient.query(authQueries.receivedInvitations()),
     ]);
     return { owner };
   },
