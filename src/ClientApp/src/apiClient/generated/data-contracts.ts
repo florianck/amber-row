@@ -62,6 +62,7 @@ export interface Bottle {
   privateNote: null | string;
   offMenu: boolean;
   finished: boolean;
+  photo: null | string;
   photoUrl: null | string;
   onMenu: boolean;
   sourceLanguage: string;
