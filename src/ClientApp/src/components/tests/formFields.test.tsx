@@ -69,3 +69,46 @@ test("a text area and a list take what is entered and chosen", async () => {
 
   expect(submitted).toHaveBeenCalledWith({ name: "", note: "Zeile eins\nZeile zwei", country: "GR" });
 });
+
+function SettingsForm({ onSubmit }: { onSubmit: (settings: { shown: boolean }) => void }) {
+  const form = useAppForm({
+    defaultValues: { shown: true },
+    onSubmit: ({ value }) => {
+      onSubmit(value);
+    },
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField name="shown">
+        {(field) => <field.SwitchField label="Auf der Karte zeigen" hint="Gäste sehen sie." />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton pending={false}>Speichern</form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
+
+test("a switch is named by its label, described by its hint and flipped by a tap", async () => {
+  const person = userEvent.setup();
+  const submitted = vi.fn<(settings: { shown: boolean }) => void>();
+  render(<SettingsForm onSubmit={submitted} />);
+  const shown = screen.getByRole("switch", { name: "Auf der Karte zeigen" });
+  expect(shown).toBeChecked();
+  expect(shown).toHaveAccessibleDescription("Gäste sehen sie.");
+
+  await person.click(shown);
+  expect(shown).not.toBeChecked();
+  await person.click(screen.getByRole("button", { name: "Speichern" }));
+  expect(submitted).toHaveBeenLastCalledWith({ shown: false });
+
+  await person.click(screen.getByText("Auf der Karte zeigen"));
+  await person.click(screen.getByRole("button", { name: "Speichern" }));
+  expect(submitted).toHaveBeenLastCalledWith({ shown: true });
+});

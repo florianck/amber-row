@@ -22,6 +22,8 @@
   "list": {
     "onMenu_one": "{{count}} Flasche auf der Karte",
     "onMenu_other": "{{count}} Flaschen auf der Karte",
+    "offMenu": "Nicht auf der Karte",
+    "finished": "Ausgetrunken",
     "age_one": "{{count}} Jahr",
     "age_other": "{{count}} Jahre",
     "empty": {
@@ -66,6 +68,16 @@
     "saving": "Wird gespeichert …",
     "saved": "Gespeichert und auf der Karte"
   },
+  "edit": {
+    "heading": "Bearbeiten",
+    "close": "Abbrechen, zurück zur Flasche",
+    "menu": "Auf der Karte",
+    "shownOnMenu": "Auf der Karte zeigen",
+    "shownOnMenuHint": "Aus: bleibt im Barschrank, Gäste sehen sie nicht.",
+    "finished": "Ausgetrunken",
+    "finishedHint": "Verschwindet von der Karte, bleibt in der Historie.",
+    "saved": "Gespeichert"
+  },
   "validation": {
     "nameRequired": "Gib der Flasche einen Namen.",
     "nameTooLong": "Der Name hat höchstens 100 Zeichen.",
@@ -78,7 +90,8 @@
     "alcoholInvalid": "Von 0 bis 100, höchstens eine Nachkommastelle.",
     "volumeInvalid": "Ganze Milliliter von 1 bis 10.000.",
     "textTooLong": "Ein Text ist zu lang.",
-    "cabinetNotFound": "Diesen Barschrank gibt es nicht mehr."
+    "cabinetNotFound": "Diesen Barschrank gibt es nicht mehr.",
+    "bottleNotFound": "Diese Flasche gibt es nicht mehr."
   },
   "errors": {
     "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
@@ -98,7 +111,9 @@
     "noPrivateNote": "Keine Notiz.",
     "menuPage": "Kartenseite",
     "edit": "Bearbeiten",
-    "soon": "Kartenseite und Bearbeiten kommen bald."
+    "soon": "Die Kartenseite kommt bald.",
+    "offMenu": "Nicht auf der Karte",
+    "finished": "Ausgetrunken"
   },
   "notFound": {
     "heading": "Diese Flasche gibt es nicht",

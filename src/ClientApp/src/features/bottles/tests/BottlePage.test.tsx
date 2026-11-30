@@ -38,15 +38,17 @@ test("the Bottle's page shows what a Guest will see: kind, name, producer, facts
   expect(screen.getByRole("heading", { name: "Verkostung" })).toBeVisible();
 });
 
-test("the Owner also sees their private note and the tools still to come", async () => {
+test("the Owner also sees their private note, the way to edit and the tool still to come", async () => {
   renderBottle();
 
   const note = await screen.findByRole("region", { name: "Nur für dich" });
   expect(note).toHaveTextContent("Geschenk von Niko, Athen 2025.");
   expect(screen.getByRole("button", { name: "Kartenseite" })).toHaveAttribute("aria-disabled", "true");
-  expect(screen.getByRole("button", { name: "Bearbeiten" })).toHaveAccessibleDescription(
-    "Kartenseite und Bearbeiten kommen bald.",
+  expect(screen.getByRole("button", { name: "Kartenseite" })).toHaveAccessibleDescription(
+    "Die Kartenseite kommt bald.",
   );
+  expect(screen.getByRole("link", { name: "Bearbeiten" })).toHaveAttribute("href", "/bottles/b1/edit");
+  expect(screen.queryByText("Nicht auf der Karte")).toBeNull();
   expect(screen.getByRole("link", { name: "Zurück zum Barschrank" })).toHaveAttribute("href", "/cabinets/c1");
 });
 
@@ -113,4 +115,18 @@ test("texts come from the Bottle's Source Language", async () => {
 
   expect(await screen.findByText("Griechischer Brandy.")).toBeVisible();
   expect(screen.queryByText("Greek brandy.")).not.toBeInTheDocument();
+});
+
+test("the Owner sees when a Bottle is kept off the Menu", async () => {
+  renderBottle({ offMenu: true, onMenu: false });
+
+  expect(await screen.findByText("Nicht auf der Karte")).toBeVisible();
+  expect(screen.queryByText("Ausgetrunken")).toBeNull();
+});
+
+test("the Owner sees when a Bottle is Finished, even if it is also Off-menu", async () => {
+  renderBottle({ offMenu: true, finished: true, onMenu: false });
+
+  expect(await screen.findByText("Ausgetrunken")).toBeVisible();
+  expect(screen.queryByText("Nicht auf der Karte")).toBeNull();
 });

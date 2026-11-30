@@ -1,5 +1,5 @@
-import type { NewBottle, SpiritCategory } from "../../../apiClient/generated/data-contracts";
-import { parseDecimalNumber, parseWholeNumber } from "./numbers";
+import type { Bottle, BottleChanges, NewBottle, SpiritCategory } from "../../../apiClient/generated/data-contracts";
+import { formatNumber, parseDecimalNumber, parseWholeNumber } from "./numbers";
 
 export const limits = {
   name: 100,
@@ -29,6 +29,8 @@ export const bottleFormDefaults = {
   palate: "",
   finish: "",
   privateNote: "",
+  shownOnMenu: true,
+  finished: false,
 };
 
 export type BottleFormValues = typeof bottleFormDefaults;
@@ -93,4 +95,34 @@ export function toNewBottle(values: BottleFormValues): NewBottle {
       },
     ],
   };
+}
+
+function typedNumber(value: number | null): string {
+  return value === null ? "" : formatNumber(value);
+}
+
+export function bottleFormValues(bottle: Bottle): BottleFormValues {
+  const texts = bottle.texts.find((entry) => entry.language === bottle.sourceLanguage);
+  return {
+    name: bottle.name,
+    producer: bottle.producer ?? "",
+    spiritCategory: bottle.spiritCategory,
+    style: bottle.style ?? "",
+    country: bottle.country ?? "",
+    region: bottle.region ?? "",
+    ageInYears: typedNumber(bottle.ageInYears),
+    alcoholByVolume: typedNumber(bottle.alcoholByVolume),
+    volumeInMillilitres: typedNumber(bottle.volumeInMillilitres),
+    description: texts?.description ?? "",
+    nose: texts?.nose ?? "",
+    palate: texts?.palate ?? "",
+    finish: texts?.finish ?? "",
+    privateNote: bottle.privateNote ?? "",
+    shownOnMenu: !bottle.offMenu,
+    finished: bottle.finished,
+  };
+}
+
+export function toBottleChanges(values: BottleFormValues): BottleChanges {
+  return { details: toNewBottle(values), offMenu: !values.shownOnMenu, finished: values.finished };
 }

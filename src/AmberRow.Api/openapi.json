@@ -807,6 +807,75 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "EditBottle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BottleChanges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/status": {
@@ -877,6 +946,8 @@
           "alcoholByVolume",
           "volumeInMillilitres",
           "privateNote",
+          "offMenu",
+          "finished",
           "onMenu",
           "sourceLanguage",
           "texts"
@@ -948,6 +1019,12 @@
               "string"
             ]
           },
+          "offMenu": {
+            "type": "boolean"
+          },
+          "finished": {
+            "type": "boolean"
+          },
           "onMenu": {
             "type": "boolean"
           },
@@ -959,6 +1036,33 @@
             "items": {
               "$ref": "#/components/schemas/BottleTexts"
             }
+          }
+        }
+      },
+      "BottleChanges": {
+        "type": "object",
+        "properties": {
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NewBottle"
+              }
+            ]
+          },
+          "offMenu": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "finished": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -1126,6 +1230,8 @@
           "style",
           "ageInYears",
           "alcoholByVolume",
+          "offMenu",
+          "finished",
           "onMenu"
         ],
         "type": "object",
@@ -1159,6 +1265,12 @@
               "number"
             ],
             "format": "double"
+          },
+          "offMenu": {
+            "type": "boolean"
+          },
+          "finished": {
+            "type": "boolean"
           },
           "onMenu": {
             "type": "boolean"

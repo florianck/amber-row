@@ -15,6 +15,8 @@ export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
     alcoholByVolume: 40,
     volumeInMillilitres: 700,
     privateNote: "Geschenk von Niko, Athen 2025.",
+    offMenu: false,
+    finished: false,
     onMenu: true,
     sourceLanguage: "de",
     texts: [
@@ -38,6 +40,8 @@ export function aListedBottle(overrides: Partial<ListedBottle> = {}): ListedBott
     style: "Amber Spirit",
     ageInYears: 12,
     alcoholByVolume: 40,
+    offMenu: false,
+    finished: false,
     onMenu: true,
     ...overrides,
   };
@@ -60,6 +64,13 @@ export const bottleHandlers = {
       received.push(await request.json());
       return HttpResponse.json(added, { status: 201 });
     }),
+  edits: (edited: Bottle = aBottle(), received: unknown[] = []) =>
+    http.patch(`*/api/bottles/${edited.id}`, async ({ request }) => {
+      received.push(await request.json());
+      return HttpResponse.json(edited);
+    }),
+  refusesEditing: (id: string, code: string, status = 400) =>
+    http.patch(`*/api/bottles/${id}`, () => problem(status, code)),
   refusesAdding: (cabinetId: string, code: string, status = 400) =>
     http.post(`*/api/cabinets/${cabinetId}/bottles`, () => problem(status, code)),
 };

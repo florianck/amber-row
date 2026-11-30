@@ -44,9 +44,17 @@ export interface Bottle {
   /** @format int32 */
   volumeInMillilitres: null | number;
   privateNote: null | string;
+  offMenu: boolean;
+  finished: boolean;
   onMenu: boolean;
   sourceLanguage: string;
   texts: BottleTexts[];
+}
+
+export interface BottleChanges {
+  details?: null | NewBottle;
+  offMenu?: null | boolean;
+  finished?: null | boolean;
 }
 
 export interface BottleTexts {
@@ -105,6 +113,8 @@ export interface ListedBottle {
   ageInYears: null | number;
   /** @format double */
   alcoholByVolume: null | number;
+  offMenu: boolean;
+  finished: boolean;
   onMenu: boolean;
 }
 

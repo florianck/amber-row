@@ -23,6 +23,9 @@ internal sealed class BottleRepository(AmberRowDbContext db) : IBottleRepository
             .Select(owner => (OwnerId?)new OwnerId(owner))
             .SingleOrDefault();
 
+    public Task<Bottle?> Find(BottleId id, CancellationToken cancellationToken) =>
+        db.Bottles.SingleOrDefaultAsync(bottle => bottle.Id == id, cancellationToken);
+
     public void Add(Bottle bottle) => db.Bottles.Add(bottle);
 
     public Task RemoveEveryBottleOf(OwnerId owner, CancellationToken cancellationToken) =>
