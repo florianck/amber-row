@@ -1,14 +1,19 @@
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { checkProductionConfiguration, readPreviewSettings, readProductionSettings } from "./productionConfiguration.ts";
 import { neonApiUrl } from "./neon.ts";
 import { deployPreview, type PreviewSettings, removePreview } from "./preview.ts";
+import {
+  checkWorkflowConfiguration,
+  isWorkflow,
+  readPreviewSettings,
+  readProductionSettings,
+  type Workflow,
+} from "./productionConfiguration.ts";
 import { pruneImages } from "./pruneImages.ts";
 import { smokeCheck } from "./smokeCheck.ts";
 
 const usage =
-  "usage: npm run deploy -- check-configuration" +
-  " | check-preview-configuration" +
+  "usage: npm run deploy -- check-configuration deploy|backup|photo-sweep|preview" +
   " | smoke-check --base-url <url> --expected-version <version> [--attempts <n>]" +
   " | prune-images --current <deployment> [--previous <deployment>] [--dry-run]" +
   " | deploy-preview --pull-request <n> --commit <sha> --migration-bundle <path>" +
@@ -20,6 +25,18 @@ const required = (value: string | undefined, name: string): string => {
   }
   return value;
 };
+
+const skipped: Record<Workflow, string> = {
+  deploy: "Production deploy skipped",
+  backup: "Backup skipped",
+  "photo-sweep": "Photo sweep skipped",
+  preview: "Preview skipped",
+};
+
+const environmentOf = (workflow: Workflow) =>
+  workflow === "preview"
+    ? { label: "Preview", settings: readPreviewSettings(), file: "tools/deploy/preview-settings.json" }
+    : { label: "Production", settings: readProductionSettings(), file: "tools/deploy/production-settings.json" };
 
 const environment = (name: string): string => required(process.env[name], name);
 
@@ -49,29 +66,20 @@ const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
   case "check-configuration": {
-    const { state, missing } = checkProductionConfiguration(readProductionSettings(), process.env);
-    appendFileSync(required(process.env["GITHUB_OUTPUT"], "GITHUB_OUTPUT"), `configured=${state === "complete"}\n`);
-    if (state === "absent") {
-      console.log(
-        "::notice title=Production deploy skipped::The production environment is not configured yet. " +
-          "Set its settings from tools/deploy/production-settings.json to deploy.",
-      );
-    } else if (state === "partial") {
-      console.log(`::error title=Production configuration incomplete::Missing in the production environment: ${missing.join(", ")}`);
-      process.exitCode = 1;
+    const workflow = args[0] ?? "";
+    if (!isWorkflow(workflow)) {
+      throw new Error(usage);
     }
-    break;
-  }
-  case "check-preview-configuration": {
-    const { state, missing } = checkProductionConfiguration(readPreviewSettings(), process.env);
+    const { label, settings, file } = environmentOf(workflow);
+    const { state, missing } = checkWorkflowConfiguration(settings, workflow, process.env);
     appendFileSync(required(process.env["GITHUB_OUTPUT"], "GITHUB_OUTPUT"), `configured=${state === "complete"}\n`);
     if (state === "absent") {
       console.log(
-        "::notice title=Preview skipped::The preview environment is not configured yet. " +
-          "Set its settings from tools/deploy/preview-settings.json to give every pull request a preview.",
+        `::notice title=${skipped[workflow]}::The ${label.toLowerCase()} configuration for ${workflow} is not set yet. ` +
+          `Set ${missing.join(", ")} as listed in ${file} to turn it on.`,
       );
     } else if (state === "partial") {
-      console.log(`::error title=Preview configuration incomplete::Missing in the preview environment: ${missing.join(", ")}`);
+      console.log(`::error title=${label} configuration incomplete::Missing for ${workflow}: ${missing.join(", ")}`);
       process.exitCode = 1;
     }
     break;

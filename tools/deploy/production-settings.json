@@ -3,27 +3,84 @@
     {
       "name": "VERCEL_TOKEN",
       "location": "github-environment-secret",
+      "workflows": [
+        "deploy"
+      ],
       "purpose": "Vercel access token the deploy job uses to deploy, promote and prune container images."
     },
     {
       "name": "VERCEL_ORG_ID",
       "location": "github-environment-variable",
+      "workflows": [
+        "deploy"
+      ],
       "purpose": "Id of the Vercel account or team that owns the project (orgId in .vercel/project.json after vercel link)."
     },
     {
       "name": "VERCEL_PROJECT_ID",
       "location": "github-environment-variable",
+      "workflows": [
+        "deploy"
+      ],
       "purpose": "Id of the Vercel project (projectId in .vercel/project.json after vercel link)."
     },
     {
       "name": "NEON_DIRECT_CONNECTION_STRING",
       "location": "github-environment-secret",
-      "purpose": "Npgsql connection string to Neon's direct endpoint (host without -pooler) for the migration bundle, e.g. Host=ep-x.eu-central-1.aws.neon.tech;Database=amberrow;Username=...;Password=...;SSL Mode=Require."
+      "workflows": [
+        "deploy",
+        "backup",
+        "photo-sweep"
+      ],
+      "purpose": "Npgsql connection string to Neon's direct endpoint (host without -pooler) for the migration bundle, the nightly backup and the daily photo sweep, e.g. Host=ep-x.eu-central-1.aws.neon.tech;Database=amberrow;Username=...;Password=...;SSL Mode=Require."
     },
     {
       "name": "PUBLIC_BASE_URL",
       "location": "github-environment-variable",
+      "workflows": [
+        "deploy"
+      ],
       "purpose": "The production address, e.g. https://amber-row.vercel.app, which the smoke check calls. Same value as PublicBaseUrl."
+    },
+    {
+      "name": "BACKUP_AGE_RECIPIENT",
+      "location": "github-repository-variable",
+      "workflows": [
+        "backup"
+      ],
+      "purpose": "The Operator's age public key (age1...) the nightly backup encrypts the database dump to. The private key stays offline with the Operator and never goes into GitHub."
+    },
+    {
+      "name": "PHOTO_STORE_SERVICE_URL",
+      "location": "github-environment-variable",
+      "workflows": [
+        "photo-sweep"
+      ],
+      "purpose": "Same value as PhotoStore__ServiceUrl, for the daily photo sweep."
+    },
+    {
+      "name": "PHOTO_STORE_BUCKET",
+      "location": "github-environment-variable",
+      "workflows": [
+        "photo-sweep"
+      ],
+      "purpose": "Same value as PhotoStore__Bucket, for the daily photo sweep."
+    },
+    {
+      "name": "PHOTO_STORE_ACCESS_KEY",
+      "location": "github-environment-secret",
+      "workflows": [
+        "photo-sweep"
+      ],
+      "purpose": "Same value as PhotoStore__AccessKey, for the daily photo sweep."
+    },
+    {
+      "name": "PHOTO_STORE_SECRET_KEY",
+      "location": "github-environment-secret",
+      "workflows": [
+        "photo-sweep"
+      ],
+      "purpose": "Same value as PhotoStore__SecretKey, for the daily photo sweep."
     },
     {
       "name": "PORT",
@@ -105,18 +162,27 @@
     {
       "name": "SENTRY_AUTH_TOKEN",
       "location": "github-environment-secret",
+      "workflows": [
+        "deploy"
+      ],
       "optional": true,
       "purpose": "Sentry organization auth token (Settings > Developer Settings > Organization Tokens). With it the deploy uploads the PWA source maps for the deployed release; without it that step is skipped."
     },
     {
       "name": "SENTRY_ORG",
       "location": "github-environment-variable",
+      "workflows": [
+        "deploy"
+      ],
       "optional": true,
       "purpose": "Slug of the Sentry organization, needed with SENTRY_AUTH_TOKEN."
     },
     {
       "name": "SENTRY_PROJECT",
       "location": "github-environment-variable",
+      "workflows": [
+        "deploy"
+      ],
       "optional": true,
       "purpose": "Slug of the Sentry project that Sentry__Dsn belongs to, needed with SENTRY_AUTH_TOKEN."
     }

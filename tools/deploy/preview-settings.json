@@ -3,46 +3,73 @@
     {
       "name": "VERCEL_TOKEN",
       "location": "github-environment-secret",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Vercel access token the preview workflow uses to deploy, alias and prune container images. The preview GitHub environment has no protection rules and accepts every branch."
     },
     {
       "name": "VERCEL_ORG_ID",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Id of the Vercel account or team that owns the project, the same as in production."
     },
     {
       "name": "VERCEL_PROJECT_ID",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Id of the Vercel project, the same as in production."
     },
     {
       "name": "NEON_API_KEY",
       "location": "github-environment-secret",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Neon API key that creates and deletes the preview branches and issues their photo bucket credentials."
     },
     {
       "name": "NEON_PROJECT_ID",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Id of the Neon project whose default branch serves production; every preview branches from it."
     },
     {
       "name": "NEON_DATABASE_NAME",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Name of the app's database on the production branch, which each preview branch inherits."
     },
     {
       "name": "NEON_ROLE_NAME",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Postgres role that owns that database; the preview app and its migrations connect as it."
     },
     {
       "name": "PHOTO_STORE_BUCKET",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Name of the public_read photo bucket on the production branch. Each preview reads and writes the copy-on-write branch of it, through a credential anchored to the preview's own Neon branch."
     },
     {
       "name": "PREVIEW_ALIAS_PREFIX",
       "location": "github-environment-variable",
+      "workflows": [
+        "preview"
+      ],
       "purpose": "Prefix of each preview's address, e.g. amber-row gives https://amber-row-pr-7.vercel.app. That address is the preview's PublicBaseUrl."
     },
     {

@@ -52,7 +52,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-        run: node tools/deploy/src/cli.ts check-preview-configuration
+        run: node tools/deploy/src/cli.ts check-configuration preview
       - uses: actions/setup-dotnet@v6
         if: steps.configuration.outputs.configured == 'true'
         with:
@@ -119,7 +119,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-        run: node tools/deploy/src/cli.ts check-preview-configuration
+        run: node tools/deploy/src/cli.ts check-configuration preview
       - name: Install the Vercel CLI
         if: steps.configuration.outputs.configured == 'true'
         run: npm install --global "vercel@$VERCEL_CLI_VERSION"

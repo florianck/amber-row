@@ -1,0 +1,64 @@
+name: Daily photo sweep
+
+on:
+  # GitHub e-mails a failed scheduled run to the user who last changed this cron line, if their notification settings send failed workflow runs by e-mail.
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: photo-sweep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Sweep the production photo store
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+      - name: Check the photo sweep configuration
+        id: configuration
+        env:
+          NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
+          PHOTO_STORE_SERVICE_URL: ${{ vars.PHOTO_STORE_SERVICE_URL }}
+          PHOTO_STORE_BUCKET: ${{ vars.PHOTO_STORE_BUCKET }}
+          PHOTO_STORE_ACCESS_KEY: ${{ secrets.PHOTO_STORE_ACCESS_KEY }}
+          PHOTO_STORE_SECRET_KEY: ${{ secrets.PHOTO_STORE_SECRET_KEY }}
+        run: node tools/deploy/src/cli.ts check-configuration photo-sweep
+      - uses: docker/setup-buildx-action@v4
+        if: steps.configuration.outputs.configured == 'true'
+      - name: Build the production image
+        if: steps.configuration.outputs.configured == 'true'
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          files: compose.yaml
+          targets: app
+          load: true
+          set: |
+            app.tags=amber-row-app
+            app.cache-from=type=gha,scope=app
+      - name: Sweep the photos no Bottle references
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          ConnectionStrings__AmberRow: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
+          PhotoStore__ServiceUrl: ${{ vars.PHOTO_STORE_SERVICE_URL }}
+          PhotoStore__Bucket: ${{ vars.PHOTO_STORE_BUCKET }}
+          PhotoStore__AccessKey: ${{ secrets.PHOTO_STORE_ACCESS_KEY }}
+          PhotoStore__SecretKey: ${{ secrets.PHOTO_STORE_SECRET_KEY }}
+        run: >-
+          docker run --rm
+          --env ConnectionStrings__AmberRow
+          --env PhotoStore__ServiceUrl
+          --env PhotoStore__Bucket
+          --env PhotoStore__AccessKey
+          --env PhotoStore__SecretKey
+          amber-row-app sweep-photos

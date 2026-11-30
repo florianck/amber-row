@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { parse } from "yaml";
-import { isGitHubSetting, readPreviewSettings } from "../src/productionConfiguration.ts";
+import { isUsedBy, readPreviewSettings } from "../src/productionConfiguration.ts";
 
 type Step = { id?: string; name?: string; uses?: string; run?: string; if?: string; with?: Record<string, string>; env?: Record<string, string> };
 type Job = {
@@ -64,7 +64,7 @@ describe("the preview workflow", () => {
       const steps = job?.steps ?? [];
       const check = steps.findIndex((step) => step.id === "configuration");
 
-      assert.equal(steps[check]?.run, "node tools/deploy/src/cli.ts check-preview-configuration");
+      assert.equal(steps[check]?.run, "node tools/deploy/src/cli.ts check-configuration preview");
       assert.ok(check >= 0);
       for (const step of steps.slice(check + 1)) {
         assert.equal(step.if, configured, `${step.name ?? step.uses} runs without the configuration`);
@@ -74,7 +74,7 @@ describe("the preview workflow", () => {
 
   test("hands every GitHub setting of the preview environment to the configuration check and the preview command", () => {
     const expected = readPreviewSettings()
-      .filter(isGitHubSetting)
+      .filter(isUsedBy("preview"))
       .map(({ name }) => name);
     for (const job of Object.values(jobs)) {
       const steps = job?.steps ?? [];
