@@ -18,10 +18,10 @@ const runCli = (args: string[], env: Record<string, string> = {}) =>
     child.on("close", (status) => resolve({ status, output }));
   });
 
-const checkConfiguration = async (env: Record<string, string>) => {
+const checkConfiguration = async (env: Record<string, string>, workflow = "deploy") => {
   const outputFile = join(mkdtempSync(join(tmpdir(), "check-configuration-")), "output");
   writeFileSync(outputFile, "");
-  const result = await runCli(["check-configuration"], { ...env, GITHUB_OUTPUT: outputFile });
+  const result = await runCli(["check-configuration", workflow], { ...env, GITHUB_OUTPUT: outputFile });
   return { ...result, stepOutput: readFileSync(outputFile, "utf8") };
 };
 
@@ -55,6 +55,37 @@ describe("check-configuration command", () => {
 
     assert.equal(status, 0);
     assert.equal(stepOutput, "configured=true\n");
+  });
+
+  test("skips the nightly backup with a notice naming its settings while the age recipient is not set", async () => {
+    const { status, output, stepOutput } = await checkConfiguration(allGitHubSettings, "backup");
+
+    assert.equal(status, 0);
+    assert.equal(stepOutput, "configured=false\n");
+    assert.match(output, /::notice title=Backup skipped::.*BACKUP_AGE_RECIPIENT/);
+  });
+
+  test("lets the photo sweep run once its photo store settings are set", async () => {
+    const { status, stepOutput } = await checkConfiguration(
+      {
+        NEON_DIRECT_CONNECTION_STRING: "Host=ep-x.neon.tech",
+        PHOTO_STORE_SERVICE_URL: "https://storage.neon.tech",
+        PHOTO_STORE_BUCKET: "photos",
+        PHOTO_STORE_ACCESS_KEY: "access",
+        PHOTO_STORE_SECRET_KEY: "secret",
+      },
+      "photo-sweep",
+    );
+
+    assert.equal(status, 0);
+    assert.equal(stepOutput, "configured=true\n");
+  });
+
+  test("refuses a workflow it does not know", async () => {
+    const { status, output } = await checkConfiguration({}, "nightly");
+
+    assert.equal(status, 1);
+    assert.match(output, /check-configuration deploy\|backup\|photo-sweep/);
   });
 });
 

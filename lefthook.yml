@@ -9,8 +9,12 @@ pre-commit:
       run: npm run --silent gates:typecheck && npm run --silent gates:test
 
     - name: deploy tool tests
-      glob: "{tools/deploy/**,.github/workflows/ci.yml}"
+      glob: "{tools/deploy/**,.github/workflows/{ci,backup,photo-sweep}.yml}"
       run: npm run --silent deploy:typecheck && npm run --silent deploy:test
+
+    - name: backup tool typecheck
+      glob: "tools/backup/**"
+      run: npm run --silent backup:typecheck
 
     - name: frontend format
       root: src/ClientApp/
