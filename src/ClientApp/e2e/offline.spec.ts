@@ -108,7 +108,10 @@ async function storedQuery(page: Page, queryKey: readonly string[]): Promise<str
 }
 
 function cachedPhotoStatus(page: Page, address: string) {
-  return page.evaluate(async (photo) => (await (await caches.open("bottle-photos")).match(photo))?.status, address);
+  return page.evaluate(
+    async (photo) => (await (await caches.open("bottle-photos")).match(photo, { ignoreVary: true }))?.status,
+    address,
+  );
 }
 
 function cachedAddresses(page: Page) {
