@@ -74,6 +74,16 @@ export const deleteBranch = async (project: NeonProject, branch: Branch): Promis
   await waitFor(project, operations ?? []);
 };
 
+export const resetRolePassword = async (project: NeonProject, branch: Branch, role: string): Promise<string> => {
+  const { role: reset, operations } = await request<{ role: { password: string }; operations: Operation[] }>(
+    project,
+    "POST",
+    `/branches/${branch.id}/roles/${encodeURIComponent(role)}/reset_password`,
+  );
+  await waitFor(project, operations);
+  return reset.password;
+};
+
 export const connectionUri = async (
   project: NeonProject,
   branch: Branch,

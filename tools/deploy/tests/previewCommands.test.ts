@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, test } from "node:test";
 import { readSetPerPreviewDeployment } from "../src/productionConfiguration.ts";
-import { apiKey, type FakeNeonState, projectId, startFakeNeon } from "./fakeNeon.ts";
+import { apiKey, type FakeNeonState, productionPassword, projectId, startFakeNeon } from "./fakeNeon.ts";
 
 const cli = join(import.meta.dirname, "../src/cli.ts");
 const fakes = join(import.meta.dirname, "fakes");
@@ -17,7 +17,7 @@ type HostState = {
   repositories: Record<string, { id: string; tags: string[]; createdAt: number }[]>;
   pullRequests: Record<string, string[]>;
   comments?: { id: number; issue: number; body: string }[];
-  deploys?: { url: string; prod: boolean; env: string[]; buildEnv: string[]; meta: string[] }[];
+  deploys?: { url: string; source?: string; prod: boolean; env: string[]; buildEnv: string[]; meta: string[] }[];
   aliases?: Record<string, string>;
 };
 
@@ -43,11 +43,23 @@ const previewSettings = {
   GITHUB_REPOSITORY: "florianck/amber-row",
 };
 
+const pullRequestSource = "/work/pull-request";
+const migrationBundle = "/runner/temp/migration-bundle/efbundle";
+const migrationRuntime = "mcr.microsoft.com/dotnet/aspnet:10.0.15";
+
+type DockerRun = { args: string[]; env: Record<string, string> };
+
 const runPreviewCommand = async (
   args: string[],
-  { hostState = hosts(), neon = {}, env = {} }: { hostState?: HostState; neon?: Partial<FakeNeonState>; env?: Record<string, string> } = {},
+  {
+    hostState = hosts(),
+    neon = {},
+    env = {},
+    migrationExitCode = 0,
+  }: { hostState?: HostState; neon?: Partial<FakeNeonState>; env?: Record<string, string>; migrationExitCode?: number } = {},
 ) => {
   const directory = mkdtempSync(join(tmpdir(), "preview-"));
+  writeFileSync(join(directory, "docker-exit-code"), String(migrationExitCode));
   const calls = join(directory, "calls.log");
   const stateFile = join(directory, "state.json");
   writeFileSync(calls, "");
@@ -58,6 +70,7 @@ const runPreviewCommand = async (
       const child = spawn(process.execPath, [cli, ...args], {
         env: {
           PATH: `${fakes}${delimiter}${process.env["PATH"] ?? ""}`,
+          HOME: directory,
           FAKE_CALLS: calls,
           FAKE_STATE: stateFile,
           NEON_API_URL: fakeNeon.apiUrl,
@@ -74,6 +87,7 @@ const runPreviewCommand = async (
       status,
       output,
       calls: readFileSync(calls, "utf8").split("\n").filter(Boolean),
+      dockerRuns: linesOf(join(directory, "docker.jsonl")).map((line) => JSON.parse(line) as DockerRun),
       hosts: JSON.parse(readFileSync(stateFile, "utf8")) as HostState,
       neon: fakeNeon.state,
     };
@@ -82,18 +96,43 @@ const runPreviewCommand = async (
   }
 };
 
+const linesOf = (file: string): string[] => {
+  try {
+    return readFileSync(file, "utf8").split("\n").filter(Boolean);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+};
+
 const deployPreview = (options?: Parameters<typeof runPreviewCommand>[1]) =>
   runPreviewCommand(
-    ["deploy-preview", "--pull-request", "7", "--commit", headSha, "--migration-bundle", join(fakes, "efbundle")],
+    [
+      "deploy-preview",
+      "--pull-request",
+      "7",
+      "--commit",
+      headSha,
+      "--source",
+      pullRequestSource,
+      "--migration-bundle",
+      migrationBundle,
+      "--migration-runtime",
+      migrationRuntime,
+    ],
     options,
   );
+
+const previewPassword = (neon: FakeNeonState): string => neon.passwords["br-1"] ?? "";
 
 const envOf = (deploy: { env: string[] } | undefined) =>
   Object.fromEntries((deploy?.env ?? []).map((pair) => [pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1)]));
 
 describe("deploy-preview command", { concurrency: true }, () => {
   test("creates the pull request's Neon branch from production and migrates it through the direct endpoint", async () => {
-    const { status, output, calls, neon } = await deployPreview();
+    const { status, output, dockerRuns, neon } = await deployPreview();
 
     assert.equal(status, 0, output);
     assert.deepEqual(
@@ -101,16 +140,69 @@ describe("deploy-preview command", { concurrency: true }, () => {
       ["production", "preview/pr-7"],
     );
     assert.deepEqual(
-      calls.filter((call) => call.startsWith("efbundle")),
+      dockerRuns.map(({ args }) => args),
       [
-        "efbundle --connection Host=ep-br-1.eu-central-1.aws.neon.tech;Database=amberrow;Username=amberrow_owner;" +
-          'Password="pa;ss";SSL Mode=Require;Channel Binding=Require',
+        [
+          "run",
+          "--rm",
+          "--env",
+          "PGPASSWORD",
+          "--volume",
+          "/runner/temp/migration-bundle:/migration:ro",
+          migrationRuntime,
+          "/migration/efbundle",
+          "--connection",
+          "Host=ep-br-1.eu-central-1.aws.neon.tech;Database=amberrow;Username=amberrow_owner;SSL Mode=Require;Channel Binding=Require",
+        ],
       ],
     );
   });
 
+  test("resets the role's password on the preview branch before it builds any connection string", async () => {
+    const { status, output, neon, hosts: after } = await deployPreview();
+
+    assert.equal(status, 0, output);
+    const reset = neon.requests.indexOf(`POST /projects/${projectId}/branches/br-1/roles/amberrow_owner/reset_password`);
+    const firstConnectionUri = neon.requests.findIndex((request) => request.includes("/connection_uri"));
+    assert.ok(reset >= 0 && reset < firstConnectionUri, neon.requests.join("\n"));
+    assert.notEqual(previewPassword(neon), productionPassword);
+    assert.match(envOf(after.deploys?.[0])["ConnectionStrings__AmberRow"] ?? "", new RegExp(`Password="${previewPassword(neon)}"`, "u"));
+    assert.doesNotMatch(JSON.stringify(after.deploys), new RegExp(productionPassword, "u"));
+  });
+
+  test("runs the pull request's migration bundle in a container that gets nothing but the preview's database password", async () => {
+    const { dockerRuns, neon } = await deployPreview({ env: { VERCEL_TOKEN: "vercel-token", GH_TOKEN: "gh-token" } });
+
+    const [migration] = dockerRuns;
+    assert.deepEqual(Object.keys(migration?.env ?? {}).sort(), ["HOME", "PATH", "PGPASSWORD"]);
+    assert.equal(migration?.env["PGPASSWORD"], previewPassword(neon));
+    assert.deepEqual(
+      migration?.args.filter((arg, index) => migration.args[index - 1] === "--env"),
+      ["PGPASSWORD"],
+    );
+  });
+
+  test("never hands a secret to a command as an argument", async () => {
+    const { calls, dockerRuns, neon } = await deployPreview({ env: { VERCEL_TOKEN: "vercel-token", GH_TOKEN: "gh-token" } });
+
+    const argumentLists = [...calls, ...dockerRuns.map(({ args }) => args.join(" "))];
+    for (const secret of [previewPassword(neon), productionPassword, "nsk_1", apiKey, "vercel-token", "gh-token"]) {
+      assert.deepEqual(
+        argumentLists.filter((call) => call.includes(secret)),
+        [],
+        `${secret} is an argument`,
+      );
+    }
+  });
+
+  test("uploads the pull request's checkout, not the deploy tooling's", async () => {
+    const { hosts: after } = await deployPreview();
+
+    assert.equal(after.deploys?.[0]?.source, pullRequestSource);
+  });
+
   test("deploys a preview with its own address, database, photo bucket branch and an Autofill Budget of 10", async () => {
-    const { status, output, hosts: after } = await deployPreview();
+    const { status, output, hosts: after, neon } = await deployPreview();
 
     assert.equal(status, 0, output);
     const [deploy] = after.deploys ?? [];
@@ -118,7 +210,7 @@ describe("deploy-preview command", { concurrency: true }, () => {
     assert.deepEqual(envOf(deploy), {
       ConnectionStrings__AmberRow:
         "Host=ep-br-1-pooler.eu-central-1.aws.neon.tech;Database=amberrow;Username=amberrow_owner;" +
-        'Password="pa;ss";SSL Mode=Require;Channel Binding=Require',
+        `Password="${previewPassword(neon)}";SSL Mode=Require;Channel Binding=Require`,
       PublicBaseUrl: "https://amber-row-pr-7.vercel.app",
       Autofill__Budget: "10",
       PhotoStore__ServiceUrl: "https://br-1.storage.neon.test",
@@ -138,14 +230,21 @@ describe("deploy-preview command", { concurrency: true }, () => {
     assert.deepEqual(Object.keys(envOf(after.deploys?.[0])).sort(), readSetPerPreviewDeployment().sort());
   });
 
-  for (const failing of ["FAKE_MIGRATION_EXIT_CODE", "FAKE_DEPLOY_EXIT_CODE"]) {
-    test(`never prints a secret it derives, even when a command fails (${failing})`, async () => {
-      const { status, output } = await deployPreview({ env: { [failing]: "1" } });
+  const failures = { migration: { migrationExitCode: 1 }, deploy: { env: { FAKE_DEPLOY_EXIT_CODE: "1" } } };
+  for (const [failing, options] of Object.entries(failures)) {
+    test(`masks every secret it derives in the GitHub log and prints it nowhere else, even when the ${failing} fails`, async () => {
+      const { status, output, neon } = await deployPreview(options);
 
       assert.equal(status, 1);
-      for (const secret of ["pa;ss", "nsk_1"]) {
-        assert.ok(!output.includes(secret), `the output shows ${secret}:\n${output}`);
+      const lines = output.split("\n");
+      for (const secret of [previewPassword(neon), "nsk_1"].filter(Boolean)) {
+        assert.ok(lines.includes(`::add-mask::${secret}`), `${secret} is not masked:\n${output}`);
+        assert.deepEqual(
+          lines.filter((line) => line.includes(secret) && line !== `::add-mask::${secret}`),
+          [],
+        );
       }
+      assert.ok(!output.includes(productionPassword));
     });
   }
 
@@ -212,7 +311,7 @@ describe("deploy-preview command", { concurrency: true }, () => {
   });
 
   test("stops before the deploy when the migration fails", async () => {
-    const { status, hosts: after } = await deployPreview({ env: { FAKE_MIGRATION_EXIT_CODE: "1" } });
+    const { status, hosts: after } = await deployPreview({ migrationExitCode: 1 });
 
     assert.equal(status, 1);
     assert.equal(after.deploys, undefined);

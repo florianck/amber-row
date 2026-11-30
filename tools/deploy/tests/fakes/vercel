@@ -24,13 +24,15 @@ if (args[0] === "vcr" && args[1] === "ls") {
 } else if (args[0] === "deploy") {
   state.deploys ??= [];
   const url = `https://amber-row-${state.deploys.length + 1}.vercel.app`;
-  state.deploys.push({ url, prod: args.includes("--prod"), env: valuesOf("--env"), buildEnv: valuesOf("--build-env"), meta: valuesOf("--meta") });
+  const source = args.find((arg, index) => index > 0 && !arg.startsWith("--") && !args[index - 1].startsWith("--"));
+  const env = valuesOf("--env").map((name) => (name.includes("=") ? name : `${name}=${process.env[name]}`));
+  state.deploys.push({ url, source, prod: args.includes("--prod"), env, buildEnv: valuesOf("--build-env"), meta: valuesOf("--meta") });
   save();
   process.stdout.write(`${url}\n`);
 } else if (args[0] === "alias" && args[1] === "set") {
   state.aliases = { ...state.aliases, [args[3]]: args[2] };
   save();
-} else if (args[0] === "alias" && args[1] === "rm") {
+} else if (args[0] === "alias" && args[1] === "rm" && valuesOf("--confirm-name")[0] === args[2]) {
   state.aliases = Object.fromEntries(Object.entries(state.aliases ?? {}).filter(([alias]) => alias !== args[2]));
   save();
 } else {

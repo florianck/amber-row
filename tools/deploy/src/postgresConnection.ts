@@ -25,7 +25,7 @@ export const npgsqlConnectionString = (uri: string): string => {
     ...(url.port === "" ? [] : [`Port=${url.port}`]),
     `Database=${quoted(decodeURIComponent(url.pathname.slice(1)))}`,
     `Username=${quoted(decodeURIComponent(url.username))}`,
-    `Password=${quoted(decodeURIComponent(url.password))}`,
+    ...(url.password === "" ? [] : [`Password=${quoted(decodeURIComponent(url.password))}`]),
     ...options,
   ].join(";");
 };

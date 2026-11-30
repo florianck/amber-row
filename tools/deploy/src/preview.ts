@@ -1,3 +1,4 @@
+import { basename, dirname } from "node:path";
 import { pullRequestCommits, writeComment } from "./github.ts";
 import { planPullRequestImagePruning } from "./imagePruning.ts";
 import {
@@ -8,10 +9,11 @@ import {
   findBranch,
   type NeonProject,
   objectStorageEndpoint,
+  resetRolePassword,
   storageCredential,
 } from "./neon.ts";
 import { npgsqlConnectionString } from "./postgresConnection.ts";
-import { runWithSecretArguments } from "./run.ts";
+import { maskInGitHubLog, run } from "./run.ts";
 import { deleteImage, deployPreview as deployToVercel, listImages, listRepositories, removeAlias, setAlias } from "./vercel.ts";
 
 export type PreviewSettings = {
@@ -22,6 +24,8 @@ export type PreviewSettings = {
   aliasPrefix: string;
   repository: string;
 };
+
+export type PreviewSource = { pullRequest: number; commit: string; checkout: string; migrationBundle: string; migrationRuntime: string };
 
 export const previewAutofillBudget = 10;
 
@@ -56,27 +60,51 @@ const pruneImagesOf = (settings: PreviewSettings, pullRequest: number, deployedC
   }
 };
 
-const migrate = (migrationBundle: string, connectionString: string): void => {
-  console.log(runWithSecretArguments(migrationBundle, ["--connection", connectionString], "The migration bundle"));
+const withPassword = (uri: string, password: string): string => {
+  const url = new URL(uri);
+  url.password = encodeURIComponent(password);
+  return url.href;
 };
 
-export const deployPreview = async (
-  settings: PreviewSettings,
-  { pullRequest, commit, migrationBundle }: { pullRequest: number; commit: string; migrationBundle: string },
-): Promise<void> => {
+// Npgsql takes the password from PGPASSWORD when the connection string has none.
+const migrate = ({ migrationBundle, migrationRuntime }: PreviewSource, connectionStringWithoutPassword: string, password: string): void => {
+  const output = run(
+    "docker",
+    [
+      "run",
+      "--rm",
+      "--env",
+      "PGPASSWORD",
+      "--volume",
+      `${dirname(migrationBundle)}:/migration:ro`,
+      migrationRuntime,
+      `/migration/${basename(migrationBundle)}`,
+      "--connection",
+      connectionStringWithoutPassword,
+    ],
+    { env: { PATH: process.env["PATH"], HOME: process.env["HOME"], PGPASSWORD: password } },
+  );
+  console.log(output);
+};
+
+export const deployPreview = async (settings: PreviewSettings, source: PreviewSource): Promise<void> => {
   const { neon, database, role } = settings;
+  const { pullRequest, commit } = source;
   const host = previewHost(settings.aliasPrefix, pullRequest);
   const name = branchName(pullRequest);
   const branch = refuseProduction((await findBranch(neon, name)) ?? (await createBranchFromDefault(neon, name)));
-  const connectionString = async (pooled: boolean) =>
-    npgsqlConnectionString(await connectionUri(neon, branch, { database, role, pooled }));
-  const direct = await connectionString(false);
-  const pooled = await connectionString(true);
+  const password = await resetRolePassword(neon, branch, role);
+  maskInGitHubLog(password);
+  const connectionUriOf = async (pooled: boolean) => withPassword(await connectionUri(neon, branch, { database, role, pooled }), password);
+  const direct = await connectionUriOf(false);
+  const pooled = npgsqlConnectionString(await connectionUriOf(true));
   const storage = await objectStorageEndpoint(neon, branch);
   const photos = await storageCredential(neon, branch, photoCredentialName);
+  maskInGitHubLog(photos.secretKey);
   console.log(`Migrating the Neon branch ${name} (${branch.id}).`);
-  migrate(migrationBundle, direct);
+  migrate(source, npgsqlConnectionString(withPassword(direct, "")), password);
   const deploymentUrl = deployToVercel({
+    source: source.checkout,
     env: {
       ConnectionStrings__AmberRow: pooled,
       PublicBaseUrl: `https://${host}`,
