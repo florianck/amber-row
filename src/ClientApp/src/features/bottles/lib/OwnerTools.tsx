@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../../apiClient/generated/data-contracts";
-import { Button, buttonVariants } from "../../../components/button";
+import { buttonVariants } from "../../../components/button";
 import { cn } from "../../../components/cn";
+import { MenuPageButton, MenuPageHint } from "./MenuPageButton";
 
 function MenuStatus({ bottle }: { bottle: Bottle }) {
   const { t } = useTranslation("bottles");
@@ -34,10 +35,7 @@ export function OwnerTools({ bottle }: { bottle: Bottle }) {
         <p className="text-[14.5px] whitespace-pre-line">{bottle.privateNote ?? t("page.noPrivateNote")}</p>
       </section>
       <div className="mx-5 mt-3.5 grid grid-cols-2 gap-2.5">
-        <Button variant="secondary" size="sm" disabled focusableWhenDisabled aria-describedby="owner-tools-soon">
-          <span aria-hidden="true">⎙</span>
-          {t("page.menuPage")}
-        </Button>
+        <MenuPageButton bottle={bottle} />
         <Link
           to="/bottles/$bottleId/edit"
           params={{ bottleId: bottle.id }}
@@ -47,9 +45,7 @@ export function OwnerTools({ bottle }: { bottle: Bottle }) {
           {t("page.edit")}
         </Link>
       </div>
-      <p id="owner-tools-soon" className="mx-5 mt-2 text-center text-[12.5px] text-muted">
-        {t("page.soon")}
-      </p>
+      <MenuPageHint bottle={bottle} />
     </>
   );
 }

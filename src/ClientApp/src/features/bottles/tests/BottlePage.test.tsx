@@ -38,15 +38,13 @@ test("the Bottle's page shows what a Guest will see: kind, name, producer, facts
   expect(screen.getByRole("heading", { name: "Verkostung" })).toBeVisible();
 });
 
-test("the Owner also sees their private note, the way to edit and the tool still to come", async () => {
+test("the Owner also sees their private note and the ways to print and edit the Bottle", async () => {
   renderBottle();
 
   const note = await screen.findByRole("region", { name: "Nur für dich" });
   expect(note).toHaveTextContent("Geschenk von Niko, Athen 2025.");
-  expect(screen.getByRole("button", { name: "Kartenseite" })).toHaveAttribute("aria-disabled", "true");
-  expect(screen.getByRole("button", { name: "Kartenseite" })).toHaveAccessibleDescription(
-    "Die Kartenseite kommt bald.",
-  );
+  expect(screen.getByRole("button", { name: "Kartenseite" })).toHaveAttribute("aria-disabled", "false");
+  expect(screen.queryByText("Nur Flaschen auf der Karte haben eine Kartenseite.")).toBeNull();
   expect(screen.getByRole("link", { name: "Bearbeiten" })).toHaveAttribute("href", "/bottles/b1/edit");
   expect(screen.queryByText("Nicht auf der Karte")).toBeNull();
   expect(screen.getByRole("link", { name: "Zurück zum Barschrank" })).toHaveAttribute("href", "/cabinets/c1");

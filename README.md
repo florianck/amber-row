@@ -43,3 +43,5 @@ tools/mutation/mutate-diff.sh           # Stryker.NET on the Domain and Applicat
 docker compose up --wait --build app app-next && npm --prefix src/ClientApp run e2e   # empties the Owners in the compose Postgres; app-next is the next build for the update prompt
 npm run gates -- files                  # the repository gates over every tracked file
 ```
+
+CI compares the Printed Menu page snapshots in `mcr.microsoft.com/dotnet/sdk:10.0.404` only, so approve new ones from that image: run `dotnet test --project tests/AmberRow.Infrastructure.Tests --filter-trait "Rendering=Snapshots"` in it, check each `*.received.png` and rename it to `*.verified.png`.
