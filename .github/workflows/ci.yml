@@ -151,7 +151,7 @@ jobs:
             .config/dotnet-tools.json
       - run: dotnet tool restore
       - name: Mutate the AmberRow.${{ matrix.project }} code this change touched
-        run: tools/mutation/mutate-diff.sh "$MUTATION_BASE" "$PROJECT"
+        run: MUTATION_CONCURRENCY="$(nproc)" tools/mutation/mutate-diff.sh "$MUTATION_BASE" "$PROJECT"
         env:
           MUTATION_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           PROJECT: ${{ matrix.project }}

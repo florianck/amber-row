@@ -6,6 +6,10 @@ projects=("${@:2}")
 if [ "${#projects[@]}" -eq 0 ]; then
   projects=(Domain Application)
 fi
+concurrency=()
+if [ -n "${MUTATION_CONCURRENCY:-}" ]; then
+  concurrency=(--concurrency "${MUTATION_CONCURRENCY}")
+fi
 root="$(git rev-parse --show-toplevel)"
 cd "${root}"
 merge_base="$(git merge-base "${base}" HEAD)"
@@ -28,5 +32,5 @@ for project in "${projects[@]}"; do
     mutate+=(--mutate "**/${file#"${directory}/"}")
   done
   echo "AmberRow.${project}: mutating ${changed[*]}"
-  (cd "${directory}" && dotnet stryker "${mutate[@]}")
+  (cd "${directory}" && dotnet stryker "${mutate[@]}" "${concurrency[@]}")
 done
