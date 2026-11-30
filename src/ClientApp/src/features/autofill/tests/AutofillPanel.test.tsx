@@ -106,3 +106,19 @@ test("a used-up Allowance names the month and when it comes back", async () => {
   ).toBeVisible();
   expect(screen.queryByText(/^Noch/u)).not.toBeInTheDocument();
 });
+
+test("a used-up Budget says it is not the Owner's own Allowance", async () => {
+  server.use(
+    autofillHandlers.allowance(anAllowance({ remaining: 12, month: "2026-12" })),
+    autofillHandlers.refuses("autofill.budget-used-up", 409),
+  );
+  renderPanel();
+
+  expect(
+    await screen.findByText(
+      "Autofill-Budget aller Besitzer für Dezember aufgebraucht – ab 1. Januar wieder verfügbar. Dein eigenes Kontingent bleibt unberührt. Du kannst die Flasche von Hand anlegen.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByText(/^Noch/u)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Erneut versuchen" })).not.toBeInTheDocument();
+});

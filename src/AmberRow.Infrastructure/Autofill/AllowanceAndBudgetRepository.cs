@@ -6,10 +6,10 @@ using AmberRow.Domain.Autofill;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-internal sealed class AutofillAllowanceRepository(AmberRowDbContext db)
-    : IAutofillAllowanceRepository
+internal sealed class AllowanceAndBudgetRepository(AmberRowDbContext db)
+    : IAllowanceAndBudgetRepository
 {
-    public Task<AutofillAllowance?> Find(
+    public Task<AutofillAllowance?> FindAllowance(
         OwnerId owner,
         AutofillMonth month,
         CancellationToken cancellationToken
@@ -24,7 +24,7 @@ internal sealed class AutofillAllowanceRepository(AmberRowDbContext db)
     public Task<Result<T>> Change<T>(
         OwnerId owner,
         AutofillMonth month,
-        Func<AutofillAllowance, Result<T>> change,
+        Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
         where T : notnull => Locked(owner, month, change, cancellationToken);
@@ -32,15 +32,15 @@ internal sealed class AutofillAllowanceRepository(AmberRowDbContext db)
     public Task Change(
         OwnerId owner,
         AutofillMonth month,
-        Action<AutofillAllowance> change,
+        Action<AutofillAllowance, AutofillBudget> change,
         CancellationToken cancellationToken
     ) =>
         Locked(
             owner,
             month,
-            allowance =>
+            (allowance, budget) =>
             {
-                change(allowance);
+                change(allowance, budget);
                 return (Result<bool>)true;
             },
             cancellationToken
@@ -49,15 +49,20 @@ internal sealed class AutofillAllowanceRepository(AmberRowDbContext db)
     private async Task<Result<T>> Locked<T>(
         OwnerId owner,
         AutofillMonth month,
-        Func<AutofillAllowance, Result<T>> change,
+        Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
         where T : notnull
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // Created lazily; ON CONFLICT makes a concurrent first Autofill of the month wait for the other's row.
+        // Every change locks the Allowance before the Budget, so two changes cannot deadlock.
         await db.Database.ExecuteSqlAsync(
             $"INSERT INTO autofill_allowances (owner_id, month, used) VALUES ({owner.Value}, {month.FirstDay}, 0) ON CONFLICT DO NOTHING",
+            cancellationToken
+        );
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO autofill_budgets (month, used) VALUES ({month.FirstDay}, 0) ON CONFLICT DO NOTHING",
             cancellationToken
         );
         var allowance = await db
@@ -65,9 +70,14 @@ internal sealed class AutofillAllowanceRepository(AmberRowDbContext db)
                 $"SELECT * FROM autofill_allowances WHERE owner_id = {owner.Value} AND month = {month.FirstDay} FOR UPDATE"
             )
             .SingleAsync(cancellationToken);
+        var budget = await db
+            .AutofillBudgets.FromSql(
+                $"SELECT * FROM autofill_budgets WHERE month = {month.FirstDay} FOR UPDATE"
+            )
+            .SingleAsync(cancellationToken);
         try
         {
-            var changed = change(allowance);
+            var changed = change(allowance, budget);
             if (changed.IsSuccess)
             {
                 await db.SaveChangesAsync(cancellationToken);
@@ -79,6 +89,7 @@ internal sealed class AutofillAllowanceRepository(AmberRowDbContext db)
         finally
         {
             db.Entry(allowance).State = EntityState.Detached;
+            db.Entry(budget).State = EntityState.Detached;
         }
     }
 

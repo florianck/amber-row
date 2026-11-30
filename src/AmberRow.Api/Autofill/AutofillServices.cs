@@ -10,7 +10,8 @@ internal static class AutofillServices
     ) =>
         services.AddSingleton(
             new AutofillSettings(
-                configuration.GetValue("Autofill:Allowance", AutofillSettings.DefaultAllowance)
+                configuration.GetValue("Autofill:Allowance", AutofillSettings.DefaultAllowance),
+                configuration.GetValue("Autofill:Budget", AutofillSettings.DefaultBudget)
             )
         );
 }

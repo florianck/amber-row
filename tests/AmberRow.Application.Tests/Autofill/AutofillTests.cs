@@ -191,6 +191,108 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_used_up_Budget_refuses_an_Owner_with_Allowance_left()
+    {
+        host.LabelReader.AnswersWith(Lagavulin);
+        var photo = await StorePhoto();
+        await UseUpTheAllowance(photo);
+        host.SignIn(await RegisterNiko());
+        await Suggest(photo, times: AmberRowTestHost.Budget - AmberRowTestHost.Allowance);
+
+        Assert.Equal(AutofillErrors.BudgetUsedUp, (await Suggest(photo)).Failed());
+
+        Assert.Equal(AmberRowTestHost.Budget, host.LabelReader.Read.Count);
+        Assert.Equal(1, (await Allowance()).Remaining);
+    }
+
+    [Fact]
+    public async Task Concurrent_Autofills_of_several_Owners_never_use_more_than_the_Budget()
+    {
+        var release = new TaskCompletionSource();
+        host.LabelReader.AnswersWhen(release.Task, Lagavulin);
+        var photo = await StorePhoto();
+        var niko = await RegisterNiko();
+
+        // Suggest reads the signed-in Owner before its first await, so each call keeps its Owner.
+        var running = Enumerable
+            .Range(0, AmberRowTestHost.Allowance)
+            .Select(_ => Suggest(photo))
+            .ToList();
+        host.SignIn(niko);
+        running.AddRange(
+            Enumerable.Range(0, AmberRowTestHost.Allowance).Select(_ => Suggest(photo))
+        );
+        await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+        release.SetResult();
+        var answers = await Task.WhenAll(running);
+
+        Assert.Equal(AmberRowTestHost.Budget, answers.Count(answer => answer.IsSuccess));
+        Assert.Equal(
+            AutofillErrors.BudgetUsedUp,
+            Assert.Single(answers, answer => !answer.IsSuccess).Failed()
+        );
+        Assert.Equal(AmberRowTestHost.Budget, host.LabelReader.Read.Count);
+    }
+
+    [Fact]
+    public async Task A_failed_reading_gives_the_Budget_back()
+    {
+        var photo = await StorePhoto();
+        host.LabelReader.Fails();
+        (await Suggest(photo)).Failed();
+        host.LabelReader.Throws(new HttpRequestException("Claude is unreachable."));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Suggest(photo));
+        host.LabelReader.AnswersWith(Lagavulin);
+        await UseUpTheAllowance(photo);
+        host.SignIn(await RegisterNiko());
+
+        await Suggest(photo, times: AmberRowTestHost.Budget - AmberRowTestHost.Allowance);
+
+        Assert.Equal(AutofillErrors.BudgetUsedUp, (await Suggest(photo)).Failed());
+    }
+
+    [Fact]
+    public async Task Autofills_of_a_deleted_Owner_stay_counted_against_the_Budget()
+    {
+        host.LabelReader.AnswersWith(Lagavulin);
+        var photo = await StorePhoto();
+        var niko = await RegisterNiko();
+        host.SignIn(niko);
+        await UseUpTheAllowance(photo);
+        (
+            await host.Use<Auth, Result>(auth =>
+                auth.DeleteAccount(niko, new AccountDeletion("niko"), Cancellation)
+            )
+        ).Succeeded();
+        host.SignIn(Florian);
+
+        await Suggest(photo, times: AmberRowTestHost.Budget - AmberRowTestHost.Allowance);
+
+        Assert.Equal(AutofillErrors.BudgetUsedUp, (await Suggest(photo)).Failed());
+        Assert.Equal(1, (await Allowance()).Remaining);
+    }
+
+    [Fact]
+    public async Task The_Budget_starts_again_at_midnight_on_the_first_in_Berlin()
+    {
+        host.LabelReader.AnswersWith(Lagavulin);
+        var photo = await StorePhoto();
+        host.Clock.SetTo(new DateTimeOffset(2026, 11, 30, 22, 59, 0, TimeSpan.Zero));
+        await UseUpTheAllowance(photo);
+        var niko = await RegisterNiko();
+        host.SignIn(niko);
+        await Suggest(photo, times: AmberRowTestHost.Budget - AmberRowTestHost.Allowance);
+        Assert.Equal(AutofillErrors.BudgetUsedUp, (await Suggest(photo)).Failed());
+
+        host.Clock.SetTo(new DateTimeOffset(2026, 11, 30, 23, 0, 0, TimeSpan.Zero));
+
+        await UseUpTheAllowance(photo);
+        host.SignIn(Florian);
+        await Suggest(photo, times: AmberRowTestHost.Budget - AmberRowTestHost.Allowance);
+        Assert.Equal(AutofillErrors.BudgetUsedUp, (await Suggest(photo)).Failed());
+    }
+
+    [Fact]
     public async Task A_photo_key_that_is_no_key_is_refused_without_spending()
     {
         Assert.Equal(PhotoErrors.KeyInvalid, (await Suggest("../bottle.jpg")).Failed());
@@ -212,6 +314,17 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         host.Use<Application.Autofill.Autofill, Result<AutofillSuggestion>>(autofill =>
             autofill.Suggest(photo, Cancellation)
         );
+
+    private async Task Suggest(string photo, int times)
+    {
+        for (var used = 0; used < times; used++)
+        {
+            (await Suggest(photo)).Succeeded();
+        }
+    }
+
+    private Task UseUpTheAllowance(string photo) =>
+        Suggest(photo, times: AmberRowTestHost.Allowance);
 
     private Task<RemainingAllowance> Allowance() =>
         host.Use<Application.Autofill.Autofill, RemainingAllowance>(autofill =>

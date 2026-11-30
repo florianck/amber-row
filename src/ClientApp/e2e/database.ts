@@ -14,7 +14,7 @@ async function run(sql: string, values: unknown[] = []): Promise<void> {
   }
 }
 
-// The Allowance runs by the calendar month in Berlin, like the app's.
+// The Allowance and the Budget run by the calendar month in Berlin, like the app's.
 function berlinMonth(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Berlin",
@@ -30,6 +30,19 @@ export async function useUpTheAllowanceOfEveryOwner(allowance: number): Promise<
     "INSERT INTO autofill_allowances (owner_id, month, used) SELECT id, $1::date, $2 FROM owners ON CONFLICT (owner_id, month) DO UPDATE SET used = $2",
     [berlinMonth(), allowance],
   );
+}
+
+const moreThanAnyBudget = 1_000_000;
+
+export async function useUpTheBudget(): Promise<void> {
+  await run(
+    "INSERT INTO autofill_budgets (month, used) VALUES ($1::date, $2) ON CONFLICT (month) DO UPDATE SET used = $2",
+    [berlinMonth(), moreThanAnyBudget],
+  );
+}
+
+export async function resetTheBudget(): Promise<void> {
+  await run("DELETE FROM autofill_budgets");
 }
 
 export async function removeEveryOwner(): Promise<void> {

@@ -22,16 +22,26 @@ public sealed class AutofillAllowance
 
     public int RemainingOf(int allowance) => Math.Max(0, allowance - Used);
 
-    public Result<int> Reserve(int allowance)
+    public Result<int> Reserve(AutofillLimits limits, AutofillBudget budget)
     {
-        if (RemainingOf(allowance) == 0)
+        if (RemainingOf(limits.Allowance) == 0)
         {
             return AutofillErrors.AllowanceUsedUp;
         }
 
+        if (budget.IsUsedUpBy(limits.Budget))
+        {
+            return AutofillErrors.BudgetUsedUp;
+        }
+
         Used++;
-        return RemainingOf(allowance);
+        budget.Reserve();
+        return RemainingOf(limits.Allowance);
     }
 
-    public void Release() => Used = Math.Max(0, Used - 1);
+    public void Release(AutofillBudget budget)
+    {
+        Used = Math.Max(0, Used - 1);
+        budget.Release();
+    }
 }
