@@ -1,0 +1,4 @@
+{
+  "extends": "../deploy/tsconfig.json",
+  "include": ["tests"]
+}

@@ -51,3 +51,14 @@ npm run gates -- files                  # the repository gates over every tracke
 ```
 
 CI compares the Printed Menu page snapshots in `mcr.microsoft.com/dotnet/sdk:10.0.404` only, so approve new ones from that image: run `dotnet test --project tests/AmberRow.Infrastructure.Tests --filter-trait "Rendering=Snapshots"` in it, check each `*.received.png` and rename it to `*.verified.png`.
+
+## Put it online
+
+The owner's setup (tickets #61 to #66) runs in a wizard from a clone of this repository. It needs bash 4, `gh`, `jq`, `curl`, `openssl`, the `vercel` and `neonctl` CLIs, Docker and `age`; each section names what is missing. It keeps only non-secret values and results, in `~/.local/state/amber-row/`; secrets go straight into GitHub or Vercel.
+
+```sh
+tools/setup-wizard/setup-wizard.sh            # every section in order; finished ones are skipped
+tools/setup-wizard/setup-wizard.sh --list     # the sections and their tickets
+tools/setup-wizard/setup-wizard.sh production # one section again
+tools/setup-wizard/setup-wizard.sh --status   # every check's result and the tickets you can close
+```
