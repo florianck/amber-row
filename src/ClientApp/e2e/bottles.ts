@@ -7,7 +7,7 @@ export async function chooseSpiritCategory(page: Page, category: string) {
   await expect(page.getByRole("dialog", { name: "Spirituosenart" })).toHaveCount(0);
 }
 
-export async function addABottleByHand(page: Page, name: string, category: string) {
+export async function addABottleByHand(page: Page, name: string, category: string): Promise<string> {
   await page
     .getByRole("navigation", { name: "Barschrank" })
     .getByRole("button", { name: "Flasche hinzufügen" })
@@ -16,10 +16,12 @@ export async function addABottleByHand(page: Page, name: string, category: strin
     .getByRole("dialog", { name: "Flasche hinzufügen" })
     .getByRole("link", { name: /Ohne Foto/u })
     .click();
-  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
   await chooseSpiritCategory(page, category);
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
   await expect(page.getByRole("link", { name: new RegExp(name, "u") }).first()).toBeVisible();
+  return id;
 }

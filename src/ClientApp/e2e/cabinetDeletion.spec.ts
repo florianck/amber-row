@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { addABottleByHand } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
@@ -9,25 +10,6 @@ test.beforeEach(async () => {
 
 function idIn(page: Page) {
   return new URL(page.url()).pathname.split("/").at(-1) ?? "";
-}
-
-async function addBottle(page: Page, name: string): Promise<string> {
-  await page
-    .getByRole("navigation", { name: "Barschrank" })
-    .getByRole("button", { name: "Flasche hinzufügen" })
-    .click();
-  await page
-    .getByRole("dialog", { name: "Flasche hinzufügen" })
-    .getByRole("link", { name: /Ohne Foto/u })
-    .click();
-  await page.getByRole("textbox", { name: "Name" }).fill(name);
-  await page.getByRole("button", { name: /^Spirituosenart/u }).click();
-  await page.getByRole("dialog", { name: "Spirituosenart" }).getByRole("button", { name: "Whisky" }).click();
-  await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  const id = idIn(page);
-  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
-  return id;
 }
 
 async function createAnotherCabinet(page: Page, current: string, name: string) {
@@ -55,8 +37,8 @@ test("an Owner deletes a Cabinet with its Bottles by typing its name and lands o
   await createTheFirstCabinet(page, "Büro");
   await createAnotherCabinet(page, "Büro", "Zuhause");
   const home = idIn(page);
-  const metaxa = await addBottle(page, "Metaxa 12 Stars");
-  await addBottle(page, "Talisker 10");
+  const metaxa = await addABottleByHand(page, "Metaxa 12 Stars", "Whisky");
+  await addABottleByHand(page, "Talisker 10", "Whisky");
   await expect(page.getByText("2 Flaschen auf der Karte")).toBeVisible();
 
   await openSettingsOf(page, "Zuhause");
