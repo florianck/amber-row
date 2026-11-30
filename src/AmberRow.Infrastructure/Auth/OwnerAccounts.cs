@@ -23,7 +23,8 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
             return refused;
         }
 
-        if ((await Create(owner)).IsFailure(out var taken, out var id))
+        var id = new OwnerId(Guid.NewGuid());
+        if ((await Create(owner, id)).IsFailure(out var taken))
         {
             return taken;
         }
@@ -40,24 +41,28 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
     )
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        // The row lock makes concurrent registrations with one token wait, then see it accepted.
         var presented = (
             await db
                 .Invitations.FromSql(
                     $"SELECT * FROM invitations WHERE token_hash = {invitation.Value} FOR UPDATE"
                 )
+                .AsNoTracking()
                 .ToListAsync(cancellationToken)
         ).SingleOrDefault();
-        if ((await Create(owner)).IsFailure(out var taken, out var id))
-        {
-            return taken;
-        }
-
+        var id = new OwnerId(Guid.NewGuid());
         if (admission(presented, id).IsFailure(out var refused))
         {
             return refused;
         }
 
+        if ((await Create(owner, id)).IsFailure(out var taken))
+        {
+            return taken;
+        }
+
+        db.Invitations.Update(
+            presented ?? throw new InvalidOperationException("An admitted Invitation exists.")
+        );
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return id;
@@ -141,18 +146,18 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
             .Select(account => new OwnerProfile(owner, account.UserName ?? ""))
             .SingleOrDefaultAsync(cancellationToken);
 
-    private async Task<Result<OwnerId>> Create(NewOwner owner)
+    private async Task<Result> Create(NewOwner owner, OwnerId id)
     {
         var account = new OwnerAccount
         {
-            Id = Guid.NewGuid(),
+            Id = id.Value,
             UserName = owner.Username.Value,
             RecoveryCodeHash = owner.RecoveryCodeHash.Value,
         };
         var created = await accounts.CreateAsync(account, owner.Password.Value);
         if (created.Succeeded)
         {
-            return new OwnerId(account.Id);
+            return Result.Success;
         }
 
         var duplicate = accounts.ErrorDescriber.DuplicateUserName("").Code;
