@@ -16,6 +16,12 @@ export interface AccountDeletion {
   username: string;
 }
 
+export interface Cabinet {
+  /** @format uuid */
+  id: string;
+  name: string;
+}
+
 export interface CreatedInvitation {
   /** @format uuid */
   id: string;
@@ -42,6 +48,10 @@ export interface Invitation {
   /** @format date-time */
   expiresAt: string;
   accepter: null | string;
+}
+
+export interface NewCabinet {
+  name: string;
 }
 
 export interface NewRecoveryCode {

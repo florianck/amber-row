@@ -65,13 +65,6 @@
     "remembered": "Passwort wieder eingefallen?",
     "signIn": "Anmelden"
   },
-  "ownerHome": {
-    "signedInAs": "Angemeldet als",
-    "comingSoon": "Bald legst du hier deinen ersten Barschrank an.",
-    "signOut": "Abmelden",
-    "signingOut": "Wird abgemeldet …",
-    "account": "Konto"
-  },
   "validation": {
     "usernameRequired": "Gib einen Benutzernamen ein.",
     "usernameInvalid": "Nur 3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.",
@@ -123,6 +116,9 @@
       "confirmation": "Benutzername zur Bestätigung",
       "submit": "Endgültig löschen",
       "submitting": "Wird gelöscht …"
-    }
-  }
+    },
+    "signOut": "Abmelden",
+    "signingOut": "Wird abgemeldet …"
+  },
+  "accountLink": "Konto"
 }

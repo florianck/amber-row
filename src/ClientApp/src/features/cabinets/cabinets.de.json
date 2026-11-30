@@ -1,0 +1,45 @@
+{
+  "firstCabinet": {
+    "heading": "Lege deinen ersten Barschrank an",
+    "explanation": "Ein Barschrank ist ein Ort mit Flaschen, etwa „Zuhause“ oder „Büro“. Jeder bekommt seine eigene Karte.",
+    "name": "Name",
+    "nameHint": "Höchstens 40 Zeichen.",
+    "submit": "Barschrank anlegen",
+    "submitting": "Wird angelegt …"
+  },
+  "shell": {
+    "kicker": "Barschrank",
+    "navigation": "Barschrank",
+    "bottles": "Flaschen",
+    "addBottle": "Flasche hinzufügen",
+    "menu": "Karte"
+  },
+  "empty": {
+    "heading": "Noch keine Flaschen",
+    "explanation": "Fotografiere eine Flasche, Amber Row füllt die Angaben für dich aus.",
+    "addFirstBottle": "Erste Flasche hinzufügen"
+  },
+  "comingSoon": {
+    "menu": {
+      "heading": "Die Karte",
+      "explanation": "Hier zeigst du deinen Gästen bald die Karte dieses Barschranks, als QR-Code, Link oder gedruckt."
+    },
+    "addBottle": {
+      "heading": "Flasche hinzufügen",
+      "explanation": "Bald legst du hier Flaschen an, mit Foto oder von Hand."
+    },
+    "back": "Zurück zum Barschrank"
+  },
+  "notFound": {
+    "heading": "Diesen Barschrank gibt es nicht",
+    "explanation": "Vielleicht wurde er gelöscht, oder der Link ist unvollständig.",
+    "home": "Zur Startseite"
+  },
+  "validation": {
+    "nameRequired": "Gib dem Barschrank einen Namen.",
+    "nameTooLong": "Der Name hat höchstens 40 Zeichen."
+  },
+  "errors": {
+    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+  }
+}

@@ -266,3 +266,32 @@ test.each([
 
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
 });
+
+test("signing out forgets everything cached and leads to the start page", async () => {
+  server.use(authHandlers.receivedInvitations(), authHandlers.invitations([]), authHandlers.signsOut());
+  const { person, router, queryClient } = renderWithProviders(<AccountPage owner={niko} />, { path: "/account" });
+  queryClient.setQueryData(authQueries.me().queryKey, niko);
+
+  await person.click(await screen.findByRole("button", { name: "Abmelden" }));
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/");
+  });
+  expect(queryClient.getQueryData(authQueries.me().queryKey)).toBeUndefined();
+});
+
+test("while signing out the button says so", async () => {
+  server.use(
+    authHandlers.receivedInvitations(),
+    authHandlers.invitations([]),
+    http.post("*/api/auth/sign-out", async () => {
+      await delay("infinite");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const { person } = renderWithProviders(<AccountPage owner={niko} />, { path: "/account" });
+
+  await person.click(await screen.findByRole("button", { name: "Abmelden" }));
+
+  expect(await screen.findByRole("button", { name: "Wird abgemeldet …" })).toHaveAttribute("aria-disabled", "true");
+});

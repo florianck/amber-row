@@ -1,10 +1,10 @@
+import { FormProblem } from "../../../components/form";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { Invitation } from "../../../apiClient/generated/data-contracts";
 import { Button } from "../../../components/button";
 import { authMutations } from "../authMutations";
 import { authQueries } from "../authQueries";
-import { FormProblem } from "./AuthScreen";
 import { InvitationLink } from "./InvitationLink";
 import { problemMessage } from "./messages";
 

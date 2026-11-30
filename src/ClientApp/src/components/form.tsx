@@ -92,6 +92,14 @@ function SubmitButton({ pending, children }: { pending: boolean; children: React
   );
 }
 
+export function FormProblem({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="mt-5 rounded-field border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+      {children}
+    </p>
+  );
+}
+
 export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,

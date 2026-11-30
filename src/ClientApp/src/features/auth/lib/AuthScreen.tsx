@@ -75,11 +75,3 @@ export function SwitchLink({ question, to, children }: SwitchLinkProps) {
 }
 
 export const typedAsIs = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
-
-export function FormProblem({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="mt-5 rounded-field border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-      {children}
-    </p>
-  );
-}
