@@ -168,7 +168,8 @@ test("a page never loaded online says it is not available offline", async ({ pag
   await untilTheServiceWorkerControlsThePage(page);
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
-  await expect.poll(() => offlineData(page)).toContain("Zuhause");
+  const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  await expect.poll(() => storedQuery(page, ["bottles", "list", cabinetId])).toContain('"status":"success"');
 
   await goOffline(context, page);
   await expect(page.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
