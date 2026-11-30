@@ -9,6 +9,7 @@ public sealed class AutofillErrorTests
         new()
         {
             { AutofillErrors.AllowanceUsedUp, "autofill.allowance-used-up", ErrorKind.Conflict },
+            { AutofillErrors.BudgetUsedUp, "autofill.budget-used-up", ErrorKind.Conflict },
             { AutofillErrors.ReadingFailed, "autofill.reading-failed", ErrorKind.Unavailable },
             { PhotoErrors.NotFound, "photos.not-found", ErrorKind.NotFound },
             { PhotoErrors.KeyInvalid, "photos.key-invalid", ErrorKind.Invalid },

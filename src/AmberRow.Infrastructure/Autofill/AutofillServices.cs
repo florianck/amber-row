@@ -14,7 +14,7 @@ internal static class AutofillServices
     {
         var anthropic = configuration.GetSection(AnthropicOptions.Section).Get<AnthropicOptions>()
             ?? new();
-        services.AddScoped<IAutofillAllowanceRepository, AutofillAllowanceRepository>();
+        services.AddScoped<IAllowanceAndBudgetRepository, AllowanceAndBudgetRepository>();
         services.AddSingleton(anthropic);
         services.AddHttpClient<ILabelReader, ClaudeLabelReader>(client =>
         {
