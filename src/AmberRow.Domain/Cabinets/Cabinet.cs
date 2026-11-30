@@ -1,8 +1,9 @@
 namespace AmberRow.Domain.Cabinets;
 
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Cabinets.Events;
 
-public sealed class Cabinet
+public sealed class Cabinet : IHasDomainEvents
 {
     private Cabinet(CabinetId id, OwnerId owner, CabinetName name)
     {
@@ -16,6 +17,8 @@ public sealed class Cabinet
     public OwnerId Owner { get; private set; }
 
     public CabinetName Name { get; private set; }
+
+    public DomainEvents DomainEvents { get; } = new();
 
     public static Result<Cabinet> Create(OwnerId owner, string name) =>
         CabinetName
@@ -35,4 +38,6 @@ public sealed class Cabinet
         Name = valid;
         return Result.Success;
     }
+
+    public void Delete() => DomainEvents.Raise(new CabinetDeleted(Id));
 }

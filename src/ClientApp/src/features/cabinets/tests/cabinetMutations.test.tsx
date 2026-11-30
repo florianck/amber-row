@@ -1,23 +1,12 @@
-import { type QueryClient, QueryClientProvider, type UseMutationOptions, useMutation } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
+import { renderMutation } from "../../../testing/renderMutation";
 import { server } from "../../../testing/server";
+import { aBottle, aListedBottle } from "../../bottles/bottleHandlers";
+import { bottleQueries } from "../../bottles/bottleQueries";
 import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
 import { cabinetMutations } from "../cabinetMutations";
 import { cabinetQueries } from "../cabinetQueries";
-
-function renderMutation<Data, Variables>(
-  queryClient: QueryClient,
-  options: UseMutationOptions<Data, Error, Variables>,
-) {
-  return renderHook(() => useMutation(options), {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    ),
-  });
-}
 
 test("creating a Cabinet caches it and refetches the list that now holds it", async () => {
   const home = aCabinet({ id: "c1", name: "Zuhause" });
@@ -70,5 +59,46 @@ test("a refused rename keeps the cached name", async () => {
   });
 
   expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(office);
+  expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(false);
+});
+
+test("deleting a Cabinet forgets it and its Bottles and refetches the list without it", async () => {
+  const office = aCabinet({ id: "c1", name: "Büro" });
+  const home = aCabinet({ id: "c2", name: "Zuhause" });
+  server.use(cabinetHandlers.deletes("c1"));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, office);
+  queryClient.setQueryData(cabinetQueries.detail("c2").queryKey, home);
+  queryClient.setQueryData(cabinetQueries.list().queryKey, [office, home]);
+  queryClient.setQueryData(bottleQueries.list("c1").queryKey, [aListedBottle({ id: "b1" })]);
+  queryClient.setQueryData(bottleQueries.list("c2").queryKey, [aListedBottle({ id: "b2" })]);
+  queryClient.setQueryData(bottleQueries.detail("b1").queryKey, aBottle({ id: "b1", cabinetId: "c1" }));
+  queryClient.setQueryData(bottleQueries.detail("b2").queryKey, aBottle({ id: "b2", cabinetId: "c2" }));
+  const { result } = renderMutation(queryClient, cabinetMutations.delete(queryClient));
+
+  await result.current.mutateAsync("c1");
+
+  expect(queryClient.getQueryState(cabinetQueries.detail("c1").queryKey)).toBeUndefined();
+  expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)).toBeUndefined();
+  expect(queryClient.getQueryState(bottleQueries.detail("b1").queryKey)).toBeUndefined();
+  expect(queryClient.getQueryData(cabinetQueries.detail("c2").queryKey)).toEqual(home);
+  expect(queryClient.getQueryData(bottleQueries.list("c2").queryKey)).toEqual([aListedBottle({ id: "b2" })]);
+  expect(queryClient.getQueryData(bottleQueries.detail("b2").queryKey)).toEqual(aBottle({ id: "b2", cabinetId: "c2" }));
+  expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
+});
+
+test("a refused deletion keeps everything cached", async () => {
+  const office = aCabinet({ id: "c1", name: "Büro" });
+  server.use(cabinetHandlers.refusesDeletion("c1"));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, office);
+  queryClient.setQueryData(cabinetQueries.list().queryKey, [office]);
+  queryClient.setQueryData(bottleQueries.list("c1").queryKey, [aListedBottle({ id: "b1" })]);
+  const { result } = renderMutation(queryClient, cabinetMutations.delete(queryClient));
+
+  await expect(result.current.mutateAsync("c1")).rejects.toMatchObject({ code: "cabinets.not-found" });
+
+  expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(office);
+  expect(queryClient.getQueryData(bottleQueries.list("c1").queryKey)).toEqual([aListedBottle({ id: "b1" })]);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(false);
 });

@@ -30,4 +30,10 @@ internal sealed class BottleRepository(AmberRowDbContext db) : IBottleRepository
             .Bottles.IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
             .Where(bottle => bottle.Owner == owner)
             .ExecuteDeleteAsync(cancellationToken);
+
+    public Task RemoveEveryBottleIn(CabinetId cabinet, CancellationToken cancellationToken) =>
+        db
+            .Bottles.IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
+            .Where(bottle => bottle.Cabinet == cabinet)
+            .ExecuteDeleteAsync(cancellationToken);
 }

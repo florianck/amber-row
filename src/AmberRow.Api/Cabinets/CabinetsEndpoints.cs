@@ -28,6 +28,10 @@ internal static class CabinetsEndpoints
             .WithName("RenameCabinet")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+        cabinets
+            .MapDelete("/{id:guid}", Delete)
+            .WithName("DeleteCabinet")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
 
@@ -67,4 +71,13 @@ internal static class CabinetsEndpoints
         (await cabinets.Rename(new CabinetId(id), rename, cancellationToken)).Match<
             Results<Ok<Cabinet>, ProblemHttpResult>
         >(renamed => TypedResults.Ok(Cabinet.From(renamed)), error => error.ToProblem());
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
+        Guid id,
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) =>
+        (await cabinets.Delete(new CabinetId(id), cancellationToken)).IsFailure(out var refused)
+            ? refused.ToProblem()
+            : TypedResults.NoContent();
 }

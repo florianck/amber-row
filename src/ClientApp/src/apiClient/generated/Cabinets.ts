@@ -89,4 +89,17 @@ export class Cabinets<SecurityDataType = unknown> {
       format: "json",
       ...params,
     });
+  /**
+   * No description
+   *
+   * @tags Cabinets
+   * @name DeleteCabinet
+   * @request DELETE:/api/cabinets/{id}
+   */
+  deleteCabinet = (id: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/cabinets/${id}`,
+      method: "DELETE",
+      ...params,
+    });
 }

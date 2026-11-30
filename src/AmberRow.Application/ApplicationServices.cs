@@ -1,6 +1,7 @@
 namespace AmberRow.Application;
 
 using AmberRow.Domain.Auth.Events;
+using AmberRow.Domain.Cabinets.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -19,6 +20,10 @@ public static class ApplicationServices
         services.AddScoped<
             IInTransactionHandler<OwnerDeleted>,
             Bottles.RemoveTheBottlesOfADeletedOwner
+        >();
+        services.AddScoped<
+            IInTransactionHandler<CabinetDeleted>,
+            Bottles.RemoveTheBottlesOfADeletedCabinet
         >();
         services.AddScoped<Status.Status>();
         services.AddScoped<ErrorReporting.ErrorReporting>();
