@@ -1,6 +1,7 @@
 namespace AmberRow.Api.Menus;
 
 using AmberRow.Api.Photos;
+using AmberRow.Domain;
 
 internal sealed record MenuBottle(
     Guid Id,
@@ -25,7 +26,7 @@ internal sealed record MenuBottle(
             bottle.Id.Value,
             bottle.Name,
             bottle.Producer,
-            SpiritCategories.From(bottle.SpiritCategory),
+            bottle.SpiritCategory,
             bottle.Style,
             bottle.Country,
             bottle.Region,

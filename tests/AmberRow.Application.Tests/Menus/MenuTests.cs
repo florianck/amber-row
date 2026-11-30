@@ -172,6 +172,40 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_Menu_shows_exactly_the_Bottles_the_Owner_sees_as_on_the_Menu()
+    {
+        await Add(Draft("Lagavulin 16", SpiritCategory.Whisky));
+        await Edit(
+            await Add(Draft("Port Ellen 1979", SpiritCategory.Whisky)),
+            new BottleChanges { OffMenu = true }
+        );
+        await Edit(
+            await Add(Draft("Talisker 10", SpiritCategory.Whisky)),
+            new BottleChanges { Finished = true }
+        );
+        await Edit(
+            await Add(Draft("Monkey 47", SpiritCategory.Gin)),
+            new BottleChanges { Finished = true, OffMenu = true }
+        );
+        var onMenuForTheOwner = (
+            await host.Use<Bottles, Result<BottleSummary[]>>(bottles =>
+                bottles.InCabinet(Home, Cancellation)
+            )
+        )
+            .Succeeded()
+            .Where(bottle => bottle.OnMenu)
+            .Select(bottle => bottle.Id);
+        host.SignOut();
+
+        var menu = (await MenuOf(Home)).Succeeded();
+
+        Assert.Equal(
+            onMenuForTheOwner,
+            menu.Sections.SelectMany(section => section.Bottles).Select(bottle => bottle.Id)
+        );
+    }
+
+    [Fact]
     public async Task A_Bottle_back_on_the_Menu_is_shown_again()
     {
         var bottle = await Add(Draft("Lagavulin 16", SpiritCategory.Whisky));

@@ -12,6 +12,7 @@ using AmberRow.Application.Autofill;
 using AmberRow.Application.ErrorReporting;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
+using AmberRow.Domain.Autofill;
 using AmberRow.Domain.Cabinets.Events;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
@@ -90,7 +91,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BuildVersion(BuildVersion))
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
-            .AddSingleton(new AutofillSettings(Allowance, Budget))
+            .AddSingleton(new AutofillLimits(Allowance, Budget))
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
             .AddSingleton<ICurrentOwner>(CurrentOwner)

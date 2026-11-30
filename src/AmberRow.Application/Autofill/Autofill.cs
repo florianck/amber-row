@@ -10,7 +10,7 @@ public sealed class Autofill(
     ILabelReader labels,
     ICurrentOwner currentOwner,
     TimeProvider clock,
-    AutofillSettings settings
+    AutofillLimits limits
 )
 {
     public async Task<Result<AutofillSuggestion>> Suggest(
@@ -30,7 +30,7 @@ public sealed class Autofill(
                 await allowancesAndBudgets.Change(
                     owner,
                     month,
-                    (allowance, budget) => allowance.Reserve(settings.Limits, budget),
+                    (allowance, budget) => allowance.Reserve(limits, budget),
                     cancellationToken
                 )
             ).IsFailure(out var refused, out var remaining)
@@ -42,7 +42,7 @@ public sealed class Autofill(
         var reading = await ReadOrRelease(photo, owner, month, cancellationToken);
         return reading.IsFailure(out var failed, out var read)
             ? failed
-            : new AutofillSuggestion(read, new(remaining, settings.Allowance, month));
+            : new AutofillSuggestion(read, new(remaining, limits.Allowance, month));
     }
 
     public async Task<RemainingAllowance> Allowance(CancellationToken cancellationToken)
@@ -51,7 +51,7 @@ public sealed class Autofill(
         var month = AutofillMonth.Of(clock.GetUtcNow());
         var allowance = await allowancesAndBudgets.FindAllowance(owner, month, cancellationToken)
             ?? AutofillAllowance.Unused(owner, month);
-        return new(allowance.RemainingOf(settings.Allowance), settings.Allowance, month);
+        return new(allowance.RemainingOf(limits.Allowance), limits.Allowance, month);
     }
 
     private async Task<Result<LabelReading>> ReadOrRelease(

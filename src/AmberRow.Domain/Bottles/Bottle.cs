@@ -89,7 +89,7 @@ public sealed class Bottle
             return invalid;
         }
 
-        if (valid.Photo is not null && !photoIsStored)
+        if (draft.Photo is not null && !photoIsStored)
         {
             return PhotoErrors.NotFound;
         }
@@ -103,7 +103,7 @@ public sealed class Bottle
             LanguageTag.SourceLanguage
         )
         {
-            Photo = valid.Photo,
+            Photo = draft.Photo,
             IsOffMenu = false,
             IsFinished = false,
         };
@@ -118,7 +118,7 @@ public sealed class Bottle
 
     public Result Change(BottleChanges changes, OwnerId? ownerOfCabinet)
     {
-        ValidDraft? correction = null;
+        CheckedDraft? correction = null;
         if (changes.Draft is { } draft)
         {
             if (Validated(draft).IsFailure(out var invalid, out var valid))
@@ -184,16 +184,16 @@ public sealed class Bottle
     public BottleTexts TextsIn(LanguageTag language) =>
         Translations.In(texts, entry => entry.Language, language, SourceLanguage);
 
-    private void Take(ValidDraft valid)
+    private void Take(CheckedDraft valid)
     {
-        Producer = valid.Producer;
-        Style = valid.Style;
+        Producer = Typed.Text(valid.Draft.Producer);
+        Style = Typed.Text(valid.Draft.Style);
         Country = valid.Country;
-        Region = valid.Region;
-        AgeInYears = valid.AgeInYears;
-        AlcoholByVolume = valid.AlcoholByVolume;
-        VolumeInMillilitres = valid.VolumeInMillilitres;
-        PrivateNote = valid.PrivateNote;
+        Region = Typed.Text(valid.Draft.Region);
+        AgeInYears = valid.Draft.AgeInYears;
+        AlcoholByVolume = valid.Draft.AlcoholByVolume;
+        VolumeInMillilitres = valid.Draft.VolumeInMillilitres;
+        PrivateNote = Typed.Text(valid.Draft.PrivateNote);
         foreach (var entry in valid.Texts)
         {
             if (texts.Find(existing => existing.Language == entry.Language) is { } existing)
@@ -207,7 +207,7 @@ public sealed class Bottle
         }
     }
 
-    private static Result<ValidDraft> Validated(BottleDraft draft)
+    private static Result<CheckedDraft> Validated(BottleDraft draft)
     {
         if (Problem(draft) is { } problem)
         {
@@ -224,37 +224,20 @@ public sealed class Bottle
             return invalidTexts;
         }
 
-        var valid = new ValidDraft(
-            draft.Name.Trim(),
-            draft.SpiritCategory.GetValueOrDefault(),
-            Typed.Text(draft.Producer),
-            Typed.Text(draft.Style),
-            country.Code,
-            Typed.Text(draft.Region),
-            draft.AgeInYears,
-            draft.AlcoholByVolume,
-            draft.VolumeInMillilitres,
-            Typed.Text(draft.PrivateNote),
-            draft.Photo,
-            typedTexts
-        );
+        var valid = new CheckedDraft(draft, country.Code, typedTexts);
         return valid;
     }
 
-    private sealed record ValidDraft(
-        string Name,
-        SpiritCategory SpiritCategory,
-        string? Producer,
-        string? Style,
+    private sealed record CheckedDraft(
+        BottleDraft Draft,
         CountryCode? Country,
-        string? Region,
-        int? AgeInYears,
-        decimal? AlcoholByVolume,
-        int? VolumeInMillilitres,
-        string? PrivateNote,
-        PhotoKey? Photo,
         IReadOnlyList<BottleTexts> Texts
-    );
+    )
+    {
+        public string Name => Draft.Name.Trim();
+
+        public SpiritCategory SpiritCategory => Draft.SpiritCategory.GetValueOrDefault();
+    }
 
     private static Error? Problem(BottleDraft draft) =>
         new[]

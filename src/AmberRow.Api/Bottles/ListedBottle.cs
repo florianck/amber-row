@@ -2,6 +2,7 @@ namespace AmberRow.Api.Bottles;
 
 using AmberRow.Api.Photos;
 using AmberRow.Application.Bottles;
+using AmberRow.Domain;
 
 internal sealed record ListedBottle(
     Guid Id,
@@ -20,7 +21,7 @@ internal sealed record ListedBottle(
         new(
             summary.Id.Value,
             summary.Name,
-            SpiritCategories.From(summary.SpiritCategory),
+            summary.SpiritCategory,
             summary.Style,
             summary.AgeInYears,
             summary.AlcoholByVolume,

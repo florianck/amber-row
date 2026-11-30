@@ -10,7 +10,7 @@ internal sealed class CabinetReader(AmberRowDbContext db) : ICabinetReader
     public async Task<IReadOnlyList<CabinetSummary>> All(CancellationToken cancellationToken) =>
         await db
             .Cabinets.AsNoTracking()
-            .OrderBy(cabinet => cabinet.Name)
+            .OrderBy(cabinet => EF.Functions.Collate(cabinet.Name, Collations.ReadingOrder))
             .ThenBy(cabinet => cabinet.Id)
             .Select(cabinet => new CabinetSummary(cabinet.Id, cabinet.Name.Value))
             .ToListAsync(cancellationToken);
