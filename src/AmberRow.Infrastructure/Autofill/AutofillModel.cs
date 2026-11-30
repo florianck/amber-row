@@ -8,6 +8,8 @@ internal static class AutofillModel
 {
     public const string AllowancesTable = "autofill_allowances";
 
+    public const string BudgetsTable = "autofill_budgets";
+
     public static void MapAutofillAllowances(this ModelBuilder model) =>
         model.Entity<AutofillAllowance>(allowance =>
         {
@@ -22,5 +24,17 @@ internal static class AutofillModel
                 .HasConversion(month => month.FirstDay, firstDay => AutofillMonth.Of(firstDay))
                 .HasColumnName("month");
             allowance.Property(stored => stored.Used).HasColumnName("used");
+        });
+
+    public static void MapAutofillBudgets(this ModelBuilder model) =>
+        model.Entity<AutofillBudget>(budget =>
+        {
+            budget.ToTable(BudgetsTable);
+            budget.HasKey(stored => stored.Month);
+            budget
+                .Property(stored => stored.Month)
+                .HasConversion(month => month.FirstDay, firstDay => AutofillMonth.Of(firstDay))
+                .HasColumnName("month");
+            budget.Property(stored => stored.Used).HasColumnName("used");
         });
 }

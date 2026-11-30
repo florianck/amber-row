@@ -1,16 +1,20 @@
 import type { Page } from "@playwright/test";
 import { claudeAnswers, resetClaude } from "./anthropicStub";
 import { chooseSpiritCategory } from "./bottles";
-import { removeEveryOwner, useUpTheAllowanceOfEveryOwner } from "./database";
+import { removeEveryOwner, resetTheBudget, useUpTheAllowanceOfEveryOwner, useUpTheBudget } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
 
 test.beforeEach(async () => {
   await removeEveryOwner();
+  await resetTheBudget();
   await resetClaude();
 });
 
-test.afterEach(resetClaude);
+test.afterEach(async () => {
+  await resetTheBudget();
+  await resetClaude();
+});
 
 const month = (offset = 0) => {
   const now = new Date();
@@ -149,6 +153,34 @@ test("an outage at Claude shows the failure with a way to try again", async ({ p
   await expect(panel(page).getByText("Automatisch ausfüllen hat gerade nicht geklappt.")).toBeVisible();
   await expect(panel(page).getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
   await expect(panel(page).getByText(`Noch 30 von 30 im ${month()}`)).toBeVisible();
+});
+
+test("the workspace spend limit at Claude is a failure that costs the Owner nothing", async ({ page }) => {
+  await claudeAnswers("spend-limit-reached");
+  await openANewCabinet(page);
+
+  await addAPhotoFromTheLibrary(page);
+
+  await expect(panel(page).getByText("Automatisch ausfüllen hat gerade nicht geklappt.")).toBeVisible();
+  await expect(panel(page).getByText(`Noch 30 von 30 im ${month()}`)).toBeVisible();
+});
+
+test("with the Budget used up for everyone the Owner adds the Bottle by hand", async ({ page }) => {
+  await openANewCabinet(page);
+  await useUpTheBudget();
+
+  await addAPhotoFromTheLibrary(page);
+
+  await expect(
+    panel(page).getByText(
+      `Autofill-Budget aller Besitzer für ${month()} aufgebraucht – ab 1. ${month(1)} wieder verfügbar. Dein eigenes Kontingent bleibt unberührt. Du kannst die Flasche von Hand anlegen.`,
+    ),
+  ).toBeVisible();
+  await expect(field(page, "Name")).toHaveValue("");
+  await field(page, "Name").fill("Metaxa 12 Stars");
+  await chooseSpiritCategory(page, "Brandy & Cognac");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metaxa 12 Stars" })).toBeVisible();
 });
 
 test("with the Allowance used up the Owner keeps the photo and adds the Bottle by hand", async ({ page }) => {

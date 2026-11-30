@@ -32,6 +32,8 @@ internal sealed class AmberRowDbContext(
 
     public DbSet<AutofillAllowance> AutofillAllowances => Set<AutofillAllowance>();
 
+    public DbSet<AutofillBudget> AutofillBudgets => Set<AutofillBudget>();
+
     // EF Core reads a query filter's context members anew for every query, so each request sees its own Owner.
     private OwnerId? SignedInOwner => currentOwner.Id;
 
@@ -77,6 +79,7 @@ internal sealed class AmberRowDbContext(
         builder.MapCabinets(cabinet => cabinet.Owner == SignedInOwner);
         builder.MapBottles(bottle => bottle.Owner == SignedInOwner);
         builder.MapAutofillAllowances();
+        builder.MapAutofillBudgets();
     }
 
     Task IUnitOfWork.SaveChanges(CancellationToken cancellationToken) =>
