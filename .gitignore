@@ -18,3 +18,5 @@ coverage/
 .env
 src/ClientApp/reports/
 src/ClientApp/.stryker-tmp/
+
+*.received.*

@@ -1,7 +1,7 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PrintedMenuDownloads } from "./lib/PrintedMenuDownloads";
 import { QrCode } from "./lib/QrCode";
 import { menuQueries } from "./menuQueries";
 
@@ -27,7 +27,7 @@ function OptionText({ label, hint }: { label: string; hint: string }) {
   );
 }
 
-export function MenuSharing({ cabinetId, printedMenu }: { cabinetId: string; printedMenu: ReactNode }) {
+export function MenuSharing({ cabinetId }: { cabinetId: string }) {
   const { t } = useTranslation("menus");
   const { data: menu } = useSuspenseQuery(menuQueries.detail(cabinetId));
   const { data: link } = useSuspenseQuery(menuQueries.link(cabinetId));
@@ -69,7 +69,7 @@ export function MenuSharing({ cabinetId, printedMenu }: { cabinetId: string; pri
             />
           </button>
         </li>
-        <li className="border-line not-first:border-t">{printedMenu}</li>
+        <PrintedMenuDownloads cabinetId={cabinetId} menu={menu} />
       </ul>
     </section>
   );

@@ -72,6 +72,18 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
             )
             .AnyAsync(cancellationToken);
 
+    public async Task<CabinetId?> CabinetOf(BottleId bottle, CancellationToken cancellationToken) =>
+        (
+            await db
+                .Database.SqlQuery<Guid>(
+                    $"SELECT cabinet_id AS \"Value\" FROM bottles WHERE id = {bottle.Value}"
+                )
+                .ToListAsync(cancellationToken)
+        )
+            is [var cabinet]
+            ? new CabinetId(cabinet)
+            : null;
+
     private sealed record MenuBottleRow(
         Guid Id,
         string Name,

@@ -20,9 +20,15 @@
     "asGuestHint": "Genau das, was der QR-Code zeigt",
     "copyLink": "Link kopieren",
     "copyLinkHint": "Zum Verschicken",
-    "copied": "Link kopiert",
-    "printedMenu": "Gedruckte Karte",
-    "printedMenuHint": "Titelseite und Kartenseiten im A5-Format",
-    "soon": "Kommt bald"
+    "copied": "Link kopiert"
+  },
+  "printed": {
+    "wholeMenu": "Gedruckte Karte",
+    "wholeMenuHint_one": "Titelseite und {{count}} Kartenseite im A5-Format",
+    "wholeMenuHint_other": "Titelseite und {{count}} Kartenseiten im A5-Format",
+    "coverPage": "Nur Titelseite",
+    "coverPageHint": "Mit Namen und QR-Code, zum Nachdrucken",
+    "preparing": "Wird erstellt …",
+    "failed": "Das hat nicht geklappt. Versuch es bitte noch einmal."
   }
 }
