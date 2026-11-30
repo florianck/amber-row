@@ -5,6 +5,7 @@ import { authQueries } from "../features/auth/authQueries";
 import { AddBottleButton } from "../features/bottles/AddBottleButton";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { CabinetShell } from "../features/cabinets/CabinetShell";
+import { cabinetQueries } from "../features/cabinets/cabinetQueries";
 import { openCabinet } from "../features/cabinets/openCabinet";
 
 export const Route = createFileRoute("/cabinets/$cabinetId")({
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/cabinets/$cabinetId")({
     const [owner] = await Promise.all([
       context.queryClient.query(authQueries.me()),
       openCabinet(context.queryClient, params.cabinetId),
+      context.queryClient.query(cabinetQueries.list()),
     ]);
     return { owner };
   },

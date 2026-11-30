@@ -6,7 +6,7 @@ export function Toasts() {
   return (
     <Toast.Provider toastManager={toasts}>
       <Toast.Portal>
-        <Toast.Viewport className="fixed inset-x-0 top-3.5 z-20 mx-auto w-[calc(100%-2rem)] max-w-[calc(28rem-2rem)]">
+        <Toast.Viewport className="pointer-events-none fixed inset-x-0 top-3.5 z-20 mx-auto w-[calc(100%-2rem)] max-w-[calc(28rem-2rem)]">
           <ToastList />
         </Toast.Viewport>
       </Toast.Portal>

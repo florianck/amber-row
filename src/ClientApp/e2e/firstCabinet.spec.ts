@@ -1,31 +1,11 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser } from "@playwright/test";
 import { removeEveryOwner } from "./database";
+import { createTheFirstCabinet, password, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
-
-const bootstrapCode = process.env.AUTH_BOOTSTRAP_CODE ?? "local-bootstrap-code";
-const password = "correct horse battery staple";
 
 test.beforeEach(async () => {
   await removeEveryOwner();
 });
-
-async function registerTheFirstOwner(page: Page) {
-  await page.goto("/sign-up");
-  await page.getByLabel("Einrichtungscode").fill(bootstrapCode);
-  await page.getByLabel("Benutzername").fill("florian");
-  await page.getByLabel("Passwort", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Konto erstellen" }).click();
-  await expect(page.getByRole("heading", { name: "Dein Wiederherstellungscode" })).toBeVisible();
-  await page.getByRole("checkbox", { name: "Ich habe den Code sicher aufbewahrt." }).click();
-  await page.getByRole("button", { name: "Weiter" }).click();
-}
-
-async function createTheFirstCabinet(page: Page, name: string) {
-  await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Barschrank anlegen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-}
 
 async function signIn(browser: Browser) {
   const page = await (await browser.newContext()).newPage();

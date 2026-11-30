@@ -6,5 +6,7 @@ public interface ICabinetRepository
 {
     void Add(Cabinet cabinet);
 
+    Task<Cabinet?> Find(CabinetId id, CancellationToken cancellationToken);
+
     Task RemoveEveryCabinetOf(OwnerId owner, CancellationToken cancellationToken);
 }

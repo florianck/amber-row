@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cabinetQueries } from "./cabinetQueries";
 import { BottomBar } from "./lib/BottomBar";
+import { CabinetSwitcher } from "./lib/CabinetSwitcher";
 
 interface CabinetShellProps {
   cabinetId: string;
@@ -21,7 +22,7 @@ export function CabinetShell({ cabinetId, account, addBottle, children }: Cabine
           <p className="font-sc text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
             {t("shell.kicker")}
           </p>
-          <h1 className="truncate font-display text-[27px]/[1.1] font-bold">{cabinet.name}</h1>
+          <CabinetSwitcher current={cabinet} />
         </div>
         {account}
       </header>

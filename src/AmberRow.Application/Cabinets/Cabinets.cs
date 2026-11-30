@@ -27,6 +27,26 @@ public sealed class Cabinets(
         return new CabinetSummary(created.Id, created.Name.Value);
     }
 
+    public async Task<Result<CabinetSummary>> Rename(
+        CabinetId id,
+        CabinetRename rename,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await cabinets.Find(id, cancellationToken) is not { } cabinet)
+        {
+            return CabinetsErrors.NotFound;
+        }
+
+        if (cabinet.Rename(rename.Name).IsFailure(out var invalid))
+        {
+            return invalid;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return new CabinetSummary(cabinet.Id, cabinet.Name.Value);
+    }
+
     public Task<IReadOnlyList<CabinetSummary>> All(CancellationToken cancellationToken) =>
         reader.All(cancellationToken);
 

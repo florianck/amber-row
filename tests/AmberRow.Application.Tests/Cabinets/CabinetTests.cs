@@ -173,6 +173,59 @@ public sealed class CabinetTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_Owner_renames_a_Cabinet_and_finds_it_under_the_new_name()
+    {
+        host.SignIn(Florian);
+        var office = (await Create("Büro")).Succeeded();
+        var home = (await Create("Zuhause")).Succeeded();
+
+        var renamed = (await Rename(office.Id, "  Werkstatt ")).Succeeded();
+
+        Assert.Equal(new CabinetSummary(office.Id, "Werkstatt"), renamed);
+        Assert.Equal(renamed, (await Find(office.Id)).Succeeded());
+        Assert.Equal([renamed, home], await Use(cabinets => cabinets.All(Cancellation)));
+    }
+
+    [Theory]
+    [InlineData("   ", "cabinets.name-required")]
+    [InlineData("12345678901234567890123456789012345678901", "cabinets.name-too-long")]
+    public async Task A_rename_follows_the_naming_rules_and_keeps_the_old_name_when_refused(
+        string typed,
+        string code
+    )
+    {
+        host.SignIn(Florian);
+        var home = (await Create("Zuhause")).Succeeded();
+
+        Assert.Equal(code, (await Rename(home.Id, typed)).Failed().Code);
+        Assert.Equal(home, (await Find(home.Id)).Succeeded());
+    }
+
+    [Fact]
+    public async Task An_Owner_cannot_rename_another_Owners_Cabinet()
+    {
+        host.SignIn(Florian);
+        var florians = (await Create("Zuhause")).Succeeded();
+
+        host.SignIn(Niko);
+        Assert.Equal(CabinetsErrors.NotFound, (await Rename(florians.Id, "Meins")).Failed());
+
+        host.SignIn(Florian);
+        Assert.Equal(florians, (await Find(florians.Id)).Succeeded());
+    }
+
+    [Fact]
+    public async Task An_unknown_Cabinet_cannot_be_renamed()
+    {
+        host.SignIn(Florian);
+
+        Assert.Equal(
+            CabinetsErrors.NotFound,
+            (await Rename(new CabinetId(Guid.NewGuid()), "Zuhause")).Failed()
+        );
+    }
+
+    [Fact]
     public async Task Deleting_an_account_removes_the_Owners_Cabinets_and_no_one_elses()
     {
         host.SignIn(Florian);
@@ -207,6 +260,9 @@ public sealed class CabinetTests(AmberRowTestHost host) : IAsyncLifetime
 
     private Task<Result<CabinetSummary>> Create(string name) =>
         Use(cabinets => cabinets.Create(new NewCabinet(name), Cancellation));
+
+    private Task<Result<CabinetSummary>> Rename(CabinetId id, string name) =>
+        Use(cabinets => cabinets.Rename(id, new CabinetRename(name), Cancellation));
 
     private Task<Result<CabinetSummary>> Find(CabinetId id) =>
         Use(cabinets => cabinets.Find(id, Cancellation));

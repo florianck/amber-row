@@ -9,6 +9,9 @@ internal sealed class CabinetRepository(AmberRowDbContext db) : ICabinetReposito
 {
     public void Add(Cabinet cabinet) => db.Cabinets.Add(cabinet);
 
+    public Task<Cabinet?> Find(CabinetId id, CancellationToken cancellationToken) =>
+        db.Cabinets.SingleOrDefaultAsync(cabinet => cabinet.Id == id, cancellationToken);
+
     public Task RemoveEveryCabinetOf(OwnerId owner, CancellationToken cancellationToken) =>
         db
             .Cabinets.IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
