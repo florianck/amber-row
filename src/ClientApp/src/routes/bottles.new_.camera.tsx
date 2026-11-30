@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { onlyWhenSignedIn } from "../features/auth/authGuards";
+import { forgetBackCamera } from "../features/bottles/backCamera";
 import { PhotoCamera } from "../features/bottles/PhotoCamera";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { openCabinet } from "../features/cabinets/openCabinet";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/bottles/new_/camera")({
       await openCabinet(context.queryClient, deps.cabinet);
     }
   },
+  onLeave: forgetBackCamera,
   notFoundComponent: CabinetNotFound,
   component: TakeAPhoto,
 });

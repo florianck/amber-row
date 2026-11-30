@@ -74,10 +74,6 @@
   },
   "overrides": [
     {
-      "files": ["src/components/**"],
-      "rules": { "amber-row/no-react-state-hooks": "off" }
-    },
-    {
       "files": ["src/routes/**"],
       "rules": { "amber-row/route-exports-only-route": "error" }
     },

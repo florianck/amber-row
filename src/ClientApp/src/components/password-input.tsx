@@ -1,35 +1,34 @@
-import { useState } from "react";
+import { Toggle } from "@base-ui/react/toggle";
+import { useRef } from "react";
 import { cn } from "./cn";
 import { Input, type InputProps } from "./input";
 
-type PasswordInputProps = Omit<InputProps, "type"> & { revealLabel: string };
+type PasswordInputProps = Omit<InputProps, "type" | "ref"> & { revealLabel: string };
 
 export function PasswordInput({ revealLabel, className, ...props }: PasswordInputProps) {
-  const [revealed, setRevealed] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div className="relative">
-      <Input type={revealed ? "text" : "password"} className={cn("pr-14", className)} {...props} />
-      <button
-        type="button"
+      <Input type="password" className={cn("pr-14", className)} {...props} ref={input} />
+      <Toggle
         aria-label={revealLabel}
-        aria-pressed={revealed}
-        onClick={() => {
-          setRevealed((current) => !current);
+        onPressedChange={(revealed) => {
+          input.current?.setAttribute("type", revealed ? "text" : "password");
         }}
-        className="absolute inset-y-0 right-0 flex w-13 cursor-pointer items-center justify-center rounded-r-field text-muted hover:text-amber-hi"
+        className="group absolute inset-y-0 right-0 flex w-13 cursor-pointer items-center justify-center rounded-r-field text-muted hover:text-amber-hi"
       >
-        <EyeIcon crossed={revealed} />
-      </button>
+        <EyeIcon />
+      </Toggle>
     </div>
   );
 }
 
-function EyeIcon({ crossed }: { crossed: boolean }) {
+function EyeIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
-      {crossed ? <path d="M4 4l16 16" /> : null}
+      <path d="M4 4l16 16" className="hidden group-data-pressed:inline" />
     </svg>
   );
 }
