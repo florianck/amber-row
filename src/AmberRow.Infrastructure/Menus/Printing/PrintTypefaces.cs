@@ -13,13 +13,14 @@ internal static class PrintTypefaces
 
     private const string Fallback = "Noto Sans";
     private const string EmojiFallback = "Noto Emoji";
+    private const string JapaneseFallback = "Noto Sans JP";
 
     private static readonly Lazy<bool> Registered = new(RegisterEmbeddedFonts);
 
     public static string[] WithFallbacks(string typeface)
     {
         _ = Registered.Value;
-        return [typeface, Fallback, EmojiFallback];
+        return [typeface, Fallback, EmojiFallback, JapaneseFallback];
     }
 
     private static bool RegisterEmbeddedFonts()

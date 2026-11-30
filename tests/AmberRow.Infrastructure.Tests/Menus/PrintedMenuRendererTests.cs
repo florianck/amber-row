@@ -82,7 +82,12 @@ public sealed partial class PrintedMenuRendererTests : IDisposable
         var page = Assert.Single(pdf.GetPages());
         Assert.Contains("Ούζο", page.Text, StringComparison.Ordinal);
         Assert.Superset(
-            new HashSet<string>(StringComparer.Ordinal) { "NotoSans-Regular", "NotoEmoji-Regular" },
+            new HashSet<string>(StringComparer.Ordinal)
+            {
+                "NotoSans-Regular",
+                "NotoEmoji-Regular",
+                "NotoSansJP-Regular",
+            },
             FontsIn(pdf, embeddedAsTrueType: false)
         );
     }

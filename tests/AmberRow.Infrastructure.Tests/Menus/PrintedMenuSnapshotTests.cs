@@ -24,5 +24,11 @@ public sealed class PrintedMenuSnapshotTests : IDisposable
             )
         );
 
+    [Fact]
+    public void A_name_beyond_the_design_typefaces_prints_through_the_fallback_fonts() =>
+        PageSnapshots.MatchTheApprovedPages(
+            rendering.Document(PrintedMenu.MenuPageOnly(PageOf(Named("Ούζο 🥃 山崎 響", 1))))
+        );
+
     public void Dispose() => rendering.Dispose();
 }
