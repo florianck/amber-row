@@ -33,8 +33,8 @@ Gegenbeispiel mit externer Wirkung:
 Quellen:
 
 - Das E-Book: Events sammeln und „right before or right after committing the transaction“ verteilen (deferred dispatch). Vor dem Commit heißt: Die Nebenwirkungen gehören zur selben Transaktion. Das nennt es „the simplest approach when using EF Core and a relational database … valid in many business cases“. [E-Book, Domain Events](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation.md)
-- Jimmy Bogard, „A better domain events pattern“ (2014), zitiert im E-Book: „I want the side effects of a domain event to occur within the same logical transaction … Just before we commit our transaction, we dispatch our events to their respective handlers.“ https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/
-- Udi Dahan, „Domain Events – Salvation“ (2009): Handler laufen im selben Thread und in derselben Transaktion; blockierende Aufrufe wie SMTP oder Web Services dort vermeiden. https://udidahan.com/2009/06/14/domain-events-salvation/ (Suchauszug). Das E-Book lehnt seine statische Sofort-Auslösung ab, weil sie Tests und Debugging erschwert.
+- Jimmy Bogard, „A better domain events pattern“ (2014): „I want the side effects of a domain event to occur within the same logical transaction … Just before we commit our transaction, we dispatch our events to their respective handlers.“ https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/
+- Udi Dahan, „Domain Events – Salvation“ (2009): Handler laufen im selben Thread und in derselben Transaktion; blockierende Aufrufe wie SMTP oder Web Services dort vermeiden und stattdessen eine Einweg-Nachricht an etwas schicken, das diese Arbeit erledigt. https://udidahan.com/2009/06/14/domain-events-salvation/. Das E-Book lehnt seine statische Sofort-Auslösung ab, weil sie Tests und Debugging erschwert.
 
 ### Über die Outbox
 
@@ -87,23 +87,23 @@ Wer das Muster beschreibt:
 
 | Quelle | Was sie sagt | Status |
 | --- | --- | --- |
-| Chris Richardson, „Pattern: Transactional outbox“, https://microservices.io/patterns/data/transactional-outbox.html | Kein 2PC nötig; Nachrichten gehen genau dann raus, wenn die Datenbanktransaktion committet. Nachteil doppelte Zustellung (nicht verifiziert) | Suchauszug |
+| Chris Richardson, „Pattern: Transactional outbox“, https://microservices.io/patterns/data/transactional-outbox.html | Problem: „How to atomically update the database and send messages to a message broker?“ „2PC is not an option.“ Nutzen: Nachrichten gehen genau dann raus, wenn die Transaktion committet, und in der gesendeten Reihenfolge. Haken: Das Relay „might publish a message more than once“, Konsumenten müssen idempotent sein | Volltext |
 | Microsoft, [E-Book, Integration Events](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/multi-container-microservice-net-applications/subscribe-events.md) | Outbox als „transactional table to store the integration events (extending the local transaction)“. Nennt drei Wege: volles Event Sourcing, Transaction Log Mining, Outbox | Volltext |
-| Microsoft, Azure Architecture Center, „Transactional Outbox pattern with Azure Cosmos DB“, https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-out-box-cosmos | Artikel existiert; Inhalt nicht gelesen | Suchauszug |
-| AWS Prescriptive Guidance, „Transactional outbox pattern“, https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html | Löst das „dual write operations issue“; derselbe Event kann mehrfach kommen, Konsumenten sollen idempotent sein | Suchauszug |
+| Microsoft, Azure Architecture Center, „Transactional Outbox pattern with Azure Cosmos DB“, https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-out-box-cosmos | Business-Objekt und Events in derselben Transaktion speichern; ein Worker liest die Outbox, veröffentlicht und markiert. In einer relationalen Datenbank „straightforward“; aufwendig wird der Erhalt der Reihenfolge. Zustellung „at-least-once“, Konsumenten müssen idempotent sein | Volltext |
+| AWS Prescriptive Guidance, „Transactional outbox pattern“, https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html | Löst das „dual write operations issue“. Zu beachten: doppelte Nachrichten (Konsument idempotent machen) und die Reihenfolge der Benachrichtigungen | Volltext |
 | Debezium-Blog, [„Reliable Microservices Data Exchange With the Outbox Pattern“](https://raw.githubusercontent.com/debezium/debezium.github.io/develop/_posts/2019-02-19-reliable-microservices-data-exchange-with-the-outbox-pattern.adoc) | Abschnitt „The Issue of Dual Writes“; die Event-Id dient Konsumenten zum Erkennen von Duplikaten | Volltext |
 
 Fertige Implementierungen (jeweils die eigene Doku des Projekts):
 
 | Projekt | Beleg | Lizenz, Stand 2026-11-30 |
 | --- | --- | --- |
-| NServiceBus | [Outbox-Doku](https://raw.githubusercontent.com/Particular/docs.particular.net/master/nservicebus/outbox/index.md): „simulates an atomic transaction“, dedupliziert eingehende Nachrichten über die `MessageId` | eigene Lizenzdatei im NuGet-Paket 10.2.10, kommerziell (Bedingungen nicht verifiziert) |
-| MassTransit | Outbox-Code im Repository (`EntityFrameworkOutboxConfigurationExtensions`); Doku-Seite https://masstransit.io/documentation/patterns/transactional-outbox (nicht verifiziert) | v9 kommerziell, v8 Apache-2.0 (siehe Abschnitt 9) |
+| NServiceBus | [Outbox-Doku](https://raw.githubusercontent.com/Particular/docs.particular.net/master/nservicebus/outbox/index.md): „simulates an atomic transaction“, dedupliziert eingehende Nachrichten über die `MessageId` | Reciprocal Public License 1.5 oder kommerzielle Lizenz von Particular ([LICENSE.md](https://raw.githubusercontent.com/Particular/NServiceBus/master/LICENSE.md)) |
+| MassTransit | [Sample-Outbox](https://raw.githubusercontent.com/MassTransit/Sample-Outbox/master/README.md): Outbox plus Zustelldienst als Hosted Service, Inbox „for idempotent message delivery“. Doku-Seite https://masstransit.io/documentation/patterns/transactional-outbox nicht verifiziert (`masstransit.io` nicht erreichbar) | v9 kommerziell, v8 Apache-2.0 (siehe Abschnitt 9) |
 | Wolverine | [Durable Messaging](https://raw.githubusercontent.com/JasperFx/wolverine/main/docs/guide/durability/index.md): Inbox und Outbox in der Anwendungsdatenbank; „This is still at-least-once messaging.“ | MIT |
 | CAP | [README](https://raw.githubusercontent.com/dotnetcore/CAP/master/README.md): „CAP implements the Outbox Pattern“ über eine lokale Nachrichtentabelle | MIT |
-| Debezium Outbox Event Router | [Doku](https://raw.githubusercontent.com/debezium/debezium/main/documentation/modules/ROOT/pages/transformations/outbox-event-router.adoc): liest die Outbox-Tabelle über Change Data Capture | (nicht geprüft) |
+| Debezium Outbox Event Router | [Doku](https://raw.githubusercontent.com/debezium/debezium/main/documentation/modules/ROOT/pages/transformations/outbox-event-router.adoc): liest die Outbox-Tabelle über Change Data Capture | Apache-2.0 |
 
-Ältere Wurzel: Pat Helland, „Life beyond Distributed Transactions: an Apostate's Opinion“ (CIDR 2007). Das Papier argumentiert, dass sehr groß skalierende Anwendungen sich nicht auf verteilte Transaktionen stützen sollen, und dass die Unsicherheit dann in der Fachlogik behandelt werden muss. https://queue.acm.org/detail.cfm?id=3025012 (Suchauszug, gestützt auf Zusammenfassungen). Dass es mindestens-einmal-Zustellung und Idempotenz behandelt, ist nicht verifiziert. Das Wort „Outbox“ benutzt es nach bestem Wissen nicht (nicht verifiziert).
+Ältere Wurzel: Pat Helland, „Life beyond Distributed Transactions: an Apostate's Opinion“ (CIDR 2007). Hellands eigenes Abstract: Entwickler bauen große skalierbare Anwendungen nicht auf verteilten Transaktionen, weil „the performance costs and fragility make them impractical“. Das Papier benennt die Muster, die stattdessen genutzt werden: fein geschnittene Datenstücke und Nachrichten zwischen ihnen. [Abstract in Hellands Blog](https://learn.microsoft.com/en-us/archive/blogs/pathelland/presentation-of-life-beyond-distributed-transactions-an-apostates-opinion-at-teched-emea-at-barcelona). Das Papier selbst war nicht lesbar (`queue.acm.org` 403, `cidrdb.org` keine Verbindung). Dass es mindestens-einmal-Zustellung und Idempotenz behandelt und das Wort „Outbox“ nicht benutzt, ist deshalb nicht verifiziert.
 
 Alternativen:
 
@@ -116,7 +116,7 @@ Alternativen:
 Ehrliche Nachteile der Outbox:
 
 - **At-least-once:** Duplikate sind normal, nicht die Ausnahme. NServiceBus: Die Outbox „is _expected_ to generate duplicate messages from time to time“.
-- **Reihenfolge:** höchstens pro Aggregat verlässlich, nie global. (Eigene Einschätzung)
+- **Reihenfolge:** Richardson, AWS und Azure verlangen, dass die Reihenfolge erhalten bleibt. Das kostet Aufwand. Realistisch ist sie pro Aggregat verlässlich, nicht global. (Letzter Satz: Eigene Einschätzung)
 - **Verzögerung:** Die Reaktion kommt später; Tests und UI müssen damit umgehen.
 - **Betrieb:** Aufräumen alter Zeilen. Vergiftete Einträge brauchen eine Behandlung und einen Alarm. (Eigene Einschätzung)
 
@@ -124,19 +124,19 @@ Bei unumkehrbaren externen Wirkungen (Zahlung abbuchen, Befehl an eine Maschine)
 
 ## Quellen
 
-Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Originalseite, **N** = nicht verifiziert.
+Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Originalseite, **N** = nicht verifiziert (Grund siehe Quellenvorbehalt).
 
 ### Outbox
 
 | Quelle | Stützt | Status |
 | --- | --- | --- |
 | [E-Book, Integration Events / Atomarität](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/multi-container-microservice-net-applications/subscribe-events.md) | Outbox, Alternativen ES und Log Mining, gegen verteilte Transaktionen | V |
-| Chris Richardson, „Pattern: Transactional outbox“, https://microservices.io/patterns/data/transactional-outbox.html | Muster und Name | S |
-| AWS Prescriptive Guidance, „Transactional outbox pattern“, https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html | Dual Write, Duplikate, Idempotenz | S |
-| Microsoft, Azure Architecture Center, Transactional Outbox mit Cosmos DB, https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-out-box-cosmos | Muster bei Microsoft | S (nur Existenz) |
+| Chris Richardson, „Pattern: Transactional outbox“, https://microservices.io/patterns/data/transactional-outbox.html | Muster und Name, Nutzen und Haken | V |
+| AWS Prescriptive Guidance, „Transactional outbox pattern“, https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html | Dual Write, Duplikate, Idempotenz, Reihenfolge | V |
+| Microsoft, Azure Architecture Center, Transactional Outbox mit Cosmos DB, https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-out-box-cosmos | Muster bei Microsoft, at-least-once | V |
 | [NServiceBus, Outbox](https://raw.githubusercontent.com/Particular/docs.particular.net/master/nservicebus/outbox/index.md) (Seite: https://docs.particular.net/nservicebus/outbox/) | Zombie Record, Ghost Message, erwartete Duplikate | V |
 | [Wolverine, Durable Messaging](https://raw.githubusercontent.com/JasperFx/wolverine/main/docs/guide/durability/index.md) | Outbox-Implementierung, at-least-once | V |
 | [CAP, README](https://raw.githubusercontent.com/dotnetcore/CAP/master/README.md) | Outbox-Implementierung | V |
 | [Debezium, Outbox Event Router](https://raw.githubusercontent.com/debezium/debezium/main/documentation/modules/ROOT/pages/transformations/outbox-event-router.adoc) und [Blogpost 2019](https://raw.githubusercontent.com/debezium/debezium.github.io/develop/_posts/2019-02-19-reliable-microservices-data-exchange-with-the-outbox-pattern.adoc) | Outbox über CDC, Dual Writes | V |
-| MassTransit, Transactional Outbox, https://masstransit.io/documentation/patterns/transactional-outbox | Outbox-Implementierung | N (nur Code im Repository gesehen) |
-| Pat Helland, „Life beyond Distributed Transactions“ (CIDR 2007; ACM Queue 2016), https://queue.acm.org/detail.cfm?id=3025012 | ältere Wurzel: ohne verteilte Transaktionen auskommen | S |
+| MassTransit, [Sample-Outbox README](https://raw.githubusercontent.com/MassTransit/Sample-Outbox/master/README.md); Doku https://masstransit.io/documentation/patterns/transactional-outbox | Outbox-Implementierung | README V; Doku N (Host nicht erreichbar) |
+| Pat Helland, „Life beyond Distributed Transactions“ (CIDR 2007; ACM Queue 2016), https://queue.acm.org/detail.cfm?id=3025012 | ältere Wurzel: ohne verteilte Transaktionen auskommen | Abstract V (Hellands Blog); Papier N (403) |

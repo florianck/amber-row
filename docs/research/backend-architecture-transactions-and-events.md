@@ -58,7 +58,7 @@ Folgen aus den EF-Core-Docs:
 
 - EF Core kennt **Optimistic Concurrency** über einen Concurrency Token. Beim `UPDATE` steht der alte Tokenwert in der `WHERE`-Klausel. Trifft das Update null Zeilen, wirft `SaveChanges` eine `DbUpdateConcurrencyException`. [EF Core, Concurrency](https://raw.githubusercontent.com/dotnet/EntityFramework.Docs/main/entity-framework/core/saving/concurrency.md)
 - SQL Server hat dafür `rowversion`. Für andere Datenbanken verweisen die Docs auf den Provider.
-- **PostgreSQL/Npgsql:** Eine `uint`-Property mit `IsRowVersion()` oder `[Timestamp]` wird auf die Systemspalte `xmin` gelegt. Der Quelltext des Providers sagt: „maps these to the PostgreSQL internal "xmin" column, which changes every time the row is modified“. [Npgsql-Provider, Konvention](https://raw.githubusercontent.com/npgsql/efcore.pg/main/src/EFCore.PG/Metadata/Conventions/NpgsqlPostgresModelFinalizingConvention.cs). Die Doku-Seite https://www.npgsql.org/efcore/modeling/concurrency.html bestätigt es und nennt `UseXminAsConcurrencyToken` seit 7.0 veraltet. (Suchauszug)
+- **PostgreSQL/Npgsql:** Eine `uint`-Property mit `IsRowVersion()` oder `[Timestamp]` wird auf die Systemspalte `xmin` gelegt. Der Quelltext des Providers sagt: „maps these to the PostgreSQL internal "xmin" column, which changes every time the row is modified“. [Npgsql-Provider, Konvention](https://raw.githubusercontent.com/npgsql/efcore.pg/main/src/EFCore.PG/Metadata/Conventions/NpgsqlPostgresModelFinalizingConvention.cs). Die Doku bestätigt es: `xmin` „holds the ID of the latest updating transaction“. https://www.npgsql.org/efcore/modeling/concurrency.html. `UseXminAsConcurrencyToken` ist seit 7.0 veraltet ([Release Notes 7.0](https://www.npgsql.org/efcore/release-notes/7.0.html)).
 
 ## 6. Etwas muss außerhalb des eigenen Aggregats passieren: drei Varianten
 
@@ -119,11 +119,12 @@ Beispiel: **Ein Cabinet wird gelöscht, seine Bottles müssen weg.**
 
 ### Die Kritik an Events, belegt
 
-Martin Fowler, „What do you mean by ‚Event-Driven‘?“ (2017), https://martinfowler.com/articles/201701-event-driven.html (Suchauszug):
+Martin Fowler, „What do you mean by ‚Event-Driven‘?“ (7. Februar 2017), https://martinfowler.com/articles/201701-event-driven.html:
 
-- Event Notification bringt geringe Kopplung und ist einfach einzurichten.
-- Die Gefahr: Man baut leicht schön entkoppelte Systeme und verliert dabei den größeren Ablauf aus dem Blick („losing sight of that larger-scale flow“). Das rächt sich Jahre später.
-- Aus dem Gedächtnis ergänzt (nicht verifiziert): Der Ablauf steht in keinem Programmtext; oft findet man ihn nur durch Beobachten des laufenden Systems.
+- Event Notification „implies a low level of coupling, and is pretty simple to set up“.
+- Problematisch wird es, wenn ein fachlicher Ablauf über mehrere Notifications läuft: „it can be hard to see such a flow as it's not explicit in any program text. Often the only way to figure out this flow is from monitoring a live system.“ Das erschwert Debugging und Änderungen.
+- Die Gefahr: Man baut leicht schön entkoppelte Systeme, „without realizing that you're losing sight of that larger-scale flow“.
+- Sein Fazit: „The pattern is still very useful, but you have to be careful of the trap.“
 
 Die Gegenseite: Microsoft sieht gerade in Domain Events den Vorteil, dass „side effects can be expressed explicitly“. [E-Book, Domain Events](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation.md). Beides stimmt: Das Event macht die Tatsache explizit, die Reaktion darauf implizit. (Eigene Einschätzung)
 
@@ -155,8 +156,9 @@ Im Monolithen bleiben zwei Nutzen. Die Kosten, der implizite Ablauf, bleiben vol
 
 Die zugrunde liegende Unterscheidung ist etabliert. Hohpe und Woolf, _Enterprise Integration Patterns_ (2003):
 
-- **Command Message:** ruft zuverlässig eine Prozedur in einer anderen Anwendung auf. https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html (Suchauszug, Wortlaut aus einer Bildunterschrift des Buchs)
-- **Event Message:** „Use an Event Message for reliable, asynchronous event notification between applications.“ https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html (Suchauszug)
+- **Command Message:** „Use a Command Message to reliably invoke a procedure in another application.“ https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html
+- **Event Message:** „Use an Event Message for reliable, asynchronous event notification between applications.“ https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html
+- Bogard stützt den Test: „If I cared enough to have the side effects occur, I would instead just couple myself directly to that other service as an argument to my domain's method.“ https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/
 
 Ein Command sagt „tu das“, der Sender braucht das Ergebnis. Ein Event sagt „das ist passiert“, dem Sender ist die Reaktion egal. Der Test macht daraus eine Frage:
 
@@ -200,7 +202,7 @@ Gegenposition: Das E-Book empfiehlt Domain Events ausdrücklich als „preferred
 
 ## Quellen
 
-Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Originalseite, **N** = nicht verifiziert.
+Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Originalseite, **N** = nicht verifiziert (Grund siehe Quellenvorbehalt).
 
 ### Transaktion und EF Core
 
@@ -210,15 +212,15 @@ Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Origi
 | [EF Core, ExecuteUpdate and ExecuteDelete](https://raw.githubusercontent.com/dotnet/EntityFramework.Docs/main/entity-framework/core/saving/execute-insert-update-delete.md) | sofortige Ausführung, keine implizite Transaktion | V |
 | [EF Core, DbContext Lifetime](https://raw.githubusercontent.com/dotnet/EntityFramework.Docs/main/entity-framework/core/dbcontext-configuration/index.md) | DbContext als Unit of Work, scoped pro Request | V |
 | [EF Core, Handling Concurrency Conflicts](https://raw.githubusercontent.com/dotnet/EntityFramework.Docs/main/entity-framework/core/saving/concurrency.md) | Concurrency Token, `DbUpdateConcurrencyException` | V |
-| Martin Fowler, PoEAA „Unit of Work“, https://www.martinfowler.com/eaaCatalog/unitOfWork.html | Definition (Zitat über die EF-Docs) | Zitat V, Seite N |
-| [Npgsql EF Core Provider, Quelltext der Konvention](https://raw.githubusercontent.com/npgsql/efcore.pg/main/src/EFCore.PG/Metadata/Conventions/NpgsqlPostgresModelFinalizingConvention.cs); Doku https://www.npgsql.org/efcore/modeling/concurrency.html | `xmin` als Concurrency Token | Quelltext V, Doku S |
+| Martin Fowler, PoEAA „Unit of Work“, https://www.martinfowler.com/eaaCatalog/unitOfWork.html | Definition | V |
+| [Npgsql EF Core Provider, Quelltext der Konvention](https://raw.githubusercontent.com/npgsql/efcore.pg/main/src/EFCore.PG/Metadata/Conventions/NpgsqlPostgresModelFinalizingConvention.cs); Doku https://www.npgsql.org/efcore/modeling/concurrency.html | `xmin` als Concurrency Token | V |
 
 ### Events
 
 | Quelle | Stützt | Status |
 | --- | --- | --- |
 | [E-Book, Domain events: design and implementation](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation.md) | Deferred Dispatch, vor/nach Commit, Kontroverse eine Transaktion vs. Eventual Consistency | V |
-| Martin Fowler, „What do you mean by ‚Event-Driven‘?“ (2017), https://martinfowler.com/articles/201701-event-driven.html | Risiko: Gesamtablauf geht verloren | S |
-| Hohpe/Woolf, _Enterprise Integration Patterns_ (2003), https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html, https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html | Command Message vs. Event Message | S |
-| Udi Dahan, „Domain Events – Salvation“ (2009), https://udidahan.com/2009/06/14/domain-events-salvation/ | Handler im selben Thread und derselben Transaktion | S |
-| Jimmy Bogard, „A better domain events pattern“ (2014), https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/ | Dispatch kurz vor dem Commit (Zitat über das E-Book) | Zitat V, Seite N |
+| Martin Fowler, „What do you mean by ‚Event-Driven‘?“ (2017), https://martinfowler.com/articles/201701-event-driven.html | Risiko: Ablauf steht in keinem Programmtext, Gesamtablauf geht verloren | V |
+| Hohpe/Woolf, _Enterprise Integration Patterns_ (2003), https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html, https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html | Command Message vs. Event Message | V |
+| Udi Dahan, „Domain Events – Salvation“ (2009), https://udidahan.com/2009/06/14/domain-events-salvation/ | Handler im selben Thread und derselben Transaktion | V |
+| Jimmy Bogard, „A better domain events pattern“ (2014), https://lostechies.com/jimmybogard/2014/05/13/a-better-domain-events-pattern/ | Dispatch kurz vor dem Commit; zwingende Nebenwirkung lieber direkt koppeln | V |

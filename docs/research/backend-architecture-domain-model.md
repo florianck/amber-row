@@ -44,7 +44,7 @@ Belege:
 
 **Was gehört ins Aggregat?** Alles, was _sofort und gemeinsam_ konsistent sein muss. Das E-Book: „Those entities that need to be transactionally consistent are what forms an aggregate.“
 
-**Klein halten.** Vaughn Vernon, „Effective Aggregate Design“ (2011), Teil I–III. Regeln: kleine Aggregate entwerfen; andere Aggregate per Identität referenzieren; außerhalb der Grenze Eventual Consistency nutzen. https://www.dddcommunity.org/library/vernon_2011/ (Suchauszug: Regeltitel bestätigt, Volltext nicht gelesen)
+**Klein halten.** Vaughn Vernon, „Effective Aggregate Design“ (2011), Teil I–III. Seine vier Regeln: echte Invarianten in Konsistenzgrenzen modellieren; kleine Aggregate entwerfen; andere Aggregate per Identität referenzieren; außerhalb der Grenze Eventual Consistency nutzen. Große Aggregate scheitern bei ihm an Transaktionskonflikten gleichzeitiger Benutzer, an Performance und an Skalierung. https://www.dddcommunity.org/library/vernon_2011/
 
 ### Strategisches DDD in zwei Sätzen
 
@@ -56,11 +56,11 @@ Belege:
 - **Value Objects sind der billigste Gewinn.** Getypte Ids und selbstprüfende Werte kosten wenig und verhindern ganze Fehlerklassen. (Eigene Einschätzung)
 - **Aggregate klein halten.** (Vernon, siehe oben)
 - **Das Aggregat ist die Konsistenzgrenze für Regeln, nicht zwingend für Transaktionen.**
-  - Die Regel „eine Transaktion = ein Aggregat“ schreibt das E-Book Evans _und_ Vernon zu. Vernon, zitiert im E-Book: „if executing a command on one aggregate instance requires that additional business rules execute on one or more aggregates, use eventual consistency“.
-  - Die Begründung laut E-Book: Bei Transaktionen über viele Aggregate „the number of database locks will be substantial in large-scale applications with high scalability needs“. Das Motiv ist also Skalierung.
+  - Die Regel „eine Transaktion = ein Aggregat“ schreibt das E-Book Evans _und_ Vernon zu. Vernon, Teil I: „a properly designed bounded context modifies only one aggregate instance per transaction in all cases.“ Er nennt das „a rule of thumb“, die „the goal in most cases“ sein soll.
+  - Die Begründung laut E-Book: Bei Transaktionen über viele Aggregate „the number of database locks will be substantial in large-scale applications with high scalability needs“. Vernon selbst schließt Teil II damit, dass die Regeln „optimally performing and highly scalable systems“ stützen. Das Motiv ist also Konfliktfreiheit, Performance und Skalierung.
   - Die Gegenposition laut E-Book: Bogard und andere „are okay with spanning a single transaction across several aggregates“, wenn die weiteren Aggregate Nebenwirkungen desselben Befehls sind.
   - Die Warnung des E-Books: Braucht eine Operation _immer_ eine atomare Transaktion über mehrere Aggregate, „you might ask whether your aggregate should be larger or wasn't correctly designed“.
-  - Vernon selbst nennt Gründe, die Regel zu brechen, und warnt zugleich vor Ausreden. (Suchauszug; die einzelnen Gründe nicht verifiziert)
+  - Vernon, Teil II, „Reasons To Break the Rules“: Ein erfahrener Praktiker dürfe mehrere Aggregate in einer Transaktion speichern, „but only with good reason“. Seine vier Gründe: Bequemlichkeit der Oberfläche (Stapel anlegen), fehlende technische Mittel (kein Messaging, keine Timer, keine Hintergrund-Threads), vorgeschriebene globale Transaktionen, Abfrage-Performance. Zugleich: „we don't go in search of excuses to break the aggregate rules of thumb.“
   - **Eigene Einschätzung:** In einem Monolithen mit einer Datenbank sind mehrere Aggregate in einem Commit in Ordnung. Der Skalierungsgrund greift dort selten.
 - **Die gemeinsame Sprache ist mehr wert als die Muster.** (E-Book, siehe oben)
 - **Taktisches DDD lohnt nur bei echter Fachlogik.** (E-Book, siehe Abschnitt 1)
@@ -85,7 +85,7 @@ Belege:
  └───────────────────────────────┘      └───────────────────────────────┘
 ```
 
-Beleg: Evans (Application Layer „does not contain business rules“, siehe Abschnitt 3). Das E-Book: Fachlogik gehört „within the aggregate roots…, child entities, or domain services, but not within the command handler“. [E-Book, Application Layer](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/microservice-application-layer-implementation-web-api.md) (aus der bestehenden Recherche `dotnet-persistence-and-repositories.md` übernommen)
+Beleg: Evans (Application Layer „does not contain business rules“, siehe Abschnitt 3). Das E-Book: Fachlogik gehört „within the aggregate roots…, child entities, or domain services, but not within the command handler“. [E-Book, Application Layer](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/microservice-application-layer-implementation-web-api.md)
 
 ### Beispiel: Bottle in ein anderes Cabinet verschieben
 
@@ -178,7 +178,7 @@ if (!bottle.IsFinished)                                if (IsFinished) return Re
 
 **Veröffentlichter Entscheidungsbaum:** Vlad Khononov, _Learning Domain-Driven Design_ (O'Reilly, 2021), Kapitel 10 „Design Heuristics“, Abschnitt „Tactical Design Decision Tree“. Kapitel 5 behandelt Transaction Script und Active Record als Muster für „relatively simple business logic“, Kapitel 6 das Domain Model, Kapitel 7 das Event-Sourced Domain Model. https://www.oreilly.com/library/view/learning-domain-driven-design/9781098100124/ (Suchauszug: Kapitelstruktur und Abschnittstitel bestätigt)
 
-Die Zweige des Baums konnten nicht nachgelesen werden. Die folgende Wiedergabe ist **aus dem Gedächtnis und nicht verifiziert**:
+Die Zweige des Baums konnten nicht nachgelesen werden: Das Buch gibt es nur gegen Bezahlung, O'Reilly antwortet mit 403. Die folgende Wiedergabe ist **aus dem Gedächtnis und nicht verifiziert**:
 
 ```text
 Khononov (nicht verifiziert): Wie wird die Fachlogik implementiert?
@@ -199,18 +199,18 @@ oder soll ihr Verhalten tief analysiert werden?
 
 ## Quellen
 
-Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Originalseite, **N** = nicht verifiziert.
+Status: **V** = Volltext gelesen am 2026-11-30, **S** = nur Suchauszug der Originalseite, **N** = nicht verifiziert (Grund siehe Quellenvorbehalt).
 
 ### Begriffe und Modell
 
 | Quelle | Stützt | Status |
 | --- | --- | --- |
-| Martin Fowler, _Patterns of Enterprise Application Architecture_ (2002), „Domain Model“, https://martinfowler.com/eaaCatalog/domainModel.html | Ursprung Rich Model | N |
-| Martin Fowler, „AnemicDomainModel“, https://martinfowler.com/bliki/AnemicDomainModel.html | Definition anämisches Modell (Zitat über das E-Book) | Zitat V, Seite N |
-| Eric Evans, _Domain-Driven Design_ (Addison-Wesley, 2003) | Bausteine; Zitate zu Entity, Value Object, Application Layer, S. 128 über das E-Book | Zitate V, Buch N |
-| Robert C. Martin, „The Clean Architecture“ (2012), https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html | Dependency Rule | S |
-| John Ousterhout, _A Philosophy of Software Design_ (2018), https://web.stanford.edu/~ouster/cgi-bin/aposd.php | tiefe Module | N |
-| Vaughn Vernon, „Effective Aggregate Design“ I–III (2011), https://www.dddcommunity.org/library/vernon_2011/ | kleine Aggregate, Referenz per Identität, Eventual Consistency außerhalb der Grenze | Zitat aus Teil II V (über E-Book), sonst S |
-| Vlad Khononov, _Learning Domain-Driven Design_ (O'Reilly, 2021), Kap. 5–7 und 10, https://www.oreilly.com/library/view/learning-domain-driven-design/9781098100124/ | Entscheidungsbaum Transaction Script / Active Record / Domain Model / Event-Sourced | Struktur S, Zweige N |
+| Martin Fowler, _Patterns of Enterprise Application Architecture_ (2002), „Domain Model“, https://martinfowler.com/eaaCatalog/domainModel.html | Ursprung Rich Model, Definition | V |
+| Martin Fowler, „AnemicDomainModel“, https://martinfowler.com/bliki/AnemicDomainModel.html | Definition anämisches Modell, Datum 25.11.2003 | V |
+| Eric Evans, _Domain-Driven Design_ (Addison-Wesley, 2003) | Bausteine; Zitate zu Entity, Value Object, Application Layer, S. 128 über das E-Book | Zitate V, Buch N (nur als Buch) |
+| Robert C. Martin, „The Clean Architecture“ (2012), https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html | Dependency Rule, Datum 13.08.2012 | V |
+| John Ousterhout, _A Philosophy of Software Design_ (2018), https://web.stanford.edu/~ouster/cgi-bin/aposd.php | tiefe Module | Seite V, Definition N (nur im Buch) |
+| Vaughn Vernon, „Effective Aggregate Design“ I–III (2011), https://www.dddcommunity.org/library/vernon_2011/ | vier Regeln, eine Aggregat-Instanz pro Transaktion als Faustregel, vier Gründe für Ausnahmen | V (Teil I und II; Teil III nur überflogen) |
+| Vlad Khononov, _Learning Domain-Driven Design_ (O'Reilly, 2021), Kap. 5–7 und 10, https://www.oreilly.com/library/view/learning-domain-driven-design/9781098100124/ | Entscheidungsbaum Transaction Script / Active Record / Domain Model / Event-Sourced | Struktur S, Zweige N (Bezahlschranke, 403) |
 | Microsoft, _.NET Microservices: Architecture for Containerized .NET Applications_, Kapitel [DDD-orientierter Microservice](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice.md), [Domain Model](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/microservice-domain-model.md), [Persistenzschicht](https://raw.githubusercontent.com/dotnet/docs/main/docs/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design.md) | DDD nur bei komplexer Fachlogik; Aggregat-Definition; Repository pro Aggregat; Bogard-Zitat | V |
-| Jimmy Bogard, „Vertical Slice Architecture“, https://www.jimmybogard.com/vertical-slice-architecture/ | Gegenstimme: Schnitt nach Features | S |
+| Jimmy Bogard, „Vertical Slice Architecture“, https://www.jimmybogard.com/vertical-slice-architecture/ | Gegenstimme: Schnitt nach Features | V |
