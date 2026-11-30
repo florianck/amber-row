@@ -65,9 +65,9 @@ export function RecoveryCodeNotice({ recoveryCode, occasion }: RecoveryCodeNotic
         >
           {(field) => <field.CheckboxField label={t("recoveryCode.stored")} />}
         </form.AppField>
-        <form.AppForm>
-          <form.SubmitButton pending={false}>{t(texts.continue)}</form.SubmitButton>
-        </form.AppForm>
+        <Button type="submit" className="w-full">
+          {t(texts.continue)}
+        </Button>
       </AuthForm>
     </section>
   );
