@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import type { SpiritCategory } from "../../../apiClient/generated/data-contracts";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { GuestMenu } from "../GuestMenu";
@@ -45,7 +46,7 @@ const menu = aMenu({
   ],
 });
 
-function renderMenu(spiritCategory?: string) {
+function renderMenu(spiritCategory?: SpiritCategory) {
   server.use(menuHandlers.menu("c1", menu));
   return renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={spiritCategory} />, {
     path: spiritCategory === undefined ? "/menu/c1" : `/menu/c1?spiritCategory=${spiritCategory}`,

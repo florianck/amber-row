@@ -6,7 +6,7 @@ import { bottleQueries } from "./bottleQueries";
 import { BottleGlyph } from "../../components/bottle-glyph";
 import { EmptyCabinet } from "./lib/EmptyCabinet";
 import { formatNumber } from "../../i18n/numbers";
-import { spiritCategories } from "./lib/spiritCategories";
+import { spiritCategories } from "../../apiClient/spiritCategories";
 
 function RuleHeading({ id, children }: { id: string; children: string }) {
   return (

@@ -1,8 +1,9 @@
+import { isNotFound } from "@tanstack/react-router";
 import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
 import { server } from "../../testing/server";
 import { authApi } from "../apiClient";
-import { AppError, callApi } from "../appError";
+import { AppError, callApi, orNotFound, problemMessageFrom } from "../appError";
 
 const credentials = { username: "florian", password: "correct horse battery" };
 
@@ -42,4 +43,31 @@ test("a call that never reached the server is not turned into an app error", asy
   const error = await callApi(authApi.signIn(credentials)).catch((thrown: unknown) => thrown);
 
   expect(error).toBeInstanceOf(TypeError);
+});
+
+test("a 404 while loading a page means the page is not found", async () => {
+  await expect(orNotFound(Promise.reject(new AppError(404, "cabinets.not-found")))).rejects.toSatisfy(isNotFound);
+});
+
+test("any other failure while loading a page stays that failure", async () => {
+  await expect(orNotFound(Promise.reject(new AppError(500, undefined)))).rejects.toEqual(new AppError(500, undefined));
+});
+
+test("a page that loads resolves to what it loaded", async () => {
+  await expect(orNotFound(Promise.resolve("Zuhause"))).resolves.toBe("Zuhause");
+});
+
+const messages = { "cabinets.name-required": "validation.nameRequired" } as const;
+
+test("a known problem code names its message", () => {
+  expect(problemMessageFrom(messages, new AppError(400, "cabinets.name-required"))).toBe("validation.nameRequired");
+});
+
+test.each([
+  ["an unknown code", new AppError(400, "cabinets.something-new")],
+  ["no code", new AppError(500, undefined)],
+  ["an inherited property name", new AppError(400, "toString")],
+  ["not an app error", new TypeError("Failed to fetch")],
+])("a problem with %s is unexpected", (_, error) => {
+  expect(problemMessageFrom(messages, error)).toBe("errors.unexpected");
 });

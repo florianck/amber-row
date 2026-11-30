@@ -1,5 +1,5 @@
 import type { ParseKeys, TFunction } from "i18next";
-import { AppError } from "../../../apiClient/appError";
+import { type ProblemMessageOf, problemMessageFrom } from "../../../apiClient/appError";
 
 const problemMessages = {
   "auth.bootstrap-code-wrong": "errors.bootstrapCodeWrong",
@@ -19,15 +19,10 @@ const problemMessages = {
   "auth.deletion-not-confirmed": "errors.deletionNotConfirmed",
 } as const;
 
-export type ProblemMessage = (typeof problemMessages)[keyof typeof problemMessages] | "errors.unexpected";
-
-function isKnownProblem(code: string | undefined): code is keyof typeof problemMessages {
-  return code !== undefined && Object.hasOwn(problemMessages, code);
-}
+export type ProblemMessage = ProblemMessageOf<typeof problemMessages>;
 
 export function problemMessage(error: unknown): ProblemMessage {
-  const code = error instanceof AppError ? error.code : undefined;
-  return isKnownProblem(code) ? problemMessages[code] : "errors.unexpected";
+  return problemMessageFrom(problemMessages, error);
 }
 
 const minimumPasswordLength = 12;
