@@ -12,7 +12,10 @@
     "gates:test": "node --test --test-reporter=dot \"tools/repo-gates/tests/**/*.test.ts\"",
     "deploy": "node tools/deploy/src/cli.ts",
     "deploy:typecheck": "tsc --project tools/deploy",
-    "deploy:test": "node --test --test-reporter=dot \"tools/deploy/tests/**/*.test.ts\""
+    "deploy:test": "node --test --test-reporter=dot \"tools/deploy/tests/**/*.test.ts\"",
+    "backup": "node tools/backup/src/cli.ts",
+    "backup:typecheck": "tsc --project tools/backup",
+    "backup:test": "node --test --test-reporter=dot \"tools/backup/tests/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "22.20.7",

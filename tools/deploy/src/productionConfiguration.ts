@@ -1,8 +1,16 @@
 import { readFileSync } from "node:fs";
 
-export type SettingLocation = "github-environment-secret" | "github-environment-variable" | "vercel-production";
+export type SettingLocation =
+  | "github-environment-secret"
+  | "github-environment-variable"
+  | "github-repository-variable"
+  | "vercel-production";
 
-export type Setting = { name: string; location: SettingLocation; optional?: boolean };
+export const workflows = ["deploy", "backup", "photo-sweep"] as const;
+
+export type Workflow = (typeof workflows)[number];
+
+export type Setting = { name: string; location: SettingLocation; workflows?: readonly Workflow[]; optional?: boolean };
 
 export type ProductionConfiguration = { state: "absent" | "partial" | "complete"; missing: string[] };
 
@@ -11,18 +19,29 @@ export const productionSettingsFile = new URL("../production-settings.json", imp
 export const readProductionSettings = (): Setting[] =>
   (JSON.parse(readFileSync(productionSettingsFile, "utf8")) as { settings: Setting[] }).settings;
 
-export const isGitHubSetting = ({ location }: Setting): boolean => location !== "vercel-production";
+export const isWorkflow = (name: string): name is Workflow => (workflows as readonly string[]).includes(name);
 
-export const isRequiredGitHubSetting = (setting: Setting): boolean => isGitHubSetting(setting) && setting.optional !== true;
+export const isUsedBy =
+  (workflow: Workflow) =>
+  (setting: Setting): boolean =>
+    (setting.workflows ?? []).includes(workflow);
 
-export const checkProductionConfiguration = (
+export const isRequiredBy =
+  (workflow: Workflow) =>
+  (setting: Setting): boolean =>
+    isUsedBy(workflow)(setting) && setting.optional !== true;
+
+export const checkWorkflowConfiguration = (
   settings: readonly Setting[],
+  workflow: Workflow,
   environment: Readonly<Record<string, string | undefined>>,
 ): ProductionConfiguration => {
-  const gitHubSettings = settings.filter(isRequiredGitHubSetting).map(({ name }) => name);
-  const missing = gitHubSettings.filter((name) => (environment[name] ?? "") === "");
+  const required = settings.filter(isRequiredBy(workflow));
+  const isSet = ({ name }: Setting): boolean => (environment[name] ?? "") !== "";
+  const missing = required.filter((setting) => !isSet(setting)).map(({ name }) => name);
   if (missing.length === 0) {
     return { state: "complete", missing };
   }
-  return { state: missing.length === gitHubSettings.length ? "absent" : "partial", missing };
+  const ownSettings = required.filter((setting) => setting.workflows?.length === 1);
+  return { state: ownSettings.some(isSet) ? "partial" : "absent", missing };
 };

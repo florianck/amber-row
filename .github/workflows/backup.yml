@@ -1,0 +1,53 @@
+name: Nightly backup
+
+on:
+  # GitHub e-mails a failed scheduled run to the user who last changed this cron line, if their notification settings send failed workflow runs by e-mail.
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Back up the production database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+      - name: Check the backup configuration
+        id: configuration
+        env:
+          NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: node tools/deploy/src/cli.ts check-configuration backup
+      - name: Install age
+        if: steps.configuration.outputs.configured == 'true'
+        run: sudo apt-get update && sudo apt-get install --yes age
+      - name: Install the backup tooling
+        if: steps.configuration.outputs.configured == 'true'
+        run: npm ci
+      - name: Dump the database, encrypted to the Operator's public key
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          DATABASE_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup"
+          npm run backup -- dump --output "$RUNNER_TEMP/backup/amber-row-$(date --utc +%Y-%m-%dT%H-%M-%SZ).dump.age"
+      - uses: actions/upload-artifact@v7
+        if: steps.configuration.outputs.configured == 'true'
+        with:
+          name: database-backup
+          path: ${{ runner.temp }}/backup/*.dump.age
+          retention-days: 30
+          if-no-files-found: error

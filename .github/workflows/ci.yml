@@ -41,6 +41,7 @@ jobs:
       - run: npm run gates:test
       - run: npm run deploy:typecheck
       - run: npm run deploy:test
+      - run: npm run backup:typecheck
       - name: Check every tracked file
         run: npm run gates -- files
       - name: Check that the pull request keeps every test
@@ -354,10 +355,38 @@ jobs:
           "$RUNNER_TEMP/migration-bundle/efbundle" --connection "$CONNECTION_STRING" | tee "$RUNNER_TEMP/second-run.log"
           grep --quiet --fixed-strings "No migrations were applied." "$RUNNER_TEMP/second-run.log"
 
+  backup-rehearsal:
+    name: Backup and restore rehearsal
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v7
+        with:
+          name: migration-bundle
+          path: ${{ runner.temp }}/migration-bundle
+      - run: chmod +x "$RUNNER_TEMP/migration-bundle/efbundle"
+      - name: Install age
+        run: sudo apt-get update && sudo apt-get install --yes age
+      - run: npm ci
+      - name: Dump, encrypt, decrypt and restore a migrated database with a throwaway age key pair
+        run: npm run backup:test
+        env:
+          MIGRATION_BUNDLE: ${{ runner.temp }}/migration-bundle/efbundle
+
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
+    needs: [repository, renovate-config, backend, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle, backup-rehearsal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
@@ -385,7 +414,7 @@ jobs:
         id: configuration
         env:
           NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
-        run: node tools/deploy/src/cli.ts check-configuration
+        run: node tools/deploy/src/cli.ts check-configuration deploy
       - uses: actions/setup-dotnet@v6
         if: steps.configuration.outputs.configured == 'true'
         with:
