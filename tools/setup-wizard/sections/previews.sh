@@ -121,14 +121,14 @@ _previews_run() {
   jq -r '.workflow_runs[0].id' <<<"$runs"
 }
 
-_previews_branch_id() {
+preview_branch_id() {
   neonctl branches list --project-id "$(recall NEON_PROJECT_ID)" --output json |
-    jq -r --arg name "preview/pr-$1" '(.branches // .)[] | select(.name == $name) | .id'
+    jq -r --arg name "preview/pr-$1" '(if type == "array" then . else .branches end)[] | select(.name == $name) | .id'
 }
 
 _previews_bucket_cors() {
   local branch endpoint
-  branch=$(_previews_branch_id "$1")
+  branch=$(preview_branch_id "$1")
   endpoint=$(neon_api GET "/projects/$(recall NEON_PROJECT_ID)/branches/$branch/storage" | jq -r .s3_endpoint)
   if cors_allows "${endpoint%/}/$(recall PHOTO_STORE_BUCKET_NAME)/cors-check" "$2"; then
     record_check previews "Preview photo bucket CORS" pass "the branched bucket allows GET from $2"
@@ -144,7 +144,7 @@ _previews_close_test_pull_request() {
   github "pulls/$number" --method PATCH -f state=closed >/dev/null
   run=$(_previews_run "$branch" 2)
   wait_for_run "$run" || true
-  if [[ -z "$(_previews_branch_id "$number")" && "$(step_conclusion "$run" "Remove the preview" \
+  if [[ -z "$(preview_branch_id "$number")" && "$(step_conclusion "$run" "Remove the preview" \
     "Delete the Neon branch with its photo bucket branch, prune the images and update the comment")" == "success" ]]; then
     record_check previews "Closing deletes the Neon branch and prunes its images" pass "run $run"
   else

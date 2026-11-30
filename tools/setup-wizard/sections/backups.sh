@@ -93,7 +93,7 @@ _backups_restore_rehearsal() {
     record_check backups "Restore rehearsal" fail "row counts differ"
   fi
   neonctl branches delete "$branch" --project-id "$project" >/dev/null
-  if neonctl branches list --project-id "$project" --output json | jq -e --arg b "$branch" '(.branches // .) | any(.name == $b)' >/dev/null; then
+  if neonctl branches list --project-id "$project" --output json | jq -e --arg b "$branch" '(if type == "array" then . else .branches end) | any(.name == $b)' >/dev/null; then
     record_check backups "Rehearsal branch deleted" fail "$branch still exists"
   else
     record_check backups "Rehearsal branch deleted" pass "$branch deleted"

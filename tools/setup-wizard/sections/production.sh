@@ -86,7 +86,7 @@ _production_neon_project() {
     return 1
   fi
   local branches
-  branches=$(neonctl branches list --project-id "$NEON_PROJECT_ID" --output json | jq '.branches // .')
+  branches=$(neonctl branches list --project-id "$NEON_PROJECT_ID" --output json | jq 'if type == "array" then . else .branches end')
   remember NEON_PRODUCTION_BRANCH_ID "$(jq -r '.[] | select(.default) | .id' <<<"$branches")"
   remember NEON_PRODUCTION_BRANCH "$(jq -r '.[] | select(.default) | .name' <<<"$branches")"
   remember NEON_DATABASE_NAME amberrow
