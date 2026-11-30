@@ -11,7 +11,7 @@ import {
   storageCredential,
 } from "./neon.ts";
 import { npgsqlConnectionString } from "./postgresConnection.ts";
-import { run } from "./run.ts";
+import { runWithSecretArguments } from "./run.ts";
 import { deleteImage, deployPreview as deployToVercel, listImages, listRepositories, removeAlias, setAlias } from "./vercel.ts";
 
 export type PreviewSettings = {
@@ -39,10 +39,6 @@ export const previewHost = (aliasPrefix: string, pullRequest: number): string =>
   return `${label}.vercel.app`;
 };
 
-const mask = (secret: string): void => {
-  console.log(`::add-mask::${secret}`);
-};
-
 const refuseProduction = (branch: Branch): Branch => {
   if (branch.default) {
     throw new Error(`The Neon branch ${branch.name} (${branch.id}) is the project's default branch, which serves production.`);
@@ -61,7 +57,7 @@ const pruneImagesOf = (settings: PreviewSettings, pullRequest: number, deployedC
 };
 
 const migrate = (migrationBundle: string, connectionString: string): void => {
-  console.log(run(migrationBundle, ["--connection", connectionString]));
+  console.log(runWithSecretArguments(migrationBundle, ["--connection", connectionString], "The migration bundle"));
 };
 
 export const deployPreview = async (
@@ -78,9 +74,6 @@ export const deployPreview = async (
   const pooled = await connectionString(true);
   const storage = await objectStorageEndpoint(neon, branch);
   const photos = await storageCredential(neon, branch, photoCredentialName);
-  for (const secret of [direct, pooled, photos.secretKey]) {
-    mask(secret);
-  }
   console.log(`Migrating the Neon branch ${name} (${branch.id}).`);
   migrate(migrationBundle, direct);
   const deploymentUrl = deployToVercel({

@@ -138,14 +138,16 @@ describe("deploy-preview command", { concurrency: true }, () => {
     assert.deepEqual(Object.keys(envOf(after.deploys?.[0])).sort(), readSetPerPreviewDeployment().sort());
   });
 
-  test("masks every secret it derives before it uses one", async () => {
-    const { output } = await deployPreview();
+  for (const failing of ["FAKE_MIGRATION_EXIT_CODE", "FAKE_DEPLOY_EXIT_CODE"]) {
+    test(`never prints a secret it derives, even when a command fails (${failing})`, async () => {
+      const { status, output } = await deployPreview({ env: { [failing]: "1" } });
 
-    for (const secret of ["nsk_1", 'Password="pa;ss"']) {
-      const mask = output.split("\n").findIndex((line) => line.startsWith("::add-mask::") && line.includes(secret));
-      assert.ok(mask >= 0, `no mask for ${secret}`);
-    }
-  });
+      assert.equal(status, 1);
+      for (const secret of ["pa;ss", "nsk_1"]) {
+        assert.ok(!output.includes(secret), `the output shows ${secret}:\n${output}`);
+      }
+    });
+  }
 
   test("posts one comment with the preview address and updates it on the next push", async () => {
     const first = await deployPreview();

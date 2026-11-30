@@ -18,6 +18,9 @@ if (args[0] === "vcr" && args[1] === "ls") {
   print({ deleted: args[4] });
 } else if (args[0] === "api") {
   print(state.deployments[args[1].replace("/v13/deployments/", "")]);
+} else if (args[0] === "deploy" && process.env.FAKE_DEPLOY_EXIT_CODE) {
+  process.stderr.write("Error: the deployment failed\n");
+  process.exitCode = Number(process.env.FAKE_DEPLOY_EXIT_CODE);
 } else if (args[0] === "deploy") {
   state.deploys ??= [];
   const url = `https://amber-row-${state.deploys.length + 1}.vercel.app`;
