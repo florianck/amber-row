@@ -12,6 +12,8 @@ public sealed class AmberRowApp(string connectionString, TimeProvider? clock = n
 
     public string ConnectionString => connectionString;
 
+    public string? WebRoot { get; init; }
+
     public HttpClient CreateBrowser() =>
         CreateClient(
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
@@ -24,6 +26,11 @@ public sealed class AmberRowApp(string connectionString, TimeProvider? clock = n
         if (clock is not null)
         {
             builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        }
+
+        if (WebRoot is not null)
+        {
+            builder.UseSetting(WebHostDefaults.WebRootKey, WebRoot);
         }
     }
 }
