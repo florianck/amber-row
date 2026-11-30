@@ -206,6 +206,34 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Editing_a_Bottle_keeps_its_photo()
+    {
+        var photo = (await Store(Jpeg)).Succeeded();
+        var bottle = (await Add(photo.Value)).Succeeded();
+
+        var edited = (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.Edit(
+                    bottle.Id,
+                    new BottleChanges
+                    {
+                        Draft = new BottleDraft
+                        {
+                            Name = "Metaxa 7 Stars",
+                            SpiritCategory = SpiritCategory.BrandyAndCognac,
+                        },
+                        OffMenu = true,
+                    },
+                    Cancellation
+                )
+            )
+        ).Succeeded();
+
+        Assert.Equal("Metaxa 7 Stars", edited.Name);
+        Assert.Equal(photo, (await Find(bottle.Id)).Succeeded().Photo);
+    }
+
+    [Fact]
     public async Task A_Bottle_without_a_photo_gets_one_by_replacing()
     {
         var bottle = (await Add(photo: null)).Succeeded();

@@ -41,6 +41,7 @@ test("the Bottles are listed under one heading per Spirit Category, in the fixed
   ).toEqual(["Lagavulin 16Amber Spirit · 16 Jahre · 43 %›", "Talisker 10Amber Spirit · 10 Jahre · 45,8 %›"]);
   expect(within(whisky).getByRole("link", { name: /Lagavulin 16/u })).toHaveAttribute("href", "/bottles/b2");
   expect(screen.getByText("4 Flaschen auf der Karte")).toBeVisible();
+  expect(screen.queryByText("Ausgetrunken")).not.toBeInTheDocument();
 });
 
 test("a row shows only the facts the Bottle has", async () => {
@@ -73,7 +74,7 @@ test("a row shows only the facts the Bottle has", async () => {
 });
 
 test("one Bottle on the Menu is counted in the singular", async () => {
-  server.use(bottleHandlers.list("c1", [aListedBottle(), aListedBottle({ id: "b2", onMenu: false })]));
+  server.use(bottleHandlers.list("c1", [aListedBottle(), aListedBottle({ id: "b2", offMenu: true, onMenu: false })]));
   renderWithProviders(<CabinetBottles cabinetId="c1" />);
 
   expect(await screen.findByText("1 Flasche auf der Karte")).toBeVisible();
@@ -123,4 +124,61 @@ test("a row shows the Bottle's photo, or the bottle outline without one", async 
   const withPhoto = await screen.findByRole("link", { name: /Metaxa 12 Stars/u });
   expect(withPhoto.querySelector("img")).toHaveAttribute("src", "http://localhost:9000/photos/abc");
   expect(screen.getByRole("link", { name: /Metaxa 7 Stars/u }).querySelector("img")).toBeNull();
+});
+
+test("Off-menu Bottles follow the Spirit Categories, and Finished ones wait collapsed at the end", async () => {
+  server.use(
+    bottleHandlers.list("c1", [
+      aListedBottle({ id: "b1", name: "Ardbeg 10", spiritCategory: "whisky", finished: true, onMenu: false }),
+      aListedBottle({ id: "b2", name: "Diplomático", spiritCategory: "rum" }),
+      aListedBottle({
+        id: "b3",
+        name: "Hennessy XO",
+        spiritCategory: "brandy-and-cognac",
+        offMenu: true,
+        onMenu: false,
+      }),
+      aListedBottle({ id: "b4", name: "Port Ellen", spiritCategory: "whisky", offMenu: true, onMenu: false }),
+      aListedBottle({
+        id: "b5",
+        name: "Zacapa 23",
+        spiritCategory: "rum",
+        offMenu: true,
+        finished: true,
+        onMenu: false,
+      }),
+    ]),
+  );
+  const { person } = renderWithProviders(<CabinetBottles cabinetId="c1" />);
+
+  const headings = await screen.findAllByRole("heading", { level: 2 });
+  expect(headings.map((heading) => heading.textContent)).toEqual(["Rum", "Nicht auf der Karte"]);
+  expect(within(screen.getByRole("region", { name: "Rum" })).getAllByRole("link")).toHaveLength(1);
+  expect(
+    within(screen.getByRole("region", { name: "Nicht auf der Karte" }))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual(["/bottles/b3", "/bottles/b4"]);
+  expect(screen.getByText("1 Flasche auf der Karte")).toBeVisible();
+  const finished = screen.getByRole("group", { name: /^Ausgetrunken\s?2$/u });
+  expect(within(finished).getByRole("link", { name: /Ardbeg 10/u })).not.toBeVisible();
+
+  await person.click(screen.getByText("Ausgetrunken"));
+
+  expect(
+    within(finished)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual(["/bottles/b1", "/bottles/b5"]);
+  expect(within(finished).getByRole("link", { name: /Zacapa 23/u })).toBeVisible();
+});
+
+test("a Cabinet with only Finished Bottles shows no empty sections", async () => {
+  server.use(bottleHandlers.list("c1", [aListedBottle({ finished: true, onMenu: false })]));
+  renderWithProviders(<CabinetBottles cabinetId="c1" />);
+
+  expect(await screen.findByText("0 Flaschen auf der Karte")).toBeVisible();
+  expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+  expect(screen.getByRole("group", { name: /^Ausgetrunken\s?1$/u })).toContainElement(screen.getByText("Ausgetrunken"));
+  expect(screen.getByText("Ausgetrunken")).toBeVisible();
 });

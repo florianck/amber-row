@@ -29,6 +29,11 @@ internal static class BottlesEndpoints
             .WithName("GetBottle")
             .ProducesProblem(StatusCodes.Status404NotFound);
         bottles
+            .MapPatch("/bottles/{id:guid}", Edit)
+            .WithName("EditBottle")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
             .MapPut("/bottles/{id:guid}/photo", ReplacePhoto)
             .WithName("ReplaceBottlePhoto")
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -113,4 +118,15 @@ internal static class BottlesEndpoints
             error => error.ToProblem()
         );
     }
+
+    private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> Edit(
+        Guid id,
+        BottleChanges changes,
+        Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (await bottles.Edit(new BottleId(id), changes.ToDomain(), cancellationToken)).Match<
+            Results<Ok<Bottle>, ProblemHttpResult>
+        >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
 }

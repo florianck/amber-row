@@ -29,6 +29,10 @@ internal sealed record Bottle
 
     public required string? PrivateNote { get; init; }
 
+    public required bool OffMenu { get; init; }
+
+    public required bool Finished { get; init; }
+
     public required string? PhotoUrl { get; init; }
 
     public required bool OnMenu { get; init; }
@@ -52,6 +56,8 @@ internal sealed record Bottle
             AlcoholByVolume = details.AlcoholByVolume,
             VolumeInMillilitres = details.VolumeInMillilitres,
             PrivateNote = details.PrivateNote,
+            OffMenu = details.OffMenu,
+            Finished = details.Finished,
             PhotoUrl = photos.Of(details.Photo),
             OnMenu = details.OnMenu,
             SourceLanguage = details.SourceLanguage,

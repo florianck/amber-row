@@ -11,7 +11,14 @@ export function ReplacePhoto({ bottle }: { bottle: Bottle }) {
   const replace = useMutation(bottleMutations.replacePhoto(useQueryClient()));
   const label = bottle.photoUrl === null ? t("photo.add") : t("photo.replace");
   return (
-    <div className="mx-5 mt-2.5">
+    <section aria-label={t("photo.section")} className="mt-2.5 flex flex-col gap-2.5">
+      {bottle.photoUrl === null ? null : (
+        <img
+          src={bottle.photoUrl}
+          alt={t("photo.ofBottle", { name: bottle.name })}
+          className="h-40 w-full rounded-card bg-surface object-contain"
+        />
+      )}
       <PhotoPicker
         label={label}
         onPicked={(photo) => {
@@ -23,10 +30,10 @@ export function ReplacePhoto({ bottle }: { bottle: Bottle }) {
         {replace.isPending ? t("photo.replacing") : label}
       </PhotoPicker>
       {replace.error === null ? null : (
-        <p role="alert" className="mt-2 text-center text-[13.5px] text-danger">
+        <p role="alert" className="text-center text-[13.5px] text-danger">
           {t(problemMessage(replace.error))}
         </p>
       )}
-    </div>
+    </section>
   );
 }

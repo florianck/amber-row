@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { addABottleByHand, chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
@@ -11,12 +12,6 @@ async function openANewCabinet(page: Page) {
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
   await expect(page.getByRole("heading", { name: "Noch keine Flaschen" })).toBeVisible();
-}
-
-async function chooseSpiritCategory(page: Page, category: string) {
-  await page.getByRole("button", { name: /^Spirituosenart/u }).click();
-  await page.getByRole("dialog", { name: "Spirituosenart" }).getByRole("button", { name: category }).click();
-  await expect(page.getByRole("dialog", { name: "Spirituosenart" })).toHaveCount(0);
 }
 
 test("an Owner adds a Bottle by hand, lands on its page and finds it under its Spirit Category", async ({ page }) => {
@@ -69,25 +64,9 @@ test("an Owner adds a Bottle by hand, lands on its page and finds it under its S
 test("two identical Bottles are two Bottles, each under its Spirit Category", async ({ page }) => {
   await openANewCabinet(page);
 
-  for (const [name, category] of [
-    ["Monkey 47", "Gin"],
-    ["Monkey 47", "Gin"],
-    ["Lagavulin 16", "Whisky"],
-  ] as const) {
-    await page
-      .getByRole("navigation", { name: "Barschrank" })
-      .getByRole("button", { name: "Flasche hinzufügen" })
-      .click();
-    await page
-      .getByRole("dialog", { name: "Flasche hinzufügen" })
-      .getByRole("link", { name: /Ohne Foto/u })
-      .click();
-    await page.getByRole("textbox", { name: "Name" }).fill(name);
-    await chooseSpiritCategory(page, category);
-    await page.getByRole("button", { name: "Speichern" }).click();
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
-  }
+  await addABottleByHand(page, "Monkey 47", "Gin");
+  await addABottleByHand(page, "Monkey 47", "Gin");
+  await addABottleByHand(page, "Lagavulin 16", "Whisky");
 
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Whisky", "Gin"]);
   await expect(page.getByRole("region", { name: "Gin" }).getByRole("link")).toHaveCount(2);

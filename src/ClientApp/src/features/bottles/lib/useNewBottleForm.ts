@@ -16,7 +16,7 @@ export function useNewBottleForm(cabinetId: string) {
     validationLogic: revalidateLogic(),
     onSubmit: ({ value }) => {
       add.mutate(
-        { cabinetId, bottle: toNewBottle(value, storedNewBottlePhoto()) },
+        { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },
         {
           onSuccess: (bottle) => {
             toasts.add({ title: t("form.saved") });

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
@@ -54,14 +55,8 @@ async function chooseFromTheLibrary(page: Page, open: () => Promise<void>, file:
   await (await chooser).setFiles(file);
 }
 
-async function chooseSpiritCategory(page: Page, category: string) {
-  await page.getByRole("button", { name: /^Spirituosenart/u }).click();
-  await page.getByRole("dialog", { name: "Spirituosenart" }).getByRole("button", { name: category }).click();
-  await expect(page.getByRole("dialog", { name: "Spirituosenart" })).toHaveCount(0);
-}
-
 async function saveTheBottle(page: Page, name: string, category: string) {
-  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
   await chooseSpiritCategory(page, category);
   await expect(page.getByText("Foto wird hochgeladen …")).toHaveCount(0);
   await page.getByRole("button", { name: "Speichern" }).click();
@@ -148,18 +143,17 @@ test("Foto ersetzen gives a saved Bottle a new photo under a new key", async ({ 
   );
   await saveTheBottle(page, "Monkey 47", "Gin");
   const first = (await (await photoOnThePage(page, "Monkey 47")).getAttribute("src")) ?? "";
+  const replacement = await aPhoneSizedPhoto(page);
 
-  await chooseFromTheLibrary(
-    page,
-    () => page.getByRole("button", { name: "Foto ersetzen" }).click(),
-    await aPhoneSizedPhoto(page),
-  );
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await expect(page.getByRole("img", { name: "Foto von Monkey 47" })).toHaveAttribute("src", first);
+  await chooseFromTheLibrary(page, () => page.getByRole("button", { name: "Foto ersetzen" }).click(), replacement);
 
   const photo = page.getByRole("img", { name: "Foto von Monkey 47" });
   await expect(photo).not.toHaveAttribute("src", first);
   const replaced = (await photo.getAttribute("src")) ?? "";
   expect(replaced).toMatch(/\/[0-9a-f]{32}$/u);
-  await page.reload();
-  await expect(photo).toHaveAttribute("src", replaced);
+  await page.getByRole("link", { name: "Abbrechen, zurück zur Flasche" }).click();
+  await expect(await photoOnThePage(page, "Monkey 47")).toHaveAttribute("src", replaced);
   expect((await page.request.get(first)).status()).toBe(200);
 });

@@ -83,6 +83,93 @@ public sealed class Bottle
             return BottlesErrors.CabinetNotFound;
         }
 
+        if (Validated(draft).IsFailure(out var invalid, out var valid))
+        {
+            return invalid;
+        }
+
+        var bottle = new Bottle(
+            BottleId.NewRandom(),
+            owner,
+            cabinet,
+            valid.Name,
+            valid.SpiritCategory,
+            LanguageTag.SourceLanguage
+        )
+        {
+            Photo = valid.Photo,
+            IsOffMenu = false,
+            IsFinished = false,
+        };
+        bottle.Take(valid);
+        if (!bottle.texts.Exists(entry => entry.Language == LanguageTag.SourceLanguage))
+        {
+            bottle.texts.Insert(0, BottleTexts.Empty(LanguageTag.SourceLanguage));
+        }
+
+        return bottle;
+    }
+
+    public Result Change(BottleChanges changes)
+    {
+        if (changes.Draft is { } draft)
+        {
+            if (Validated(draft).IsFailure(out var invalid, out var valid))
+            {
+                return invalid;
+            }
+
+            Name = valid.Name;
+            SpiritCategory = valid.SpiritCategory;
+            Take(valid);
+        }
+
+        IsOffMenu = changes.OffMenu ?? IsOffMenu;
+        IsFinished = changes.Finished ?? IsFinished;
+        return Result.Success;
+    }
+
+    public Result ReplacePhoto(string key)
+    {
+        if (PhotoKey.Parse(key).IsFailure(out var invalid, out var photo))
+        {
+            return invalid;
+        }
+
+        Photo = photo;
+        return Result.Success;
+    }
+
+    public BottleTexts TextsIn(LanguageTag language) =>
+        texts.Find(entry => entry.Language == language)
+        ?? texts.Find(entry => entry.Language == language.Primary)
+        ?? texts.Single(entry => entry.Language == SourceLanguage);
+
+    private void Take(ValidDraft valid)
+    {
+        Producer = valid.Producer;
+        Style = valid.Style;
+        Country = valid.Country;
+        Region = valid.Region;
+        AgeInYears = valid.AgeInYears;
+        AlcoholByVolume = valid.AlcoholByVolume;
+        VolumeInMillilitres = valid.VolumeInMillilitres;
+        PrivateNote = valid.PrivateNote;
+        foreach (var entry in valid.Texts)
+        {
+            if (texts.Find(existing => existing.Language == entry.Language) is { } existing)
+            {
+                existing.Replace(entry);
+            }
+            else
+            {
+                texts.Add(entry);
+            }
+        }
+    }
+
+    private static Result<ValidDraft> Validated(BottleDraft draft)
+    {
         if (Problem(draft) is { } problem)
         {
             return problem;
@@ -103,46 +190,37 @@ public sealed class Bottle
             return invalidTexts;
         }
 
-        var bottle = new Bottle(
-            BottleId.NewRandom(),
-            owner,
-            cabinet,
+        var valid = new ValidDraft(
             draft.Name.Trim(),
             draft.SpiritCategory.GetValueOrDefault(),
-            LanguageTag.SourceLanguage
-        )
-        {
-            Producer = Typed.Text(draft.Producer),
-            Style = Typed.Text(draft.Style),
-            Country = country.Code,
-            Region = Typed.Text(draft.Region),
-            AgeInYears = draft.AgeInYears,
-            AlcoholByVolume = draft.AlcoholByVolume,
-            VolumeInMillilitres = draft.VolumeInMillilitres,
-            PrivateNote = Typed.Text(draft.PrivateNote),
-            Photo = photo.Key,
-            IsOffMenu = false,
-            IsFinished = false,
-        };
-        bottle.texts.AddRange(typedTexts);
-        return bottle;
+            Typed.Text(draft.Producer),
+            Typed.Text(draft.Style),
+            country.Code,
+            Typed.Text(draft.Region),
+            draft.AgeInYears,
+            draft.AlcoholByVolume,
+            draft.VolumeInMillilitres,
+            Typed.Text(draft.PrivateNote),
+            photo.Key,
+            typedTexts
+        );
+        return valid;
     }
 
-    public Result ReplacePhoto(string key)
-    {
-        if (PhotoKey.Parse(key).IsFailure(out var invalid, out var photo))
-        {
-            return invalid;
-        }
-
-        Photo = photo;
-        return Result.Success;
-    }
-
-    public BottleTexts TextsIn(LanguageTag language) =>
-        texts.Find(entry => entry.Language == language)
-        ?? texts.Find(entry => entry.Language == language.Primary)
-        ?? texts.Single(entry => entry.Language == SourceLanguage);
+    private sealed record ValidDraft(
+        string Name,
+        SpiritCategory SpiritCategory,
+        string? Producer,
+        string? Style,
+        CountryCode? Country,
+        string? Region,
+        int? AgeInYears,
+        decimal? AlcoholByVolume,
+        int? VolumeInMillilitres,
+        string? PrivateNote,
+        PhotoKey? Photo,
+        IReadOnlyList<BottleTexts> Texts
+    );
 
     private static Error? Problem(BottleDraft draft) =>
         new[]
@@ -224,11 +302,6 @@ public sealed class Bottle
             }
 
             created.Add(texts);
-        }
-
-        if (!created.Exists(entry => entry.Language == LanguageTag.SourceLanguage))
-        {
-            created.Insert(0, BottleTexts.Empty(LanguageTag.SourceLanguage));
         }
 
         return created;

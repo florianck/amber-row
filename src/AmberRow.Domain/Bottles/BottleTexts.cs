@@ -33,6 +33,14 @@ public sealed class BottleTexts
     public LanguageTexts ToLanguageTexts() =>
         new(Language.Value, Description, Nose, Palate, Finish);
 
+    internal void Replace(BottleTexts typed)
+    {
+        Description = typed.Description;
+        Nose = typed.Nose;
+        Palate = typed.Palate;
+        Finish = typed.Finish;
+    }
+
     internal static BottleTexts Empty(LanguageTag language) =>
         new(language, description: null, nose: null, palate: null, finish: null);
 

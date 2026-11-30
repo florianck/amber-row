@@ -10,6 +10,8 @@ public sealed record BottleSummary(
     string? Style,
     int? AgeInYears,
     decimal? AlcoholByVolume,
+    bool OffMenu,
+    bool Finished,
     bool OnMenu,
     PhotoKey? Photo
 )
@@ -22,6 +24,8 @@ public sealed record BottleSummary(
             bottle.Style,
             bottle.AgeInYears,
             bottle.AlcoholByVolume,
+            bottle.IsOffMenu,
+            bottle.IsFinished,
             bottle.IsOnMenu,
             bottle.Photo
         );

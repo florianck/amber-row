@@ -35,6 +35,26 @@ public sealed class Bottles(
         return BottleDetails.Of(added);
     }
 
+    public async Task<Result<BottleDetails>> Edit(
+        BottleId id,
+        BottleChanges changes,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await bottles.Find(id, cancellationToken) is not { } bottle)
+        {
+            return BottlesErrors.NotFound;
+        }
+
+        if (bottle.Change(changes).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return BottleDetails.Of(bottle);
+    }
+
     public async Task<Result<BottleSummary[]>> InCabinet(
         CabinetId cabinet,
         CancellationToken cancellationToken

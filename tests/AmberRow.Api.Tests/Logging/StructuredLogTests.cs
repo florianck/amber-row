@@ -306,5 +306,20 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         );
         using var found = await client.GetAsync(added.Headers.Location, cancellationToken);
         found.EnsureSuccessStatusCode();
+        using var edited = await client.PatchAsJsonAsync(
+            added.Headers.Location,
+            new
+            {
+                Details = new
+                {
+                    Name = "Metaxa 12 Stars",
+                    SpiritCategory = "brandy-and-cognac",
+                    PrivateNote = RequestBodyMarker,
+                },
+                Finished = true,
+            },
+            cancellationToken
+        );
+        edited.EnsureSuccessStatusCode();
     }
 }

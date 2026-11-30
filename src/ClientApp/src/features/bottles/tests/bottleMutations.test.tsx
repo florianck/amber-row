@@ -69,3 +69,36 @@ test("replacing a photo uploads it, then caches the Bottle and refetches its Cab
   expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(true);
   expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
 });
+test("editing a Bottle caches the edited Bottle and refetches only its Cabinet's list", async () => {
+  const edited = aBottle({ id: "b1", cabinetId: "c1", finished: true, onMenu: false });
+  const received: unknown[] = [];
+  server.use(bottleHandlers.edits(edited, received));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(bottleQueries.detail("b1").queryKey, aBottle({ id: "b1", cabinetId: "c1" }));
+  queryClient.setQueryData(bottleQueries.list("c1").queryKey, []);
+  queryClient.setQueryData(bottleQueries.list("c2").queryKey, []);
+  const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
+
+  await expect(result.current.mutateAsync({ bottleId: "b1", changes: { finished: true } })).resolves.toEqual(edited);
+
+  expect(received).toEqual([{ finished: true }]);
+  expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(edited);
+  expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
+});
+
+test("a refused edit changes nothing cached", async () => {
+  const cached = aBottle({ id: "b1", cabinetId: "c1" });
+  server.use(bottleHandlers.refusesEditing("b1", "bottles.not-found", 404));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(bottleQueries.detail("b1").queryKey, cached);
+  queryClient.setQueryData(bottleQueries.list("c1").queryKey, []);
+  const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
+
+  await expect(result.current.mutateAsync({ bottleId: "b1", changes: { offMenu: true } })).rejects.toMatchObject({
+    code: "bottles.not-found",
+  });
+
+  expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(cached);
+  expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(false);
+});
