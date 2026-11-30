@@ -1,0 +1,116 @@
+import { screen, waitFor } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { server } from "../../../testing/server";
+import { suggestedFields } from "../../autofill/autofillHandlers";
+import { aBottle, bottleHandlers } from "../bottleHandlers";
+import { renderPage, save, suggest } from "./newBottlePage";
+
+const metaxa = suggestedFields({
+  name: { value: "Metaxa 12 Stars", source: "label" },
+  producer: { value: "Metaxa", source: "label" },
+  spiritCategory: { value: "brandy-and-cognac", source: "label" },
+  style: { value: "Amber Spirit", source: "model-knowledge" },
+  country: { value: "GR", source: "model-knowledge" },
+  ageInYears: { value: 12, source: "label" },
+  alcoholByVolume: { value: 40.5, source: "label" },
+  description: { value: "Weich und warm.", source: "model-knowledge" },
+});
+
+const textbox = (name: string) => screen.getByRole("textbox", { name });
+
+test("the page shows the Autofill panel it is given beside the form", async () => {
+  renderPage();
+
+  expect(await screen.findByText("Autofill-Panel")).toBeVisible();
+});
+
+test("a suggestion fills the empty fields, the German way, and marks where each value came from", async () => {
+  renderPage();
+  await screen.findByRole("textbox", { name: "Name" });
+
+  suggest(metaxa);
+
+  expect(textbox("Name")).toHaveValue("Metaxa 12 Stars");
+  expect(textbox("Name")).toHaveAccessibleDescription("Vorschlag");
+  expect(textbox("Stil")).toHaveValue("Amber Spirit");
+  expect(textbox("Stil")).toHaveAccessibleDescription("Ergänzt – bitte prüfen");
+  expect(screen.getByRole("combobox", { name: "Land" })).toHaveValue("GR");
+  expect(screen.getByRole("combobox", { name: "Land" })).toHaveAccessibleDescription("Ergänzt – bitte prüfen");
+  expect(textbox("Alter (Jahre)")).toHaveValue("12");
+  expect(textbox("Alkohol (% vol.)")).toHaveValue("40,5");
+  expect(textbox("Beschreibung")).toHaveValue("Weich und warm.");
+  expect(textbox("Inhalt (ml)")).toHaveValue("");
+  expect(textbox("Inhalt (ml)")).toHaveAccessibleDescription("Nicht erkannt");
+  expect(textbox("Notiz")).not.toHaveAccessibleDescription(/Vorschlag|Ergänzt|Nicht erkannt/u);
+  const category = screen.getByRole("button", { name: "Spirituosenart Brandy & Cognac" });
+  expect(category).toHaveAccessibleDescription("Vorschlag");
+});
+
+test("a field the Owner typed in keeps their value and carries no mark", async () => {
+  const { person } = renderPage();
+  await person.type(await screen.findByRole("textbox", { name: "Name" }), "Metaxa Private Reserve");
+
+  suggest(metaxa);
+
+  expect(textbox("Name")).toHaveValue("Metaxa Private Reserve");
+  expect(textbox("Name")).not.toHaveAccessibleDescription("Vorschlag");
+  expect(textbox("Hersteller oder Brennerei")).toHaveValue("Metaxa");
+});
+
+test("changing a suggested field makes it the Owner's own and drops its mark", async () => {
+  const { person } = renderPage();
+  await screen.findByRole("textbox", { name: "Name" });
+  suggest(metaxa);
+
+  await person.type(textbox("Stil"), " Reserve");
+
+  expect(textbox("Stil")).toHaveValue("Amber Spirit Reserve");
+  expect(textbox("Stil")).not.toHaveAccessibleDescription("Ergänzt – bitte prüfen");
+});
+
+test("a country Amber Row does not know stays empty and is marked as not recognised", async () => {
+  renderPage();
+  await screen.findByRole("textbox", { name: "Name" });
+
+  suggest(suggestedFields({ country: { value: "XX", source: "label" } }));
+
+  expect(screen.getByRole("combobox", { name: "Land" })).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "Land" })).toHaveAccessibleDescription("Nicht erkannt");
+});
+
+test("a newer suggestion replaces the older one in every field the Owner left alone", async () => {
+  renderPage();
+  await screen.findByRole("textbox", { name: "Name" });
+  suggest(metaxa);
+
+  suggest(suggestedFields({ name: { value: "Lagavulin 16", source: "label" } }));
+
+  expect(textbox("Name")).toHaveValue("Lagavulin 16");
+  expect(textbox("Hersteller oder Brennerei")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "Spirituosenart Wählen" })).toHaveAccessibleDescription("Nicht erkannt");
+});
+
+test("the suggested values are saved like typed ones, without any marks", async () => {
+  const received: unknown[] = [];
+  server.use(bottleHandlers.adds(aBottle({ id: "b7", cabinetId: "c1" }), received));
+  const { person } = renderPage();
+  await screen.findByRole("textbox", { name: "Name" });
+  suggest(metaxa);
+
+  await person.click(save());
+
+  await waitFor(() => {
+    expect(received).toHaveLength(1);
+  });
+  expect(received[0]).toMatchObject({
+    name: "Metaxa 12 Stars",
+    producer: "Metaxa",
+    spiritCategory: "brandy-and-cognac",
+    style: "Amber Spirit",
+    country: "GR",
+    ageInYears: 12,
+    alcoholByVolume: 40.5,
+    volumeInMillilitres: null,
+    texts: [{ language: "de", description: "Weich und warm." }],
+  });
+});

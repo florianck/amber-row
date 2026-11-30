@@ -19,6 +19,7 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
     private const string InvitationToken = "invitation-token-c2VjcmV0LXRva2Vu";
     private const string PhotoContent = "PHOTO-BYTES-OF-A-BOTTLE";
     private const string RequestBodyMarker = "request-body-marker-31337";
+    private const string ClaudeAnswerMarker = "claude-answer-marker-4242";
 
     private readonly List<string> secrets =
     [
@@ -29,17 +30,27 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         RecoveryCode,
         InvitationToken,
         PhotoContent,
+        Convert.ToBase64String([0xFF, 0xD8, 0xFF, 0xE0, .. Encoding.UTF8.GetBytes(PhotoContent)])[
+            ..24
+        ],
         RequestBodyMarker,
+        ClaudeAnswerMarker,
+        FakeClaude.ApiKey,
     ];
+
+    private FakeClaude? claude;
 
     private ProductionApp? factory;
 
     private ProductionApp Factory =>
         factory ?? throw new InvalidOperationException("xUnit starts the app before each test.");
 
-    public async ValueTask InitializeAsync() =>
+    public async ValueTask InitializeAsync()
+    {
+        claude = await FakeClaude.Start();
+        claude.Answer = FakeClaude.Recognising(ClaudeAnswerMarker);
         factory = await postgres.StartProductionApp(
-            [new("Auth:BootstrapCode", BootstrapCode), .. photoStore.Settings],
+            [new("Auth:BootstrapCode", BootstrapCode), .. photoStore.Settings, .. claude.Settings],
             services =>
                 services
                     .AddSingleton<CapturedConsole>()
@@ -47,6 +58,7 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
                         provider.GetRequiredService<CapturedConsole>()
                     )
         );
+    }
 
     [Fact]
     public async Task The_console_log_is_one_JSON_object_per_line()
@@ -77,6 +89,11 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         {
             await factory.DisposeAsync();
         }
+
+        if (claude is not null)
+        {
+            await claude.DisposeAsync();
+        }
     }
 
     private CapturedConsole Console() => Factory.Services.GetRequiredService<CapturedConsole>();
@@ -86,7 +103,37 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         using var client = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
         await DriveThePasswordReset(client, await DriveTheAuthFlows(client));
         await DriveTheInvitationFlows(client);
-        await DriveTheBottleFlows(client, await DriveThePhotoUploads(client));
+        var photo = await DriveThePhotoUploads(client);
+        await DriveTheBottleFlows(client, photo);
+        await DriveTheAutofill(client, photo);
+    }
+
+    private async Task DriveTheAutofill(HttpClient client, string photo)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var allowance = await client.GetAsync(
+            new Uri("/api/autofill/allowance", UriKind.Relative),
+            cancellationToken
+        );
+        allowance.EnsureSuccessStatusCode();
+        using var suggested = await client.PostAsJsonAsync(
+            new Uri("/api/autofill", UriKind.Relative),
+            new { Photo = photo },
+            cancellationToken
+        );
+        suggested.EnsureSuccessStatusCode();
+        Assert.Contains(
+            ClaudeAnswerMarker,
+            await suggested.Content.ReadAsStringAsync(cancellationToken),
+            StringComparison.Ordinal
+        );
+        (claude ?? throw new InvalidOperationException("The fake Claude runs.")).Status = 529;
+        using var failed = await client.PostAsJsonAsync(
+            new Uri("/api/autofill", UriKind.Relative),
+            new { Photo = photo },
+            cancellationToken
+        );
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, failed.StatusCode);
     }
 
     private async Task<string> DriveTheAuthFlows(HttpClient client)

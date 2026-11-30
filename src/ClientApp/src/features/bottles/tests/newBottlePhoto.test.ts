@@ -2,7 +2,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { server } from "../../../testing/server";
 import { bottleHandlers } from "../bottleHandlers";
-import { forgetNewBottlePhoto, storedNewBottlePhoto, takeNewBottlePhoto, useNewBottlePhoto } from "../newBottlePhoto";
+import {
+  forgetNewBottlePhoto,
+  type NewBottlePhoto,
+  storedNewBottlePhoto,
+  takeNewBottlePhoto,
+  useNewBottlePhoto,
+  watchNewBottlePhoto,
+} from "../newBottlePhoto";
 import { aPhoto, fakeBrowserPhotos, firstPhotoSize, racingUploads, refusedAs, storedAs } from "./fakePhotos";
 
 test("a taken photo shows at once while it uploads, then the form holds only its key", async () => {
@@ -175,4 +182,23 @@ test("an upload that answers after the Owner left the form leaves no photo behin
 
   expect(result.current).toEqual({ status: "none" });
   expect(storedNewBottlePhoto()).toBeNull();
+});
+
+test("a watcher hears the photo as it is now and every change until it stops watching", async () => {
+  fakeBrowserPhotos();
+  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef"));
+  const heard: NewBottlePhoto[] = [];
+  const stop = watchNewBottlePhoto((photo) => {
+    heard.push(photo);
+  });
+
+  await takeNewBottlePhoto(aPhoto());
+  stop();
+  forgetNewBottlePhoto();
+
+  expect(heard).toEqual([
+    { status: "none" },
+    { status: "uploading", preview: "blob:preview-1" },
+    { status: "stored", preview: "blob:preview-1", key: "0123456789abcdef0123456789abcdef" },
+  ]);
 });

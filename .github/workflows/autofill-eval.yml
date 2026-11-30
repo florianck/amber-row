@@ -1,0 +1,40 @@
+name: Autofill eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Claude model id to evaluate; empty uses the adapter's default
+        required: false
+        default: ""
+
+concurrency:
+  group: autofill-eval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Autofill eval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.AUTOFILL_EVAL_ANTHROPIC_API_KEY }}
+      ANTHROPIC_MODEL: ${{ inputs.model }}
+    steps:
+      - name: Skip without the eval key
+        if: env.ANTHROPIC_API_KEY == ''
+        run: |
+          echo "::notice title=Autofill eval skipped::The secret AUTOFILL_EVAL_ANTHROPIC_API_KEY is not set. Add the eval workspace's key to run the eval."
+          echo "Skipped: the secret AUTOFILL_EVAL_ANTHROPIC_API_KEY is not set." >> "$GITHUB_STEP_SUMMARY"
+      - if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/checkout@v7
+      - if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Read the eval photos through the real Autofill adapter
+        if: env.ANTHROPIC_API_KEY != ''
+        run: dotnet run --project tools/autofill-eval --configuration Release -- eval/autofill

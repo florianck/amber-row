@@ -1,0 +1,180 @@
+namespace AmberRow.Infrastructure.Tests.Autofill;
+
+using AmberRow.Application.Autofill;
+using AmberRow.Domain;
+using AmberRow.Domain.Autofill;
+using AmberRow.Infrastructure.Tests.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
+    : IClassFixture<AnthropicStub>,
+        IAsyncLifetime
+{
+    private const string ApiKey = "sk-ant-test-key";
+    private const string Model = "claude-sonnet-test";
+
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46];
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => await stub.Reset();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task A_recognised_Bottle_comes_back_field_by_field_with_its_sources()
+    {
+        await stub.Answers("bottle-recognised");
+
+        Assert.Equal(
+            new LabelReading
+            {
+                Recognised = true,
+                Name = new("Lagavulin 16", FieldSource.Label),
+                Producer = new("Lagavulin", FieldSource.Label),
+                SpiritCategory = new(SpiritCategory.Whisky, FieldSource.Label),
+                Style = new("Single Malt", FieldSource.Label),
+                Country = new("GB", FieldSource.ModelKnowledge),
+                Region = new("Islay", FieldSource.Label),
+                AgeInYears = new(16, FieldSource.Label),
+                AlcoholByVolume = new(43m, FieldSource.Label),
+                Description = new(
+                    "Ein kraftvoller Islay-Malt mit tiefem Torfrauch, Seeluft und einer süßen Sherry-Note.",
+                    FieldSource.ModelKnowledge
+                ),
+                Nose = new("Torfrauch, Jod, Trockenfrüchte", FieldSource.ModelKnowledge),
+                Finish = new("Lang, rauchig, warm", FieldSource.ModelKnowledge),
+            },
+            Read(await ReadJpeg())
+        );
+    }
+
+    [Fact]
+    public async Task A_photo_without_a_spirit_is_a_valid_answer_that_recognised_nothing()
+    {
+        await stub.Answers("nothing-recognised");
+
+        Assert.Equal(LabelReading.NothingRecognised, Read(await ReadJpeg()));
+    }
+
+    [Fact]
+    public async Task Values_that_do_not_fit_their_field_are_unknown()
+    {
+        await stub.Answers("odd-answer");
+
+        Assert.Equal(
+            new LabelReading
+            {
+                Recognised = true,
+                Producer = new("Metaxa", FieldSource.Label),
+                Country = new("GR", FieldSource.ModelKnowledge),
+                Region = new("Scotland", FieldSource.Label),
+                AlcoholByVolume = new(40.3m, FieldSource.Label),
+                Finish = new("Warm", FieldSource.Label),
+            },
+            Read(await ReadJpeg())
+        );
+    }
+
+    [Theory]
+    [InlineData("spend-limit-reached")]
+    [InlineData("overloaded")]
+    [InlineData("no-tool-call")]
+    public async Task A_refusal_an_outage_or_an_answer_outside_the_schema_is_a_failed_reading(
+        string scenario
+    )
+    {
+        await stub.Answers(scenario);
+
+        Assert.Equal(AutofillErrors.ReadingFailed, Failed(await ReadJpeg()));
+    }
+
+    [Fact]
+    public async Task Claude_not_answering_in_time_is_a_failed_reading()
+    {
+        await stub.Answers("timeout");
+
+        Assert.Equal(
+            AutofillErrors.ReadingFailed,
+            Failed(await ReadJpeg(timeout: TimeSpan.FromSeconds(1)))
+        );
+    }
+
+    [Fact]
+    public async Task Claude_out_of_reach_is_a_failed_reading() =>
+        Assert.Equal(
+            AutofillErrors.ReadingFailed,
+            Failed(await ReadJpeg(baseUrl: new Uri("http://127.0.0.1:9")))
+        );
+
+    [Fact]
+    public async Task Without_an_API_key_Claude_is_not_called()
+    {
+        Assert.Equal(AutofillErrors.ReadingFailed, Failed(await ReadJpeg(apiKey: null)));
+
+        Assert.Null(await stub.LastRequest());
+    }
+
+    [Fact]
+    public async Task The_photo_goes_to_the_configured_model_as_base64_with_only_the_form_as_tool()
+    {
+        Read(await ReadJpeg());
+
+        var request = await stub.LastRequest()
+            ?? throw new InvalidOperationException("No request.");
+        var headers = request.GetProperty("headers");
+        Assert.Equal(ApiKey, headers.GetProperty("x-api-key").GetString());
+        Assert.Equal("2023-06-01", headers.GetProperty("anthropic-version").GetString());
+        var body = request.GetProperty("body");
+        Assert.Equal(Model, body.GetProperty("model").GetString());
+        var tool = Assert.Single(body.GetProperty("tools").EnumerateArray());
+        Assert.Equal("record_bottle", tool.GetProperty("name").GetString());
+        Assert.Equal(
+            "record_bottle",
+            body.GetProperty("tool_choice").GetProperty("name").GetString()
+        );
+        var image = body.GetProperty("messages")[0].GetProperty("content")[0].GetProperty("source");
+        Assert.Equal("base64", image.GetProperty("type").GetString());
+        Assert.Equal("image/jpeg", image.GetProperty("media_type").GetString());
+        Assert.Equal(Convert.ToBase64String(Jpeg), image.GetProperty("data").GetString());
+        Assert.Contains("German", body.GetProperty("system").GetString(), StringComparison.Ordinal);
+    }
+
+    private async Task<Result<LabelReading>> ReadJpeg(
+        Uri? baseUrl = null,
+        string? apiKey = ApiKey,
+        TimeSpan? timeout = null
+    )
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["ConnectionStrings:AmberRow"] = "Host=unused",
+                    ["Anthropic:BaseUrl"] = (baseUrl ?? stub.BaseUrl).ToString(),
+                    ["Anthropic:ApiKey"] = apiKey,
+                    ["Anthropic:Model"] = Model,
+                    ["Anthropic:Timeout"] = (timeout ?? TimeSpan.FromSeconds(30)).ToString(),
+                }
+            )
+            .Build();
+        await using var services = new ServiceCollection()
+            .AddLogging()
+            .AddInfrastructure(configuration)
+            .BuildServiceProvider();
+        var photo = Photo
+            .Of(Jpeg)
+            .Match(valid => valid, refused => throw new InvalidOperationException(refused.Code));
+        return await services.GetRequiredService<ILabelReader>().Read(photo, Cancellation);
+    }
+
+    private static LabelReading Read(Result<LabelReading> reading) =>
+        reading.Match(read => read, failed => throw new InvalidOperationException(failed.Code));
+
+    private static Error Failed(Result<LabelReading> reading) =>
+        reading.Match(
+            read => throw new InvalidOperationException($"Read {read}."),
+            failed => failed
+        );
+}
