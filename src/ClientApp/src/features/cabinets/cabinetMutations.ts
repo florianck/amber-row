@@ -38,11 +38,11 @@ export const cabinetMutations = {
 };
 
 function forgetCabinet(queryClient: QueryClient, id: string) {
-  queryClient.removeQueries({ queryKey: cabinetQueries.detail(id).queryKey, exact: true });
-  queryClient.removeQueries({ queryKey: bottleQueries.list(id).queryKey, exact: true });
+  queryClient.removeQueries({ queryKey: cabinetQueries.detail(id).queryKey });
+  queryClient.removeQueries({ queryKey: bottleQueries.list(id).queryKey });
   for (const [queryKey, bottle] of queryClient.getQueriesData<Bottle>({ queryKey: bottleQueries.details() })) {
     if (bottle?.cabinetId === id) {
-      queryClient.removeQueries({ queryKey, exact: true });
+      queryClient.removeQueries({ queryKey });
     }
   }
 }

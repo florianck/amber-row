@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderMutation } from "../../../testing/renderMutation";
 import { server } from "../../../testing/server";
-import { aBottle, aListedBottle } from "../../bottles/bottleHandlers";
+import { aBottle, aListedBottle, bottleHandlers } from "../../bottles/bottleHandlers";
 import { bottleQueries } from "../../bottles/bottleQueries";
 import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
 import { cabinetMutations } from "../cabinetMutations";
@@ -65,8 +65,9 @@ test("a refused rename keeps the cached name", async () => {
 test("deleting a Cabinet forgets it and its Bottles and refetches the list without it", async () => {
   const office = aCabinet({ id: "c1", name: "Büro" });
   const home = aCabinet({ id: "c2", name: "Zuhause" });
-  server.use(cabinetHandlers.deletes("c1"));
+  server.use(cabinetHandlers.deletes("c1"), bottleHandlers.notFound("gone"));
   const queryClient = createTestQueryClient();
+  await expect(queryClient.query(bottleQueries.detail("gone"))).rejects.toMatchObject({ status: 404 });
   queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, office);
   queryClient.setQueryData(cabinetQueries.detail("c2").queryKey, home);
   queryClient.setQueryData(cabinetQueries.list().queryKey, [office, home]);
@@ -84,6 +85,8 @@ test("deleting a Cabinet forgets it and its Bottles and refetches the list witho
   expect(queryClient.getQueryData(cabinetQueries.detail("c2").queryKey)).toEqual(home);
   expect(queryClient.getQueryData(bottleQueries.list("c2").queryKey)).toEqual([aListedBottle({ id: "b2" })]);
   expect(queryClient.getQueryData(bottleQueries.detail("b2").queryKey)).toEqual(aBottle({ id: "b2", cabinetId: "c2" }));
+  expect(queryClient.getQueryState(cabinetQueries.detail("c2").queryKey)?.isInvalidated).toBe(false);
+  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
 });
 
