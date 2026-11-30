@@ -23,8 +23,30 @@ test("a new version waits until the Owner taps Neu laden, so a half-filled form 
   await expect(runningBuild(page)).toHaveAttribute("content", currentVersion);
   await page.getByLabel("Benutzername").fill("florian");
 
+  const before = await (await fetch(`${deployment.url}/sw.js`)).text();
   deployment.deploy(nextBuild);
+  const after = await (await fetch(`${deployment.url}/sw.js`)).text();
+  const nextIndex = await (await fetch(`${deployment.url}/index.html`)).text();
+  expect({ same: before === after, meta: /build-version" content="([^"]+)"/u.exec(nextIndex)?.[1] }).toEqual({
+    same: false,
+    meta: nextBuild.version,
+  });
   await returnToTheApp(page);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          return JSON.stringify({
+            active: registration?.active?.state,
+            waiting: registration?.waiting?.state,
+            installing: registration?.installing?.state,
+            visibility: document.visibilityState,
+          });
+        }),
+      { timeout: 15_000 },
+    )
+    .toContain('"waiting":"installed"');
 
   await expect(page.getByRole("status")).toHaveText("Neue Version verfügbarNeu laden");
   await expect(page.getByLabel("Benutzername")).toHaveValue("florian");

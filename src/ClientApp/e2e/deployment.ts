@@ -17,8 +17,13 @@ async function startDeployment(currentUrl: string): Promise<{ deployment: Deploy
   let deployed = new URL(currentUrl);
   const server = createServer((incoming, outgoing) => {
     const upstream = request(
-      new URL(incoming.url ?? "/", deployed),
-      { method: incoming.method, headers: { ...incoming.headers, host: deployed.host } },
+      {
+        hostname: deployed.hostname,
+        port: deployed.port,
+        path: incoming.url,
+        method: incoming.method,
+        headers: { ...incoming.headers, host: deployed.host },
+      },
       (answer) => {
         outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
         answer.pipe(outgoing);
