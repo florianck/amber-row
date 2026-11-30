@@ -47,6 +47,19 @@ public sealed class Cabinets(
         return new CabinetSummary(cabinet.Id, cabinet.Name.Value);
     }
 
+    public async Task<Result> Delete(CabinetId id, CancellationToken cancellationToken)
+    {
+        if (await cabinets.Find(id, cancellationToken) is not { } cabinet)
+        {
+            return CabinetsErrors.NotFound;
+        }
+
+        cabinet.Delete();
+        cabinets.Remove(cabinet);
+        await unitOfWork.SaveChanges(cancellationToken);
+        return Result.Success;
+    }
+
     public Task<IReadOnlyList<CabinetSummary>> All(CancellationToken cancellationToken) =>
         reader.All(cancellationToken);
 
