@@ -12,6 +12,14 @@ pre-commit:
       glob: "{tools/deploy/**,.github/workflows/{ci,backup,photo-sweep,preview}.yml}"
       run: npm run --silent deploy:typecheck && npm run --silent deploy:test
 
+    - name: setup wizard tests
+      glob: "{tools/setup-wizard/**,tools/deploy/*-settings.json}"
+      run: npm run --silent wizard:typecheck && npm run --silent wizard:test
+
+    - name: setup wizard lint
+      glob: "tools/setup-wizard/**"
+      run: npm run --silent wizard:lint
+
     - name: backup tool typecheck
       glob: "tools/backup/**"
       run: npm run --silent backup:typecheck
