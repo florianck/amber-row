@@ -53,11 +53,12 @@ const publicRead = JSON.stringify({
 });
 await expectOk(await s3Put("policy=", publicRead), `Making bucket "${bucket}" public-read`);
 
-const corsOrigins = (process.env.PHOTO_STORE_CORS_ORIGINS ?? "*").split(",");
+const corsOrigins = (process.env.PHOTO_STORE_CORS_ORIGINS ?? "http://localhost:*,http://127.0.0.1:*").split(",");
 const cors = [
   "<CORSConfiguration><CORSRule>",
   ...corsOrigins.map((origin) => `<AllowedOrigin>${origin.trim()}</AllowedOrigin>`),
-  "<AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><MaxAgeSeconds>3600</MaxAgeSeconds>",
+  "<AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader>",
+  "<MaxAgeSeconds>86400</MaxAgeSeconds>",
   "</CORSRule></CORSConfiguration>",
 ].join("");
 await expectOk(
