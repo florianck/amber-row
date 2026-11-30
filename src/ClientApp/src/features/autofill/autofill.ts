@@ -41,12 +41,12 @@ async function readTheLabel(photo: string, queryClient: QueryClient): Promise<vo
     store.dispatch({ type: "answered", photo, suggestion });
     fillWithTheSuggestion();
   } catch (error) {
-    if (error instanceof AppError && error.code === "autofill.allowance-used-up") {
-      store.dispatch({ type: "allowanceUsedUp", photo });
-      await queryClient.invalidateQueries({ queryKey: autofillQueries.allowance().queryKey });
-    } else {
-      store.dispatch({ type: "failed", photo });
-    }
+    store.dispatch(
+      error instanceof AppError && error.code === "autofill.allowance-used-up"
+        ? { type: "allowanceUsedUp", photo }
+        : { type: "failed", photo },
+    );
+    await queryClient.invalidateQueries({ queryKey: autofillQueries.allowance().queryKey });
   }
 }
 

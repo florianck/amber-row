@@ -92,6 +92,9 @@ services:
       ConnectionStrings__AmberRow: Host=postgres;Database=amberrow;Username=amberrow;Password=amberrow
       Auth__BootstrapCode: ${AUTH_BOOTSTRAP_CODE:-local-bootstrap-code}
       Anthropic__BaseUrl: http://anthropic-stub:4010
+      Anthropic__ApiKey: anthropic-stub-key
+      # Short, so the end-to-end tests see Claude time out without waiting the production 30 s.
+      Anthropic__Timeout: "00:00:03"
       PhotoStore__ServiceUrl: http://photo-store:9000
       PhotoStore__Bucket: photos
       PhotoStore__AccessKey: amberrow

@@ -81,11 +81,16 @@ test("an answer that recognised no spirit fills nothing", async () => {
   expect(filled).toEqual([]);
 });
 
-test("a failed reading can be tried again with the same photo", async () => {
+test("a failed reading gives its reservation back and can be tried again with the same photo", async () => {
   server.use(autofillHandlers.refuses("autofill.reading-failed", 503));
-  const { flow, filled } = follow(aPhotoWatch({ status: "stored", key }));
+  const { flow, filled, queryClient } = follow(aPhotoWatch({ status: "stored", key }));
+  queryClient.setQueryData(autofillQueries.allowance().queryKey, anAllowance({ remaining: 26 }));
+  const observed = queryClient.getQueryCache().find({ queryKey: autofillQueries.allowance().queryKey });
   await waitFor(() => {
     expect(flow.current).toEqual({ status: "failed", photo: key });
+  });
+  await waitFor(() => {
+    expect(observed?.state.isInvalidated).toBe(true);
   });
   const received: unknown[] = [];
   server.use(autofillHandlers.suggests(aSuggestion(), received));
@@ -112,7 +117,9 @@ test("an Allowance used up refuses and the panel's Allowance is read again", asy
   await waitFor(() => {
     expect(flow.current).toEqual({ status: "allowanceUsedUp", photo: key });
   });
-  expect(observed?.state.isInvalidated).toBe(true);
+  await waitFor(() => {
+    expect(observed?.state.isInvalidated).toBe(true);
+  });
 });
 
 test("there is nothing to retry unless a reading failed", () => {
