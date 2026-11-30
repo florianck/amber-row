@@ -26,13 +26,21 @@ internal static class CabinetsModel
                 .HasConversion(OwnerColumns.OwnerIdConverter)
                 .HasColumnName("owner_id");
             cabinet.HasIndex(stored => stored.Owner);
-            cabinet.ComplexProperty(
-                stored => stored.Name,
-                name =>
-                    name.Property(value => value.Value)
-                        .HasColumnName("name")
-                        .HasMaxLength(CabinetName.MaximumLength)
-            );
+            cabinet
+                .Property(stored => stored.Name)
+                .HasConversion(name => name.Value, value => StoredName(value))
+                .HasMaxLength(CabinetName.MaximumLength);
             cabinet.HasQueryFilter(OwnerColumns.OwnershipFilter, ownedBySignedInOwner);
         });
+
+    private static CabinetName StoredName(string value) =>
+        CabinetName
+            .Create(value)
+            .Match(
+                name => name,
+                invalid =>
+                    throw new InvalidOperationException(
+                        $"A stored Cabinet name breaks the rule {invalid.Code}."
+                    )
+            );
 }

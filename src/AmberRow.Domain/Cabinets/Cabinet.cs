@@ -11,12 +11,6 @@ public sealed class Cabinet
         Name = name;
     }
 
-    // EF Core materialises through this constructor and then sets every property, the complex Name included.
-    private Cabinet()
-    {
-        Name = CabinetName.Unloaded;
-    }
-
     public CabinetId Id { get; private set; }
 
     public OwnerId Owner { get; private set; }

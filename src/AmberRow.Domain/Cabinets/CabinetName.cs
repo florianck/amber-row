@@ -21,6 +21,4 @@ public sealed record CabinetName
             _ => new CabinetName(name),
         };
     }
-
-    internal static CabinetName Unloaded { get; } = new("");
 }
