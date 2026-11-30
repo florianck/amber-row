@@ -1,0 +1,202 @@
+namespace AmberRow.Api.Tests.Autofill;
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AmberRow.Api.Tests.Testing;
+using Microsoft.AspNetCore.Http;
+
+public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreServer photoStore)
+    : IAsyncLifetime
+{
+    private const string Password = "correct horse battery";
+
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46];
+
+    private FakeClaude? claude;
+
+    private FakeClaude Claude =>
+        claude ?? throw new InvalidOperationException("xUnit starts the fake before each test.");
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => claude = await FakeClaude.Start();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (claude is not null)
+        {
+            await claude.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Autofill_answers_each_field_as_a_value_and_source_or_null_with_the_Allowance()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        using var answered = await Suggest(florian, await Upload(florian));
+
+        var suggestion = await Json(answered);
+        Assert.True(suggestion.GetProperty("recognised").GetBoolean());
+        var fields = suggestion.GetProperty("fields");
+        Assert.Equal(
+            """{"value":"Lagavulin 16","source":"label"}""",
+            fields.GetProperty("name").GetRawText()
+        );
+        Assert.Equal(
+            """{"value":"whisky","source":"label"}""",
+            fields.GetProperty("spiritCategory").GetRawText()
+        );
+        Assert.Equal(
+            """{"value":"GB","source":"model-knowledge"}""",
+            fields.GetProperty("country").GetRawText()
+        );
+        Assert.Equal(
+            """{"value":43,"source":"label"}""",
+            fields.GetProperty("alcoholByVolume").GetRawText()
+        );
+        Assert.Equal(JsonValueKind.Null, fields.GetProperty("region").ValueKind);
+        Assert.Equal(JsonValueKind.Null, fields.GetProperty("finish").ValueKind);
+        Assert.Equal(
+            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            suggestion.GetProperty("allowance").GetRawText()
+        );
+    }
+
+    [Fact]
+    public async Task The_panel_reads_the_remaining_Allowance_of_the_month()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        using var allowance = await florian.GetAsync(Uri("/api/autofill/allowance"), Cancellation);
+
+        Assert.Equal(
+            """{"remaining":2,"total":2,"month":"2026-11"}""",
+            (await Json(allowance)).GetRawText()
+        );
+    }
+
+    [Fact]
+    public async Task A_used_up_Allowance_is_a_conflict()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var photo = await Upload(florian);
+        (await Suggest(florian, photo)).Dispose();
+        (await Suggest(florian, photo)).Dispose();
+
+        await AssertProblem(
+            await Suggest(florian, photo),
+            HttpStatusCode.Conflict,
+            "autofill.allowance-used-up"
+        );
+    }
+
+    [Fact]
+    public async Task A_failed_reading_is_a_service_outage()
+    {
+        Claude.Status = StatusCodes.Status500InternalServerError;
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        await AssertProblem(
+            await Suggest(florian, await Upload(florian)),
+            HttpStatusCode.ServiceUnavailable,
+            "autofill.reading-failed"
+        );
+    }
+
+    [Theory]
+    [InlineData("not-a-key", HttpStatusCode.BadRequest, "photos.key-invalid")]
+    [InlineData("0123456789abcdef0123456789abcdef", HttpStatusCode.NotFound, "photos.not-found")]
+    public async Task A_photo_key_that_names_no_stored_photo_is_refused(
+        string photo,
+        HttpStatusCode status,
+        string code
+    )
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        await AssertProblem(await Suggest(florian, photo), status, code);
+    }
+
+    [Fact]
+    public async Task Autofill_is_only_for_a_signed_in_Owner()
+    {
+        await using var app = await StartApp();
+        using var stranger = app.CreateBrowser();
+
+        await AssertProblem(
+            await Suggest(stranger, "0123456789abcdef0123456789abcdef"),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await stranger.GetAsync(Uri("/api/autofill/allowance"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+    }
+
+    private async Task<AmberRowApp> StartApp() =>
+        new(await postgres.CreateMigratedDatabase(), new FakeClock(), photoStore)
+        {
+            Settings = [.. Claude.Settings, new("Autofill:Allowance", "2")],
+        };
+
+    private static Uri Uri(string path) => new(path, UriKind.Relative);
+
+    private static Task<HttpResponseMessage> Suggest(HttpClient browser, string photo) =>
+        browser.PostAsJsonAsync(Uri("/api/autofill"), new { photo }, Cancellation);
+
+    private static async Task<string> Upload(HttpClient browser)
+    {
+        using var file = new ByteArrayContent(Jpeg);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        using var form = new MultipartFormDataContent { { file, "photo", "bottle.jpg" } };
+        using var stored = await browser.PostAsync(Uri("/api/photos"), form, Cancellation);
+        return (await Json(stored)).GetProperty("key").GetString() ?? "";
+    }
+
+    private static async Task<HttpClient> SignedInFirstOwner(AmberRowApp app)
+    {
+        var browser = app.CreateBrowser();
+        using var registered = await browser.PostAsJsonAsync(
+            Uri("/api/auth/register"),
+            new
+            {
+                username = "florian",
+                password = Password,
+                bootstrapCode = AmberRowApp.BootstrapCode,
+            },
+            Cancellation
+        );
+        registered.EnsureSuccessStatusCode();
+        return browser;
+    }
+
+    private static async Task<JsonElement> Json(HttpResponseMessage response)
+    {
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+    }
+
+    private static async Task AssertProblem(
+        HttpResponseMessage response,
+        HttpStatusCode status,
+        string code
+    )
+    {
+        using (response)
+        {
+            Assert.Equal(status, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+            Assert.Equal(code, problem.GetProperty("code").GetString());
+        }
+    }
+}

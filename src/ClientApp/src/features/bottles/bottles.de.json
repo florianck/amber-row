@@ -148,6 +148,11 @@
     "keyInvalid": "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch.",
     "ofBottle": "Foto von {{name}}"
   },
+  "suggestion": {
+    "suggested": "Vorschlag",
+    "added": "Ergänzt – bitte prüfen",
+    "unknown": "Nicht erkannt"
+  },
   "deletion": {
     "open": "Flasche löschen",
     "title": "Flasche löschen?",

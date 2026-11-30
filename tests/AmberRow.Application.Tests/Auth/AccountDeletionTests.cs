@@ -1,6 +1,7 @@
 namespace AmberRow.Application.Tests.Auth;
 
 using AmberRow.Application.Auth;
+using AmberRow.Application.Autofill;
 using AmberRow.Application.Bottles;
 using AmberRow.Application.Cabinets;
 using AmberRow.Application.Tests.Testing;
@@ -151,6 +152,8 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         (await Withdraw(Florian, (await Invite(Florian)).Succeeded().Id)).Succeeded();
         var florians = await AddBottle(Florian, await CreateCabinet(Florian, "Zuhause"));
         var nikos = await AddBottle(niko, await CreateCabinet(niko, "Büro"));
+        await UseAutofill(Florian);
+        await UseAutofill(niko);
 
         (await DeleteAccount(niko, "niko")).Succeeded();
         (await DeleteAccount(Florian, "florian")).Succeeded();
@@ -251,6 +254,21 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         )
             .Succeeded()
             .Id;
+    }
+
+    private async Task UseAutofill(OwnerId owner)
+    {
+        host.SignIn(owner);
+        var photo = (
+            await host.Use<Bottles, Result<PhotoKey>>(bottles =>
+                bottles.StorePhoto(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, Cancellation)
+            )
+        ).Succeeded();
+        (
+            await host.Use<Autofill, Result<AutofillSuggestion>>(autofill =>
+                autofill.Suggest(photo.Value, Cancellation)
+            )
+        ).Succeeded();
     }
 
     private async Task<string> EverythingStored()

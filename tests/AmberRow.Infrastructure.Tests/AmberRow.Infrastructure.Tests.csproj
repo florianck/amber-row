@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>
-  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AmberRow.Infrastructure/AmberRow.Infrastructure.csproj" />
   </ItemGroup>

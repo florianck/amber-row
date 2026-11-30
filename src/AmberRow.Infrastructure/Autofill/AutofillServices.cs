@@ -1,0 +1,26 @@
+namespace AmberRow.Infrastructure.Autofill;
+
+using AmberRow.Application.Autofill;
+using AmberRow.Domain.Autofill;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+internal static class AutofillServices
+{
+    public static IServiceCollection AddAutofillInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
+        var anthropic = configuration.GetSection(AnthropicOptions.Section).Get<AnthropicOptions>()
+            ?? new();
+        services.AddScoped<IAutofillAllowanceRepository, AutofillAllowanceRepository>();
+        services.AddSingleton(anthropic);
+        services.AddHttpClient<ILabelReader, ClaudeLabelReader>(client =>
+        {
+            client.BaseAddress = anthropic.BaseUrl;
+            client.Timeout = anthropic.Timeout;
+        });
+        return services;
+    }
+}

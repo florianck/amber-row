@@ -7,4 +7,5 @@ public enum ErrorKind
     Forbidden,
     NotFound,
     Conflict,
+    Unavailable,
 }

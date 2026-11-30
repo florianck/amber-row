@@ -1,16 +1,50 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { Toasts } from "../../../components/toast";
+import { createReducerStore } from "../../../state/createReducerStore";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { NewBottlePage } from "../NewBottlePage";
 
+const suggestions = createReducerStore(
+  (_: SuggestedFields | null, next: SuggestedFields | null) => next,
+  null as SuggestedFields | null,
+);
+
+let fill: ((fields: SuggestedFields) => void) | null = null;
+
+function AutofilledPage() {
+  const suggested = suggestions.useSelector((fields) => fields);
+  return (
+    <NewBottlePage
+      cabinetId="c1"
+      cabinetName="Zuhause"
+      autofill={{
+        panel: <p>Autofill-Panel</p>,
+        suggested,
+        suggestionsFor: (filler) => {
+          fill = filler;
+        },
+      }}
+    />
+  );
+}
+
 export function renderPage() {
+  fill = null;
   return renderWithProviders(
     <>
       <Toasts />
-      <NewBottlePage cabinetId="c1" cabinetName="Zuhause" />
+      <AutofilledPage />
     </>,
     { path: "/bottles/new?cabinet=c1" },
   );
+}
+
+export function suggest(fields: SuggestedFields) {
+  act(() => {
+    suggestions.dispatch(fields);
+    fill?.(fields);
+  });
 }
 
 export async function chooseSpiritCategory(person: ReturnType<typeof renderPage>["person"], category: string) {

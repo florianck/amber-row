@@ -1,5 +1,6 @@
 namespace AmberRow.Infrastructure.Photos;
 
+using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -25,6 +26,33 @@ internal sealed class S3PhotoStore(PhotoStoreOptions options) : IPhotoStore, IDi
         };
         request.Headers.CacheControl = CachedForGood;
         await client.Value.PutObjectAsync(request, cancellationToken);
+    }
+
+    public async Task<Photo?> Read(PhotoKey key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var stored = await client.Value.GetObjectAsync(
+                Bucket(),
+                key.Value,
+                cancellationToken
+            );
+            using var bytes = new MemoryStream();
+            await stored.ResponseStream.CopyToAsync(bytes, cancellationToken);
+            return Photo
+                .Of(bytes.ToArray())
+                .Match(
+                    photo => photo,
+                    refused =>
+                        throw new InvalidOperationException(
+                            $"The stored photo {key} breaks the rule {refused.Code}."
+                        )
+                );
+        }
+        catch (AmazonS3Exception missing) when (missing.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
     }
 
     public async Task<IReadOnlyList<PhotoObject>> List(CancellationToken cancellationToken)

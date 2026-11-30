@@ -3,6 +3,7 @@ namespace AmberRow.Infrastructure;
 using AmberRow.Application.Status;
 using AmberRow.Domain;
 using AmberRow.Infrastructure.Auth;
+using AmberRow.Infrastructure.Autofill;
 using AmberRow.Infrastructure.Bottles;
 using AmberRow.Infrastructure.Cabinets;
 using AmberRow.Infrastructure.Menus;
@@ -37,6 +38,7 @@ public static class InfrastructureServices
         services.AddBottlesInfrastructure();
         services.AddMenusInfrastructure(configuration);
         services.AddPhotoStore(configuration);
+        services.AddAutofillInfrastructure(configuration);
         services.AddScoped<IStatusReader, StatusReader>();
         return services;
     }

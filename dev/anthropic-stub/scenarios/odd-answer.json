@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "body": {
+    "id": "msg_stub_odd",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-stub",
+    "content": [
+      {
+        "type": "text",
+        "text": "Gerne."
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_stub",
+        "name": "record_bottle",
+        "input": {
+          "spiritRecognised": true,
+          "name": {
+            "value": "  ",
+            "source": "label"
+          },
+          "producer": {
+            "value": " Metaxa ",
+            "source": "label"
+          },
+          "spiritCategory": {
+            "value": "absinthe",
+            "source": "label"
+          },
+          "style": {
+            "value": null,
+            "source": "label"
+          },
+          "country": {
+            "value": "gr",
+            "source": "photo"
+          },
+          "region": {
+            "value": "Scotland",
+            "source": "label"
+          },
+          "ageInYears": {
+            "value": 12.5,
+            "source": "label"
+          },
+          "alcoholByVolume": {
+            "value": 40.25,
+            "source": "label"
+          },
+          "volumeInMillilitres": {
+            "value": "700",
+            "source": "label"
+          },
+          "description": {
+            "value": 7,
+            "source": "label"
+          },
+          "nose": "Honig",
+          "palate": {
+            "source": "label"
+          },
+          "finish": {
+            "value": "Warm",
+            "source": "label"
+          }
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1500,
+      "output_tokens": 200
+    }
+  }
+}
