@@ -78,3 +78,10 @@ test("a visitor without an account is pointed to creating one", async () => {
   expect(await screen.findByText("Noch kein Konto?")).toBeVisible();
   expect(screen.getByRole("link", { name: "Konto erstellen" })).toHaveAttribute("href", "/sign-up");
 });
+
+test("an Owner who forgot their password is led to resetting it", async () => {
+  renderWithProviders(<SignInPage />);
+
+  expect(await screen.findByText("Passwort vergessen?")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Zurücksetzen" })).toHaveAttribute("href", "/password-reset");
+});

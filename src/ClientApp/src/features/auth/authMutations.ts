@@ -1,7 +1,7 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { authApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
-import type { Credentials, OwnerRegistration } from "../../apiClient/generated/data-contracts";
+import type { Credentials, OwnerRegistration, PasswordReset } from "../../apiClient/generated/data-contracts";
 import { authQueries } from "./authQueries";
 
 async function startSession(queryClient: QueryClient): Promise<void> {
@@ -33,6 +33,12 @@ export const authMutations = {
     mutationOptions({
       mutationFn: (id: string) => callApi(authApi.withdrawInvitation(id)),
       onSettled: () => queryClient.invalidateQueries(authQueries.invitations()),
+    }),
+  resetPassword: () =>
+    mutationOptions({
+      mutationFn: (reset: PasswordReset) => callApi(authApi.resetPassword(reset)),
+      // The response carries the new recovery code, which must not outlive the screen that shows it.
+      gcTime: 0,
     }),
   signOut: (queryClient: QueryClient) =>
     mutationOptions({

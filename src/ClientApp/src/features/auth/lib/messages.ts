@@ -15,6 +15,7 @@ const problemMessages = {
   "auth.invitation-limit-reached": "errors.invitationLimitReached",
   "auth.invitation-not-open": "errors.invitationNotOpen",
   "auth.invitation-not-found": "errors.invitationNotOpen",
+  "auth.recovery-code-wrong": "errors.recoveryCodeWrong",
 } as const;
 
 export type ProblemMessage = (typeof problemMessages)[keyof typeof problemMessages] | "errors.unexpected";

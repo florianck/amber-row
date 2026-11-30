@@ -37,6 +37,9 @@ export function SignInPage() {
           </form.SubmitButton>
         </form.AppForm>
       </AuthForm>
+      <SwitchLink question={t("signIn.forgotPassword")} to="/password-reset">
+        {t("signIn.resetPassword")}
+      </SwitchLink>
       <SwitchLink question={t("signIn.noAccount")} to="/sign-up">
         {t("signIn.signUp")}
       </SwitchLink>

@@ -40,6 +40,10 @@ export interface Invitation {
   accepter: null | string;
 }
 
+export interface NewRecoveryCode {
+  recoveryCode: string;
+}
+
 export interface Owner {
   /** @format uuid */
   id: string;
@@ -51,6 +55,12 @@ export interface OwnerRegistration {
   password: string;
   bootstrapCode?: null | string;
   invitationToken?: null | string;
+}
+
+export interface PasswordReset {
+  username: string;
+  recoveryCode: string;
+  newPassword: string;
 }
 
 export interface ProblemDetails {

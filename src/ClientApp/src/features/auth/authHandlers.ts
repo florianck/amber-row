@@ -1,5 +1,11 @@
 import { HttpResponse, http } from "msw";
-import type { CreatedInvitation, Invitation, Owner, Registration } from "../../apiClient/generated/data-contracts";
+import type {
+  CreatedInvitation,
+  Invitation,
+  NewRecoveryCode,
+  Owner,
+  Registration,
+} from "../../apiClient/generated/data-contracts";
 
 export function anOwner(overrides: Partial<Owner> = {}): Owner {
   return { id: "5f0c2a54-8a8e-4c55-9a39-2f7d3c4b8e01", username: "florian", ...overrides };
@@ -52,5 +58,9 @@ export const authHandlers = {
   withdrawsInvitation: () => http.delete("*/api/auth/invitations/:id", () => new HttpResponse(null, { status: 204 })),
   refusesWithdrawal: (code = "auth.invitation-not-open") =>
     http.delete("*/api/auth/invitations/:id", () => problem(409, code)),
+  resetsPassword: (recoveryCode: string) =>
+    http.post("*/api/auth/password-reset", () => HttpResponse.json<NewRecoveryCode>({ recoveryCode })),
+  refusesPasswordReset: (code: string, status = 401) =>
+    http.post("*/api/auth/password-reset", () => problem(status, code)),
   signsOut: () => http.post("*/api/auth/sign-out", () => new HttpResponse(null, { status: 204 })),
 };

@@ -14,8 +14,10 @@ import type {
   CreatedInvitation,
   Credentials,
   Invitation,
+  NewRecoveryCode,
   Owner,
   OwnerRegistration,
+  PasswordReset,
   ProblemDetails,
   Registration,
 } from "./data-contracts";
@@ -57,6 +59,22 @@ export class Auth<SecurityDataType = unknown> {
       method: "POST",
       body: data,
       type: "application/json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
+   * @name ResetPassword
+   * @request POST:/api/auth/password-reset
+   */
+  resetPassword = (data: PasswordReset, params: RequestParams = {}) =>
+    this.http.request<NewRecoveryCode, ProblemDetails>({
+      path: `/api/auth/password-reset`,
+      method: "POST",
+      body: data,
+      type: "application/json",
+      format: "json",
       ...params,
     });
   /**

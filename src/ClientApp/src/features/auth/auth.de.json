@@ -11,7 +11,9 @@
     "username": "Benutzername",
     "password": "Passwort",
     "revealPassword": "Passwort anzeigen",
-    "bootstrapCode": "Einrichtungscode"
+    "bootstrapCode": "Einrichtungscode",
+    "recoveryCode": "Wiederherstellungscode",
+    "newPassword": "Neues Passwort"
   },
   "signUp": {
     "title": "Konto erstellen",
@@ -36,13 +38,32 @@
     "storedRequired": "Bestätige bitte, dass du den Code aufbewahrt hast.",
     "continue": "Weiter"
   },
+  "newRecoveryCode": {
+    "heading": "Dein neuer Wiederherstellungscode",
+    "explanation": "Dein Passwort ist geändert. Dein alter Wiederherstellungscode gilt nicht mehr. Mit diesem neuen Code setzt du dein Passwort zurück, falls du es wieder vergisst. Amber Row zeigt ihn dir nie wieder: Schreib ihn auf oder leg ihn in deinem Passwort-Manager ab.",
+    "continue": "Weiter zur Anmeldung"
+  },
   "signIn": {
     "title": "Anmelden",
     "heading": "Schön, dass du da bist.",
     "submit": "Anmelden",
     "submitting": "Wird angemeldet …",
     "noAccount": "Noch kein Konto?",
-    "signUp": "Konto erstellen"
+    "signUp": "Konto erstellen",
+    "forgotPassword": "Passwort vergessen?",
+    "resetPassword": "Zurücksetzen"
+  },
+  "passwordReset": {
+    "title": "Passwort zurücksetzen",
+    "kicker": "Passwort vergessen?",
+    "heading": "Neues Passwort setzen.",
+    "explanation": "Du brauchst dazu den Wiederherstellungscode, den du beim Erstellen deines Kontos oder beim letzten Zurücksetzen aufbewahrt hast.",
+    "recoveryCodeHint": "Vier Gruppen aus je fünf Zeichen, zum Beispiel 7KQ2M-X9D4P-HT3VW-R8N6B.",
+    "passwordHint": "Mindestens 12 Zeichen.",
+    "submit": "Passwort zurücksetzen",
+    "submitting": "Wird zurückgesetzt …",
+    "remembered": "Passwort wieder eingefallen?",
+    "signIn": "Anmelden"
   },
   "ownerHome": {
     "signedInAs": "Angemeldet als",
@@ -56,7 +77,8 @@
     "usernameInvalid": "Nur 3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.",
     "passwordRequired": "Gib ein Passwort ein.",
     "passwordTooShort": "Das Passwort braucht mindestens 12 Zeichen.",
-    "bootstrapCodeRequired": "Gib den Einrichtungscode ein."
+    "bootstrapCodeRequired": "Gib den Einrichtungscode ein.",
+    "recoveryCodeRequired": "Gib deinen Wiederherstellungscode ein."
   },
   "errors": {
     "bootstrapCodeWrong": "Dieser Einrichtungscode stimmt nicht.",
@@ -71,6 +93,7 @@
     "invitationUnknown": "Diesen Einladungslink gibt es nicht. Prüf, ob du ihn vollständig kopiert hast.",
     "invitationLimitReached": "Du hast schon 3 offene Einladungen. Zieh eine zurück, um eine neue zu erstellen.",
     "invitationNotOpen": "Diese Einladung ist nicht mehr offen.",
+    "recoveryCodeWrong": "Benutzername oder Wiederherstellungscode stimmt nicht.",
     "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
   },
   "account": {

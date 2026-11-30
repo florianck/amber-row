@@ -18,6 +18,13 @@ public interface IOwnerAccounts
         CancellationToken cancellationToken
     );
 
+    Task<bool> ReplacePassword(
+        string username,
+        Func<RecoveryCodeHash, bool> admits,
+        PasswordReplacement replacement,
+        CancellationToken cancellationToken
+    );
+
     Task<OwnerId?> FindByCredentials(Credentials credentials, CancellationToken cancellationToken);
 
     Task<OwnerProfile?> Find(OwnerId owner, CancellationToken cancellationToken);

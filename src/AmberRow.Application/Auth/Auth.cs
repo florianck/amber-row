@@ -38,6 +38,32 @@ public sealed class Auth(
             )
         );
 
+    public async Task<Result<RecoveryCode>> ResetPassword(
+        PasswordReset reset,
+        CancellationToken cancellationToken
+    )
+    {
+        if (Password.Create(reset.NewPassword).IsFailure(out var tooShort, out var password))
+        {
+            return tooShort;
+        }
+
+        if (RecoveryCode.Parse(reset.RecoveryCode) is not { } presented)
+        {
+            return AuthErrors.RecoveryCodeWrong;
+        }
+
+        var newRecoveryCode = RecoveryCode.Generate();
+        return await accounts.ReplacePassword(
+            reset.Username,
+            stored => stored.Admits(presented),
+            new PasswordReplacement(password, newRecoveryCode.Hash()),
+            cancellationToken
+        )
+            ? newRecoveryCode
+            : AuthErrors.RecoveryCodeWrong;
+    }
+
     public async Task<Result<OwnerId>> SignIn(
         Credentials credentials,
         CancellationToken cancellationToken

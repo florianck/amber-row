@@ -99,3 +99,54 @@ export const NewCredentialFields = withForm({
     );
   },
 });
+
+export const passwordResetDefaults = { username: "", recoveryCode: "", newPassword: "" };
+
+export const PasswordResetFields = withForm({
+  defaultValues: passwordResetDefaults,
+  render: function PasswordResetFieldsRender({ form }) {
+    const { t } = useTranslation("auth");
+    return (
+      <>
+        <form.AppField
+          name="username"
+          validators={{ onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.usernameRequired")) }}
+        >
+          {(field) => (
+            <field.TextField label={t("fields.username")} autoComplete="username" enterKeyHint="next" {...typedAsIs} />
+          )}
+        </form.AppField>
+        <form.AppField
+          name="recoveryCode"
+          validators={{
+            onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.recoveryCodeRequired")),
+          }}
+        >
+          {(field) => (
+            <field.TextField
+              label={t("fields.recoveryCode")}
+              hint={t("passwordReset.recoveryCodeHint")}
+              autoComplete="off"
+              enterKeyHint="next"
+              {...typedAsIs}
+            />
+          )}
+        </form.AppField>
+        <form.AppField
+          name="newPassword"
+          validators={{ onDynamic: ({ value }) => explained(t, newPasswordProblem(value)) }}
+        >
+          {(field) => (
+            <field.PasswordField
+              label={t("fields.newPassword")}
+              hint={t("passwordReset.passwordHint")}
+              revealLabel={t("fields.revealPassword")}
+              autoComplete="new-password"
+              enterKeyHint="go"
+            />
+          )}
+        </form.AppField>
+      </>
+    );
+  },
+});

@@ -53,4 +53,34 @@ public sealed class RecoveryCodeTests
         Assert.NotEmpty(code.ToString());
         Assert.DoesNotContain(code.Value, code.ToString(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Its_hash_admits_the_code_as_shown_and_no_other()
+    {
+        var code = RecoveryCode.Generate();
+
+        Assert.True(code.Hash().Admits(Parsed(code.Value)));
+        Assert.False(code.Hash().Admits(RecoveryCode.Generate()));
+    }
+
+    [Theory]
+    [InlineData("7kq2m x9d4p ht3vw r8n6b")]
+    [InlineData("7KQ2MX9D4PHT3VWR8N6B")]
+    [InlineData(" 7KQ2M-X9D4P-HT3VW-R8N6B\n")]
+    public void A_code_typed_without_dashes_in_lower_case_or_with_spaces_is_the_same_code(
+        string typed
+    ) => Assert.Equal(Parsed("7KQ2M-X9D4P-HT3VW-R8N6B").Hash(), Parsed(typed).Hash());
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("7KQ2M-X9D4P-HT3VW-R8N6")]
+    [InlineData("7KQ2M-X9D4P-HT3VW-R8N6BB")]
+    [InlineData("7KQ2M-X9D4P-HT3VW-R8N6U")]
+    [InlineData("7KQ2M_X9D4P_HT3VW_R8N6B")]
+    public void Anything_else_is_no_recovery_code(string typed) =>
+        Assert.Null(RecoveryCode.Parse(typed));
+
+    private static RecoveryCode Parsed(string typed) =>
+        RecoveryCode.Parse(typed)
+        ?? throw new InvalidOperationException($"'{typed}' is a recovery code.");
 }

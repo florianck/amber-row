@@ -12,6 +12,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
 {
     private const string Password = "Correct-Horse-Battery-Staple-7";
     private const string WrongPassword = "Wrong-Horse-Battery-Staple-8";
+    private const string NewPassword = "New-Horse-Battery-Staple-9";
     private const string BootstrapCode = "bootstrap-code-6a1f9c";
     private const string RecoveryCode = "RECOVERY-4F7Q-9ZXK-22MB";
     private const string InvitationToken = "invitation-token-c2VjcmV0LXRva2Vu";
@@ -22,6 +23,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
     [
         Password,
         WrongPassword,
+        NewPassword,
         BootstrapCode,
         RecoveryCode,
         InvitationToken,
@@ -81,11 +83,12 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
     private async Task DriveTheFlows()
     {
         using var client = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
-        await DriveTheAuthFlows(client);
+        await DriveThePasswordReset(client, await DriveTheAuthFlows(client));
+        await DriveTheInvitationFlows(client);
         await DriveTheFlowsStillToCome(client);
     }
 
-    private async Task DriveTheAuthFlows(HttpClient client)
+    private async Task<string> DriveTheAuthFlows(HttpClient client)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -104,8 +107,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
         var registered = await registration.Content.ReadFromJsonAsync<JsonElement>(
             cancellationToken
         );
-        var recoveryCode = registered.GetProperty("recoveryCode").GetString() ?? "";
-        secrets.AddRange([recoveryCode, recoveryCode.Replace("-", "", StringComparison.Ordinal)]);
+        var recoveryCode = KeepSecret(registered.GetProperty("recoveryCode").GetString() ?? "");
 
         using var me = await client.GetAsync(
             new Uri("/api/auth/me", UriKind.Relative),
@@ -127,7 +129,35 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
             cancellationToken
         );
         signIn.EnsureSuccessStatusCode();
-        await DriveTheInvitationFlows(client);
+        return recoveryCode;
+    }
+
+    private async Task DriveThePasswordReset(HttpClient client, string recoveryCode)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var wrongPasswordReset = await client.PostAsJsonAsync(
+            new Uri("/api/auth/password-reset", UriKind.Relative),
+            new
+            {
+                Username = "owner",
+                RecoveryCode,
+                NewPassword = WrongPassword,
+            },
+            cancellationToken
+        );
+        using var passwordReset = await client.PostAsJsonAsync(
+            new Uri("/api/auth/password-reset", UriKind.Relative),
+            new
+            {
+                Username = "owner",
+                RecoveryCode = recoveryCode,
+                NewPassword,
+            },
+            cancellationToken
+        );
+        passwordReset.EnsureSuccessStatusCode();
+        var reset = await passwordReset.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        KeepSecret(reset.GetProperty("recoveryCode").GetString() ?? "");
     }
 
     private async Task DriveTheInvitationFlows(HttpClient client)
@@ -174,26 +204,23 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
             cancellationToken
         );
         invited.EnsureSuccessStatusCode();
-        var recoveryCode = (await invited.Content.ReadFromJsonAsync<JsonElement>(cancellationToken))
-            .GetProperty("recoveryCode")
-            .GetString()
-            ?? "";
+        KeepSecret(
+            (await invited.Content.ReadFromJsonAsync<JsonElement>(cancellationToken))
+                .GetProperty("recoveryCode")
+                .GetString()
+                ?? ""
+        );
+    }
+
+    private string KeepSecret(string recoveryCode)
+    {
         secrets.AddRange([recoveryCode, recoveryCode.Replace("-", "", StringComparison.Ordinal)]);
+        return recoveryCode;
     }
 
     private static async Task DriveTheFlowsStillToCome(HttpClient client)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        using var passwordReset = await client.PostAsJsonAsync(
-            new Uri("/api/auth/password-reset", UriKind.Relative),
-            new
-            {
-                Username = "owner",
-                RecoveryCode,
-                NewPassword = Password,
-            },
-            cancellationToken
-        );
         using var photo = new ByteArrayContent(Encoding.UTF8.GetBytes(PhotoContent));
         photo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         using var upload = new MultipartFormDataContent { { photo, "photo", "bottle.jpg" } };
