@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { HttpResponse, delay, http } from "msw";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { watchSavedFiles } from "../../../testing/savedFiles";
 import { server } from "../../../testing/server";
@@ -45,6 +45,20 @@ test("the Owner copies the Menu link to send it", async () => {
 
   await expect(navigator.clipboard.readText()).resolves.toBe(address);
   expect(await screen.findByRole("button", { name: /Link kopiert/u })).toBeVisible();
+});
+
+test("a link the browser refuses to copy says so and points to the address shown", async () => {
+  const { person } = renderSharing();
+  const copy = await screen.findByRole("button", { name: /Link kopieren\s?Zum Verschicken/u });
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
+
+  await person.click(copy);
+
+  expect(
+    await screen.findByRole("button", {
+      name: /Link kopieren\s?Ging nicht – kopiere die Adresse unter dem QR-Code\./u,
+    }),
+  ).toBeVisible();
 });
 
 test("the Owner downloads the whole Printed Menu with one Menu Page per Bottle on the Menu", async () => {

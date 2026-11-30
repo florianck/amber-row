@@ -20,7 +20,8 @@
     "asGuestHint": "Genau das, was der QR-Code zeigt",
     "copyLink": "Link kopieren",
     "copyLinkHint": "Zum Verschicken",
-    "copied": "Link kopiert"
+    "copied": "Link kopiert",
+    "copyFailed": "Ging nicht – kopiere die Adresse unter dem QR-Code."
   },
   "printed": {
     "wholeMenu": "Gedruckte Karte",

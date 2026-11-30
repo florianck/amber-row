@@ -65,7 +65,7 @@ export function MenuSharing({ cabinetId }: { cabinetId: string }) {
             <OptionIcon>⧉</OptionIcon>
             <OptionText
               label={copy.isSuccess ? t("sharing.copied") : t("sharing.copyLink")}
-              hint={t("sharing.copyLinkHint")}
+              hint={copy.isError ? t("sharing.copyFailed") : t("sharing.copyLinkHint")}
             />
           </button>
         </li>
