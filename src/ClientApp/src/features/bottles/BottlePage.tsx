@@ -2,12 +2,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
-import { Button } from "../../components/button";
 import { Kicker } from "../../components/ornament";
 import { bottleQueries } from "./bottleQueries";
 import { BottleGlyph } from "./lib/BottleGlyph";
 import { countryName } from "./lib/countries";
 import { formatNumber } from "./lib/numbers";
+import { OwnerTools } from "./lib/OwnerTools";
 
 interface Fact {
   key: string;
@@ -87,39 +87,6 @@ function TastingNotes({ bottle }: { bottle: Bottle }) {
           </dl>
         </section>
       )}
-    </>
-  );
-}
-
-function OwnerTools({ bottle }: { bottle: Bottle }) {
-  const { t } = useTranslation("bottles");
-  return (
-    <>
-      <section
-        aria-labelledby="private-note-heading"
-        className="mx-5 mt-5.5 rounded-card border border-line bg-surface p-3.5"
-      >
-        <h2
-          id="private-note-heading"
-          className="mb-1.5 font-sc text-[11.5px] font-semibold uppercase tracking-[0.2em] text-muted"
-        >
-          {t("page.privateNote")}
-        </h2>
-        <p className="text-[14.5px] whitespace-pre-line">{bottle.privateNote ?? t("page.noPrivateNote")}</p>
-      </section>
-      <div className="mx-5 mt-3.5 grid grid-cols-2 gap-2.5">
-        <Button variant="secondary" size="sm" disabled focusableWhenDisabled aria-describedby="owner-tools-soon">
-          <span aria-hidden="true">⎙</span>
-          {t("page.menuPage")}
-        </Button>
-        <Button variant="secondary" size="sm" disabled focusableWhenDisabled aria-describedby="owner-tools-soon">
-          <span aria-hidden="true">✎</span>
-          {t("page.edit")}
-        </Button>
-      </div>
-      <p id="owner-tools-soon" className="mx-5 mt-2 text-center text-[12.5px] text-muted">
-        {t("page.soon")}
-      </p>
     </>
   );
 }

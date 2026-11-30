@@ -14,6 +14,7 @@ const problemMessages = {
   "bottles.note-too-long": "validation.textTooLong",
   "bottles.text-too-long": "validation.textTooLong",
   "bottles.cabinet-not-found": "validation.cabinetNotFound",
+  "bottles.not-found": "validation.bottleNotFound",
 } as const;
 
 export type ProblemMessage = (typeof problemMessages)[keyof typeof problemMessages] | "errors.unexpected";

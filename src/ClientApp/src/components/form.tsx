@@ -5,6 +5,7 @@ import { Checkbox } from "./checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field";
 import { Input, type InputProps } from "./input";
 import { PasswordInput } from "./password-input";
+import { Switch } from "./switch";
 
 const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
 
@@ -136,6 +137,27 @@ function CheckboxField({ label }: { label: string }) {
   );
 }
 
+function SwitchField({ label, hint }: LabelledProps) {
+  const field = useFieldContext<boolean>();
+  return (
+    <Field
+      name={field.name}
+      className="flex-row items-center justify-between gap-4 rounded-field border border-line bg-surface px-4 py-3.5"
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <FieldLabel className="cursor-pointer text-[15px] font-normal text-text">{label}</FieldLabel>
+        {hint === undefined ? null : <FieldDescription className="text-xs">{hint}</FieldDescription>}
+      </div>
+      <Switch
+        checked={field.state.value}
+        onCheckedChange={(checked) => {
+          field.handleChange(checked);
+        }}
+      />
+    </Field>
+  );
+}
+
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
     <Button type="submit" disabled={pending} focusableWhenDisabled className="w-full">
@@ -155,7 +177,7 @@ export function FormProblem({ children }: { children: ReactNode }) {
 export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, TextAreaField, SelectField, PasswordField, CheckboxField },
+  fieldComponents: { TextField, TextAreaField, SelectField, PasswordField, CheckboxField, SwitchField },
   formComponents: { SubmitButton },
 });
 

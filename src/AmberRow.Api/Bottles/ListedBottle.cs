@@ -9,6 +9,8 @@ internal sealed record ListedBottle(
     string? Style,
     int? AgeInYears,
     decimal? AlcoholByVolume,
+    bool OffMenu,
+    bool Finished,
     bool OnMenu
 )
 {
@@ -20,6 +22,8 @@ internal sealed record ListedBottle(
             summary.Style,
             summary.AgeInYears,
             summary.AlcoholByVolume,
+            summary.OffMenu,
+            summary.Finished,
             summary.OnMenu
         );
 }

@@ -12,6 +12,7 @@
 
 import type {
   Bottle,
+  BottleChanges,
   ListedBottle,
   NewBottle,
   ProblemDetails,
@@ -70,6 +71,22 @@ export class Bottles<SecurityDataType = unknown> {
     this.http.request<Bottle, ProblemDetails>({
       path: `/api/bottles/${id}`,
       method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name EditBottle
+   * @request PATCH:/api/bottles/{id}
+   */
+  editBottle = (id: string, data: BottleChanges, params: RequestParams = {}) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/bottles/${id}`,
+      method: "PATCH",
+      body: data,
+      type: "application/json",
       format: "json",
       ...params,
     });
