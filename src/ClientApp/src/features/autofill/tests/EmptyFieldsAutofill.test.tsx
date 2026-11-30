@@ -1,0 +1,96 @@
+import { screen, waitFor } from "@testing-library/react";
+import { delay, http } from "msw";
+import { afterEach, expect, test } from "vitest";
+import { renderWithProviders } from "../../../testing/renderWithProviders";
+import { server } from "../../../testing/server";
+import { forgetAutofill, useAutofill } from "../autofill";
+import { aSuggestion, anAllowance, autofillHandlers } from "../autofillHandlers";
+import { EmptyFieldsAutofill } from "../EmptyFieldsAutofill";
+
+const key = "0123456789abcdef0123456789abcdef";
+
+afterEach(forgetAutofill);
+
+function Flow() {
+  const flow = useAutofill();
+  return <p>Ablauf: {flow.status}</p>;
+}
+
+function renderControl(photo: string | null = key) {
+  return renderWithProviders(
+    <>
+      <EmptyFieldsAutofill photo={photo} />
+      <Flow />
+    </>,
+  );
+}
+
+const fillButton = () => screen.findByRole("button", { name: "Leere Felder automatisch ausfüllen" });
+
+test("the button shows the Allowance left and that it overwrites nothing", async () => {
+  server.use(autofillHandlers.allowance());
+  renderControl();
+
+  await waitFor(async () => {
+    expect(await fillButton()).toHaveAccessibleDescription("Noch 27 von 30 im November · überschreibt nichts");
+  });
+  expect(await fillButton()).toBeEnabled();
+});
+
+test("a Bottle without a photo cannot be filled, and the button says why", async () => {
+  server.use(autofillHandlers.allowance());
+  renderControl(null);
+
+  expect(await fillButton()).toHaveAttribute("aria-disabled", "true");
+  expect(await fillButton()).toHaveAccessibleDescription("Dafür braucht die Flasche ein Foto. Füge unten eins hinzu.");
+});
+
+test("tapping the button reads the stored photo, without an upload, and shows the result", async () => {
+  const received: unknown[] = [];
+  server.use(autofillHandlers.allowance(), autofillHandlers.suggests(aSuggestion(), received));
+  const { person } = renderControl();
+
+  await person.click(await fillButton());
+
+  expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
+  expect(screen.getByText("Ablauf: suggested")).toBeVisible();
+  expect(received).toEqual([{ photo: key }]);
+  expect(await screen.findByText("Noch 26 von 30 im November")).toBeVisible();
+});
+
+test("the button waits while Autofill reads", async () => {
+  server.use(
+    autofillHandlers.allowance(),
+    http.post("*/api/autofill", () => delay("infinite")),
+  );
+  const { person } = renderControl();
+
+  await person.click(await fillButton());
+
+  expect(await fillButton()).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByText("Ablauf: reading")).toBeVisible();
+});
+
+test("a failed reading shows the same failure as on a new Bottle and can be tried again", async () => {
+  server.use(autofillHandlers.allowance(), autofillHandlers.refuses("autofill.reading-failed", 503));
+  const { person } = renderControl();
+  await person.click(await fillButton());
+  expect(await screen.findByText("Automatisch ausfüllen hat gerade nicht geklappt.")).toBeVisible();
+  server.use(autofillHandlers.suggests());
+
+  await person.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+
+  expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
+});
+
+test("a used-up Allowance disables the button and says when it comes back", async () => {
+  server.use(autofillHandlers.allowance(anAllowance({ remaining: 0 })));
+  renderControl();
+
+  await waitFor(async () => {
+    expect(await fillButton()).toHaveAttribute("aria-disabled", "true");
+  });
+  expect(await fillButton()).toHaveAccessibleDescription(
+    "Autofill-Kontingent für November aufgebraucht – ab 1. Dezember wieder verfügbar.",
+  );
+});

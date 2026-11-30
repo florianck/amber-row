@@ -5,11 +5,8 @@ import { revalidateLogic, useAppForm } from "../../../components/form";
 import { toasts } from "../../../components/toast";
 import { bottleMutations } from "../bottleMutations";
 import { storedNewBottlePhoto } from "../newBottlePhoto";
-import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { bottleFormDefaults, toNewBottle } from "./bottleForm";
-import { fillUntouchedFields } from "./suggestion";
-
-export type SuggestionsFor = (fill: (fields: SuggestedFields) => void) => void;
+import { fillUntouchedFields, type SuggestionsFor } from "./suggestion";
 
 export function useNewBottleForm(cabinetId: string, suggestionsFor: SuggestionsFor) {
   const { t } = useTranslation("bottles");

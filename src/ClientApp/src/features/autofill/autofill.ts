@@ -10,14 +10,10 @@ export type WatchedPhoto = { status: "none" | "uploading" | "refused" } | { stat
 
 type Fill = (fields: SuggestedFields) => void;
 
-interface Following {
-  queryClient: QueryClient;
-  stop: () => void;
-}
-
 const store = createReducerStore(autofillFlow, nothingToRead);
 
-let following: Following | null = null;
+let stopFollowing: (() => void) | null = null;
+let client: QueryClient | null = null;
 let fill: Fill | null = null;
 
 export const useAutofill = () => store.useSelector((flow) => flow);
@@ -33,6 +29,7 @@ function fillWithTheSuggestion() {
 }
 
 async function readTheLabel(photo: string, queryClient: QueryClient): Promise<void> {
+  client = queryClient;
   store.dispatch({ type: "reading", photo });
   try {
     const suggestion = await callApi(autofillApi.autofillBottle({ photo }));
@@ -61,8 +58,9 @@ function follow(photo: WatchedPhoto, queryClient: QueryClient) {
 }
 
 export const forgetAutofill = () => {
-  following?.stop();
-  following = null;
+  stopFollowing?.();
+  stopFollowing = null;
+  client = null;
   fill = null;
   store.reset();
 };
@@ -74,12 +72,17 @@ export function followNewBottlePhoto({
   watch: (listener: (photo: WatchedPhoto) => void) => () => void;
   queryClient: QueryClient;
 }): void {
-  following?.stop();
+  stopFollowing?.();
   store.reset();
-  const stop = watch((photo) => {
+  stopFollowing = watch((photo) => {
     follow(photo, queryClient);
   });
-  following = { queryClient, stop };
+}
+
+export function readStoredPhoto(photo: string, queryClient: QueryClient): void {
+  if (store.getState().status !== "reading") {
+    void readTheLabel(photo, queryClient);
+  }
 }
 
 export function fillWithAutofill(filler: Fill): void {
@@ -89,7 +92,7 @@ export function fillWithAutofill(filler: Fill): void {
 
 export function retryAutofill(): void {
   const flow = store.getState();
-  if (flow.status === "failed" && following !== null) {
-    void readTheLabel(flow.photo, following.queryClient);
+  if (flow.status === "failed" && client !== null) {
+    void readTheLabel(flow.photo, client);
   }
 }

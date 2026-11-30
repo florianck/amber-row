@@ -13,5 +13,11 @@
     "retry": "Erneut versuchen",
     "allowanceUsedUp": "Autofill-Kontingent für {{month}} aufgebraucht – ab 1. {{nextMonth}} wieder verfügbar. Du kannst die Flasche von Hand anlegen.",
     "remaining": "Noch {{remaining}} von {{total}} im {{month}}"
+  },
+  "emptyFields": {
+    "fill": "Leere Felder automatisch ausfüllen",
+    "remaining": "Noch {{remaining}} von {{total}} im {{month}} · überschreibt nichts",
+    "noPhoto": "Dafür braucht die Flasche ein Foto. Füge unten eins hinzu.",
+    "allowanceUsedUp": "Autofill-Kontingent für {{month}} aufgebraucht – ab 1. {{nextMonth}} wieder verfügbar."
   }
 }

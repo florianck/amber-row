@@ -6,7 +6,7 @@ import { BottleDeletion } from "./BottleDeletion";
 import { bottleFormDefaults } from "./bottleForm";
 import { CabinetField } from "./CabinetField";
 import { MenuSwitches } from "./MenuSwitches";
-import { ReplacePhoto } from "./ReplacePhoto";
+import { type AutofillControl, PhotoTools } from "./PhotoTools";
 import { SaveBar } from "./SaveBar";
 
 export const BottleForm = withForm({
@@ -17,9 +17,19 @@ export const BottleForm = withForm({
     failure: null as Error | null,
     withMenuSwitches: false,
     saved: null as Bottle | null,
+    autofill: null as AutofillControl,
     suggested: null as SuggestedFields | null,
   },
-  render: function BottleFormRender({ form, pending, photoUploading, failure, withMenuSwitches, saved, suggested }) {
+  render: function BottleFormRender({
+    form,
+    pending,
+    photoUploading,
+    failure,
+    withMenuSwitches,
+    saved,
+    autofill,
+    suggested,
+  }) {
     const { t } = useTranslation("bottles");
     return (
       <form
@@ -34,7 +44,7 @@ export const BottleForm = withForm({
           {withMenuSwitches ? <MenuSwitches form={form} /> : null}
           {saved === null ? null : <CabinetField form={form} />}
           <Details form={form} suggested={suggested} />
-          {saved === null ? null : <ReplacePhoto bottle={saved} />}
+          {saved === null ? null : <PhotoTools bottle={saved} autofill={autofill} />}
           <p className="pt-3 text-[12.5px] text-muted">{t("form.required")}</p>
           {saved === null ? null : <BottleDeletion bottle={saved} />}
         </div>
