@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using AmberRow.Api.Auth;
 using AmberRow.Api.Autofill;
@@ -19,8 +20,12 @@ builder.ReportErrorsToSentryWhenConfigured();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict
-);
+{
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    options.SerializerOptions.Converters.Add(
+        new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower)
+    );
+});
 builder.Services.AddBuildVersion();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

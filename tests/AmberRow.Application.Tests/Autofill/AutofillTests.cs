@@ -3,10 +3,13 @@ namespace AmberRow.Application.Tests.Autofill;
 using AmberRow.Application.Auth;
 using AmberRow.Application.Autofill;
 using AmberRow.Application.Bottles;
+using AmberRow.Application.Cabinets;
 using AmberRow.Application.Tests.Testing;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Autofill;
+using AmberRow.Domain.Cabinets;
+using Microsoft.Extensions.DependencyInjection;
 
 public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 {
@@ -124,7 +127,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         var photo = await StorePhoto();
 
         var running = Enumerable.Range(0, 6).Select(_ => Suggest(photo)).ToList();
-        await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+        await host.LabelReader.ReadsStarted(AmberRowTestHost.Allowance);
         release.SetResult();
         var answers = await Task.WhenAll(running);
 
@@ -142,7 +145,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         host.LabelReader.AnswersWhen(release.Task, Lagavulin);
         var photo = await StorePhoto();
         var succeeding = Suggest(photo);
-        await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+        await host.LabelReader.ReadsStarted(1);
         host.LabelReader.Fails();
 
         Assert.Equal(AutofillErrors.ReadingFailed, (await Suggest(photo)).Failed());
@@ -213,16 +216,16 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         var photo = await StorePhoto();
         var niko = await RegisterNiko();
 
-        // Suggest reads the signed-in Owner before its first await, so each call keeps its Owner.
         var running = Enumerable
             .Range(0, AmberRowTestHost.Allowance)
             .Select(_ => Suggest(photo))
             .ToList();
+        await host.LabelReader.ReadsStarted(AmberRowTestHost.Allowance);
         host.SignIn(niko);
         running.AddRange(
             Enumerable.Range(0, AmberRowTestHost.Allowance).Select(_ => Suggest(photo))
         );
-        await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+        await host.LabelReader.ReadsStarted(AmberRowTestHost.Budget);
         release.SetResult();
         var answers = await Task.WhenAll(running);
 
@@ -293,29 +296,46 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_photo_key_that_is_no_key_is_refused_without_spending()
+    public async Task Reserving_and_releasing_commit_nothing_else_the_request_has_pending()
     {
-        Assert.Equal(PhotoErrors.KeyInvalid, (await Suggest("../bottle.jpg")).Failed());
+        host.LabelReader.AnswersWith(Lagavulin);
+        var photo = await StorePhoto();
+        await using (var request = host.Services.CreateAsyncScope())
+        {
+            var services = request.ServiceProvider;
+            services
+                .GetRequiredService<ICabinetRepository>()
+                .Add(Cabinet.Create(Florian, "Pending").Match(created => created, Unexpected));
 
-        Assert.Empty(host.LabelReader.Read);
-        Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
+            (
+                await services
+                    .GetRequiredService<Application.Autofill.Autofill>()
+                    .Suggest(photo, Cancellation)
+            ).Succeeded();
+        }
+
+        Assert.Empty(
+            await host.Use<Cabinets, IReadOnlyList<CabinetSummary>>(cabinets =>
+                cabinets.All(Cancellation)
+            )
+        );
     }
 
     [Fact]
     public async Task A_photo_that_was_never_stored_is_refused_without_spending()
     {
-        Assert.Equal(PhotoErrors.NotFound, (await Suggest(PhotoKey.NewRandom().Value)).Failed());
+        Assert.Equal(PhotoErrors.NotFound, (await Suggest(PhotoKey.NewRandom())).Failed());
 
         Assert.Empty(host.LabelReader.Read);
         Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
     }
 
-    private Task<Result<AutofillSuggestion>> Suggest(string photo) =>
+    private Task<Result<AutofillSuggestion>> Suggest(PhotoKey photo) =>
         host.Use<Application.Autofill.Autofill, Result<AutofillSuggestion>>(autofill =>
             autofill.Suggest(photo, Cancellation)
         );
 
-    private async Task Suggest(string photo, int times)
+    private async Task Suggest(PhotoKey photo, int times)
     {
         for (var used = 0; used < times; used++)
         {
@@ -323,7 +343,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         }
     }
 
-    private Task UseUpTheAllowance(string photo) =>
+    private Task UseUpTheAllowance(PhotoKey photo) =>
         Suggest(photo, times: AmberRowTestHost.Allowance);
 
     private Task<RemainingAllowance> Allowance() =>
@@ -331,14 +351,12 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
             autofill.Allowance(Cancellation)
         );
 
-    private async Task<string> StorePhoto() =>
+    private async Task<PhotoKey> StorePhoto() =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>
                 bottles.StorePhoto(Jpeg, Cancellation)
             )
-        )
-            .Succeeded()
-            .Value;
+        ).Succeeded();
 
     private async Task<OwnerId> RegisterNiko()
     {
@@ -355,4 +373,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 
     private async Task<OwnerId> Register(Func<Auth, Task<Result<RegisteredOwner>>> registration) =>
         (await host.Use(registration)).Succeeded().Owner.Id;
+
+    private static Cabinet Unexpected(Error error) =>
+        throw new InvalidOperationException(error.Code);
 }

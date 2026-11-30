@@ -22,9 +22,11 @@ public sealed class Bottles(
         var owner = currentOwner.Id
             ?? throw new InvalidOperationException("Only a signed-in Owner adds a Bottle.");
         var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
+        var photoIsStored =
+            draft.Photo is { } photo && await photos.Exists(photo, cancellationToken);
         if (
             Bottle
-                .Add(owner, cabinet, ownerOfCabinet, draft)
+                .Add(owner, cabinet, ownerOfCabinet, draft, photoIsStored)
                 .IsFailure(out var refused, out var added)
         )
         {
@@ -77,9 +79,11 @@ public sealed class Bottles(
     )
     {
         var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
-        if (ownerOfCabinet is null || ownerOfCabinet != currentOwner.Id)
+        if (
+            Bottle.CabinetBelongsTo(currentOwner.Id, ownerOfCabinet).IsFailure(out var notTheOwners)
+        )
         {
-            return BottlesErrors.CabinetNotFound;
+            return notTheOwners;
         }
 
         BottleSummary[] listed = [.. await reader.InCabinet(cabinet, cancellationToken)];
@@ -108,7 +112,7 @@ public sealed class Bottles(
 
     public async Task<Result<BottleDetails>> ReplacePhoto(
         BottleId id,
-        string photo,
+        PhotoKey photo,
         CancellationToken cancellationToken
     )
     {
@@ -117,7 +121,11 @@ public sealed class Bottles(
             return BottlesErrors.NotFound;
         }
 
-        if (bottle.ReplacePhoto(photo).IsFailure(out var refused))
+        if (
+            bottle
+                .ReplacePhoto(photo, await photos.Exists(photo, cancellationToken))
+                .IsFailure(out var refused)
+        )
         {
             return refused;
         }

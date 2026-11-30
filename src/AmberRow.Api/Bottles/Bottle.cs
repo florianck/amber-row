@@ -2,6 +2,7 @@ namespace AmberRow.Api.Bottles;
 
 using AmberRow.Api.Photos;
 using AmberRow.Application.Bottles;
+using AmberRow.Domain;
 
 internal sealed record Bottle
 {
@@ -50,7 +51,7 @@ internal sealed record Bottle
             CabinetId = details.Cabinet.Value,
             Name = details.Name,
             Producer = details.Producer,
-            SpiritCategory = SpiritCategories.From(details.SpiritCategory),
+            SpiritCategory = details.SpiritCategory,
             Style = details.Style,
             Country = details.Country,
             Region = details.Region,

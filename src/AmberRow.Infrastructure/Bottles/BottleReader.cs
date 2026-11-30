@@ -9,9 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 internal sealed class BottleReader(AmberRowDbContext db) : IBottleReader
 {
-    // ICU's root collation orders names as people read them: case and accents do not split "lagavulin" from "Laphroaig".
-    private const string ReadingOrder = "und-x-icu";
-
     public async Task<IReadOnlyList<BottleSummary>> InCabinet(
         CabinetId cabinet,
         CancellationToken cancellationToken
@@ -22,7 +19,7 @@ internal sealed class BottleReader(AmberRowDbContext db) : IBottleReader
                     .Bottles.AsNoTracking()
                     .IgnoreAutoIncludes()
                     .Where(bottle => bottle.Cabinet == cabinet)
-                    .OrderBy(bottle => EF.Functions.Collate(bottle.Name, ReadingOrder))
+                    .OrderBy(bottle => EF.Functions.Collate(bottle.Name, Collations.ReadingOrder))
                     .ThenBy(bottle => bottle.Id)
                     .ToListAsync(cancellationToken)
             ).Select(BottleSummary.Of),

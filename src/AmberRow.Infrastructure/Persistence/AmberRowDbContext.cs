@@ -37,8 +37,7 @@ internal sealed class AmberRowDbContext(
     // EF Core reads a query filter's context members anew for every query, so each request sees its own Owner.
     private OwnerId? SignedInOwner => currentOwner.Id;
 
-    // For an aggregate whose rows EF maps to another type, such as the Owner, whose rows belong to Identity's OwnerAccount.
-    public void Enlist(IHasDomainEvents aggregate) => enlisted.Add(aggregate);
+    public void EnlistUntracked(IHasDomainEvents aggregate) => enlisted.Add(aggregate);
 
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,

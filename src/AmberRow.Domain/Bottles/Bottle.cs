@@ -75,17 +75,23 @@ public sealed class Bottle
         OwnerId owner,
         CabinetId cabinet,
         OwnerId? ownerOfCabinet,
-        BottleDraft draft
+        BottleDraft draft,
+        bool photoIsStored
     )
     {
-        if (ownerOfCabinet != owner)
+        if (CabinetBelongsTo(owner, ownerOfCabinet).IsFailure(out var notTheOwners))
         {
-            return BottlesErrors.CabinetNotFound;
+            return notTheOwners;
         }
 
         if (Validated(draft).IsFailure(out var invalid, out var valid))
         {
             return invalid;
+        }
+
+        if (draft.Photo is not null && !photoIsStored)
+        {
+            return PhotoErrors.NotFound;
         }
 
         var bottle = new Bottle(
@@ -97,7 +103,7 @@ public sealed class Bottle
             LanguageTag.SourceLanguage
         )
         {
-            Photo = valid.Photo,
+            Photo = draft.Photo,
             IsOffMenu = false,
             IsFinished = false,
         };
@@ -112,7 +118,7 @@ public sealed class Bottle
 
     public Result Change(BottleChanges changes, OwnerId? ownerOfCabinet)
     {
-        ValidDraft? correction = null;
+        CheckedDraft? correction = null;
         if (changes.Draft is { } draft)
         {
             if (Validated(draft).IsFailure(out var invalid, out var valid))
@@ -143,22 +149,32 @@ public sealed class Bottle
         return Result.Success;
     }
 
+    public static Result CabinetBelongsTo(OwnerId? owner, OwnerId? ownerOfCabinet) =>
+        owner is not null && ownerOfCabinet == owner
+            ? Result.Success
+            : BottlesErrors.CabinetNotFound;
+
     public Result MoveTo(CabinetId cabinet, OwnerId? ownerOfCabinet)
     {
-        if (ownerOfCabinet != Owner)
+        if (CabinetBelongsTo(Owner, ownerOfCabinet).IsFailure(out var notTheOwners))
         {
-            return BottlesErrors.CabinetNotFound;
+            return notTheOwners;
         }
 
         Cabinet = cabinet;
         return Result.Success;
     }
 
-    public Result ReplacePhoto(string key)
+    public Result ReplacePhoto(PhotoKey photo, bool isStored)
     {
-        if (PhotoKey.Parse(key).IsFailure(out var invalid, out var photo))
+        if (photo == Photo)
         {
-            return invalid;
+            return PhotoErrors.KeyReused;
+        }
+
+        if (!isStored)
+        {
+            return PhotoErrors.NotFound;
         }
 
         Photo = photo;
@@ -168,16 +184,16 @@ public sealed class Bottle
     public BottleTexts TextsIn(LanguageTag language) =>
         Translations.In(texts, entry => entry.Language, language, SourceLanguage);
 
-    private void Take(ValidDraft valid)
+    private void Take(CheckedDraft valid)
     {
-        Producer = valid.Producer;
-        Style = valid.Style;
+        Producer = Typed.Text(valid.Draft.Producer);
+        Style = Typed.Text(valid.Draft.Style);
         Country = valid.Country;
-        Region = valid.Region;
-        AgeInYears = valid.AgeInYears;
-        AlcoholByVolume = valid.AlcoholByVolume;
-        VolumeInMillilitres = valid.VolumeInMillilitres;
-        PrivateNote = valid.PrivateNote;
+        Region = Typed.Text(valid.Draft.Region);
+        AgeInYears = valid.Draft.AgeInYears;
+        AlcoholByVolume = valid.Draft.AlcoholByVolume;
+        VolumeInMillilitres = valid.Draft.VolumeInMillilitres;
+        PrivateNote = Typed.Text(valid.Draft.PrivateNote);
         foreach (var entry in valid.Texts)
         {
             if (texts.Find(existing => existing.Language == entry.Language) is { } existing)
@@ -191,7 +207,7 @@ public sealed class Bottle
         }
     }
 
-    private static Result<ValidDraft> Validated(BottleDraft draft)
+    private static Result<CheckedDraft> Validated(BottleDraft draft)
     {
         if (Problem(draft) is { } problem)
         {
@@ -203,47 +219,25 @@ public sealed class Bottle
             return unknownCountry;
         }
 
-        if (PhotoOf(draft.Photo).IsFailure(out var invalidPhoto, out var photo))
-        {
-            return invalidPhoto;
-        }
-
         if (TextsOf(draft.Texts).IsFailure(out var invalidTexts, out var typedTexts))
         {
             return invalidTexts;
         }
 
-        var valid = new ValidDraft(
-            draft.Name.Trim(),
-            draft.SpiritCategory.GetValueOrDefault(),
-            Typed.Text(draft.Producer),
-            Typed.Text(draft.Style),
-            country.Code,
-            Typed.Text(draft.Region),
-            draft.AgeInYears,
-            draft.AlcoholByVolume,
-            draft.VolumeInMillilitres,
-            Typed.Text(draft.PrivateNote),
-            photo.Key,
-            typedTexts
-        );
+        var valid = new CheckedDraft(draft, country.Code, typedTexts);
         return valid;
     }
 
-    private sealed record ValidDraft(
-        string Name,
-        SpiritCategory SpiritCategory,
-        string? Producer,
-        string? Style,
+    private sealed record CheckedDraft(
+        BottleDraft Draft,
         CountryCode? Country,
-        string? Region,
-        int? AgeInYears,
-        decimal? AlcoholByVolume,
-        int? VolumeInMillilitres,
-        string? PrivateNote,
-        PhotoKey? Photo,
         IReadOnlyList<BottleTexts> Texts
-    );
+    )
+    {
+        public string Name => Draft.Name.Trim();
+
+        public SpiritCategory SpiritCategory => Draft.SpiritCategory.GetValueOrDefault();
+    }
 
     private static Error? Problem(BottleDraft draft) =>
         new[]
@@ -296,18 +290,6 @@ public sealed class Bottle
             : new OptionalCountry(Code: null);
 
     private sealed record OptionalCountry(CountryCode? Code);
-
-    private static Result<OptionalPhoto> PhotoOf(string? key) =>
-        key is null
-            ? new OptionalPhoto(Key: null)
-            : PhotoKey
-                .Parse(key)
-                .Match<Result<OptionalPhoto>>(
-                    parsed => new OptionalPhoto(parsed),
-                    invalid => invalid
-                );
-
-    private sealed record OptionalPhoto(PhotoKey? Key);
 
     private static Result<IReadOnlyList<BottleTexts>> TextsOf(IReadOnlyList<LanguageTexts> typed)
     {

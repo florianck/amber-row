@@ -1,5 +1,8 @@
 namespace AmberRow.Api.Bottles;
 
+using AmberRow.Domain;
+using AmberRow.Domain.Bottles;
+
 internal sealed record BottleChanges(
     NewBottle? Details = null,
     bool? OffMenu = null,
@@ -7,12 +10,18 @@ internal sealed record BottleChanges(
     Guid? CabinetId = null
 )
 {
-    public Domain.Bottles.BottleChanges ToDomain() =>
-        new()
-        {
-            Draft = Details?.ToDraft(),
-            OffMenu = OffMenu,
-            Finished = Finished,
-            Cabinet = CabinetId is { } cabinet ? new Domain.Cabinets.CabinetId(cabinet) : null,
-        };
+    public Result<Domain.Bottles.BottleChanges> ToDomain()
+    {
+        BottleDraft? draft = null;
+        Domain.Cabinets.CabinetId? cabinet = CabinetId is { } id ? new(id) : null;
+        return Details is not null && Details.ToDraft().IsFailure(out var invalid, out draft)
+            ? invalid
+            : new Domain.Bottles.BottleChanges
+            {
+                Draft = draft,
+                OffMenu = OffMenu,
+                Finished = Finished,
+                Cabinet = cabinet,
+            };
+    }
 }

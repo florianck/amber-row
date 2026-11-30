@@ -6,19 +6,12 @@ using AmberRow.Domain.Autofill;
 
 internal static class LabelAnswer
 {
-    private static readonly Dictionary<string, SpiritCategory> Categories = new(
-        StringComparer.Ordinal
-    )
-    {
-        ["whisky"] = SpiritCategory.Whisky,
-        ["brandy-and-cognac"] = SpiritCategory.BrandyAndCognac,
-        ["rum"] = SpiritCategory.Rum,
-        ["gin"] = SpiritCategory.Gin,
-        ["vodka"] = SpiritCategory.Vodka,
-        ["tequila-and-mezcal"] = SpiritCategory.TequilaAndMezcal,
-        ["liqueur"] = SpiritCategory.Liqueur,
-        ["other"] = SpiritCategory.Other,
-    };
+    private static readonly Dictionary<string, SpiritCategory> Categories =
+        Enum.GetValues<SpiritCategory>()
+            .ToDictionary(
+                category => JsonNamingPolicy.KebabCaseLower.ConvertName(category.ToString()),
+                StringComparer.Ordinal
+            );
 
     public static IEnumerable<string> CategoryNames => Categories.Keys;
 

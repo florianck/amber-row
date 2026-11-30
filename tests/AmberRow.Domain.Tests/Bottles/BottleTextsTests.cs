@@ -97,7 +97,9 @@ public sealed class BottleTextsTests
         );
 
     private static Bottle Added(BottleDraft draft) =>
-        Created(Bottle.Add(Florian, new CabinetId(Guid.NewGuid()), Florian, draft));
+        Created(
+            Bottle.Add(Florian, new CabinetId(Guid.NewGuid()), Florian, draft, photoIsStored: false)
+        );
 
     private static LanguageTexts TextsIn(Bottle bottle, string language) =>
         bottle.TextsIn(Created(LanguageTag.Create(language))).ToLanguageTexts();
