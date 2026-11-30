@@ -1490,6 +1490,7 @@
           "privateNote",
           "offMenu",
           "finished",
+          "photo",
           "photoUrl",
           "onMenu",
           "sourceLanguage",
@@ -1567,6 +1568,12 @@
           },
           "finished": {
             "type": "boolean"
+          },
+          "photo": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "photoUrl": {
             "type": [

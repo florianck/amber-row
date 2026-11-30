@@ -1,34 +1,21 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { revalidateLogic, useAppForm } from "../../components/form";
-import { toasts } from "../../components/toast";
-import { bottleMutations } from "./bottleMutations";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import type { SuggestedFields } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "./bottleQueries";
 import { BottleForm } from "./lib/BottleForm";
-import { bottleFormValues, toBottleChanges } from "./lib/bottleForm";
 import { EditBottleHeader } from "./lib/EditBottleHeader";
+import type { AutofillControl } from "./lib/PhotoTools";
+import type { SuggestionsFor } from "./lib/suggestion";
+import { useEditBottleForm } from "./lib/useEditBottleForm";
 
-export function EditBottlePage({ bottleId }: { bottleId: string }) {
-  const { t } = useTranslation("bottles");
-  const navigate = useNavigate();
+export interface BottleAutofill {
+  control: AutofillControl;
+  suggested: SuggestedFields | null;
+  suggestionsFor: SuggestionsFor;
+}
+
+export function EditBottlePage({ bottleId, autofill }: { bottleId: string; autofill: BottleAutofill }) {
   const { data: bottle } = useSuspenseQuery(bottleQueries.detail(bottleId));
-  const edit = useMutation(bottleMutations.edit(useQueryClient()));
-  const form = useAppForm({
-    defaultValues: bottleFormValues(bottle),
-    validationLogic: revalidateLogic(),
-    onSubmit: ({ value }) => {
-      edit.mutate(
-        { bottleId, changes: toBottleChanges(value) },
-        {
-          onSuccess: (edited) => {
-            toasts.add({ title: t("edit.saved") });
-            void navigate({ to: "/bottles/$bottleId", params: { bottleId: edited.id } });
-          },
-        },
-      );
-    },
-  });
+  const { form, edit } = useEditBottleForm(bottle, autofill.suggestionsFor);
   return (
     <div className="flex min-h-dvh flex-col">
       <EditBottleHeader bottleId={bottleId} bottleName={bottle.name} />
@@ -39,7 +26,8 @@ export function EditBottlePage({ bottleId }: { bottleId: string }) {
         withMenuSwitches
         photoUploading={false}
         saved={bottle}
-        suggested={null}
+        autofill={autofill.control}
+        suggested={autofill.suggested}
       />
     </div>
   );

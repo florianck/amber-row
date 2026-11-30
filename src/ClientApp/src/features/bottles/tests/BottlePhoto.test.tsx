@@ -3,10 +3,9 @@ import { delay, http } from "msw";
 import { expect, test, vi } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
-import { aCabinet, cabinetHandlers } from "../../cabinets/cabinetHandlers";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
 import { BottlePage } from "../BottlePage";
-import { EditBottlePage } from "../EditBottlePage";
+import { renderEdit } from "./editBottlePage";
 import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
 
 const photoUrl = "http://localhost:9000/photos/0123456789abcdef0123456789abcdef";
@@ -15,14 +14,6 @@ const newPhotoUrl = "http://localhost:9000/photos/fedcba9876543210fedcba98765432
 function renderBottle(overrides: Parameters<typeof aBottle>[0] = {}) {
   server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })));
   return renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
-}
-
-function renderEdit(overrides: Parameters<typeof aBottle>[0] = {}) {
-  server.use(
-    bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })),
-    cabinetHandlers.list([aCabinet({ id: "c1", name: "Zuhause" })]),
-  );
-  return renderWithProviders(<EditBottlePage bottleId="b1" />, { path: "/bottles/b1/edit" });
 }
 
 test("the Bottle's page shows its photo from the photo store", async () => {

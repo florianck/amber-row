@@ -3,7 +3,8 @@ import { NewBottleHeader } from "./lib/NewBottleHeader";
 import { NewBottlePhotoArea } from "./lib/NewBottlePhotoArea";
 import type { ReactNode } from "react";
 import type { SuggestedFields } from "../../apiClient/generated/data-contracts";
-import { type SuggestionsFor, useNewBottleForm } from "./lib/useNewBottleForm";
+import type { SuggestionsFor } from "./lib/suggestion";
+import { useNewBottleForm } from "./lib/useNewBottleForm";
 import { useNewBottlePhoto } from "./newBottlePhoto";
 
 interface NewBottlePageProps {
@@ -27,6 +28,7 @@ export function NewBottlePage({ cabinetId, cabinetName, autofill }: NewBottlePag
         failure={add.error}
         withMenuSwitches={false}
         saved={null}
+        autofill={null}
         suggested={autofill.suggested}
       />
     </div>
