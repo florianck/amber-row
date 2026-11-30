@@ -202,3 +202,23 @@ test("a watcher hears the photo as it is now and every change until it stops wat
     { status: "stored", preview: "blob:preview-1", key: "0123456789abcdef0123456789abcdef" },
   ]);
 });
+
+test("a new photo releases the preview of the photo it replaces", async () => {
+  const { released } = fakeBrowserPhotos();
+  server.use(bottleHandlers.storesPhoto("k1"));
+  await takeNewBottlePhoto(aPhoto("first.jpg"));
+
+  await takeNewBottlePhoto(aPhoto("second.jpg"));
+
+  expect(released).toEqual(["blob:preview-1"]);
+});
+
+test("forgetting the photo releases its preview", async () => {
+  const { released } = fakeBrowserPhotos();
+  server.use(bottleHandlers.storesPhoto("k1"));
+  await takeNewBottlePhoto(aPhoto());
+
+  forgetNewBottlePhoto();
+
+  expect(released).toEqual(["blob:preview-1"]);
+});

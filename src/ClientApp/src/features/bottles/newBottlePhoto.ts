@@ -41,12 +41,21 @@ export function watchNewBottlePhoto(listener: (photo: NewBottlePhoto) => void): 
   return store.subscribe(listener);
 }
 
+function releasePreview(): void {
+  const photo = store.getState();
+  if (photo.status !== "none") {
+    URL.revokeObjectURL(photo.preview);
+  }
+}
+
 export const forgetNewBottlePhoto = () => {
+  releasePreview();
   store.reset();
 };
 
 export async function takeNewBottlePhoto(photo: Blob): Promise<void> {
   const preview = URL.createObjectURL(photo);
+  releasePreview();
   store.dispatch({ type: "picked", preview });
   try {
     store.dispatch({ type: "stored", preview, key: await storePhoto(photo) });
