@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useTranslation } from "react-i18next";
 import type { Invitation } from "../../../apiClient/generated/data-contracts";
 import { Button } from "../../../components/button";
+import { type Connection, useConnection } from "../../../components/connection";
 import { authMutations } from "../authMutations";
 import { authQueries } from "../authQueries";
 import { InvitationLink } from "./InvitationLink";
@@ -14,9 +15,10 @@ interface InvitationRowProps {
   invitation: Invitation;
   withdrawing: boolean;
   onWithdraw: () => void;
+  connection: Connection;
 }
 
-function InvitationRow({ invitation, withdrawing, onWithdraw }: InvitationRowProps) {
+function InvitationRow({ invitation, withdrawing, onWithdraw, connection }: InvitationRowProps) {
   const { t } = useTranslation("auth");
   const open = invitation.status === "open";
   return (
@@ -43,7 +45,14 @@ function InvitationRow({ invitation, withdrawing, onWithdraw }: InvitationRowPro
         </span>
       )}
       {open ? (
-        <Button variant="danger" size="sm" disabled={withdrawing} focusableWhenDisabled onClick={onWithdraw}>
+        <Button
+          variant="danger"
+          size="sm"
+          disabled={withdrawing || connection.offline}
+          focusableWhenDisabled
+          aria-describedby={connection.describedBy}
+          onClick={onWithdraw}
+        >
           {withdrawing ? t("account.invitations.withdrawing") : t("account.invitations.withdraw")}
         </Button>
       ) : null}
@@ -57,6 +66,7 @@ export function InvitationList() {
   const { data: invitations } = useSuspenseQuery(authQueries.invitations());
   const create = useMutation(authMutations.createInvitation(queryClient));
   const withdraw = useMutation(authMutations.withdrawInvitation(queryClient));
+  const connection = useConnection();
   return (
     <section aria-labelledby="invitations-heading" className="mt-6">
       <h2 id="invitations-heading" className="font-sc text-xs font-semibold tracking-[0.24em] text-amber uppercase">
@@ -72,6 +82,7 @@ export function InvitationList() {
               key={invitation.id}
               invitation={invitation}
               withdrawing={withdraw.isPending && withdraw.variables === invitation.id}
+              connection={connection}
               onWithdraw={() => {
                 withdraw.mutate(invitation.id);
               }}
@@ -84,14 +95,16 @@ export function InvitationList() {
       {create.isError ? <FormProblem>{t(problemMessage(create.error))}</FormProblem> : null}
       <Button
         className="mt-5 w-full"
-        disabled={create.isPending}
+        disabled={create.isPending || connection.offline}
         focusableWhenDisabled
+        aria-describedby={connection.describedBy}
         onClick={() => {
           create.mutate();
         }}
       >
         {create.isPending ? t("account.invitations.creating") : t("account.invitations.create")}
       </Button>
+      {connection.hint}
     </section>
   );
 }

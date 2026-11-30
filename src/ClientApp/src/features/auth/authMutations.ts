@@ -2,11 +2,18 @@ import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { authApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { Credentials, OwnerRegistration, PasswordReset } from "../../apiClient/generated/data-contracts";
+import { offlineCache } from "../../state/offlineCache";
 import { authQueries } from "./authQueries";
 
 async function startSession(queryClient: QueryClient): Promise<void> {
   queryClient.removeQueries();
+  await offlineCache.forget();
   await queryClient.query(authQueries.me());
+}
+
+async function endSession(queryClient: QueryClient): Promise<void> {
+  queryClient.clear();
+  await offlineCache.forget();
 }
 
 export const authMutations = {
@@ -43,15 +50,11 @@ export const authMutations = {
   deleteAccount: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: (username: string) => callApi(authApi.deleteAccount({ username })),
-      onSuccess: () => {
-        queryClient.clear();
-      },
+      onSuccess: () => endSession(queryClient),
     }),
   signOut: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: () => callApi(authApi.signOut()),
-      onSuccess: () => {
-        queryClient.clear();
-      },
+      onSuccess: () => endSession(queryClient),
     }),
 };

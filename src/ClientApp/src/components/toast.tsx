@@ -1,4 +1,5 @@
 import { Toast } from "@base-ui/react/toast";
+import { ActionNeedingConnection, useConnection } from "./connection";
 
 export const toasts = Toast.createToastManager();
 
@@ -14,8 +15,12 @@ export function Toasts() {
   );
 }
 
+const actionLook =
+  "pointer-events-auto flex-none cursor-pointer font-semibold text-amber-hi underline-offset-4 hover:underline focus-visible:shadow-focus";
+
 function ToastList() {
   const { toasts: shown } = Toast.useToastManager();
+  const connection = useConnection();
   return shown.map((toast) => (
     <Toast.Root
       key={toast.id}
@@ -29,8 +34,15 @@ function ToastList() {
         !
       </span>
       <Toast.Title render={<p />} className="min-w-0 flex-1" />
-      {toast.actionProps === undefined ? null : (
-        <Toast.Action className="pointer-events-auto flex-none cursor-pointer font-semibold text-amber-hi underline-offset-4 hover:underline focus-visible:shadow-focus" />
+      {toast.actionProps === undefined ? null : connection.offline ? (
+        <span className="pointer-events-auto flex flex-none flex-col items-end">
+          <ActionNeedingConnection describedBy={connection.describedBy} className={actionLook}>
+            {toast.actionProps.children}
+          </ActionNeedingConnection>
+          {connection.hint}
+        </span>
+      ) : (
+        <Toast.Action className={actionLook} />
       )}
     </Toast.Root>
   ));

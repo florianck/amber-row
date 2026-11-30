@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { renderWithProviders } from "../../testing/renderWithProviders";
+import { goOffline, needingConnection, offlineStateOf } from "../../testing/connection";
 import { Toasts, toasts } from "../toast";
 
 test("a toast added from anywhere is announced", async () => {
@@ -39,4 +41,22 @@ test("an error toast is marked as one", async () => {
 
   const title = await screen.findByText("Die Kartenseite ließ sich nicht erstellen.");
   expect(title.closest("[data-type]")).toHaveAttribute("data-type", "error");
+});
+
+test("offline, a toast's action waits for the connection", async () => {
+  const print = vi.fn<() => void>();
+  const { person } = renderWithProviders(<Toasts />);
+  await screen.findByRole("region", { name: "Notifications" });
+  goOffline();
+
+  act(() => {
+    toasts.add({
+      title: "Gespeichert und auf der Karte",
+      actionProps: { children: "Kartenseite drucken", onClick: print },
+    });
+  });
+  await person.click(await screen.findByRole("button", { name: "Kartenseite drucken" }));
+
+  expect(print).not.toHaveBeenCalled();
+  expect(offlineStateOf(screen.getByRole("button", { name: "Kartenseite drucken" }))).toEqual(needingConnection);
 });
