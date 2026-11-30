@@ -17,7 +17,7 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_uploaded_photo_gets_a_new_key_that_a_new_Bottle_keeps_as_its_photo_URL()
+    public async Task An_uploaded_photo_gets_a_new_key_that_a_new_Bottle_keeps_as_its_photo_and_photo_URL()
     {
         await using var app = await postgres.StartApp(photoStore: photoStore);
         using var florian = await SignedInFirstOwner(app);
@@ -41,6 +41,7 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
             )
         );
         var photoUrl = $"{photoStore.PublicBaseUrl}/{key}";
+        Assert.Equal(key, bottle.GetProperty("photo").GetString());
         Assert.Equal(photoUrl, bottle.GetProperty("photoUrl").GetString());
         var listed = Assert.Single(
             (
@@ -67,6 +68,7 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
                 Cancellation
             )
         );
+        Assert.Equal(JsonValueKind.Null, bottle.GetProperty("photo").ValueKind);
         Assert.Equal(JsonValueKind.Null, bottle.GetProperty("photoUrl").ValueKind);
         var id = bottle.GetProperty("id").GetGuid();
         var key = (await Json(await Upload(florian, Png, "image/png")))

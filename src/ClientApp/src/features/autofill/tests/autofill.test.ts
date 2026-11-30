@@ -3,7 +3,14 @@ import { afterEach, expect, test } from "vitest";
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
-import { fillWithAutofill, followNewBottlePhoto, forgetAutofill, retryAutofill, useAutofill } from "../autofill";
+import {
+  fillWithAutofill,
+  followNewBottlePhoto,
+  forgetAutofill,
+  readStoredPhoto,
+  retryAutofill,
+  useAutofill,
+} from "../autofill";
 import { aSuggestion, anAllowance, autofillHandlers } from "../autofillHandlers";
 import { autofillQueries } from "../autofillQueries";
 import { aPhotoWatch } from "./photoWatch";
@@ -163,4 +170,68 @@ test("leaving the form stops following the photo and forgets the flow", async ()
 
   expect(photos.watched()).toBe(false);
   expect(flow.current).toEqual({ status: "idle" });
+});
+
+function readOnRequest() {
+  const queryClient = createTestQueryClient();
+  const filled: SuggestedFields[] = [];
+  fillWithAutofill((fields) => {
+    filled.push(fields);
+  });
+  const { result } = renderHook(() => useAutofill());
+  return { queryClient, filled, flow: result };
+}
+
+test("a saved Bottle's stored photo is read on request, without an upload", async () => {
+  const suggestion = aSuggestion();
+  const received: unknown[] = [];
+  server.use(autofillHandlers.suggests(suggestion, received));
+  const { queryClient, filled, flow } = readOnRequest();
+
+  act(() => {
+    readStoredPhoto(key, queryClient);
+  });
+
+  expect(flow.current).toEqual({ status: "reading", photo: key });
+  await waitFor(() => {
+    expect(flow.current).toEqual({ status: "suggested", photo: key, fields: suggestion.fields });
+  });
+  expect(received).toEqual([{ photo: key }]);
+  expect(filled).toEqual([suggestion.fields]);
+  expect(queryClient.getQueryData(autofillQueries.allowance().queryKey)).toEqual(anAllowance({ remaining: 26 }));
+});
+
+test("a failed reading of a stored photo can be tried again", async () => {
+  server.use(autofillHandlers.refuses("autofill.reading-failed", 503));
+  const { queryClient, filled, flow } = readOnRequest();
+  act(() => {
+    readStoredPhoto(key, queryClient);
+  });
+  await waitFor(() => {
+    expect(flow.current).toEqual({ status: "failed", photo: key });
+  });
+  server.use(autofillHandlers.suggests());
+
+  act(retryAutofill);
+
+  await waitFor(() => {
+    expect(flow.current.status).toBe("suggested");
+  });
+  expect(filled).toHaveLength(1);
+});
+
+test("a stored photo is not read twice at the same time", async () => {
+  const received: unknown[] = [];
+  server.use(autofillHandlers.suggests(aSuggestion(), received));
+  const { queryClient, flow } = readOnRequest();
+
+  act(() => {
+    readStoredPhoto(key, queryClient);
+    readStoredPhoto(key, queryClient);
+  });
+
+  await waitFor(() => {
+    expect(flow.current.status).toBe("suggested");
+  });
+  expect(received).toHaveLength(1);
 });

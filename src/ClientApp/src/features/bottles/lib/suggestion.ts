@@ -7,9 +7,16 @@ type SuggestedValue = string | null;
 
 export type SuggestibleField = keyof SuggestedFields;
 
+export type SuggestionsFor = (fill: (fields: SuggestedFields) => void) => void;
+
 interface FillableForm {
   getFieldMeta: (field: SuggestibleField) => { isDirty: boolean } | undefined;
   setFieldValue: (field: SuggestibleField, value: SuggestedValue, options: { dontUpdateMeta: boolean }) => void;
+}
+
+interface SavedForm<Meta extends { isDirty: boolean }> extends FillableForm {
+  getFieldValue: (field: SuggestibleField) => SuggestedValue;
+  setFieldMeta: (field: SuggestibleField, update: (meta: Meta) => Meta) => void;
 }
 
 const suggestible = [
@@ -63,4 +70,15 @@ export function markOf(fields: SuggestedFields | null, field: SuggestibleField, 
     return "unknown";
   }
   return suggested.source === "label" ? "suggested" : "added";
+}
+
+export function fillEmptyFields<Meta extends { isDirty: boolean }>(
+  form: SavedForm<Meta>,
+  fields: SuggestedFields,
+): void {
+  for (const field of suggestible) {
+    const isEmpty = (form.getFieldValue(field) ?? "").trim() === "";
+    form.setFieldMeta(field, (meta) => ({ ...meta, isDirty: !isEmpty }));
+  }
+  fillUntouchedFields(form, fields);
 }

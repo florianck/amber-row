@@ -33,6 +33,8 @@ internal sealed record Bottle
 
     public required bool Finished { get; init; }
 
+    public required string? Photo { get; init; }
+
     public required string? PhotoUrl { get; init; }
 
     public required bool OnMenu { get; init; }
@@ -58,6 +60,7 @@ internal sealed record Bottle
             PrivateNote = details.PrivateNote,
             OffMenu = details.OffMenu,
             Finished = details.Finished,
+            Photo = details.Photo?.ToString(),
             PhotoUrl = photos.Of(details.Photo),
             OnMenu = details.OnMenu,
             SourceLanguage = details.SourceLanguage,
