@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { AutofillAllowance } from "../../apiClient/generated/data-contracts";
 import { Button } from "../../components/button";
+import { useConnection } from "../../components/connection";
 import { readStoredPhoto, useAutofill } from "./autofill";
 import { AutofillPanel } from "./AutofillPanel";
 import { autofillQueries } from "./autofillQueries";
@@ -32,7 +33,9 @@ export function EmptyFieldsAutofill({ photo }: { photo: string | null }) {
   const flow = useAutofill();
   const { data: allowance } = useQuery(autofillQueries.allowance());
   const hint = useHint(photo, allowance);
-  const disabled = photo === null || allowance?.remaining === 0 || flow.status === "reading";
+  const connection = useConnection();
+  const describedBy = [hint === null ? undefined : hintId, connection.describedBy].filter(Boolean).join(" ");
+  const disabled = connection.offline || photo === null || allowance?.remaining === 0 || flow.status === "reading";
   return (
     <section className="mt-2.5 flex flex-col gap-1.5">
       <Button
@@ -40,7 +43,7 @@ export function EmptyFieldsAutofill({ photo }: { photo: string | null }) {
         size="sm"
         disabled={disabled}
         focusableWhenDisabled
-        aria-describedby={hint === null ? undefined : hintId}
+        aria-describedby={describedBy === "" ? undefined : describedBy}
         onClick={() => {
           if (photo !== null) {
             readStoredPhoto(photo, queryClient);
@@ -55,6 +58,7 @@ export function EmptyFieldsAutofill({ photo }: { photo: string | null }) {
           {hint}
         </p>
       )}
+      {connection.hint}
       <AutofillPanel />
     </section>
   );

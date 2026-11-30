@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { delay, http } from "msw";
 import { afterEach, expect, test } from "vitest";
+import { goOffline, needsConnection, offlineStateOf } from "../../../testing/connection";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { forgetAutofill, useAutofill } from "../autofill";
@@ -93,4 +94,19 @@ test("a used-up Allowance disables the button and says when it comes back", asyn
   expect(await fillButton()).toHaveAccessibleDescription(
     "Autofill-Kontingent für November aufgebraucht – ab 1. Dezember wieder verfügbar.",
   );
+});
+
+test("offline the button waits for a connection and says so", async () => {
+  server.use(autofillHandlers.allowance());
+  renderControl();
+  await waitFor(async () => {
+    expect(await fillButton()).toHaveAccessibleDescription(/Noch 27 von 30/u);
+  });
+
+  goOffline();
+
+  expect(offlineStateOf(await fillButton())).toEqual({
+    disabled: "true",
+    hints: ["Noch 27 von 30 im November · überschreibt nichts", needsConnection],
+  });
 });
