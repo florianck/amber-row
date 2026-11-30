@@ -1,0 +1,26 @@
+namespace AmberRow.Infrastructure.Autofill;
+
+using AmberRow.Domain.Autofill;
+using AmberRow.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+internal static class AutofillModel
+{
+    public const string AllowancesTable = "autofill_allowances";
+
+    public static void MapAutofillAllowances(this ModelBuilder model) =>
+        model.Entity<AutofillAllowance>(allowance =>
+        {
+            allowance.ToTable(AllowancesTable);
+            allowance.HasKey(stored => new { stored.Owner, stored.Month });
+            allowance
+                .Property(stored => stored.Owner)
+                .HasConversion(OwnerColumns.OwnerIdConverter)
+                .HasColumnName("owner_id");
+            allowance
+                .Property(stored => stored.Month)
+                .HasConversion(month => month.FirstDay, firstDay => AutofillMonth.Of(firstDay))
+                .HasColumnName("month");
+            allowance.Property(stored => stored.Used).HasColumnName("used");
+        });
+}

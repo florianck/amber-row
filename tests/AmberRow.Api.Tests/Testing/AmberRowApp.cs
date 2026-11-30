@@ -17,6 +17,8 @@ public sealed class AmberRowApp(
 
     public string? WebRoot { get; init; }
 
+    public IEnumerable<KeyValuePair<string, string>> Settings { get; init; } = [];
+
     public HttpClient CreateBrowser() =>
         CreateClient(
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
@@ -26,7 +28,7 @@ public sealed class AmberRowApp(
     {
         builder.UseSetting("ConnectionStrings:AmberRow", connectionString);
         builder.UseSetting("Auth:BootstrapCode", BootstrapCode);
-        foreach (var (key, value) in photoStore?.Settings ?? [])
+        foreach (var (key, value) in (photoStore?.Settings ?? []).Concat(Settings))
         {
             builder.UseSetting(key, value);
         }

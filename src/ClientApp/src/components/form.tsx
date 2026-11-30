@@ -15,10 +15,44 @@ function firstError(errors: readonly unknown[]): string | undefined {
 
 type TextInputProps = Omit<InputProps, "value" | "defaultValue" | "onValueChange" | "onBlur" | "name">;
 
+export type FieldMark = "suggested" | "added" | "unknown";
+
 interface LabelledProps {
   label: string;
   hint?: string;
+  mark?: { kind: FieldMark; label: string } | undefined;
 }
+
+export function MarkBadge({ mark, ...badge }: { mark: { kind: FieldMark; label: string }; id?: string }) {
+  return (
+    <span
+      {...badge}
+      data-mark={mark.kind}
+      className="whitespace-nowrap rounded-pill bg-raised px-2 py-px text-[10.5px] font-bold text-muted data-[mark=added]:bg-amber data-[mark=added]:text-on-amber data-[mark=suggested]:bg-amber/20 data-[mark=suggested]:text-amber-hi"
+    >
+      {mark.label}
+    </span>
+  );
+}
+
+function Labelled({
+  label,
+  mark,
+  required,
+}: Pick<LabelledProps, "label" | "mark"> & { required?: boolean | undefined }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <FieldLabel>
+        {label}
+        <RequiredMark required={required} />
+      </FieldLabel>
+      {mark === undefined ? null : <FieldDescription render={<MarkBadge mark={mark} />} />}
+    </div>
+  );
+}
+
+const markedInput =
+  "group-data-[mark=added]:border-dashed group-data-[mark=added]:border-amber group-data-[mark=suggested]:border-amber/40 group-data-[mark=suggested]:bg-amber/10";
 
 function RequiredMark({ required }: { required: boolean | undefined }) {
   return required === true ? (
@@ -28,17 +62,15 @@ function RequiredMark({ required }: { required: boolean | undefined }) {
   ) : null;
 }
 
-function TextField({ label, hint, ...input }: LabelledProps & TextInputProps) {
+function TextField({ label, hint, mark, ...input }: LabelledProps & TextInputProps) {
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
-    <Field name={field.name} invalid={error !== undefined}>
-      <FieldLabel>
-        {label}
-        <RequiredMark required={input.required} />
-      </FieldLabel>
+    <Field name={field.name} invalid={error !== undefined} data-mark={mark?.kind} className="group">
+      <Labelled label={label} mark={mark} required={input.required} />
       <Input
         {...input}
+        className={markedInput}
         value={field.state.value}
         onValueChange={(value) => {
           field.handleChange(value);
@@ -51,16 +83,16 @@ function TextField({ label, hint, ...input }: LabelledProps & TextInputProps) {
   );
 }
 
-function TextAreaField({ label, hint, rows, ...input }: LabelledProps & TextInputProps & { rows: number }) {
+function TextAreaField({ label, hint, mark, rows, ...input }: LabelledProps & TextInputProps & { rows: number }) {
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
-    <Field name={field.name} invalid={error !== undefined}>
-      <FieldLabel>{label}</FieldLabel>
+    <Field name={field.name} invalid={error !== undefined} data-mark={mark?.kind} className="group">
+      <Labelled label={label} mark={mark} />
       <Input
         {...input}
         render={<textarea rows={rows} />}
-        className="resize-y leading-normal"
+        className={`resize-y leading-normal ${markedInput}`}
         value={field.state.value}
         onValueChange={(value) => {
           field.handleChange(value);
@@ -73,14 +105,14 @@ function TextAreaField({ label, hint, rows, ...input }: LabelledProps & TextInpu
   );
 }
 
-function SelectField({ label, hint, children }: LabelledProps & { children: ReactNode }) {
+function SelectField({ label, hint, mark, children }: LabelledProps & { children: ReactNode }) {
   const field = useFieldContext<string>();
   return (
-    <Field name={field.name}>
-      <FieldLabel>{label}</FieldLabel>
+    <Field name={field.name} data-mark={mark?.kind} className="group">
+      <Labelled label={label} mark={mark} />
       <Input
         render={<select>{children}</select>}
-        className="h-[3.25rem] appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10"
+        className={`h-[3.25rem] appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10 ${markedInput}`}
         value={field.state.value}
         onValueChange={(value) => {
           field.handleChange(value);

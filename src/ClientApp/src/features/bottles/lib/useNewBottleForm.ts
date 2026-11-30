@@ -5,15 +5,26 @@ import { revalidateLogic, useAppForm } from "../../../components/form";
 import { toasts } from "../../../components/toast";
 import { bottleMutations } from "../bottleMutations";
 import { storedNewBottlePhoto } from "../newBottlePhoto";
+import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { bottleFormDefaults, toNewBottle } from "./bottleForm";
+import { fillUntouchedFields } from "./suggestion";
 
-export function useNewBottleForm(cabinetId: string) {
+export type SuggestionsFor = (fill: (fields: SuggestedFields) => void) => void;
+
+export function useNewBottleForm(cabinetId: string, suggestionsFor: SuggestionsFor) {
   const { t } = useTranslation("bottles");
   const navigate = useNavigate();
   const add = useMutation(bottleMutations.add(useQueryClient()));
   const form = useAppForm({
     defaultValues: bottleFormDefaults,
     validationLogic: revalidateLogic(),
+    listeners: {
+      onMount: ({ formApi }) => {
+        suggestionsFor((fields) => {
+          fillUntouchedFields(formApi, fields);
+        });
+      },
+    },
     onSubmit: ({ value }) => {
       add.mutate(
         { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },

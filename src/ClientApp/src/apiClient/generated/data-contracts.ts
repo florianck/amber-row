@@ -10,6 +10,16 @@
  * ---------------------------------------------------------------
  */
 
+export type SuggestedSpiritCategory =
+  | "whisky"
+  | "brandy-and-cognac"
+  | "rum"
+  | "gin"
+  | "vodka"
+  | "tequila-and-mezcal"
+  | "liqueur"
+  | "other";
+
 export type SpiritCategory =
   | "whisky"
   | "brandy-and-cognac"
@@ -22,8 +32,24 @@ export type SpiritCategory =
 
 export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
+export type FieldSource = "label" | "model-knowledge";
+
 export interface AccountDeletion {
   username: string;
+}
+
+export interface AutofillAllowance {
+  /** @format int32 */
+  remaining: number;
+  /** @format int32 */
+  total: number;
+  month: string;
+}
+
+export interface AutofillSuggestion {
+  recognised: boolean;
+  fields: SuggestedFields;
+  allowance: AutofillAllowance;
 }
 
 export interface Bottle {
@@ -149,6 +175,12 @@ export interface NewRecoveryCode {
   recoveryCode: string;
 }
 
+export interface NumberSuggestion {
+  /** @format double */
+  value: number;
+  source: FieldSource;
+}
+
 export interface Owner {
   /** @format uuid */
   id: string;
@@ -172,6 +204,10 @@ export interface PhotoReplacement {
   key: string;
 }
 
+export interface PhotoToRead {
+  photo: string;
+}
+
 export interface ProblemDetails {
   type?: null | string;
   title?: null | string;
@@ -192,6 +228,11 @@ export interface Registration {
   recoveryCode: string;
 }
 
+export interface SpiritCategorySuggestion {
+  value: SuggestedSpiritCategory;
+  source: FieldSource;
+}
+
 export interface StatusReport {
   version: string;
   schema: string;
@@ -199,4 +240,25 @@ export interface StatusReport {
 
 export interface StoredPhoto {
   key: string;
+}
+
+export interface SuggestedFields {
+  name: null | TextSuggestion;
+  producer: null | TextSuggestion;
+  spiritCategory: null | SpiritCategorySuggestion;
+  style: null | TextSuggestion;
+  country: null | TextSuggestion;
+  region: null | TextSuggestion;
+  ageInYears: null | NumberSuggestion;
+  alcoholByVolume: null | NumberSuggestion;
+  volumeInMillilitres: null | NumberSuggestion;
+  description: null | TextSuggestion;
+  nose: null | TextSuggestion;
+  palate: null | TextSuggestion;
+  finish: null | TextSuggestion;
+}
+
+export interface TextSuggestion {
+  value: string;
+  source: FieldSource;
 }

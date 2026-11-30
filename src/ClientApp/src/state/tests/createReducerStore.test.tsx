@@ -65,3 +65,17 @@ test("reset returns the store to its initial state", () => {
 
   expect(doorStore.getState()).toEqual({ status: "closed" });
 });
+
+test("a subscriber hears every new state until it unsubscribes", () => {
+  const heard: Door[] = [];
+  const unsubscribe = doorStore.subscribe((door) => {
+    heard.push(door);
+  });
+
+  doorStore.dispatch({ type: "open", by: "Mara" });
+  doorStore.reset();
+  unsubscribe();
+  doorStore.dispatch({ type: "open", by: "Jonas" });
+
+  expect(heard).toEqual([{ status: "open", openedBy: "Mara" }, { status: "closed" }]);
+});

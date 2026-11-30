@@ -8,6 +8,7 @@ namespace AmberRow.Application.Tests.Testing;
 using Amazon.S3;
 using Amazon.S3.Model;
 using AmberRow.Application;
+using AmberRow.Application.Autofill;
 using AmberRow.Application.ErrorReporting;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
@@ -32,6 +33,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         "test",
         BuildVersion
     );
+
+    public const int Allowance = 3;
 
     public const string PhotoStoreAccessKey = "amberrow";
     public const string PhotoStoreSecretKey = "amberrow-secret";
@@ -65,6 +68,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
     public IServiceProvider Services => services ?? throw NotInitialized();
 
     public FakeClock Clock { get; } = new();
+
+    public FakeLabelReader LabelReader { get; } = new();
 
     public RecordedDomainEvents DomainEvents { get; } = new();
 
@@ -103,11 +108,13 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BuildVersion(BuildVersion))
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
+            .AddSingleton(new AutofillSettings(Allowance))
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
             .AddSingleton<ICurrentOwner>(CurrentOwner)
             .AddApplication()
             .AddInfrastructure(configuration)
+            .AddSingleton<ILabelReader>(LabelReader)
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
             .AddScoped<IInTransactionHandler<CabinetDeleted>, RecordingHandler<CabinetDeleted>>()
@@ -143,6 +150,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         await connection.OpenAsync();
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
         Clock.Reset();
+        LabelReader.Reset();
         DomainEvents.Reset();
         SignOut();
     }

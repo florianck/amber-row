@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using AmberRow.Api.Auth;
+using AmberRow.Api.Autofill;
 using AmberRow.Api.Bottles;
 using AmberRow.Api.Cabinets;
 using AmberRow.Api.Crawlers;
@@ -24,6 +25,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAuth(builder.Configuration);
 builder.Services.AddPhotoAddresses(builder.Configuration);
+builder.Services.AddAutofill(builder.Configuration);
 if (BuildTimeOpenApiDocument.IsBeingGenerated)
 {
     builder.Services.KeepDataProtectionKeysInMemory();
@@ -45,6 +47,7 @@ app.MapRobotsTxt();
 app.MapAuthEndpoints();
 app.MapCabinetsEndpoints();
 app.MapBottlesEndpoints();
+app.MapAutofillEndpoints();
 app.MapStatusEndpoints();
 app.MapErrorReportingEndpoints();
 app.MapSinglePageAppFallback();

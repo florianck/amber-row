@@ -1,0 +1,17 @@
+{
+  "panel": {
+    "label": "Automatisch ausfüllen",
+    "uploading": "Foto wird hochgeladen …",
+    "reading": "Wird automatisch ausgefüllt …",
+    "keepTyping": "Du kannst schon tippen.",
+    "suggested": "Automatisch ausgefüllt",
+    "checkMarked": "Prüfe die markierten Felder.",
+    "notRecognised": "Auf dem Foto wurde keine Spirituose erkannt.",
+    "notRecognisedHint": "Nimm ein neues Foto auf oder trage die Flasche von Hand ein.",
+    "failed": "Automatisch ausfüllen hat gerade nicht geklappt.",
+    "failedHint": "Dein Kontingent bleibt unberührt.",
+    "retry": "Erneut versuchen",
+    "allowanceUsedUp": "Autofill-Kontingent für {{month}} aufgebraucht – ab 1. {{nextMonth}} wieder verfügbar. Du kannst die Flasche von Hand anlegen.",
+    "remaining": "Noch {{remaining}} von {{total}} im {{month}}"
+  }
+}

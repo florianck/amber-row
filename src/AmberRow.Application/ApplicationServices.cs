@@ -25,6 +25,11 @@ public static class ApplicationServices
             IInTransactionHandler<CabinetDeleted>,
             Bottles.RemoveTheBottlesOfADeletedCabinet
         >();
+        services.AddScoped<Autofill.Autofill>();
+        services.AddScoped<
+            IInTransactionHandler<OwnerDeleted>,
+            Autofill.RemoveTheAllowancesOfADeletedOwner
+        >();
         services.AddScoped<Status.Status>();
         services.AddScoped<ErrorReporting.ErrorReporting>();
         return services;

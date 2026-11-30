@@ -39,6 +39,7 @@ export function EditBottlePage({ bottleId }: { bottleId: string }) {
         withMenuSwitches
         photoUploading={false}
         saved={bottle}
+        suggested={null}
       />
     </div>
   );

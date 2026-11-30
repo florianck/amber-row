@@ -1,0 +1,66 @@
+import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
+import type { FieldMark } from "../../../components/form";
+import { allCountries } from "./countries";
+import { formatNumber } from "./numbers";
+
+type SuggestedValue = string | null;
+
+export type SuggestibleField = keyof SuggestedFields;
+
+interface FillableForm {
+  getFieldMeta: (field: SuggestibleField) => { isDirty: boolean } | undefined;
+  setFieldValue: (field: SuggestibleField, value: SuggestedValue, options: { dontUpdateMeta: boolean }) => void;
+}
+
+const suggestible = [
+  "name",
+  "producer",
+  "spiritCategory",
+  "style",
+  "country",
+  "region",
+  "ageInYears",
+  "alcoholByVolume",
+  "volumeInMillilitres",
+  "description",
+  "nose",
+  "palate",
+  "finish",
+] as const satisfies readonly SuggestibleField[];
+
+const knownCountries = new Set(allCountries.map((country) => country.code));
+
+function usable(fields: SuggestedFields, field: SuggestibleField) {
+  const suggested = fields[field];
+  return field === "country" && suggested !== null && !knownCountries.has(String(suggested.value)) ? null : suggested;
+}
+
+function valueOf(fields: SuggestedFields, field: SuggestibleField): SuggestedValue {
+  const suggested = usable(fields, field);
+  if (field === "spiritCategory") {
+    return fields.spiritCategory?.value ?? null;
+  }
+  if (suggested === null) {
+    return "";
+  }
+  return typeof suggested.value === "number" ? formatNumber(suggested.value) : suggested.value;
+}
+
+export function fillUntouchedFields(form: FillableForm, fields: SuggestedFields): void {
+  for (const field of suggestible) {
+    if (form.getFieldMeta(field)?.isDirty !== true) {
+      form.setFieldValue(field, valueOf(fields, field), { dontUpdateMeta: true });
+    }
+  }
+}
+
+export function markOf(fields: SuggestedFields | null, field: SuggestibleField, isDirty: boolean): FieldMark | null {
+  if (fields === null || isDirty) {
+    return null;
+  }
+  const suggested = usable(fields, field);
+  if (suggested === null) {
+    return "unknown";
+  }
+  return suggested.source === "label" ? "suggested" : "added";
+}

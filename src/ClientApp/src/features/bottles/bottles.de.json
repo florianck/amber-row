@@ -144,5 +144,10 @@
     "tooLarge": "Das Foto ist zu groß. Es darf höchstens 4 MB haben.",
     "keyInvalid": "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch.",
     "ofBottle": "Foto von {{name}}"
+  },
+  "suggestion": {
+    "suggested": "Vorschlag",
+    "added": "Ergänzt – bitte prüfen",
+    "unknown": "Nicht erkannt"
   }
 }

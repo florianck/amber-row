@@ -1004,6 +1004,116 @@
         }
       }
     },
+    "/api/autofill": {
+      "post": {
+        "tags": [
+          "Autofill"
+        ],
+        "operationId": "AutofillBottle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoToRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutofillSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/autofill/allowance": {
+      "get": {
+        "tags": [
+          "Autofill"
+        ],
+        "operationId": "GetAutofillAllowance",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutofillAllowance"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -1055,6 +1165,46 @@
         "properties": {
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "AutofillAllowance": {
+        "required": [
+          "remaining",
+          "total",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "string"
+          }
+        }
+      },
+      "AutofillSuggestion": {
+        "required": [
+          "recognised",
+          "fields",
+          "allowance"
+        ],
+        "type": "object",
+        "properties": {
+          "recognised": {
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/SuggestedFields"
+          },
+          "allowance": {
+            "$ref": "#/components/schemas/AutofillAllowance"
           }
         }
       },
@@ -1319,6 +1469,12 @@
           }
         }
       },
+      "FieldSource": {
+        "enum": [
+          "label",
+          "model-knowledge"
+        ]
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -1527,6 +1683,22 @@
           }
         }
       },
+      "NumberSuggestion": {
+        "required": [
+          "value",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FieldSource"
+          }
+        }
+      },
       "Owner": {
         "required": [
           "id",
@@ -1596,6 +1768,17 @@
         "type": "object",
         "properties": {
           "key": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoToRead": {
+        "required": [
+          "photo"
+        ],
+        "type": "object",
+        "properties": {
+          "photo": {
             "type": "string"
           }
         }
@@ -1682,6 +1865,21 @@
           "other"
         ]
       },
+      "SpiritCategorySuggestion": {
+        "required": [
+          "value",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/SuggestedSpiritCategory"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FieldSource"
+          }
+        }
+      },
       "StatusReport": {
         "required": [
           "version",
@@ -1707,6 +1905,183 @@
             "type": "string"
           }
         }
+      },
+      "SuggestedFields": {
+        "required": [
+          "name",
+          "producer",
+          "spiritCategory",
+          "style",
+          "country",
+          "region",
+          "ageInYears",
+          "alcoholByVolume",
+          "volumeInMillilitres",
+          "description",
+          "nose",
+          "palate",
+          "finish"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "producer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "spiritCategory": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpiritCategorySuggestion"
+              }
+            ]
+          },
+          "style": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "country": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "region": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "ageInYears": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NumberSuggestion"
+              }
+            ]
+          },
+          "alcoholByVolume": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NumberSuggestion"
+              }
+            ]
+          },
+          "volumeInMillilitres": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NumberSuggestion"
+              }
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "nose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "palate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          },
+          "finish": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TextSuggestion"
+              }
+            ]
+          }
+        }
+      },
+      "SuggestedSpiritCategory": {
+        "enum": [
+          "whisky",
+          "brandy-and-cognac",
+          "rum",
+          "gin",
+          "vodka",
+          "tequila-and-mezcal",
+          "liqueur",
+          "other"
+        ]
+      },
+      "TextSuggestion": {
+        "required": [
+          "value",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FieldSource"
+          }
+        }
       }
     }
   },
@@ -1719,6 +2094,9 @@
     },
     {
       "name": "Bottles"
+    },
+    {
+      "name": "Autofill"
     },
     {
       "name": "Status"
