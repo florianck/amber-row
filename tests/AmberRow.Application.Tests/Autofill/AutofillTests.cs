@@ -18,7 +18,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
     {
         Recognised = true,
         Name = new("Lagavulin 16", FieldSource.Label),
-        SpiritCategory = new(SuggestedSpiritCategory.Whisky, FieldSource.Label),
+        SpiritCategory = new(SpiritCategory.Whisky, FieldSource.Label),
         Region = new("Islay", FieldSource.ModelKnowledge),
         AgeInYears = new(16, FieldSource.Label),
         AlcoholByVolume = new(43m, FieldSource.Label),

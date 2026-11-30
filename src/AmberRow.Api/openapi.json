@@ -1156,6 +1156,98 @@
         }
       }
     },
+    "/api/menus/{cabinetId}": {
+      "get": {
+        "tags": [
+          "Menus"
+        ],
+        "operationId": "GetMenu",
+        "parameters": [
+          {
+            "name": "cabinetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/menus/{cabinetId}/link": {
+      "get": {
+        "tags": [
+          "Menus"
+        ],
+        "operationId": "GetMenuLink",
+        "parameters": [
+          {
+            "name": "cabinetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -1626,6 +1718,181 @@
           }
         }
       },
+      "Menu": {
+        "required": [
+          "cabinetName",
+          "sections"
+        ],
+        "type": "object",
+        "properties": {
+          "cabinetName": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuSection"
+            }
+          }
+        }
+      },
+      "MenuBottle": {
+        "required": [
+          "id",
+          "name",
+          "producer",
+          "spiritCategory",
+          "style",
+          "country",
+          "region",
+          "ageInYears",
+          "alcoholByVolume",
+          "volumeInMillilitres",
+          "photoUrl",
+          "description",
+          "nose",
+          "palate",
+          "finish"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "producer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "spiritCategory": {
+            "$ref": "#/components/schemas/SpiritCategory"
+          },
+          "style": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "region": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ageInYears": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "alcoholByVolume": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "volumeInMillilitres": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nose": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "palate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "finish": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MenuLink": {
+        "required": [
+          "address",
+          "qrCode"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "format": "uri"
+          },
+          "qrCode": {
+            "$ref": "#/components/schemas/MenuQrCode"
+          }
+        }
+      },
+      "MenuQrCode": {
+        "required": [
+          "size",
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "MenuSection": {
+        "required": [
+          "spiritCategory",
+          "bottles"
+        ],
+        "type": "object",
+        "properties": {
+          "spiritCategory": {
+            "$ref": "#/components/schemas/SpiritCategory"
+          },
+          "bottles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuBottle"
+            }
+          }
+        }
+      },
       "NewBottle": {
         "required": [
           "name"
@@ -1922,7 +2189,7 @@
         "type": "object",
         "properties": {
           "value": {
-            "$ref": "#/components/schemas/SuggestedSpiritCategory"
+            "$ref": "#/components/schemas/SpiritCategory"
           },
           "source": {
             "$ref": "#/components/schemas/FieldSource"
@@ -2105,18 +2372,6 @@
           }
         }
       },
-      "SuggestedSpiritCategory": {
-        "enum": [
-          "whisky",
-          "brandy-and-cognac",
-          "rum",
-          "gin",
-          "vodka",
-          "tequila-and-mezcal",
-          "liqueur",
-          "other"
-        ]
-      },
       "TextSuggestion": {
         "required": [
           "value",
@@ -2146,6 +2401,9 @@
     },
     {
       "name": "Autofill"
+    },
+    {
+      "name": "Menus"
     },
     {
       "name": "Status"

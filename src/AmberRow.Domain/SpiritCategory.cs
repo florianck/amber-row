@@ -1,6 +1,6 @@
-namespace AmberRow.Domain.Autofill;
+namespace AmberRow.Domain;
 
-public enum SuggestedSpiritCategory
+public enum SpiritCategory
 {
     Whisky,
     BrandyAndCognac,

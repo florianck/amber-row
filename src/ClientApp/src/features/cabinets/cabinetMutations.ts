@@ -3,6 +3,7 @@ import { cabinetsApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "../bottles/bottleQueries";
+import { menuQueries } from "../menus/menuQueries";
 import { cabinetQueries } from "./cabinetQueries";
 
 interface Renaming {
@@ -24,7 +25,10 @@ export const cabinetMutations = {
       mutationFn: ({ id, name }: Renaming) => callApi(cabinetsApi.renameCabinet(id, { name })),
       onSuccess: async (cabinet) => {
         queryClient.setQueryData(cabinetQueries.detail(cabinet.id).queryKey, cabinet);
-        await queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() }),
+          queryClient.invalidateQueries({ queryKey: menuQueries.detail(cabinet.id).queryKey }),
+        ]);
       },
     }),
   delete: (queryClient: QueryClient) =>
@@ -40,6 +44,8 @@ export const cabinetMutations = {
 function forgetCabinet(queryClient: QueryClient, id: string) {
   queryClient.removeQueries({ queryKey: cabinetQueries.detail(id).queryKey });
   queryClient.removeQueries({ queryKey: bottleQueries.list(id).queryKey });
+  queryClient.removeQueries({ queryKey: menuQueries.detail(id).queryKey });
+  queryClient.removeQueries({ queryKey: menuQueries.link(id).queryKey });
   for (const [queryKey, bottle] of queryClient.getQueriesData<Bottle>({ queryKey: bottleQueries.details() })) {
     if (bottle?.cabinetId === id) {
       queryClient.removeQueries({ queryKey });

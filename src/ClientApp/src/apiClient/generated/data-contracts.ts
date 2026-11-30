@@ -10,16 +10,6 @@
  * ---------------------------------------------------------------
  */
 
-export type SuggestedSpiritCategory =
-  | "whisky"
-  | "brandy-and-cognac"
-  | "rum"
-  | "gin"
-  | "vodka"
-  | "tequila-and-mezcal"
-  | "liqueur"
-  | "other";
-
 export type SpiritCategory =
   | "whisky"
   | "brandy-and-cognac"
@@ -151,6 +141,50 @@ export interface ListedBottle {
   photoUrl: null | string;
 }
 
+export interface Menu {
+  cabinetName: string;
+  sections: MenuSection[];
+}
+
+export interface MenuBottle {
+  /** @format uuid */
+  id: string;
+  name: string;
+  producer: null | string;
+  spiritCategory: SpiritCategory;
+  style: null | string;
+  country: null | string;
+  region: null | string;
+  /** @format int32 */
+  ageInYears: null | number;
+  /** @format double */
+  alcoholByVolume: null | number;
+  /** @format int32 */
+  volumeInMillilitres: null | number;
+  photoUrl: null | string;
+  description: null | string;
+  nose: null | string;
+  palate: null | string;
+  finish: null | string;
+}
+
+export interface MenuLink {
+  /** @format uri */
+  address: string;
+  qrCode: MenuQrCode;
+}
+
+export interface MenuQrCode {
+  /** @format int32 */
+  size: number;
+  path: string;
+}
+
+export interface MenuSection {
+  spiritCategory: SpiritCategory;
+  bottles: MenuBottle[];
+}
+
 export interface NewBottle {
   name: string;
   producer?: null | string;
@@ -231,7 +265,7 @@ export interface Registration {
 }
 
 export interface SpiritCategorySuggestion {
-  value: SuggestedSpiritCategory;
+  value: SpiritCategory;
   source: FieldSource;
 }
 

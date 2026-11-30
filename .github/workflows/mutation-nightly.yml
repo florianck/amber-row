@@ -114,7 +114,7 @@ jobs:
         id: stryker
         continue-on-error: true
         working-directory: src/AmberRow.${{ matrix.project }}
-        run: dotnet stryker --output "$REPORT_DIR"
+        run: dotnet stryker --output "$REPORT_DIR" --concurrency "$(nproc)"
       - name: Compare with the previous night
         id: score
         run: node src/ClientApp/scripts/compareNightlyMutationScore.ts "$REPORT_DIR/reports/mutation-report.json" "$REPORT_DIR/score.txt"

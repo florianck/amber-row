@@ -13,6 +13,8 @@ public sealed class AmberRowApp(
 {
     public const string BootstrapCode = "api-test-bootstrap-code";
 
+    public const string PublicBaseUrl = "https://menu.amber-row.test";
+
     public string ConnectionString => connectionString;
 
     public string? WebRoot { get; init; }
@@ -28,6 +30,7 @@ public sealed class AmberRowApp(
     {
         builder.UseSetting("ConnectionStrings:AmberRow", connectionString);
         builder.UseSetting("Auth:BootstrapCode", BootstrapCode);
+        builder.UseSetting("PublicBaseUrl", PublicBaseUrl);
         foreach (var (key, value) in (photoStore?.Settings ?? []).Concat(Settings))
         {
             builder.UseSetting(key, value);

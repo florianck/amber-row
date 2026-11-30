@@ -1,22 +1,23 @@
 namespace AmberRow.Infrastructure.Autofill;
 
 using System.Text.Json;
+using AmberRow.Domain;
 using AmberRow.Domain.Autofill;
 
 internal static class LabelAnswer
 {
-    private static readonly Dictionary<string, SuggestedSpiritCategory> Categories = new(
+    private static readonly Dictionary<string, SpiritCategory> Categories = new(
         StringComparer.Ordinal
     )
     {
-        ["whisky"] = SuggestedSpiritCategory.Whisky,
-        ["brandy-and-cognac"] = SuggestedSpiritCategory.BrandyAndCognac,
-        ["rum"] = SuggestedSpiritCategory.Rum,
-        ["gin"] = SuggestedSpiritCategory.Gin,
-        ["vodka"] = SuggestedSpiritCategory.Vodka,
-        ["tequila-and-mezcal"] = SuggestedSpiritCategory.TequilaAndMezcal,
-        ["liqueur"] = SuggestedSpiritCategory.Liqueur,
-        ["other"] = SuggestedSpiritCategory.Other,
+        ["whisky"] = SpiritCategory.Whisky,
+        ["brandy-and-cognac"] = SpiritCategory.BrandyAndCognac,
+        ["rum"] = SpiritCategory.Rum,
+        ["gin"] = SpiritCategory.Gin,
+        ["vodka"] = SpiritCategory.Vodka,
+        ["tequila-and-mezcal"] = SpiritCategory.TequilaAndMezcal,
+        ["liqueur"] = SpiritCategory.Liqueur,
+        ["other"] = SpiritCategory.Other,
     };
 
     public static IEnumerable<string> CategoryNames => Categories.Keys;
@@ -93,10 +94,10 @@ internal static class LabelAnswer
             }
             : null;
 
-    private static Suggested<SuggestedSpiritCategory>? CategoryOf(JsonElement input) =>
+    private static Suggested<SpiritCategory>? CategoryOf(JsonElement input) =>
         TextOf(input, "spiritCategory") is { } category
         && Categories.TryGetValue(category.Value, out var known)
-            ? new Suggested<SuggestedSpiritCategory>(known, category.Source)
+            ? new Suggested<SpiritCategory>(known, category.Source)
             : null;
 
     private static Suggested<int>? WholeNumberOf(JsonElement input, string field) =>

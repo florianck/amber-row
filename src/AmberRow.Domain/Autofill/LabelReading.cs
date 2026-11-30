@@ -10,7 +10,7 @@ public sealed record LabelReading
 
     public Suggested<string>? Producer { get; init; }
 
-    public Suggested<SuggestedSpiritCategory>? SpiritCategory { get; init; }
+    public Suggested<SpiritCategory>? SpiritCategory { get; init; }
 
     public Suggested<string>? Style { get; init; }
 

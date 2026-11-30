@@ -1,7 +1,7 @@
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import type { FieldMark } from "../../../components/form";
-import { allCountries } from "./countries";
-import { formatNumber } from "./numbers";
+import { allCountries } from "../../../i18n/countries";
+import { formatNumber } from "../../../i18n/numbers";
 
 type SuggestedValue = string | null;
 

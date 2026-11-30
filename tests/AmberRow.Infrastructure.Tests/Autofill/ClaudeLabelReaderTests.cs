@@ -31,7 +31,7 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub) : IAsyncLifetime
                 Recognised = true,
                 Name = new("Lagavulin 16", FieldSource.Label),
                 Producer = new("Lagavulin", FieldSource.Label),
-                SpiritCategory = new(SuggestedSpiritCategory.Whisky, FieldSource.Label),
+                SpiritCategory = new(SpiritCategory.Whisky, FieldSource.Label),
                 Style = new("Single Malt", FieldSource.Label),
                 Country = new("GB", FieldSource.ModelKnowledge),
                 Region = new("Islay", FieldSource.Label),

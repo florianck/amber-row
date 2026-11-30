@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { withForm } from "../../../components/form";
 import { ageProblem, alcoholProblem, bottleFormDefaults, limits, nameProblem, volumeProblem } from "./bottleForm";
-import { allCountries, frequentCountries } from "./countries";
+import { allCountries, frequentCountries } from "../../../i18n/countries";
 import { FieldMarks, useFieldMarks } from "./FieldMarks";
 import { SpiritCategoryField } from "./SpiritCategoryField";
 

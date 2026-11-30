@@ -1,3 +1,3 @@
 namespace AmberRow.Api.Autofill;
 
-internal sealed record SpiritCategorySuggestion(SuggestedSpiritCategory Value, FieldSource Source);
+internal sealed record SpiritCategorySuggestion(SpiritCategory Value, FieldSource Source);

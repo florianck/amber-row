@@ -69,10 +69,17 @@ public sealed class BottleTextsTests
     [InlineData("de-a!")]
     public void Malformed_language_tags_are_refused(string typed) =>
         Assert.Equal(
-            BottlesErrors.LanguageInvalid,
+            LanguageErrors.TagInvalid,
             LanguageTag
                 .Create(typed)
                 .Match(tag => throw new InvalidOperationException(tag.Value), error => error)
+        );
+
+    [Fact]
+    public void A_malformed_language_tag_keeps_the_code_the_client_translates() =>
+        Assert.Equal(
+            new Error("languages.tag-invalid", ErrorKind.Invalid),
+            LanguageErrors.TagInvalid
         );
 
     private static readonly LanguageTexts German = new("de", "Weich", "Honig", "Karamell", "Warm");

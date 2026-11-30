@@ -100,6 +100,7 @@ services:
       PhotoStore__AccessKey: amberrow
       PhotoStore__SecretKey: amberrow-secret
       PhotoStore__PublicBaseUrl: http://localhost:${PHOTO_STORE_PORT:-9000}/photos
+      PublicBaseUrl: http://localhost:${APP_PORT:-8080}
     ports:
       - ${APP_PORT:-8080}:8080
     depends_on:
