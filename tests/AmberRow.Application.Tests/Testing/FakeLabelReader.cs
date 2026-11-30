@@ -11,6 +11,8 @@ public sealed class FakeLabelReader : ILabelReader
 
     private readonly List<Photo> read = [];
 
+    private readonly List<(int Count, TaskCompletionSource Started)> awaitedReads = [];
+
     public IReadOnlyList<Photo> Read
     {
         get
@@ -38,9 +40,31 @@ public sealed class FakeLabelReader : ILabelReader
             return reading;
         };
 
+    public Task ReadsStarted(int count)
+    {
+        lock (read)
+        {
+            if (read.Count >= count)
+            {
+                return Task.CompletedTask;
+            }
+
+            var started = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            awaitedReads.Add((count, started));
+            return started.Task;
+        }
+    }
+
     public void Reset()
     {
-        read.Clear();
+        lock (read)
+        {
+            read.Clear();
+            awaitedReads.Clear();
+        }
+
         answer = () => Task.FromResult<Result<LabelReading>>(LabelReading.NothingRecognised);
     }
 
@@ -49,6 +73,12 @@ public sealed class FakeLabelReader : ILabelReader
         lock (read)
         {
             read.Add(photo);
+            foreach (var (_, started) in awaitedReads.Where(awaited => awaited.Count <= read.Count))
+            {
+                started.SetResult();
+            }
+
+            awaitedReads.RemoveAll(awaited => awaited.Count <= read.Count);
         }
 
         return answer();

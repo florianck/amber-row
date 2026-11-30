@@ -2,12 +2,18 @@ namespace AmberRow.Api.Bottles;
 
 using AmberRow.Api.Photos;
 using AmberRow.Api.Problems;
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 internal static class BottlesEndpoints
 {
+    private const int MultipartFormOverheadBytes = 64 * 1024;
+
+    private const long PhotoUploadLimit = Photo.MaximumBytes + MultipartFormOverheadBytes;
+
     public static IEndpointRouteBuilder MapBottlesEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var bottles = endpoints
@@ -45,9 +51,10 @@ internal static class BottlesEndpoints
         bottles
             .MapPost("/photos", StorePhoto)
             .WithName("StorePhoto")
-            // The session cookie is SameSite=Lax, so another site's form cannot post a photo in an Owner's name.
             .DisableAntiforgery()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .WithMetadata(new RequestSizeLimitAttribute(PhotoUploadLimit))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
         return endpoints;
     }
 
@@ -74,13 +81,18 @@ internal static class BottlesEndpoints
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        (await bottles.Add(new CabinetId(cabinetId), bottle.ToDraft(), cancellationToken)).Match<
-            Results<Created<Bottle>, ProblemHttpResult>
-        >(
-            added =>
-                TypedResults.Created($"/api/bottles/{added.Id.Value}", Bottle.From(added, photos)),
-            error => error.ToProblem()
-        );
+        bottle.ToDraft().IsFailure(out var invalid, out var draft)
+            ? invalid.ToProblem()
+            : (await bottles.Add(new CabinetId(cabinetId), draft, cancellationToken)).Match<
+                Results<Created<Bottle>, ProblemHttpResult>
+            >(
+                added =>
+                    TypedResults.Created(
+                        $"/api/bottles/{added.Id.Value}",
+                        Bottle.From(added, photos)
+                    ),
+                error => error.ToProblem()
+            );
 
     private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> Get(
         Guid id,
@@ -99,9 +111,14 @@ internal static class BottlesEndpoints
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        (await bottles.ReplacePhoto(new BottleId(id), replacement.Key, cancellationToken)).Match<
-            Results<Ok<Bottle>, ProblemHttpResult>
-        >(replaced => TypedResults.Ok(Bottle.From(replaced, photos)), error => error.ToProblem());
+        PhotoKey.Parse(replacement.Key).IsFailure(out var invalid, out var key)
+            ? invalid.ToProblem()
+            : (await bottles.ReplacePhoto(new BottleId(id), key, cancellationToken)).Match<
+                Results<Ok<Bottle>, ProblemHttpResult>
+            >(
+                replaced => TypedResults.Ok(Bottle.From(replaced, photos)),
+                error => error.ToProblem()
+            );
 
     private static async Task<Results<Created<StoredPhoto>, ProblemHttpResult>> StorePhoto(
         IFormFile? photo,
@@ -109,6 +126,11 @@ internal static class BottlesEndpoints
         CancellationToken cancellationToken
     )
     {
+        if (photo?.Length > Photo.MaximumBytes)
+        {
+            return PhotoErrors.TooLarge.ToProblem();
+        }
+
         using var upload = new MemoryStream();
         if (photo is not null)
         {
@@ -130,9 +152,11 @@ internal static class BottlesEndpoints
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        (await bottles.Edit(new BottleId(id), changes.ToDomain(), cancellationToken)).Match<
-            Results<Ok<Bottle>, ProblemHttpResult>
-        >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
+        changes.ToDomain().IsFailure(out var invalid, out var domainChanges)
+            ? invalid.ToProblem()
+            : (await bottles.Edit(new BottleId(id), domainChanges, cancellationToken)).Match<
+                Results<Ok<Bottle>, ProblemHttpResult>
+            >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
         Guid id,

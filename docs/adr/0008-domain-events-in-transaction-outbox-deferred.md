@@ -15,4 +15,5 @@ Aggregates raise domain events and the DbContext's save dispatches them to in-pr
 ## Consequences
 
 - An event is a `public sealed record` in `Domain.<Feature>.Events`. It carries ids and values only, never aggregates, and has a stable event name, so persisting it later does not depend on CLR names.
+- Removing every Bottle of a deleted Cabinet or Owner is one bulk delete that raises no event per Bottle. No Bottle event exists yet; the first one makes that removal load the Bottles instead.
 - A handler is `internal sealed` in the reacting feature's Application folder. Only Infrastructure knows the dispatcher. An in-transaction handler makes no external calls.

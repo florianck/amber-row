@@ -9,7 +9,7 @@ internal sealed record Menu(string CabinetName, MenuSection[] Sections)
             menu.CabinetName,
             [
                 .. menu.Sections.Select(section => new MenuSection(
-                    SpiritCategories.From(section.SpiritCategory),
+                    section.SpiritCategory,
                     [.. section.Bottles.Select(bottle => MenuBottle.From(bottle, photos))]
                 )),
             ]

@@ -128,6 +128,40 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     }
 
     [Theory]
+    [InlineData("not-a-key", HttpStatusCode.BadRequest, "photos.key-invalid")]
+    [InlineData(
+        "0123456789ABCDEF0123456789ABCDEF",
+        HttpStatusCode.BadRequest,
+        "photos.key-invalid"
+    )]
+    [InlineData("0123456789abcdef0123456789abcdef", HttpStatusCode.NotFound, "photos.not-found")]
+    public async Task A_new_Bottle_refuses_a_photo_key_the_store_never_handed_out(
+        string key,
+        HttpStatusCode status,
+        string code
+    )
+    {
+        await using var app = await postgres.StartApp(photoStore: photoStore);
+        using var florian = await SignedInFirstOwner(app);
+        var cabinet = await CreateCabinet(florian);
+
+        await AssertProblem(
+            await florian.PostAsJsonAsync(
+                Uri($"/api/cabinets/{cabinet}/bottles"),
+                new
+                {
+                    name = "Monkey 47",
+                    spiritCategory = "gin",
+                    photo = key,
+                },
+                Cancellation
+            ),
+            status,
+            code
+        );
+    }
+
+    [Theory]
     [InlineData("image/gif")]
     [InlineData("image/jpeg")]
     public async Task A_file_that_is_no_JPEG_PNG_or_WebP_is_refused_whatever_it_claims_to_be(
@@ -172,6 +206,44 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
             HttpStatusCode.BadRequest,
             "photos.too-large"
         );
+    }
+
+    [Fact]
+    public async Task An_upload_far_over_four_megabytes_is_refused_as_too_large_a_request()
+    {
+        await using var app = await postgres.StartApp();
+        app.UseKestrel(port: 0);
+        app.StartServer();
+        using var kestrel = app.CreateDefaultClient();
+        using var waitsForContinue = new SocketsHttpHandler
+        {
+            Expect100ContinueTimeout = Timeout.InfiniteTimeSpan,
+        };
+        using var browser = new HttpClient(waitsForContinue) { BaseAddress = kestrel.BaseAddress };
+        using var registered = await browser.PostAsJsonAsync(
+            Uri("/api/auth/register"),
+            new
+            {
+                username = "florian",
+                password = Password,
+                bootstrapCode = AmberRowApp.BootstrapCode,
+            },
+            Cancellation
+        );
+        registered.EnsureSuccessStatusCode();
+        var session = registered.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+        using var file = new ByteArrayContent(new byte[2 * MaximumBytes]);
+        using var form = new MultipartFormDataContent { { file, "photo", "bottle.jpg" } };
+        using var upload = new HttpRequestMessage(HttpMethod.Post, Uri("/api/photos"))
+        {
+            Content = form,
+        };
+        upload.Headers.Add("Cookie", session);
+        upload.Headers.ExpectContinue = true;
+
+        using var refused = await browser.SendAsync(upload, Cancellation);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, refused.StatusCode);
     }
 
     [Fact]

@@ -8,7 +8,6 @@ using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-// The Bottles and Cabinets features own these tables; the Menu reads their rows without their aggregates, so it stays free of both.
 internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
 {
     public async Task<Menu?> Of(CabinetId cabinet, CancellationToken cancellationToken)
@@ -32,9 +31,10 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
                        alcohol_by_volume, volume_in_millilitres, photo_key, source_language
                 FROM bottles
                 WHERE cabinet_id = {cabinet.Value} AND NOT is_off_menu AND NOT is_finished
-                ORDER BY name COLLATE "und-x-icu", id
                 """
             )
+            .OrderBy(bottle => EF.Functions.Collate(bottle.Name, Collations.ReadingOrder))
+            .ThenBy(bottle => bottle.Id)
             .ToListAsync(cancellationToken);
         var texts = (
             await db

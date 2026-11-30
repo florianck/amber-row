@@ -108,15 +108,13 @@ public sealed class Auth(
         return
         [
             .. (await invitations.SentBy(sender, cancellationToken))
+                .Where(sent => sent.Invitation.IsListedAt(now))
                 .Select(sent => new InvitationSummary(
                     sent.Invitation.Id,
                     sent.Invitation.StatusAt(now),
                     sent.Invitation.ExpiresAt,
                     sent.AccepterUsername
-                ))
-                .Where(summary =>
-                    summary.Status is InvitationStatus.Open or InvitationStatus.Accepted
-                ),
+                )),
         ];
     }
 

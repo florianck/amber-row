@@ -12,4 +12,7 @@ We rejected `/owners/{id}/cabinets/{id}/…` for three reasons:
 
 ## Consequences
 
-Printed QR codes make the Menu URL permanent. Never rename that route; if it must change, keep a redirect forever.
+- Printed QR codes make the Menu URL permanent. Never rename that route; if it must change, keep a redirect forever.
+- A sub-resource gets its own path when it is changed on its own: `PUT /api/bottles/{id}/photo` replaces a Bottle's photo by a newly uploaded key.
+- The Invitations an Owner received are listed at `GET /api/auth/invitations/received`, beside the sent ones at `GET /api/auth/invitations`.
+- An enum value on the wire is the kebab-case of the Domain member's name (`brandy-and-cognac`); the API serves the Domain enums directly.

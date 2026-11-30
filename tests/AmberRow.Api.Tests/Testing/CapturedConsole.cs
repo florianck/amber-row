@@ -9,13 +9,17 @@ using Microsoft.Extensions.Options;
 public sealed class CapturedConsole(
     IOptionsMonitor<ConsoleLoggerOptions> options,
     IEnumerable<ConsoleFormatter> formatters
-) : ILoggerProvider
+) : ILoggerProvider, ISupportExternalScope
 {
     private readonly ConcurrentQueue<string> lines = new();
+
+    private IExternalScopeProvider scopes = new LoggerExternalScopeProvider();
 
     public IReadOnlyList<string> Lines => [.. lines];
 
     public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
+
+    public void SetScopeProvider(IExternalScopeProvider scopeProvider) => scopes = scopeProvider;
 
     public void Dispose() { }
 
@@ -27,7 +31,7 @@ public sealed class CapturedConsole(
     private sealed class Logger(CapturedConsole console, string category) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
+            where TState : notnull => console.scopes.Push(state);
 
         public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
 
@@ -44,7 +48,7 @@ public sealed class CapturedConsole(
                 .Formatter()
                 .Write(
                     new LogEntry<TState>(logLevel, category, eventId, state, exception, formatter),
-                    new LoggerExternalScopeProvider(),
+                    console.scopes,
                     writer
                 );
             foreach (
