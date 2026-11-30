@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { revalidateLogic, useAppForm } from "../../../components/form";
-import { toasts } from "../../../components/toast";
 import { bottleMutations } from "../bottleMutations";
 import { storedNewBottlePhoto } from "../newBottlePhoto";
 import { bottleFormDefaults, toNewBottle } from "./bottleForm";
+import { announceSavedOnMenu } from "./printMenuPage";
 import { fillUntouchedFields, type SuggestionsFor } from "./suggestion";
 
 export function useNewBottleForm(cabinetId: string, suggestionsFor: SuggestionsFor) {
@@ -27,7 +27,7 @@ export function useNewBottleForm(cabinetId: string, suggestionsFor: SuggestionsF
         { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },
         {
           onSuccess: (bottle) => {
-            toasts.add({ title: t("form.saved") });
+            announceSavedOnMenu(bottle.id, t);
             void navigate({ to: "/bottles/$bottleId", params: { bottleId: bottle.id } });
           },
         },

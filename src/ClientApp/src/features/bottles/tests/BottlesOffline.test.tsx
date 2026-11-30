@@ -39,3 +39,13 @@ test("offline, the Bottle's page shows the Bottle but does not lead to editing i
   expect(screen.queryByRole("link", { name: "Bearbeiten" })).not.toBeInTheDocument();
   expect(offlineStateOf(screen.getByRole("button", { name: "Bearbeiten" }))).toEqual(needingConnection);
 });
+
+test("offline, the Bottle's page does not print its Menu Page", async () => {
+  server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1" })));
+  renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
+  await screen.findByRole("heading", { level: 1, name: "Metaxa 12 Stars" });
+
+  goOffline();
+
+  expect(offlineStateOf(screen.getByRole("button", { name: "Kartenseite" }))).toEqual(needingConnection);
+});

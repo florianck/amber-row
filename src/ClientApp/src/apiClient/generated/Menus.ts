@@ -24,6 +24,19 @@ export class Menus<SecurityDataType = unknown> {
    * No description
    *
    * @tags Menus
+   * @name GetMenuPage
+   * @request GET:/api/bottles/{bottleId}/menu-page
+   */
+  getMenuPage = (bottleId: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/bottles/${bottleId}/menu-page`,
+      method: "GET",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Menus
    * @name GetMenu
    * @request GET:/api/menus/{cabinetId}
    */
@@ -46,6 +59,32 @@ export class Menus<SecurityDataType = unknown> {
       path: `/api/menus/${cabinetId}/link`,
       method: "GET",
       format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Menus
+   * @name GetPrintedMenu
+   * @request GET:/api/menus/{cabinetId}/printed-menu
+   */
+  getPrintedMenu = (cabinetId: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/menus/${cabinetId}/printed-menu`,
+      method: "GET",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Menus
+   * @name GetCoverPage
+   * @request GET:/api/menus/{cabinetId}/cover-page
+   */
+  getCoverPage = (cabinetId: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/menus/${cabinetId}/cover-page`,
+      method: "GET",
       ...params,
     });
 }

@@ -13,8 +13,12 @@ export class AppError extends Error {
 }
 
 export async function callApi<Body>(request: Promise<HttpResponse<Body>>): Promise<Body> {
+  return (await callApiForResponse(request)).data;
+}
+
+export async function callApiForResponse<Answer extends Response>(request: Promise<Answer>): Promise<Answer> {
   try {
-    return (await request).data;
+    return await request;
   } catch (thrown) {
     throw thrown instanceof Response ? new AppError(thrown.status, await problemCodeOf(thrown)) : thrown;
   }
