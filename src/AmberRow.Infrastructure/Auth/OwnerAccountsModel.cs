@@ -41,4 +41,17 @@ internal static class OwnerAccountsModel
             $"LOCK TABLE {OwnersTable} IN EXCLUSIVE MODE",
             cancellationToken
         );
+
+    // FOR UPDATE makes concurrent resets with the same recovery code wait for each other,
+    // so the code that the first one replaced no longer admits the second.
+    public static Task<OwnerAccount?> LockOwnerNamed(
+        AmberRowDbContext db,
+        string normalizedUserName,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Users.FromSql(
+                $"SELECT * FROM owners WHERE normalized_user_name = {normalizedUserName} FOR UPDATE"
+            )
+            .SingleOrDefaultAsync(cancellationToken);
 }

@@ -59,7 +59,7 @@ export function AuthForm({ onSubmit, children }: { onSubmit: () => Promise<void>
 
 interface SwitchLinkProps {
   question: string;
-  to: "/sign-in" | "/sign-up";
+  to: "/sign-in" | "/sign-up" | "/password-reset";
   children: ReactNode;
 }
 

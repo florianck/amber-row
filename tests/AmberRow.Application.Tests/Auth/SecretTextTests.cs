@@ -26,4 +26,18 @@ public sealed class SecretTextTests
         Assert.Contains("florian", text, StringComparison.Ordinal);
         Assert.DoesNotContain("horse", text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_password_reset_shows_its_username_but_neither_its_recovery_code_nor_its_new_password()
+    {
+        var text = new PasswordReset(
+            "florian",
+            "7KQ2M-X9D4P-HT3VW-R8N6B",
+            "correct horse battery"
+        ).ToString();
+
+        Assert.Contains("florian", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("7KQ2M", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("horse", text, StringComparison.Ordinal);
+    }
 }

@@ -13,6 +13,7 @@ public sealed class AuthErrorTests
             { AuthErrors.UsernameInvalid, "auth.username-invalid", ErrorKind.Invalid },
             { AuthErrors.PasswordTooShort, "auth.password-too-short", ErrorKind.Invalid },
             { AuthErrors.CredentialsWrong, "auth.credentials-wrong", ErrorKind.Unauthorized },
+            { AuthErrors.RecoveryCodeWrong, "auth.recovery-code-wrong", ErrorKind.Unauthorized },
             { AuthErrors.OwnerUnknown, "auth.owner-unknown", ErrorKind.Unauthorized },
         };
 
