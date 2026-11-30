@@ -15,6 +15,18 @@ public sealed class AuthErrorTests
             { AuthErrors.CredentialsWrong, "auth.credentials-wrong", ErrorKind.Unauthorized },
             { AuthErrors.RecoveryCodeWrong, "auth.recovery-code-wrong", ErrorKind.Unauthorized },
             { AuthErrors.OwnerUnknown, "auth.owner-unknown", ErrorKind.Unauthorized },
+            { AuthErrors.UsernameTaken, "auth.username-taken", ErrorKind.Conflict },
+            { AuthErrors.InvitationUnknown, "auth.invitation-unknown", ErrorKind.Forbidden },
+            { AuthErrors.InvitationExpired, "auth.invitation-expired", ErrorKind.Forbidden },
+            { AuthErrors.InvitationWithdrawn, "auth.invitation-withdrawn", ErrorKind.Forbidden },
+            { AuthErrors.InvitationUsed, "auth.invitation-used", ErrorKind.Forbidden },
+            {
+                AuthErrors.InvitationLimitReached,
+                "auth.invitation-limit-reached",
+                ErrorKind.Conflict
+            },
+            { AuthErrors.InvitationNotFound, "auth.invitation-not-found", ErrorKind.NotFound },
+            { AuthErrors.InvitationNotOpen, "auth.invitation-not-open", ErrorKind.Conflict },
         };
 
     [Theory]

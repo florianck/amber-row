@@ -5,7 +5,7 @@ import { AuthScreen } from "./lib/AuthScreen";
 import { RecoveryCodeNotice } from "./lib/RecoveryCodeNotice";
 import { SignUpForm } from "./lib/SignUpForm";
 
-export function SignUpPage() {
+export function SignUpPage({ invitation }: { invitation?: string | undefined }) {
   const { t } = useTranslation("auth");
   const register = useMutation(authMutations.register(useQueryClient()));
   return (
@@ -13,7 +13,7 @@ export function SignUpPage() {
       {register.isSuccess ? (
         <RecoveryCodeNotice recoveryCode={register.data.recoveryCode} occasion="signUp" />
       ) : (
-        <SignUpForm register={register} />
+        <SignUpForm register={register} invitation={invitation} />
       )}
     </AuthScreen>
   );

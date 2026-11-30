@@ -23,4 +23,9 @@ export const authQueries = {
       queryKey: [...all, "me"] as const,
       queryFn: ({ signal }) => signedInOwner(signal),
     }),
+  invitations: () =>
+    queryOptions({
+      queryKey: [...all, "invitations"] as const,
+      queryFn: ({ signal }) => callApi(authApi.listInvitations({ signal })),
+    }),
 };

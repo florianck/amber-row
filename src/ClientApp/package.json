@@ -18,7 +18,7 @@
     "test": "vitest run",
     "mutate": "node scripts/mutateDiff.ts",
     "mutate:all": "stryker run",
-    "generate:api": "swagger-typescript-api generate --path ../AmberRow.Api/openapi.json --output src/apiClient/generated --modular --module-name-first-tag --single-http-client --type-only-imports --clean-output",
+    "generate:api": "swagger-typescript-api generate --path ../AmberRow.Api/openapi.json --output src/apiClient/generated --modular --module-name-first-tag --single-http-client --type-only-imports --enum-style=union --clean-output",
     "generate:routes": "tsr generate",
     "e2e": "playwright test"
   },

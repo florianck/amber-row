@@ -7,6 +7,14 @@ const problemMessages = {
   "auth.username-invalid": "errors.usernameInvalid",
   "auth.password-too-short": "errors.passwordTooShort",
   "auth.credentials-wrong": "errors.credentialsWrong",
+  "auth.username-taken": "errors.usernameTaken",
+  "auth.invitation-expired": "errors.invitationExpired",
+  "auth.invitation-withdrawn": "errors.invitationWithdrawn",
+  "auth.invitation-used": "errors.invitationUsed",
+  "auth.invitation-unknown": "errors.invitationUnknown",
+  "auth.invitation-limit-reached": "errors.invitationLimitReached",
+  "auth.invitation-not-open": "errors.invitationNotOpen",
+  "auth.invitation-not-found": "errors.invitationNotOpen",
   "auth.recovery-code-wrong": "errors.recoveryCodeWrong",
 } as const;
 

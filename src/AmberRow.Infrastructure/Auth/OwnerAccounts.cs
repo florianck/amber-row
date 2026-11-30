@@ -23,22 +23,44 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
             return refused;
         }
 
-        var account = new OwnerAccount
+        if ((await Create(owner)).IsFailure(out var taken, out var id))
         {
-            Id = Guid.NewGuid(),
-            UserName = owner.Username.Value,
-            RecoveryCodeHash = owner.RecoveryCodeHash.Value,
-        };
-        var created = await accounts.CreateAsync(account, owner.Password.Value);
-        if (!created.Succeeded)
-        {
-            throw new InvalidOperationException(
-                $"Identity refused an Owner the domain accepted: {string.Join(", ", created.Errors.Select(error => error.Code))}"
-            );
+            return taken;
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new OwnerId(account.Id);
+        return id;
+    }
+
+    public async Task<Result<OwnerId>> RegisterInvited(
+        NewOwner owner,
+        InvitationTokenHash invitation,
+        Func<Invitation?, OwnerId, Result> admission,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The row lock makes concurrent registrations with one token wait, then see it accepted.
+        var presented = (
+            await db
+                .Invitations.FromSql(
+                    $"SELECT * FROM invitations WHERE token_hash = {invitation.Value} FOR UPDATE"
+                )
+                .ToListAsync(cancellationToken)
+        ).SingleOrDefault();
+        if ((await Create(owner)).IsFailure(out var taken, out var id))
+        {
+            return taken;
+        }
+
+        if (admission(presented, id).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return id;
     }
 
     public async Task<bool> ReplacePassword(
@@ -91,4 +113,26 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
             .Where(account => account.Id == owner.Value)
             .Select(account => new OwnerProfile(owner, account.UserName ?? ""))
             .SingleOrDefaultAsync(cancellationToken);
+
+    private async Task<Result<OwnerId>> Create(NewOwner owner)
+    {
+        var account = new OwnerAccount
+        {
+            Id = Guid.NewGuid(),
+            UserName = owner.Username.Value,
+            RecoveryCodeHash = owner.RecoveryCodeHash.Value,
+        };
+        var created = await accounts.CreateAsync(account, owner.Password.Value);
+        if (created.Succeeded)
+        {
+            return new OwnerId(account.Id);
+        }
+
+        var duplicate = accounts.ErrorDescriber.DuplicateUserName("").Code;
+        return created.Errors.Any(error => error.Code == duplicate)
+            ? AuthErrors.UsernameTaken
+            : throw new InvalidOperationException(
+                $"Identity refused an Owner the domain accepted: {string.Join(", ", created.Errors.Select(error => error.Code))}"
+            );
+    }
 }

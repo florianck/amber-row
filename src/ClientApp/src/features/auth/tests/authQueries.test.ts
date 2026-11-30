@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { AppError } from "../../../apiClient/appError";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
-import { anOwner, authHandlers } from "../authHandlers";
+import { anInvitation, anOwner, authHandlers } from "../authHandlers";
 import { authQueries } from "../authQueries";
 
 test("me is the signed-in Owner", async () => {
@@ -22,4 +22,15 @@ test("me fails when the server fails", async () => {
   server.use(http.get("*/api/auth/me", () => new HttpResponse(null, { status: 500 })));
 
   await expect(createTestQueryClient().query(authQueries.me())).rejects.toEqual(new AppError(500, undefined));
+});
+
+test("the invitations are the signed-in Owner's Invitations as the server lists them", async () => {
+  const invitations = [anInvitation(), anInvitation({ id: "2", status: "accepted", accepter: "niko" })];
+  server.use(authHandlers.invitations(invitations));
+
+  await expect(createTestQueryClient().query(authQueries.invitations())).resolves.toEqual(invitations);
+});
+
+test("the invitations live under the auth key, so signing out forgets them", () => {
+  expect(authQueries.invitations().queryKey).toEqual(["auth", "invitations"]);
 });

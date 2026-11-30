@@ -10,6 +10,16 @@
  * ---------------------------------------------------------------
  */
 
+export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
+
+export interface CreatedInvitation {
+  /** @format uuid */
+  id: string;
+  token: string;
+  /** @format date-time */
+  expiresAt: string;
+}
+
 export interface Credentials {
   username: string;
   password: string;
@@ -21,10 +31,13 @@ export interface ErrorReportingSettings {
   release: string;
 }
 
-export interface FirstOwnerRegistration {
-  username: string;
-  password: string;
-  bootstrapCode: string;
+export interface Invitation {
+  /** @format uuid */
+  id: string;
+  status: InvitationStatus;
+  /** @format date-time */
+  expiresAt: string;
+  accepter: null | string;
 }
 
 export interface NewRecoveryCode {
@@ -35,6 +48,13 @@ export interface Owner {
   /** @format uuid */
   id: string;
   username: string;
+}
+
+export interface OwnerRegistration {
+  username: string;
+  password: string;
+  bootstrapCode?: null | string;
+  invitationToken?: null | string;
 }
 
 export interface PasswordReset {

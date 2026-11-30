@@ -143,3 +143,45 @@ test("the recovery code can be copied", async () => {
   expect(await screen.findByRole("button", { name: "Kopiert" })).toBeVisible();
   await expect(navigator.clipboard.readText()).resolves.toBe(recoveryCode);
 });
+
+const invited = { Benutzername: "anna", Passwort: "correct horse battery" };
+
+test("with an Invitation the page welcomes the invited friend and asks for no bootstrap code", async () => {
+  renderWithProviders(<SignUpPage invitation="the-token" />);
+
+  expect(await screen.findByText("Du bist eingeladen")).toBeVisible();
+  expect(screen.getByText("Deine Bar, schön sortiert.")).toBeVisible();
+  expect(screen.queryByLabelText("Einrichtungscode", { selector: "input" })).toBeNull();
+});
+
+test("with an Invitation the registration sends its token", async () => {
+  let sent: unknown = null;
+  server.use(
+    http.post("*/api/auth/register", async ({ request }) => {
+      sent = await request.json();
+      return HttpResponse.json(aRegistration());
+    }),
+    authHandlers.signedIn(),
+  );
+  const { person } = renderWithProviders(<SignUpPage invitation="the-token" />);
+
+  await fillIn(person, { Benutzername: " anna ", Passwort: "correct horse battery" });
+
+  await screen.findByText(recoveryCode);
+  expect(sent).toEqual({ invitationToken: "the-token", username: "anna", password: "correct horse battery" });
+});
+
+test.each([
+  ["auth.invitation-expired", "Diese Einladung ist abgelaufen. Bitte frag nach einer neuen."],
+  ["auth.invitation-withdrawn", "Diese Einladung wurde zurückgezogen. Bitte frag nach einer neuen."],
+  ["auth.invitation-used", "Diese Einladung wurde schon benutzt. Bitte frag nach einer neuen."],
+  ["auth.invitation-unknown", "Diesen Einladungslink gibt es nicht. Prüf, ob du ihn vollständig kopiert hast."],
+  ["auth.username-taken", "Diesen Benutzernamen gibt es schon. Wähl bitte einen anderen."],
+])("a refused invited registration (%s) says why", async (code, message) => {
+  server.use(authHandlers.refusesRegistration(code));
+  const { person } = renderWithProviders(<SignUpPage invitation="the-token" />);
+
+  await fillIn(person, invited);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+});

@@ -1,0 +1,97 @@
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import type { Invitation } from "../../../apiClient/generated/data-contracts";
+import { Button } from "../../../components/button";
+import { authMutations } from "../authMutations";
+import { authQueries } from "../authQueries";
+import { FormProblem } from "./AuthScreen";
+import { InvitationLink } from "./InvitationLink";
+import { problemMessage } from "./messages";
+
+const berlinDate = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" });
+
+interface InvitationRowProps {
+  invitation: Invitation;
+  withdrawing: boolean;
+  onWithdraw: () => void;
+}
+
+function InvitationRow({ invitation, withdrawing, onWithdraw }: InvitationRowProps) {
+  const { t } = useTranslation("auth");
+  const open = invitation.status === "open";
+  return (
+    <li className="flex items-center gap-3.5 rounded-field bg-raised p-3.5">
+      <span
+        aria-hidden="true"
+        className="flex size-10.5 shrink-0 items-center justify-center rounded-xl bg-bg text-lg text-amber-hi"
+      >
+        {open ? "✉" : "✓"}
+      </span>
+      {open ? (
+        <span className="min-w-0 flex-1">
+          <b className="block text-[15.5px] font-semibold">{t("account.invitations.open")}</b>
+          <span className="text-[12.5px] text-muted">
+            {t("account.invitations.validUntil", { date: berlinDate.format(new Date(invitation.expiresAt)) })}
+          </span>
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1">
+          <b className="block text-[15.5px] font-semibold">
+            {invitation.accepter ?? t("account.invitations.deletedAccount")}
+          </b>
+          <span className="text-[12.5px] text-muted">{t("account.invitations.acceptedBy")}</span>
+        </span>
+      )}
+      {open ? (
+        <Button variant="danger" size="sm" disabled={withdrawing} focusableWhenDisabled onClick={onWithdraw}>
+          {withdrawing ? t("account.invitations.withdrawing") : t("account.invitations.withdraw")}
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+export function InvitationList() {
+  const { t } = useTranslation("auth");
+  const queryClient = useQueryClient();
+  const { data: invitations } = useSuspenseQuery(authQueries.invitations());
+  const create = useMutation(authMutations.createInvitation(queryClient));
+  const withdraw = useMutation(authMutations.withdrawInvitation(queryClient));
+  return (
+    <section aria-labelledby="invitations-heading" className="mt-6">
+      <h2 id="invitations-heading" className="font-sc text-xs font-semibold tracking-[0.24em] text-amber uppercase">
+        {t("account.invitations.heading")}
+      </h2>
+      <p className="mt-2 text-[13.5px]/normal text-muted">{t("account.invitations.explanation")}</p>
+      {invitations.length === 0 ? (
+        <p className="mt-4 text-[15px] text-muted">{t("account.invitations.empty")}</p>
+      ) : (
+        <ul className="mt-3 grid gap-2">
+          {invitations.map((invitation) => (
+            <InvitationRow
+              key={invitation.id}
+              invitation={invitation}
+              withdrawing={withdraw.isPending && withdraw.variables === invitation.id}
+              onWithdraw={() => {
+                withdraw.mutate(invitation.id);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {withdraw.isError ? <FormProblem>{t(problemMessage(withdraw.error))}</FormProblem> : null}
+      {create.isSuccess ? <InvitationLink token={create.data.token} /> : null}
+      {create.isError ? <FormProblem>{t(problemMessage(create.error))}</FormProblem> : null}
+      <Button
+        className="mt-5 w-full"
+        disabled={create.isPending}
+        focusableWhenDisabled
+        onClick={() => {
+          create.mutate();
+        }}
+      >
+        {create.isPending ? t("account.invitations.creating") : t("account.invitations.create")}
+      </Button>
+    </section>
+  );
+}

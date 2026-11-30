@@ -39,28 +39,37 @@ export const SignInFields = withForm({
 
 export const signUpDefaults = { bootstrapCode: "", username: "", password: "" };
 
-export const SignUpFields = withForm({
+export const BootstrapCodeField = withForm({
   defaultValues: signUpDefaults,
-  render: function SignUpFieldsRender({ form }) {
+  render: function BootstrapCodeFieldRender({ form }) {
+    const { t } = useTranslation("auth");
+    return (
+      <form.AppField
+        name="bootstrapCode"
+        validators={{
+          onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.bootstrapCodeRequired")),
+        }}
+      >
+        {(field) => (
+          <field.TextField
+            label={t("fields.bootstrapCode")}
+            hint={t("signUp.bootstrapCodeHint")}
+            autoComplete="off"
+            enterKeyHint="next"
+            {...typedAsIs}
+          />
+        )}
+      </form.AppField>
+    );
+  },
+});
+
+export const NewCredentialFields = withForm({
+  defaultValues: signUpDefaults,
+  render: function NewCredentialFieldsRender({ form }) {
     const { t } = useTranslation("auth");
     return (
       <>
-        <form.AppField
-          name="bootstrapCode"
-          validators={{
-            onDynamic: ({ value }) => explained(t, requiredProblem(value, "validation.bootstrapCodeRequired")),
-          }}
-        >
-          {(field) => (
-            <field.TextField
-              label={t("fields.bootstrapCode")}
-              hint={t("signUp.bootstrapCodeHint")}
-              autoComplete="off"
-              enterKeyHint="next"
-              {...typedAsIs}
-            />
-          )}
-        </form.AppField>
         <form.AppField name="username" validators={{ onDynamic: ({ value }) => explained(t, usernameProblem(value)) }}>
           {(field) => (
             <field.TextField

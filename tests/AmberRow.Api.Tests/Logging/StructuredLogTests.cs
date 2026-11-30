@@ -84,6 +84,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
     {
         using var client = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
         await DriveThePasswordReset(client, await DriveTheAuthFlows(client));
+        await DriveTheInvitationFlows(client);
         await DriveTheFlowsStillToCome(client);
     }
 
@@ -98,7 +99,6 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
                 Username = "owner",
                 Password,
                 BootstrapCode,
-                InvitationToken,
                 RequestBodyMarker,
             },
             cancellationToken
@@ -160,6 +160,58 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
         KeepSecret(reset.GetProperty("recoveryCode").GetString() ?? "");
     }
 
+    private async Task DriveTheInvitationFlows(HttpClient client)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var created = await client.PostAsync(
+            new Uri("/api/auth/invitations", UriKind.Relative),
+            content: null,
+            cancellationToken
+        );
+        created.EnsureSuccessStatusCode();
+        var token = (await created.Content.ReadFromJsonAsync<JsonElement>(cancellationToken))
+            .GetProperty("token")
+            .GetString()
+            ?? "";
+        secrets.Add(token);
+        using var list = await client.GetAsync(
+            new Uri("/api/auth/invitations", UriKind.Relative),
+            cancellationToken
+        );
+        using var friend = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
+        using var invitationLink = await friend.GetAsync(
+            new Uri($"/sign-up?invitation={token}", UriKind.Relative),
+            cancellationToken
+        );
+        using var unknownToken = await friend.PostAsJsonAsync(
+            new Uri("/api/auth/register", UriKind.Relative),
+            new
+            {
+                Username = "friend",
+                Password,
+                InvitationToken,
+            },
+            cancellationToken
+        );
+        using var invited = await friend.PostAsJsonAsync(
+            new Uri("/api/auth/register", UriKind.Relative),
+            new
+            {
+                Username = "friend",
+                Password,
+                InvitationToken = token,
+            },
+            cancellationToken
+        );
+        invited.EnsureSuccessStatusCode();
+        KeepSecret(
+            (await invited.Content.ReadFromJsonAsync<JsonElement>(cancellationToken))
+                .GetProperty("recoveryCode")
+                .GetString()
+                ?? ""
+        );
+    }
+
     private string KeepSecret(string recoveryCode)
     {
         secrets.AddRange([recoveryCode, recoveryCode.Replace("-", "", StringComparison.Ordinal)]);
@@ -169,10 +221,6 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
     private static async Task DriveTheFlowsStillToCome(HttpClient client)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        using var invitationLink = await client.GetAsync(
-            new Uri($"/sign-up?invitation={InvitationToken}", UriKind.Relative),
-            cancellationToken
-        );
         using var photo = new ByteArrayContent(Encoding.UTF8.GetBytes(PhotoContent));
         photo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         using var upload = new MultipartFormDataContent { { photo, "photo", "bottle.jpg" } };

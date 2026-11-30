@@ -18,6 +18,7 @@
   "signUp": {
     "title": "Konto erstellen",
     "kicker": "Willkommen",
+    "invitedKicker": "Du bist eingeladen",
     "heading": "Deine Bar, schön sortiert.",
     "bootstrapCodeHint": "Steht in der Konfiguration von Amber Row und gilt nur für das allererste Konto.",
     "usernameHint": "3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.",
@@ -68,7 +69,8 @@
     "signedInAs": "Angemeldet als",
     "comingSoon": "Bald legst du hier deinen ersten Barschrank an.",
     "signOut": "Abmelden",
-    "signingOut": "Wird abgemeldet …"
+    "signingOut": "Wird abgemeldet …",
+    "account": "Konto"
   },
   "validation": {
     "usernameRequired": "Gib einen Benutzernamen ein.",
@@ -84,7 +86,34 @@
     "usernameInvalid": "Dieser Benutzername ist nicht erlaubt.",
     "passwordTooShort": "Das Passwort braucht mindestens 12 Zeichen.",
     "credentialsWrong": "Benutzername oder Passwort stimmt nicht.",
+    "usernameTaken": "Diesen Benutzernamen gibt es schon. Wähl bitte einen anderen.",
+    "invitationExpired": "Diese Einladung ist abgelaufen. Bitte frag nach einer neuen.",
+    "invitationWithdrawn": "Diese Einladung wurde zurückgezogen. Bitte frag nach einer neuen.",
+    "invitationUsed": "Diese Einladung wurde schon benutzt. Bitte frag nach einer neuen.",
+    "invitationUnknown": "Diesen Einladungslink gibt es nicht. Prüf, ob du ihn vollständig kopiert hast.",
+    "invitationLimitReached": "Du hast schon 3 offene Einladungen. Zieh eine zurück, um eine neue zu erstellen.",
+    "invitationNotOpen": "Diese Einladung ist nicht mehr offen.",
     "recoveryCodeWrong": "Benutzername oder Wiederherstellungscode stimmt nicht.",
     "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+  },
+  "account": {
+    "title": "Konto",
+    "invitations": {
+      "heading": "Einladungen",
+      "explanation": "Mit einer Einladung legt sich ein Freund ein eigenes Konto an. Du kannst bis zu 3 offene Einladungen haben, jede gilt 7 Tage.",
+      "empty": "Noch keine Einladungen.",
+      "open": "Offene Einladung",
+      "validUntil": "Gültig bis {{date}}",
+      "acceptedBy": "hat die Einladung angenommen",
+      "deletedAccount": "Gelöschtes Konto",
+      "withdraw": "Zurückziehen",
+      "withdrawing": "Wird zurückgezogen …",
+      "create": "Einladung erstellen",
+      "creating": "Einladung wird erstellt …",
+      "linkHeading": "Dein Einladungslink",
+      "linkNotice": "Schick den Link jetzt an deinen Freund. Amber Row speichert ihn nicht und zeigt ihn dir nie wieder.",
+      "copy": "Link kopieren",
+      "copied": "Kopiert"
+    }
   }
 }

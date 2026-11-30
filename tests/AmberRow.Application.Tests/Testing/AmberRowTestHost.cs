@@ -59,6 +59,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public IServiceProvider Services => services ?? throw NotInitialized();
 
+    public FakeClock Clock { get; } = new();
+
     public string ConnectionString => database.GetConnectionString();
 
     public Uri PhotoStoreEndpoint =>
@@ -85,6 +87,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BuildVersion(BuildVersion))
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
+            .AddSingleton<TimeProvider>(Clock)
             .AddApplication()
             .AddInfrastructure(configuration)
             .BuildServiceProvider(
@@ -118,6 +121,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         await using var connection = new NpgsqlConnection(database.GetConnectionString());
         await connection.OpenAsync();
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
+        Clock.Reset();
     }
 
     public async ValueTask DisposeAsync()

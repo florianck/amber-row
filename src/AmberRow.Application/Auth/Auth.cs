@@ -3,34 +3,40 @@ namespace AmberRow.Application.Auth;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
 
-public sealed class Auth(IOwnerAccounts accounts, BootstrapCode bootstrapCode)
+public sealed class Auth(
+    IOwnerAccounts accounts,
+    IInvitations invitations,
+    BootstrapCode bootstrapCode,
+    TimeProvider clock
+)
 {
-    public async Task<Result<RegisteredOwner>> RegisterFirstOwner(
+    public Task<Result<RegisteredOwner>> RegisterFirstOwner(
         FirstOwnerRegistration registration,
         CancellationToken cancellationToken
-    )
-    {
-        if (Username.Create(registration.Username).IsFailure(out var invalid, out var username))
-        {
-            return invalid;
-        }
-
-        if (Password.Create(registration.Password).IsFailure(out var tooShort, out var password))
-        {
-            return tooShort;
-        }
-
-        var recoveryCode = RecoveryCode.Generate();
-        var registered = await accounts.Register(
-            new NewOwner(username, password, recoveryCode.Hash()),
-            anOwnerExists => bootstrapCode.Admits(registration.BootstrapCode, anOwnerExists),
-            cancellationToken
+    ) =>
+        Register(registration.Username, registration.Password, owner =>
+            accounts.Register(
+                owner,
+                anOwnerExists => bootstrapCode.Admits(registration.BootstrapCode, anOwnerExists),
+                cancellationToken
+            )
         );
-        return registered.Match<Result<RegisteredOwner>>(
-            id => new RegisteredOwner(new OwnerProfile(id, username.Value), recoveryCode),
-            error => error
+
+    public Task<Result<RegisteredOwner>> RegisterInvitedOwner(
+        InvitedOwnerRegistration registration,
+        CancellationToken cancellationToken
+    ) =>
+        Register(registration.Username, registration.Password, owner =>
+            accounts.RegisterInvited(
+                owner,
+                InvitationTokenHash.Of(registration.InvitationToken),
+                (invitation, accepter) =>
+                    invitation is null
+                        ? AuthErrors.InvitationUnknown
+                        : invitation.Accept(accepter, clock.GetUtcNow()),
+                cancellationToken
+            )
         );
-    }
 
     public async Task<Result<RecoveryCode>> ResetPassword(
         PasswordReset reset,
@@ -73,4 +79,80 @@ public sealed class Auth(IOwnerAccounts accounts, BootstrapCode bootstrapCode)
         await accounts.Find(owner, cancellationToken) is { } profile
             ? profile
             : AuthErrors.OwnerUnknown;
+
+    public async Task<Result<NewInvitation>> Invite(
+        OwnerId sender,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await invitations.ChangeSentBy(
+                sender,
+                sent => sent.Send(clock.GetUtcNow()),
+                cancellationToken
+            )
+        ).Match<Result<NewInvitation>>(
+            issued => new NewInvitation(
+                issued.Invitation.Id,
+                issued.Token,
+                issued.Invitation.ExpiresAt
+            ),
+            error => error
+        );
+
+    public async Task<IReadOnlyList<InvitationSummary>> Invitations(
+        OwnerId sender,
+        CancellationToken cancellationToken
+    )
+    {
+        var now = clock.GetUtcNow();
+        return
+        [
+            .. (await invitations.SentBy(sender, cancellationToken))
+                .Select(sent => new InvitationSummary(
+                    sent.Invitation.Id,
+                    sent.Invitation.StatusAt(now),
+                    sent.Invitation.ExpiresAt,
+                    sent.AccepterUsername
+                ))
+                .Where(summary =>
+                    summary.Status is InvitationStatus.Open or InvitationStatus.Accepted
+                ),
+        ];
+    }
+
+    public Task<Result<InvitationId>> WithdrawInvitation(
+        OwnerId sender,
+        InvitationId invitation,
+        CancellationToken cancellationToken
+    ) =>
+        invitations.ChangeSentBy(
+            sender,
+            sent => sent.Withdraw(invitation, clock.GetUtcNow()),
+            cancellationToken
+        );
+
+    private static async Task<Result<RegisteredOwner>> Register(
+        string requestedUsername,
+        string requestedPassword,
+        Func<NewOwner, Task<Result<OwnerId>>> register
+    )
+    {
+        if (Username.Create(requestedUsername).IsFailure(out var invalid, out var username))
+        {
+            return invalid;
+        }
+
+        if (Password.Create(requestedPassword).IsFailure(out var tooShort, out var password))
+        {
+            return tooShort;
+        }
+
+        var recoveryCode = RecoveryCode.Generate();
+        return (await register(new NewOwner(username, password, recoveryCode.Hash()))).Match<
+            Result<RegisteredOwner>
+        >(
+            id => new RegisteredOwner(new OwnerProfile(id, username.Value), recoveryCode),
+            error => error
+        );
+    }
 }

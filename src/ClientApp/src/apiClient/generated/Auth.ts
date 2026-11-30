@@ -11,15 +11,17 @@
  */
 
 import type {
+  CreatedInvitation,
   Credentials,
-  FirstOwnerRegistration,
+  Invitation,
   NewRecoveryCode,
   Owner,
+  OwnerRegistration,
   PasswordReset,
   ProblemDetails,
   Registration,
 } from "./data-contracts";
-import { ContentType, HttpClient, type RequestParams } from "./http-client";
+import { HttpClient, type RequestParams } from "./http-client";
 
 export class Auth<SecurityDataType = unknown> {
   http: HttpClient<SecurityDataType>;
@@ -35,12 +37,12 @@ export class Auth<SecurityDataType = unknown> {
    * @name Register
    * @request POST:/api/auth/register
    */
-  register = (data: FirstOwnerRegistration, params: RequestParams = {}) =>
+  register = (data: OwnerRegistration, params: RequestParams = {}) =>
     this.http.request<Registration, ProblemDetails>({
       path: `/api/auth/register`,
       method: "POST",
       body: data,
-      type: ContentType.Json,
+      type: "application/json",
       format: "json",
       ...params,
     });
@@ -56,7 +58,7 @@ export class Auth<SecurityDataType = unknown> {
       path: `/api/auth/sign-in`,
       method: "POST",
       body: data,
-      type: ContentType.Json,
+      type: "application/json",
       ...params,
     });
   /**
@@ -71,7 +73,7 @@ export class Auth<SecurityDataType = unknown> {
       path: `/api/auth/password-reset`,
       method: "POST",
       body: data,
-      type: ContentType.Json,
+      type: "application/json",
       format: "json",
       ...params,
     });
@@ -100,6 +102,47 @@ export class Auth<SecurityDataType = unknown> {
       path: `/api/auth/me`,
       method: "GET",
       format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
+   * @name CreateInvitation
+   * @request POST:/api/auth/invitations
+   */
+  createInvitation = (params: RequestParams = {}) =>
+    this.http.request<CreatedInvitation, ProblemDetails>({
+      path: `/api/auth/invitations`,
+      method: "POST",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
+   * @name ListInvitations
+   * @request GET:/api/auth/invitations
+   */
+  listInvitations = (params: RequestParams = {}) =>
+    this.http.request<Invitation[], ProblemDetails>({
+      path: `/api/auth/invitations`,
+      method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
+   * @name WithdrawInvitation
+   * @request DELETE:/api/auth/invitations/{id}
+   */
+  withdrawInvitation = (id: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/auth/invitations/${id}`,
+      method: "DELETE",
       ...params,
     });
 }
