@@ -80,8 +80,8 @@ test("the edit page starts with the two switches, then every field filled in", a
   expect(screen.getByRole("textbox", { name: "Notiz" })).toHaveValue("Geschenk von Niko, Athen 2025.");
 });
 
-test("an empty Bottle leaves the fields empty", async () => {
-  renderEdit({
+test("an empty Bottle leaves the fields empty and saves them as nothing", async () => {
+  const { person, received } = renderEdit({
     producer: null,
     style: null,
     country: null,
@@ -90,7 +90,7 @@ test("an empty Bottle leaves the fields empty", async () => {
     alcoholByVolume: null,
     volumeInMillilitres: null,
     privateNote: null,
-    texts: [{ language: "de", description: null, nose: null, palate: null, finish: null }],
+    texts: [],
   });
 
   expect(await screen.findByRole("textbox", { name: "Hersteller oder Brennerei" })).toHaveValue("");
@@ -99,6 +99,40 @@ test("an empty Bottle leaves the fields empty", async () => {
   }
   expect(screen.getByRole("combobox", { name: "Land" })).toHaveValue("");
   expect(screen.getByRole("textbox", { name: "Notiz" })).toHaveValue("");
+  await person.click(save());
+
+  await waitFor(() => {
+    expect(received).toEqual([
+      {
+        details: {
+          name: "Metaxa 12 Stars",
+          producer: null,
+          spiritCategory: "brandy-and-cognac",
+          style: null,
+          country: null,
+          region: null,
+          ageInYears: null,
+          alcoholByVolume: null,
+          volumeInMillilitres: null,
+          privateNote: null,
+          texts: [{ language: "de", description: null, nose: null, palate: null, finish: null }],
+        },
+        offMenu: false,
+        finished: false,
+      },
+    ]);
+  });
+});
+
+test("the texts are read in the Source Language", async () => {
+  renderEdit({
+    texts: [
+      { language: "en", description: "Greek brandy.", nose: null, palate: null, finish: null },
+      { language: "de", description: "Griechischer Brandy.", nose: null, palate: null, finish: null },
+    ],
+  });
+
+  expect(await screen.findByRole("textbox", { name: "Beschreibung" })).toHaveValue("Griechischer Brandy.");
 });
 
 test("taking a Bottle off the Menu is saved with every field, then the Bottle's page opens with a toast", async () => {

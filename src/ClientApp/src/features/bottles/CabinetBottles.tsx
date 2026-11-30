@@ -2,17 +2,24 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ListedBottle } from "../../apiClient/generated/data-contracts";
-import { cn } from "../../components/cn";
 import { bottleQueries } from "./bottleQueries";
 import { BottleGlyph } from "./lib/BottleGlyph";
 import { EmptyCabinet } from "./lib/EmptyCabinet";
 import { formatNumber } from "./lib/numbers";
 import { spiritCategories } from "./lib/spiritCategories";
 
-const ruleHeading =
-  "mx-5.5 mt-6.5 mb-2.5 flex items-center gap-3 font-sc text-[13px] font-semibold uppercase tracking-sc text-amber before:h-px before:flex-1 before:bg-linear-to-r before:from-transparent before:via-brass before:to-transparent after:h-px after:flex-1 after:bg-linear-to-r after:from-transparent after:via-brass after:to-transparent";
+function RuleHeading({ id, children }: { id: string; children: string }) {
+  return (
+    <h2
+      id={id}
+      className="mx-5.5 mt-6.5 mb-2.5 flex items-center gap-3 font-sc text-[13px] font-semibold uppercase tracking-sc text-amber before:h-px before:flex-1 before:bg-linear-to-r before:from-transparent before:via-brass before:to-transparent after:h-px after:flex-1 after:bg-linear-to-r after:from-transparent after:via-brass after:to-transparent"
+    >
+      {children}
+    </h2>
+  );
+}
 
-function BottleRow({ bottle, dim = false }: { bottle: ListedBottle; dim?: boolean }) {
+function BottleRow({ bottle }: { bottle: ListedBottle }) {
   const { t } = useTranslation("bottles");
   const facts = [
     bottle.style,
@@ -20,22 +27,19 @@ function BottleRow({ bottle, dim = false }: { bottle: ListedBottle; dim?: boolea
     bottle.alcoholByVolume === null ? null : `${formatNumber(bottle.alcoholByVolume)} %`,
   ].filter((fact) => fact !== null);
   return (
-    <li className="border-line/60 not-first:border-t">
+    <li data-on-menu={bottle.onMenu} className="group border-line/60 not-first:border-t">
       <Link
         to="/bottles/$bottleId"
         params={{ bottleId: bottle.id }}
         className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus"
       >
-        <span
-          className={cn(
-            "flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)]",
-            dim && "brightness-60 grayscale-85",
-          )}
-        >
+        <span className="flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)] group-data-[on-menu=false]:brightness-60 group-data-[on-menu=false]:grayscale-85">
           <BottleGlyph height={54} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate text-[15.5px] font-semibold", dim && "text-muted")}>{bottle.name}</span>
+          <span className="block truncate text-[15.5px] font-semibold group-data-[on-menu=false]:text-muted">
+            {bottle.name}
+          </span>
           {facts.length === 0 ? null : <span className="block text-[12.5px] text-muted">{facts.join(" · ")}</span>}
         </span>
         <span aria-hidden="true" className="text-muted">
@@ -46,11 +50,11 @@ function BottleRow({ bottle, dim = false }: { bottle: ListedBottle; dim?: boolea
   );
 }
 
-function Rows({ bottles, dim = false }: { bottles: ListedBottle[]; dim?: boolean }) {
+function Rows({ bottles }: { bottles: ListedBottle[] }) {
   return (
     <ul>
       {bottles.map((bottle) => (
-        <BottleRow key={bottle.id} bottle={bottle} dim={dim} />
+        <BottleRow key={bottle.id} bottle={bottle} />
       ))}
     </ul>
   );
@@ -73,7 +77,7 @@ function Finished({ bottles }: { bottles: ListedBottle[] }) {
         </b>
       </summary>
       <div className="-mx-5 mt-2">
-        <Rows bottles={bottles} dim />
+        <Rows bottles={bottles} />
       </div>
     </details>
   );
@@ -96,18 +100,14 @@ export function CabinetBottles({ cabinetId }: { cabinetId: string }) {
       <p className="px-5 pt-0.5 text-[13px] text-muted">{t("list.onMenu", { count: onMenu.length })}</p>
       {groups.map((group) => (
         <section key={group.category} aria-labelledby={`category-${group.category}`}>
-          <h2 id={`category-${group.category}`} className={ruleHeading}>
-            {t(`spiritCategory.${group.category}`)}
-          </h2>
+          <RuleHeading id={`category-${group.category}`}>{t(`spiritCategory.${group.category}`)}</RuleHeading>
           <Rows bottles={group.bottles} />
         </section>
       ))}
       {offMenu.length === 0 ? null : (
         <section aria-labelledby="off-menu-bottles">
-          <h2 id="off-menu-bottles" className={cn(ruleHeading, "mt-7.5")}>
-            {t("list.offMenu")}
-          </h2>
-          <Rows bottles={offMenu} dim />
+          <RuleHeading id="off-menu-bottles">{t("list.offMenu")}</RuleHeading>
+          <Rows bottles={offMenu} />
         </section>
       )}
       {finished.length === 0 ? null : <Finished bottles={finished} />}

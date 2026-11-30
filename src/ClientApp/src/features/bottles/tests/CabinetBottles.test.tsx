@@ -41,6 +41,7 @@ test("the Bottles are listed under one heading per Spirit Category, in the fixed
   ).toEqual(["Lagavulin 16Amber Spirit · 16 Jahre · 43 %›", "Talisker 10Amber Spirit · 10 Jahre · 45,8 %›"]);
   expect(within(whisky).getByRole("link", { name: /Lagavulin 16/u })).toHaveAttribute("href", "/bottles/b2");
   expect(screen.getByText("4 Flaschen auf der Karte")).toBeVisible();
+  expect(screen.queryByText("Ausgetrunken")).not.toBeInTheDocument();
 });
 
 test("a row shows only the facts the Bottle has", async () => {
