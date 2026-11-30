@@ -1,6 +1,7 @@
 namespace AmberRow.Infrastructure.Bottles;
 
 using AmberRow.Application.Bottles;
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Persistence;
@@ -34,4 +35,18 @@ internal sealed class BottleReader(AmberRowDbContext db) : IBottleReader
             is { } found
             ? BottleDetails.Of(found)
             : null;
+
+    public async Task<IReadOnlySet<PhotoKey>> ReferencedPhotos(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await db
+                .Bottles.AsNoTracking()
+                .IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
+                .Select(bottle => bottle.Photo)
+                .Where(photo => photo != null)
+                .ToListAsync(cancellationToken)
+        )
+            .OfType<PhotoKey>()
+            .ToHashSet();
 }

@@ -9,7 +9,8 @@ public sealed class Bottles(
     IBottleReader reader,
     IUnitOfWork unitOfWork,
     ICurrentOwner currentOwner,
-    IPhotoStore photos
+    IPhotoStore photos,
+    TimeProvider clock
 )
 {
     public async Task<Result<BottleDetails>> Add(
@@ -123,5 +124,21 @@ public sealed class Bottles(
 
         await unitOfWork.SaveChanges(cancellationToken);
         return BottleDetails.Of(bottle);
+    }
+
+    public async Task<PhotoSweepReport> SweepPhotos(CancellationToken cancellationToken)
+    {
+        var stored = await photos.List(cancellationToken);
+        var sweep = PhotoSweep.Of(
+            stored,
+            await reader.ReferencedPhotos(cancellationToken),
+            clock.GetUtcNow()
+        );
+        foreach (var key in sweep.Unreferenced)
+        {
+            await photos.Delete(key, cancellationToken);
+        }
+
+        return new PhotoSweepReport(sweep.Kept, sweep.Unreferenced.Count);
     }
 }

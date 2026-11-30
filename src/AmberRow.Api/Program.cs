@@ -33,6 +33,16 @@ if (BuildTimeOpenApiDocument.IsBeingGenerated)
 }
 
 var app = builder.Build();
+if (PhotoSweepCommand.IsRequestedBy(args))
+{
+    await using (app)
+    {
+        await PhotoSweepCommand.Run(app.Services, CancellationToken.None);
+    }
+
+    return;
+}
+
 app.UseExceptionHandler();
 app.UseCrawlerExclusion();
 app.UseFullResponsesForUnversionedFiles();

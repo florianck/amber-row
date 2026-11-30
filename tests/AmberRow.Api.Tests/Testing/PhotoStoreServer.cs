@@ -39,14 +39,49 @@ public sealed class PhotoStoreServer : IAsyncLifetime
             ["PhotoStore:PublicBaseUrl"] = PublicBaseUrl.ToString(),
         };
 
+    public IEnumerable<KeyValuePair<string, string>> EnvironmentFor(string bucket) =>
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["PhotoStore__ServiceUrl"] = Endpoint.ToString(),
+            ["PhotoStore__Bucket"] = bucket,
+            ["PhotoStore__AccessKey"] = AccessKey,
+            ["PhotoStore__SecretKey"] = SecretKey,
+        };
+
+    public async Task<string> CreateEmptyBucket()
+    {
+        var bucket = $"photos-{Guid.NewGuid():N}";
+        using var s3 = Connect();
+        await s3.PutBucketAsync(new PutBucketRequest { BucketName = bucket });
+        return bucket;
+    }
+
+    public async Task Put(string bucket, string key)
+    {
+        using var s3 = Connect();
+        await s3.PutObjectAsync(
+            new PutObjectRequest
+            {
+                BucketName = bucket,
+                Key = key,
+                ContentBody = "photo",
+            }
+        );
+    }
+
+    public async Task<bool> Holds(string bucket, string key)
+    {
+        using var s3 = Connect();
+        var listed = await s3.ListObjectsV2Async(
+            new ListObjectsV2Request { BucketName = bucket, Prefix = key }
+        );
+        return listed.S3Objects?.Any(stored => stored.Key == key) == true;
+    }
+
     public async ValueTask InitializeAsync()
     {
         await container.StartAsync();
-        using var s3 = new AmazonS3Client(
-            AccessKey,
-            SecretKey,
-            new AmazonS3Config { ServiceURL = Endpoint.ToString(), ForcePathStyle = true }
-        );
+        using var s3 = Connect();
         await s3.PutBucketAsync(new PutBucketRequest { BucketName = Bucket });
         await s3.PutBucketPolicyAsync(
             new PutBucketPolicyRequest
@@ -60,4 +95,11 @@ public sealed class PhotoStoreServer : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => container.DisposeAsync();
+
+    private AmazonS3Client Connect() =>
+        new(
+            AccessKey,
+            SecretKey,
+            new AmazonS3Config { ServiceURL = Endpoint.ToString(), ForcePathStyle = true }
+        );
 }

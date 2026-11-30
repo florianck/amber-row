@@ -10,7 +10,7 @@ public sealed class FakeClock : TimeProvider
 
     public void Advance(TimeSpan by) => now += by;
 
-    public void SetTo(DateTimeOffset instant) => now = instant;
+    public void SetTo(DateTimeOffset moment) => now = moment;
 
     public void Reset() => now = Start;
 }

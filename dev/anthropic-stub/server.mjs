@@ -45,7 +45,7 @@ async function choose(request, response) {
   json(response, 200, { scenario });
 }
 
-const routes = {
+const routes = new Map(Object.entries({
   "GET /health": (_, response) => response.writeHead(200).end(),
   "POST /v1/messages": answer,
   "PUT /stub/scenario": choose,
@@ -56,10 +56,10 @@ const routes = {
   },
   "GET /stub/last-request": (_, response) =>
     lastRequest === null ? response.writeHead(404).end() : json(response, 200, lastRequest),
-};
+}));
 
 const server = createServer((request, response) => {
-  const route = routes[`${request.method} ${request.url}`];
+  const route = routes.get(`${request.method} ${request.url}`);
   if (route === undefined) {
     response.writeHead(404).end();
     return;
