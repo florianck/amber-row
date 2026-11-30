@@ -110,3 +110,16 @@ test("offline the button waits for a connection and says so", async () => {
     hints: ["Noch 27 von 30 im November · überschreibt nichts", needsConnection],
   });
 });
+
+test("a Budget used up for everyone shows the same message as on a new Bottle", async () => {
+  server.use(autofillHandlers.allowance(), autofillHandlers.refuses("autofill.budget-used-up", 409));
+  const { person } = renderControl();
+
+  await person.click(await fillButton());
+
+  expect(
+    await screen.findByText(
+      "Autofill-Budget aller Besitzer für November aufgebraucht – ab 1. Dezember wieder verfügbar. Dein eigenes Kontingent bleibt unberührt. Du kannst die Flasche von Hand anlegen.",
+    ),
+  ).toBeVisible();
+});

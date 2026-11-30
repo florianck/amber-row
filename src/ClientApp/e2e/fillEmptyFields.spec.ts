@@ -2,16 +2,20 @@ import type { Page } from "@playwright/test";
 import { claudeAnswers, resetClaude } from "./anthropicStub";
 import { aBottlePhoto, month } from "./autofill";
 import { addABottleByHand } from "./bottles";
-import { removeEveryOwner, useUpTheAllowanceOfEveryOwner } from "./database";
+import { removeEveryOwner, resetTheBudget, useUpTheAllowanceOfEveryOwner, useUpTheBudget } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
 
 test.beforeEach(async () => {
   await removeEveryOwner();
+  await resetTheBudget();
   await resetClaude();
 });
 
-test.afterEach(resetClaude);
+test.afterEach(async () => {
+  await resetTheBudget();
+  await resetClaude();
+});
 
 const fillButton = (page: Page) => page.getByRole("button", { name: "Leere Felder automatisch ausfüllen" });
 const panel = (page: Page) => page.getByRole("region", { name: "Automatisch ausfüllen" });
@@ -84,4 +88,19 @@ test("with the Allowance used up the button says when Autofill is back", async (
   await expect(fillButton(page)).toHaveAccessibleDescription(
     `Autofill-Kontingent für ${month()} aufgebraucht – ab 1. ${month(1)} wieder verfügbar.`,
   );
+});
+
+test("with the Budget used up for everyone the edit page says so like a new Bottle", async ({ page }) => {
+  await editAnOlderBottle(page);
+  await addAPhoto(page);
+  await useUpTheBudget();
+
+  await fillButton(page).click();
+
+  await expect(
+    panel(page).getByText(
+      `Autofill-Budget aller Besitzer für ${month()} aufgebraucht – ab 1. ${month(1)} wieder verfügbar. Dein eigenes Kontingent bleibt unberührt. Du kannst die Flasche von Hand anlegen.`,
+    ),
+  ).toBeVisible();
+  await expect(field(page, "Hersteller oder Brennerei")).toHaveValue("");
 });
