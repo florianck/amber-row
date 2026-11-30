@@ -24,4 +24,15 @@ public sealed class Cabinet
                 valid => new Cabinet(CabinetId.NewRandom(), owner, valid),
                 invalid => invalid
             );
+
+    public Result Rename(string name)
+    {
+        if (CabinetName.Create(name).IsFailure(out var invalid, out var valid))
+        {
+            return invalid;
+        }
+
+        Name = valid;
+        return Result.Success;
+    }
 }

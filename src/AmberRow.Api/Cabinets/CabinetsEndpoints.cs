@@ -23,6 +23,11 @@ internal static class CabinetsEndpoints
             .MapGet("/{id:guid}", Get)
             .WithName("GetCabinet")
             .ProducesProblem(StatusCodes.Status404NotFound);
+        cabinets
+            .MapPatch("/{id:guid}", Rename)
+            .WithName("RenameCabinet")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
 
@@ -52,4 +57,14 @@ internal static class CabinetsEndpoints
         (await cabinets.Find(new CabinetId(id), cancellationToken)).Match<
             Results<Ok<Cabinet>, ProblemHttpResult>
         >(found => TypedResults.Ok(Cabinet.From(found)), error => error.ToProblem());
+
+    private static async Task<Results<Ok<Cabinet>, ProblemHttpResult>> Rename(
+        Guid id,
+        CabinetRename rename,
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) =>
+        (await cabinets.Rename(new CabinetId(id), rename, cancellationToken)).Match<
+            Results<Ok<Cabinet>, ProblemHttpResult>
+        >(renamed => TypedResults.Ok(Cabinet.From(renamed)), error => error.ToProblem());
 }

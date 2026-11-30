@@ -1,10 +1,20 @@
 {
-  "firstCabinet": {
-    "heading": "Lege deinen ersten Barschrank an",
-    "explanation": "Ein Barschrank ist ein Ort mit Flaschen, etwa „Zuhause“ oder „Büro“. Jeder bekommt seine eigene Karte.",
-    "name": "Name",
-    "nameHint": "Höchstens 40 Zeichen.",
-    "submit": "Barschrank anlegen",
+  "name": {
+    "label": "Name",
+    "hint": "Höchstens 40 Zeichen."
+  },
+  "back": "Zurück zum Barschrank",
+  "newCabinet": {
+    "first": {
+      "heading": "Lege deinen ersten Barschrank an",
+      "explanation": "Ein Barschrank ist ein Ort mit Flaschen, etwa „Zuhause“ oder „Büro“. Jeder bekommt seine eigene Karte.",
+      "submit": "Barschrank anlegen"
+    },
+    "another": {
+      "heading": "Neuer Barschrank",
+      "explanation": "Zum Beispiel „Büro“ oder „Ferienhaus“.",
+      "submit": "Anlegen"
+    },
     "submitting": "Wird angelegt …"
   },
   "shell": {
@@ -40,6 +50,21 @@
     "nameTooLong": "Der Name hat höchstens 40 Zeichen."
   },
   "errors": {
-    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal.",
+    "notFound": "Diesen Barschrank gibt es nicht mehr."
+  },
+  "switcher": {
+    "heading": "Barschränke",
+    "explanation": "Jeder Barschrank hat seine eigene Karte und seinen eigenen QR-Code.",
+    "cabinets": "Deine Barschränke",
+    "settings": "Einstellungen",
+    "settingsHint": "Name ändern",
+    "settingsOf": "Einstellungen von „{{name}}“",
+    "newCabinet": "Neuer Barschrank"
+  },
+  "settings": {
+    "heading": "Barschrank „{{name}}“",
+    "submit": "Speichern",
+    "submitting": "Wird gespeichert …"
   }
 }

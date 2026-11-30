@@ -1,0 +1,56 @@
+import { removeEveryOwner } from "./database";
+import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
+import { expect, test } from "./test";
+
+test.beforeEach(async () => {
+  await removeEveryOwner();
+});
+
+test("an Owner creates a second Cabinet, switches between both and renames one", async ({ page }) => {
+  await registerTheFirstOwner(page);
+  await createTheFirstCabinet(page, "Zuhause");
+  const home = page.url();
+
+  await page.getByRole("button", { name: "Zuhause" }).click();
+  const sheet = page.getByRole("dialog", { name: "Barschränke" });
+  await sheet.getByRole("link", { name: "Neuer Barschrank" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Neuer Barschrank" })).toBeVisible();
+  await page.getByLabel("Name").fill("Büro");
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Büro" })).toBeVisible();
+  const office = page.url();
+  expect(office).not.toBe(home);
+
+  await page.getByRole("button", { name: "Büro" }).click();
+  await expect(sheet.getByRole("list", { name: "Deine Barschränke" }).getByRole("link")).toHaveText([
+    "Büro✓",
+    "Zuhause",
+  ]);
+  await sheet.getByRole("link", { name: "Zuhause" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
+  expect(page.url()).toBe(home);
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
+  expect(page.url()).toBe(home);
+
+  await page.getByRole("button", { name: "Zuhause" }).click();
+  await sheet.getByRole("link", { name: "Einstellungen von „Zuhause“" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Barschrank „Zuhause“" })).toBeVisible();
+  await page.getByLabel("Name").fill(" ");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription(
+    "Höchstens 40 Zeichen. Gib dem Barschrank einen Namen.",
+  );
+  await page.getByLabel("Name").fill("Wohnzimmer");
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Wohnzimmer" })).toBeVisible();
+  expect(page.url()).toBe(home);
+  await page.getByRole("button", { name: "Wohnzimmer" }).click();
+  await expect(sheet.getByRole("list", { name: "Deine Barschränke" }).getByRole("link")).toHaveText([
+    "Büro",
+    "Wohnzimmer✓",
+  ]);
+});

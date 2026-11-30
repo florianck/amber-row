@@ -10,7 +10,12 @@
  * ---------------------------------------------------------------
  */
 
-import type { Cabinet, NewCabinet, ProblemDetails } from "./data-contracts";
+import type {
+  Cabinet,
+  CabinetRename,
+  NewCabinet,
+  ProblemDetails,
+} from "./data-contracts";
 import { HttpClient, type RequestParams } from "./http-client";
 
 export class Cabinets<SecurityDataType = unknown> {
@@ -61,6 +66,26 @@ export class Cabinets<SecurityDataType = unknown> {
     this.http.request<Cabinet, ProblemDetails>({
       path: `/api/cabinets/${id}`,
       method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Cabinets
+   * @name RenameCabinet
+   * @request PATCH:/api/cabinets/{id}
+   */
+  renameCabinet = (
+    id: string,
+    data: CabinetRename,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Cabinet, ProblemDetails>({
+      path: `/api/cabinets/${id}`,
+      method: "PATCH",
+      body: data,
+      type: "application/json",
       format: "json",
       ...params,
     });

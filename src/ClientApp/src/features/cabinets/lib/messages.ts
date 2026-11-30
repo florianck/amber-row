@@ -3,6 +3,7 @@ import { AppError } from "../../../apiClient/appError";
 const problemMessages = {
   "cabinets.name-required": "validation.nameRequired",
   "cabinets.name-too-long": "validation.nameTooLong",
+  "cabinets.not-found": "errors.notFound",
 } as const;
 
 export type ProblemMessage = (typeof problemMessages)[keyof typeof problemMessages] | "errors.unexpected";

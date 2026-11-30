@@ -22,6 +22,10 @@ export interface Cabinet {
   name: string;
 }
 
+export interface CabinetRename {
+  name: string;
+}
+
 export interface CreatedInvitation {
   /** @format uuid */
   id: string;

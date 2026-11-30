@@ -95,6 +95,55 @@ public sealed class CabinetEndpointTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task An_Owner_renames_a_Cabinet()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var id = (await Json(await Create(florian, "Büro"))).GetProperty("id").GetGuid();
+
+        var renamed = await Json(await Rename(florian, id, "Werkstatt"));
+
+        Assert.Equal(id, renamed.GetProperty("id").GetGuid());
+        Assert.Equal("Werkstatt", renamed.GetProperty("name").GetString());
+        var found = await Json(await florian.GetAsync(Uri($"/api/cabinets/{id}"), Cancellation));
+        Assert.Equal("Werkstatt", found.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task A_rename_without_a_valid_name_is_a_bad_request()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var id = (await Json(await Create(florian, "Büro"))).GetProperty("id").GetGuid();
+
+        await AssertProblem(
+            await Rename(florian, id, " "),
+            HttpStatusCode.BadRequest,
+            "cabinets.name-required"
+        );
+        await AssertProblem(
+            await Rename(florian, id, new string('x', 41)),
+            HttpStatusCode.BadRequest,
+            "cabinets.name-too-long"
+        );
+    }
+
+    [Fact]
+    public async Task Another_Owners_Cabinet_cannot_be_renamed()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        using var niko = await SignedInInvitedOwner(app, florian, "niko");
+        var florians = (await Json(await Create(florian, "Zuhause"))).GetProperty("id").GetGuid();
+
+        await AssertProblem(
+            await Rename(niko, florians, "Meins"),
+            HttpStatusCode.NotFound,
+            "cabinets.not-found"
+        );
+    }
+
+    [Fact]
     public async Task Only_a_signed_in_Owner_reaches_Cabinets()
     {
         await using var app = await postgres.StartApp();
@@ -115,6 +164,11 @@ public sealed class CabinetEndpointTests(PostgresServer postgres)
             HttpStatusCode.Unauthorized,
             "auth.signed-out"
         );
+        await AssertProblem(
+            await Rename(stranger, Guid.NewGuid(), "Zuhause"),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -123,6 +177,9 @@ public sealed class CabinetEndpointTests(PostgresServer postgres)
 
     private static Task<HttpResponseMessage> Create(HttpClient browser, string name) =>
         browser.PostAsJsonAsync(Uri("/api/cabinets"), new { name }, Cancellation);
+
+    private static Task<HttpResponseMessage> Rename(HttpClient browser, Guid id, string name) =>
+        browser.PatchAsJsonAsync(Uri($"/api/cabinets/{id}"), new { name }, Cancellation);
 
     private static async Task<HttpClient> SignedInFirstOwner(AmberRowApp app)
     {
