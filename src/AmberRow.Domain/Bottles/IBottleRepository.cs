@@ -11,6 +11,8 @@ public interface IBottleRepository
 
     void Add(Bottle bottle);
 
+    void Remove(Bottle bottle);
+
     Task RemoveEveryBottleOf(OwnerId owner, CancellationToken cancellationToken);
 
     Task RemoveEveryBottleIn(CabinetId cabinet, CancellationToken cancellationToken);

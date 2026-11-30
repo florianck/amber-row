@@ -1,28 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { Toasts } from "../../../components/toast";
-import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
-import { EditBottlePage } from "../EditBottlePage";
-import { aBottle, bottleHandlers } from "../bottleHandlers";
+import { bottleHandlers } from "../bottleHandlers";
+import { renderEdit, save } from "./editBottlePage";
 
-function renderEdit(overrides: Parameters<typeof aBottle>[0] = {}) {
-  const bottle = aBottle({ id: "b1", cabinetId: "c1", ...overrides });
-  const received: unknown[] = [];
-  server.use(bottleHandlers.detail(bottle), bottleHandlers.edits(bottle, received));
-  return {
-    received,
-    ...renderWithProviders(
-      <>
-        <Toasts />
-        <EditBottlePage bottleId="b1" />
-      </>,
-      { path: "/bottles/b1/edit" },
-    ),
-  };
-}
-
-const save = () => screen.getByRole("button", { name: "Speichern" });
 const shownOnMenu = () => screen.getByRole("switch", { name: "Auf der Karte zeigen" });
 const finished = () => screen.getByRole("switch", { name: "Ausgetrunken" });
 
@@ -119,6 +100,7 @@ test("an empty Bottle leaves the fields empty and saves them as nothing", async 
         },
         offMenu: false,
         finished: false,
+        cabinetId: "c1",
       },
     ]);
   });
@@ -144,7 +126,7 @@ test("taking a Bottle off the Menu is saved with every field, then the Bottle's 
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/bottles/b1");
   });
-  expect(received).toEqual([{ details: metaxaDetails, offMenu: true, finished: false }]);
+  expect(received).toEqual([{ details: metaxaDetails, offMenu: true, finished: false, cabinetId: "c1" }]);
   expect(await screen.findByText("Gespeichert")).toBeVisible();
 });
 
@@ -157,7 +139,7 @@ test("marking a Bottle Finished keeps it on the Menu switch as it was", async ()
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/bottles/b1");
   });
-  expect(received).toEqual([{ details: metaxaDetails, offMenu: false, finished: true }]);
+  expect(received).toEqual([{ details: metaxaDetails, offMenu: false, finished: true, cabinetId: "c1" }]);
 });
 
 test("an Off-menu, Finished Bottle shows both switches flipped and both are undone", async () => {
@@ -170,7 +152,7 @@ test("an Off-menu, Finished Bottle shows both switches flipped and both are undo
   await person.click(save());
 
   await waitFor(() => {
-    expect(received).toEqual([{ details: metaxaDetails, offMenu: false, finished: false }]);
+    expect(received).toEqual([{ details: metaxaDetails, offMenu: false, finished: false, cabinetId: "c1" }]);
   });
 });
 
@@ -204,6 +186,7 @@ test("a corrected field is sent as typed, with the same rules as adding", async 
         },
         offMenu: false,
         finished: false,
+        cabinetId: "c1",
       },
     ]);
   });
