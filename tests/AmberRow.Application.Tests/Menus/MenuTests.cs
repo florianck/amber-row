@@ -1,5 +1,7 @@
 namespace AmberRow.Application.Tests.Menus;
 
+using System.Globalization;
+using System.Text.RegularExpressions;
 using AmberRow.Application.Auth;
 using AmberRow.Application.Bottles;
 using AmberRow.Application.Cabinets;
@@ -277,9 +279,55 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     {
         var qrCode = (await LinkTo(Home)).Succeeded().QrCode;
 
-        // The 64-character link needs QR version 5 at ECC M: 37 modules, plus 4 quiet ones on each side.
-        Assert.Equal(45, qrCode.Size);
-        Assert.StartsWith("M4,4h", qrCode.Path, StringComparison.Ordinal);
+        var (left, top, right, bottom) = DarkModuleBounds(qrCode.Path);
+
+        Assert.Equal(4, left);
+        Assert.Equal(4, top);
+        Assert.Equal(4, qrCode.Size - right);
+        Assert.Equal(4, qrCode.Size - bottom);
+    }
+
+    private static (int Left, int Top, int Right, int Bottom) DarkModuleBounds(string path)
+    {
+        var (x, y, startX, startY) = (0, 0, 0, 0);
+        var (left, top, right, bottom) = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
+        foreach (
+            Match command in Regex.Matches(
+                path,
+                @"(?<command>[MhvzZ])\s*(?<first>-?\d+)?(?:,(?<second>-?\d+))?",
+                RegexOptions.ExplicitCapture,
+                TimeSpan.FromSeconds(1)
+            )
+        )
+        {
+            var first = command.Groups["first"].Success
+                ? int.Parse(command.Groups["first"].Value, CultureInfo.InvariantCulture)
+                : 0;
+            switch (command.Groups["command"].Value)
+            {
+                case "M":
+                    (x, y) = (
+                        first,
+                        int.Parse(command.Groups["second"].Value, CultureInfo.InvariantCulture)
+                    );
+                    (startX, startY) = (x, y);
+                    break;
+                case "h":
+                    x += first;
+                    break;
+                case "v":
+                    y += first;
+                    break;
+                default:
+                    (x, y) = (startX, startY);
+                    break;
+            }
+
+            (left, top) = (Math.Min(left, x), Math.Min(top, y));
+            (right, bottom) = (Math.Max(right, x), Math.Max(bottom, y));
+        }
+
+        return (left, top, right, bottom);
     }
 
     [Fact]

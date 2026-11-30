@@ -127,7 +127,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         var photo = await StorePhoto();
 
         var running = Enumerable.Range(0, 6).Select(_ => Suggest(photo)).ToList();
-        await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+        await host.LabelReader.ReadsStarted(AmberRowTestHost.Allowance);
         release.SetResult();
         var answers = await Task.WhenAll(running);
 
@@ -145,7 +145,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         host.LabelReader.AnswersWhen(release.Task, Lagavulin);
         var photo = await StorePhoto();
         var succeeding = Suggest(photo);
-        await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+        await host.LabelReader.ReadsStarted(1);
         host.LabelReader.Fails();
 
         Assert.Equal(AutofillErrors.ReadingFailed, (await Suggest(photo)).Failed());
@@ -216,16 +216,16 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         var photo = await StorePhoto();
         var niko = await RegisterNiko();
 
-        // Suggest reads the signed-in Owner before its first await, so each call keeps its Owner.
         var running = Enumerable
             .Range(0, AmberRowTestHost.Allowance)
             .Select(_ => Suggest(photo))
             .ToList();
+        await host.LabelReader.ReadsStarted(AmberRowTestHost.Allowance);
         host.SignIn(niko);
         running.AddRange(
             Enumerable.Range(0, AmberRowTestHost.Allowance).Select(_ => Suggest(photo))
         );
-        await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+        await host.LabelReader.ReadsStarted(AmberRowTestHost.Budget);
         release.SetResult();
         var answers = await Task.WhenAll(running);
 
