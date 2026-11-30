@@ -3,10 +3,13 @@ namespace AmberRow.Application.Tests.Autofill;
 using AmberRow.Application.Auth;
 using AmberRow.Application.Autofill;
 using AmberRow.Application.Bottles;
+using AmberRow.Application.Cabinets;
 using AmberRow.Application.Tests.Testing;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Autofill;
+using AmberRow.Domain.Cabinets;
+using Microsoft.Extensions.DependencyInjection;
 
 public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 {
@@ -293,6 +296,32 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reserving_and_releasing_commit_nothing_else_the_request_has_pending()
+    {
+        host.LabelReader.AnswersWith(Lagavulin);
+        var photo = await StorePhoto();
+        await using (var request = host.Services.CreateAsyncScope())
+        {
+            var services = request.ServiceProvider;
+            services
+                .GetRequiredService<ICabinetRepository>()
+                .Add(Cabinet.Create(Florian, "Pending").Match(created => created, Unexpected));
+
+            (
+                await services
+                    .GetRequiredService<Application.Autofill.Autofill>()
+                    .Suggest(photo, Cancellation)
+            ).Succeeded();
+        }
+
+        Assert.Empty(
+            await host.Use<Cabinets, IReadOnlyList<CabinetSummary>>(cabinets =>
+                cabinets.All(Cancellation)
+            )
+        );
+    }
+
+    [Fact]
     public async Task A_photo_that_was_never_stored_is_refused_without_spending()
     {
         Assert.Equal(PhotoErrors.NotFound, (await Suggest(PhotoKey.NewRandom())).Failed());
@@ -344,4 +373,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 
     private async Task<OwnerId> Register(Func<Auth, Task<Result<RegisteredOwner>>> registration) =>
         (await host.Use(registration)).Succeeded().Owner.Id;
+
+    private static Cabinet Unexpected(Error error) =>
+        throw new InvalidOperationException(error.Code);
 }

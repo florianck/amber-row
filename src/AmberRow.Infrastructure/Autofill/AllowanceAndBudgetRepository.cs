@@ -5,9 +5,12 @@ using AmberRow.Domain.Auth;
 using AmberRow.Domain.Autofill;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
-internal sealed class AllowanceAndBudgetRepository(AmberRowDbContext db)
-    : IAllowanceAndBudgetRepository
+internal sealed class AllowanceAndBudgetRepository(
+    AmberRowDbContext db,
+    IServiceScopeFactory scopes
+) : IAllowanceAndBudgetRepository
 {
     public Task<AutofillAllowance?> FindAllowance(
         OwnerId owner,
@@ -54,43 +57,35 @@ internal sealed class AllowanceAndBudgetRepository(AmberRowDbContext db)
     )
         where T : notnull
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        // Created lazily; ON CONFLICT makes a concurrent first Autofill of the month wait for the other's row.
-        // Every change locks the Allowance before the Budget, so two changes cannot deadlock.
-        await db.Database.ExecuteSqlAsync(
+        await using var scope = scopes.CreateAsyncScope();
+        var own = scope.ServiceProvider.GetRequiredService<AmberRowDbContext>();
+        await using var transaction = await own.Database.BeginTransactionAsync(cancellationToken);
+        await own.Database.ExecuteSqlAsync(
             $"INSERT INTO autofill_allowances (owner_id, month, used) VALUES ({owner.Value}, {month.FirstDay}, 0) ON CONFLICT DO NOTHING",
             cancellationToken
         );
-        await db.Database.ExecuteSqlAsync(
+        await own.Database.ExecuteSqlAsync(
             $"INSERT INTO autofill_budgets (month, used) VALUES ({month.FirstDay}, 0) ON CONFLICT DO NOTHING",
             cancellationToken
         );
-        var allowance = await db
+        var allowance = await own
             .AutofillAllowances.FromSql(
                 $"SELECT * FROM autofill_allowances WHERE owner_id = {owner.Value} AND month = {month.FirstDay} FOR UPDATE"
             )
             .SingleAsync(cancellationToken);
-        var budget = await db
+        var budget = await own
             .AutofillBudgets.FromSql(
                 $"SELECT * FROM autofill_budgets WHERE month = {month.FirstDay} FOR UPDATE"
             )
             .SingleAsync(cancellationToken);
-        try
+        var changed = change(allowance, budget);
+        if (changed.IsSuccess)
         {
-            var changed = change(allowance, budget);
-            if (changed.IsSuccess)
-            {
-                await db.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            }
+            await own.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
 
-            return changed;
-        }
-        finally
-        {
-            db.Entry(allowance).State = EntityState.Detached;
-            db.Entry(budget).State = EntityState.Detached;
-        }
+        return changed;
     }
 
     public Task RemoveEveryAllowanceOf(OwnerId owner, CancellationToken cancellationToken) =>
