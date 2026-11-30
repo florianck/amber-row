@@ -3,6 +3,7 @@ import { delay, http } from "msw";
 import { expect, test, vi } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
+import { aCabinet, cabinetHandlers } from "../../cabinets/cabinetHandlers";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
 import { BottlePage } from "../BottlePage";
 import { EditBottlePage } from "../EditBottlePage";
@@ -17,7 +18,10 @@ function renderBottle(overrides: Parameters<typeof aBottle>[0] = {}) {
 }
 
 function renderEdit(overrides: Parameters<typeof aBottle>[0] = {}) {
-  server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })));
+  server.use(
+    bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })),
+    cabinetHandlers.list([aCabinet({ id: "c1", name: "Zuhause" })]),
+  );
   return renderWithProviders(<EditBottlePage bottleId="b1" />, { path: "/bottles/b1/edit" });
 }
 

@@ -77,7 +77,10 @@
     "shownOnMenuHint": "Aus: bleibt im Barschrank, Gäste sehen sie nicht.",
     "finished": "Ausgetrunken",
     "finishedHint": "Verschwindet von der Karte, bleibt in der Historie.",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "place": "Standort",
+    "cabinet": "Barschrank",
+    "cabinetHint": "Ziehst du mit der Flasche um, wähle hier ihren neuen Barschrank."
   },
   "validation": {
     "nameRequired": "Gib der Flasche einen Namen.",
@@ -144,5 +147,14 @@
     "tooLarge": "Das Foto ist zu groß. Es darf höchstens 4 MB haben.",
     "keyInvalid": "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch.",
     "ofBottle": "Foto von {{name}}"
+  },
+  "deletion": {
+    "open": "Flasche löschen",
+    "title": "Flasche löschen?",
+    "description": "„{{bottle}}“ verschwindet endgültig aus deinem Barschrank.",
+    "confirm": "Endgültig löschen",
+    "deleting": "Wird gelöscht …",
+    "cancel": "Abbrechen",
+    "deleted": "Flasche gelöscht"
   }
 }

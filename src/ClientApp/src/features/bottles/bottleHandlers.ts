@@ -73,6 +73,12 @@ export const bottleHandlers = {
     }),
   refusesEditing: (id: string, code: string, status = 400) =>
     http.patch(`*/api/bottles/${id}`, () => problem(status, code)),
+  deletes: (id: string, deleted: string[] = []) =>
+    http.delete(`*/api/bottles/${id}`, () => {
+      deleted.push(id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  refusesDeletion: (id: string) => http.delete(`*/api/bottles/${id}`, () => problem(404, "bottles.not-found")),
   refusesAdding: (cabinetId: string, code: string, status = 400) =>
     http.post(`*/api/cabinets/${cabinetId}/bottles`, () => problem(status, code)),
   storesPhoto: (key: string, received: File[] = []) =>
