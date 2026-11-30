@@ -29,6 +29,12 @@ Or run the production image on <http://localhost:8080> instead:
 docker compose up --wait --build app
 ```
 
+Sweep the photos no Bottle references and that are older than a day (ADR-0013):
+
+```sh
+docker compose run --rm --build app sweep-photos
+```
+
 Register the first Owner at `/sign-up` with the bootstrap code `local-bootstrap-code` (set by `AUTH_BOOTSTRAP_CODE` for the image, `Auth:BootstrapCode` in `appsettings.Development.json` for `dotnet watch`).
 
 The Anthropic stub answers with `dev/anthropic-stub/scenarios/<name>.json`, chosen by `ANTHROPIC_STUB_SCENARIO` (default `bottle-recognised`). The host ports are `POSTGRES_PORT`, `PHOTO_STORE_PORT`, `ANTHROPIC_STUB_PORT`, `APP_PORT` and `APP_NEXT_PORT`.

@@ -1,5 +1,6 @@
 namespace AmberRow.Application.Bottles;
 
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 
@@ -11,4 +12,6 @@ public interface IBottleReader
     );
 
     Task<BottleDetails?> Find(BottleId id, CancellationToken cancellationToken);
+
+    Task<IReadOnlySet<PhotoKey>> ReferencedPhotos(CancellationToken cancellationToken);
 }

@@ -19,7 +19,7 @@ internal sealed class S3PhotoStore(PhotoStoreOptions options) : IPhotoStore, IDi
         using var bytes = new MemoryStream(photo.Bytes.ToArray(), writable: false);
         var request = new PutObjectRequest
         {
-            BucketName = options.Bucket ?? throw Missing(nameof(PhotoStoreOptions.Bucket)),
+            BucketName = Bucket(),
             Key = key.Value,
             InputStream = bytes,
             ContentType = photo.MediaType,
@@ -33,7 +33,7 @@ internal sealed class S3PhotoStore(PhotoStoreOptions options) : IPhotoStore, IDi
         try
         {
             using var stored = await client.Value.GetObjectAsync(
-                options.Bucket ?? throw Missing(nameof(PhotoStoreOptions.Bucket)),
+                Bucket(),
                 key.Value,
                 cancellationToken
             );
@@ -55,6 +55,31 @@ internal sealed class S3PhotoStore(PhotoStoreOptions options) : IPhotoStore, IDi
         }
     }
 
+    public async Task<IReadOnlyList<PhotoObject>> List(CancellationToken cancellationToken)
+    {
+        var listed = new List<PhotoObject>();
+        var pages = client.Value.Paginators.ListObjectsV2(
+            new ListObjectsV2Request { BucketName = Bucket() }
+        );
+        await foreach (var stored in pages.S3Objects.WithCancellation(cancellationToken))
+        {
+            if (
+                !PhotoKey.Parse(stored.Key).IsFailure(out _, out var key)
+                && stored.LastModified is { } lastModified
+            )
+            {
+                listed.Add(
+                    new PhotoObject(key, new DateTimeOffset(lastModified.ToUniversalTime()))
+                );
+            }
+        }
+
+        return listed;
+    }
+
+    public Task Delete(PhotoKey key, CancellationToken cancellationToken) =>
+        client.Value.DeleteObjectAsync(Bucket(), key.Value, cancellationToken);
+
     public void Dispose()
     {
         if (client.IsValueCreated)
@@ -62,6 +87,8 @@ internal sealed class S3PhotoStore(PhotoStoreOptions options) : IPhotoStore, IDi
             client.Value.Dispose();
         }
     }
+
+    private string Bucket() => options.Bucket ?? throw Missing(nameof(PhotoStoreOptions.Bucket));
 
     // Neon Object Storage and RustFS serve buckets under the path, not as subdomains, and do not take the SDK's default trailing checksums.
     private static AmazonS3Client Connect(PhotoStoreOptions options) =>
