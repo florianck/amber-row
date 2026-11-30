@@ -13,6 +13,7 @@ import { Route as CabinetsCabinetIdRouteImport } from './../routes/cabinets.$cab
 import { Route as CabinetsNewRouteImport } from './../routes/cabinets.new'
 import { Route as CabinetsCabinetIdIndexRouteImport } from './../routes/cabinets.$cabinetId.index'
 import { Route as CabinetsCabinetIdMenuRouteImport } from './../routes/cabinets.$cabinetId.menu'
+import { Route as CabinetsCabinetIdSettingsRouteImport } from './../routes/cabinets.$cabinetId_.settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,12 @@ const CabinetsCabinetIdMenuRoute = CabinetsCabinetIdMenuRouteImport.update({
   path: '/menu',
   getParentRoute: () => CabinetsCabinetIdRoute,
 } as any)
+const CabinetsCabinetIdSettingsRoute =
+  CabinetsCabinetIdSettingsRouteImport.update({
+    id: '/cabinets/$cabinetId_/settings',
+    path: '/cabinets/$cabinetId/settings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
+  '/cabinets/$cabinetId/settings': typeof CabinetsCabinetIdSettingsRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -86,6 +94,7 @@ export interface FileRoutesByTo {
   '/bottles/new': typeof BottlesNewRoute
   '/cabinets/new': typeof CabinetsNewRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
+  '/cabinets/$cabinetId/settings': typeof CabinetsCabinetIdSettingsRoute
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdIndexRoute
 }
 export interface FileRoutesById {
@@ -99,6 +108,7 @@ export interface FileRoutesById {
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
+  '/cabinets/$cabinetId_/settings': typeof CabinetsCabinetIdSettingsRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
     | '/cabinets/$cabinetId/menu'
+    | '/cabinets/$cabinetId/settings'
     | '/cabinets/$cabinetId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/bottles/new'
     | '/cabinets/new'
     | '/cabinets/$cabinetId/menu'
+    | '/cabinets/$cabinetId/settings'
     | '/cabinets/$cabinetId'
   id:
     | '__root__'
@@ -136,6 +148,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
     | '/cabinets/$cabinetId/menu'
+    | '/cabinets/$cabinetId_/settings'
     | '/cabinets/$cabinetId/'
   fileRoutesById: FileRoutesById
 }
@@ -148,6 +161,7 @@ export interface RootRouteChildren {
   BottlesNewRoute: typeof BottlesNewRoute
   CabinetsCabinetIdRoute: typeof CabinetsCabinetIdRouteWithChildren
   CabinetsNewRoute: typeof CabinetsNewRoute
+  CabinetsCabinetIdSettingsRoute: typeof CabinetsCabinetIdSettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -222,6 +236,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CabinetsCabinetIdMenuRouteImport
       parentRoute: typeof CabinetsCabinetIdRoute
     }
+    '/cabinets/$cabinetId_/settings': {
+      id: '/cabinets/$cabinetId_/settings'
+      path: '/cabinets/$cabinetId/settings'
+      fullPath: '/cabinets/$cabinetId/settings'
+      preLoaderRoute: typeof CabinetsCabinetIdSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -247,6 +268,7 @@ const rootRouteChildren: RootRouteChildren = {
   BottlesNewRoute: BottlesNewRoute,
   CabinetsCabinetIdRoute: CabinetsCabinetIdRouteWithChildren,
   CabinetsNewRoute: CabinetsNewRoute,
+  CabinetsCabinetIdSettingsRoute: CabinetsCabinetIdSettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,11 +1,11 @@
 import { HttpResponse, http } from "msw";
-import type { Cabinet, NewCabinet } from "../../apiClient/generated/data-contracts";
+import type { Cabinet, CabinetRename, NewCabinet } from "../../apiClient/generated/data-contracts";
 
 export function aCabinet(overrides: Partial<Cabinet> = {}): Cabinet {
   return { id: "3f6c1d2e-8b4a-4c9e-9e44-1a2b3c4d5e6f", name: "Zuhause", ...overrides };
 }
 
-function isNewCabinet(body: unknown): body is NewCabinet {
+function isNamed(body: unknown): body is NewCabinet & CabinetRename {
   return typeof body === "object" && body !== null && "name" in body && typeof body.name === "string";
 }
 
@@ -23,9 +23,18 @@ export const cabinetHandlers = {
   createsAsNamed: (id = aCabinet().id) =>
     http.post("*/api/cabinets", async ({ request }) => {
       const body: unknown = await request.json();
-      return isNewCabinet(body)
+      return isNamed(body)
         ? HttpResponse.json<Cabinet>({ id, name: body.name }, { status: 201 })
         : problem(400, "cabinets.name-required");
     }),
   refusesCreation: (code: string) => http.post("*/api/cabinets", () => problem(400, code)),
+  renamesAsNamed: () =>
+    http.patch<{ id: string }>("*/api/cabinets/:id", async ({ params, request }) => {
+      const body: unknown = await request.json();
+      return isNamed(body)
+        ? HttpResponse.json<Cabinet>({ id: params.id, name: body.name })
+        : problem(400, "cabinets.name-required");
+    }),
+  refusesRename: (id: string, code: string) =>
+    http.patch(`*/api/cabinets/${id}`, () => problem(code === "cabinets.not-found" ? 404 : 400, code)),
 };

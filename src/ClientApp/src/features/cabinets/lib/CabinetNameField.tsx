@@ -19,12 +19,7 @@ export const CabinetNameField = withForm({
         }}
       >
         {(field) => (
-          <field.TextField
-            label={t("firstCabinet.name")}
-            hint={t("firstCabinet.nameHint")}
-            autoComplete="off"
-            enterKeyHint="done"
-          />
+          <field.TextField label={t("name.label")} hint={t("name.hint")} autoComplete="off" enterKeyHint="done" />
         )}
       </form.AppField>
     );
