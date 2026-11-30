@@ -102,3 +102,24 @@ test("signing out ends the session on the server and clears the whole cache", as
   expect(queryClient.getQueryCache().getAll()).toEqual([]);
   expect(signedOut).toBe(true);
 });
+
+test("a password reset keeps the session and the cache as they were and never caches the new code", async () => {
+  const recoveryCode = "Q4ZT8-2MHXK-9VB3D-W6NRF";
+  server.use(authHandlers.resetsPassword(recoveryCode));
+  const queryClient = aClientWithThePreviousOwnersQueries();
+  const { result, unmount } = renderMutation(queryClient, authMutations.resetPassword());
+
+  await expect(
+    result.current.mutateAsync({
+      username: "niko",
+      recoveryCode: "7KQ2M-X9D4P-HT3VW-R8N6B",
+      newPassword: "x".repeat(12),
+    }),
+  ).resolves.toEqual({ recoveryCode });
+  unmount();
+
+  expect(queryClient.getQueryData(previousOwnersCabinets)).toEqual(["Zuhause"]);
+  await waitFor(() => {
+    expect(queryClient.getMutationCache().getAll()).toEqual([]);
+  });
+});

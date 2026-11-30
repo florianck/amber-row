@@ -24,5 +24,10 @@ public static class AuthErrors
         ErrorKind.Unauthorized
     );
 
+    public static readonly Error RecoveryCodeWrong = new(
+        "auth.recovery-code-wrong",
+        ErrorKind.Unauthorized
+    );
+
     public static readonly Error OwnerUnknown = new("auth.owner-unknown", ErrorKind.Unauthorized);
 }

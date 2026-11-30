@@ -22,6 +22,18 @@ public sealed class RecoveryCode
     public static RecoveryCode Generate() =>
         new(RandomNumberGenerator.GetString(Alphabet, GroupLength * Groups));
 
+    public static RecoveryCode? Parse(string presented)
+    {
+        var typed = string.Concat(
+            presented
+                .Where(character => character != '-' && !char.IsWhiteSpace(character))
+                .Select(char.ToUpperInvariant)
+        );
+        return typed.Length == GroupLength * Groups && typed.All(Alphabet.Contains)
+            ? new RecoveryCode(typed)
+            : null;
+    }
+
     public RecoveryCodeHash Hash() =>
         new(Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(characters))));
 

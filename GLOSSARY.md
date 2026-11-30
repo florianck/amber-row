@@ -23,7 +23,7 @@ A secret from the configuration with which the **Operator** registers the first 
 _Avoid_: Setup token, admin code, sign-up code
 
 **Recovery Code** (Wiederherstellungscode):
-A code shown to an **Owner** exactly once, at registration, with which they reset a forgotten password. Amber Row keeps only its hash.
+A code shown to an **Owner** exactly once, at registration, with which they reset a forgotten password. Each reset replaces it with a new one, also shown once. Amber Row keeps only its hash.
 _Avoid_: Backup code, reset token
 
 **Guest** (Gast):

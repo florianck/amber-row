@@ -7,6 +7,7 @@ const problemMessages = {
   "auth.username-invalid": "errors.usernameInvalid",
   "auth.password-too-short": "errors.passwordTooShort",
   "auth.credentials-wrong": "errors.credentialsWrong",
+  "auth.recovery-code-wrong": "errors.recoveryCodeWrong",
 } as const;
 
 export type ProblemMessage = (typeof problemMessages)[keyof typeof problemMessages] | "errors.unexpected";

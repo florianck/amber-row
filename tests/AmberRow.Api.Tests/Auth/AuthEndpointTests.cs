@@ -152,6 +152,55 @@ public sealed class AuthEndpointTests(PostgresServer postgres)
         Assert.True(await DataProtectionKeysIn(connectionString) > 0);
     }
 
+    [Fact]
+    public async Task A_password_reset_with_the_recovery_code_answers_a_new_one_no_cache_keeps()
+    {
+        await using var app = await postgres.StartApp();
+        var recoveryCode = await RecoveryCodeOf(await Register(app.CreateBrowser(), "florian"));
+        using var browser = app.CreateBrowser();
+
+        using var reset = await ResetPassword(
+            browser,
+            "florian",
+            recoveryCode,
+            "a brand new password"
+        );
+
+        var newCode = (await Json(reset)).GetProperty("recoveryCode").GetString();
+        Assert.Matches("^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$", newCode);
+        Assert.NotEqual(recoveryCode, newCode, StringComparer.Ordinal);
+        Assert.True(reset.Headers.CacheControl?.NoStore);
+        Assert.False(reset.Headers.Contains("Set-Cookie"));
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await SignIn(browser, "florian", "a brand new password")).StatusCode
+        );
+    }
+
+    [Fact]
+    public async Task A_refused_password_reset_is_a_problem_naming_its_error()
+    {
+        await using var app = await postgres.StartApp();
+        var recoveryCode = await RecoveryCodeOf(await Register(app.CreateBrowser(), "florian"));
+        using var browser = app.CreateBrowser();
+
+        await AssertProblem(
+            await ResetPassword(browser, "florian", "7KQ2M-X9D4P-HT3VW-R8N6B", Password),
+            HttpStatusCode.Unauthorized,
+            "auth.recovery-code-wrong"
+        );
+        await AssertProblem(
+            await ResetPassword(browser, "niko", recoveryCode, Password),
+            HttpStatusCode.Unauthorized,
+            "auth.recovery-code-wrong"
+        );
+        await AssertProblem(
+            await ResetPassword(browser, "florian", recoveryCode, "too short"),
+            HttpStatusCode.BadRequest,
+            "auth.password-too-short"
+        );
+    }
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private static Uri Uri(string path) => new(path, UriKind.Relative);
@@ -179,6 +228,27 @@ public sealed class AuthEndpointTests(PostgresServer postgres)
         string password
     ) =>
         browser.PostAsJsonAsync(Uri("/api/auth/sign-in"), new { username, password }, Cancellation);
+
+    private static Task<HttpResponseMessage> ResetPassword(
+        HttpClient browser,
+        string username,
+        string recoveryCode,
+        string newPassword
+    ) =>
+        browser.PostAsJsonAsync(
+            Uri("/api/auth/password-reset"),
+            new
+            {
+                username,
+                recoveryCode,
+                newPassword,
+            },
+            Cancellation
+        );
+
+    private static async Task<string> RecoveryCodeOf(HttpResponseMessage registration) =>
+        (await Json(registration)).GetProperty("recoveryCode").GetString()
+        ?? throw new InvalidOperationException("A registration answers a recovery code.");
 
     private static string SessionCookie(HttpResponseMessage signedIn) =>
         Assert.Single(signedIn.Headers.GetValues("Set-Cookie")).Split(';')[0];

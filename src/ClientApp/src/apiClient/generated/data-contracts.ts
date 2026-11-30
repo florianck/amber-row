@@ -27,10 +27,20 @@ export interface FirstOwnerRegistration {
   bootstrapCode: string;
 }
 
+export interface NewRecoveryCode {
+  recoveryCode: string;
+}
+
 export interface Owner {
   /** @format uuid */
   id: string;
   username: string;
+}
+
+export interface PasswordReset {
+  username: string;
+  recoveryCode: string;
+  newPassword: string;
 }
 
 export interface ProblemDetails {
