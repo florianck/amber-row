@@ -16,7 +16,7 @@ async function openANewCabinet(page: Page) {
 async function chooseSpiritCategory(page: Page, category: string) {
   await page.getByRole("button", { name: /^Spirituosenart/u }).click();
   await page.getByRole("dialog", { name: "Spirituosenart" }).getByRole("button", { name: category }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Spirituosenart" })).toHaveCount(0);
 }
 
 test("an Owner adds a Bottle by hand, lands on its page and finds it under its Spirit Category", async ({ page }) => {
