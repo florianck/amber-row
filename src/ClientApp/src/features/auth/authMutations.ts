@@ -2,18 +2,24 @@ import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { authApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { Credentials, OwnerRegistration, PasswordReset } from "../../apiClient/generated/data-contracts";
+import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
 import { offlineCache } from "../../state/offlineCache";
 import { authQueries } from "./authQueries";
 
+async function forgetThePreviousOwner(): Promise<void> {
+  forgetOpenedCabinet();
+  await offlineCache.forget();
+}
+
 async function startSession(queryClient: QueryClient): Promise<void> {
   queryClient.removeQueries();
-  await offlineCache.forget();
+  await forgetThePreviousOwner();
   await queryClient.query(authQueries.me());
 }
 
 async function endSession(queryClient: QueryClient): Promise<void> {
   queryClient.clear();
-  await offlineCache.forget();
+  await forgetThePreviousOwner();
 }
 
 export const authMutations = {
