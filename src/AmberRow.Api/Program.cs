@@ -24,6 +24,7 @@ if (BuildTimeOpenApiDocument.IsBeingGenerated)
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseCrawlerExclusion();
+app.UseFullResponsesForUnversionedFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
