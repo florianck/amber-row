@@ -79,6 +79,13 @@ test("each Bottle opens its own page on the Menu", async () => {
   );
 });
 
+test("a Bottle's photo on the Menu is loaded with CORS, like everywhere else", async () => {
+  renderMenu();
+
+  const row = await screen.findByRole("link", { name: /Hendrick's/u });
+  expect(row.querySelector("img")).toHaveAttribute("crossorigin", "anonymous");
+});
+
 test("the chips show every Spirit Category on the Menu, with all of them chosen at first", async () => {
   renderMenu();
 

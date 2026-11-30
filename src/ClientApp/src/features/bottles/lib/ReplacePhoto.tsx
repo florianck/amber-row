@@ -17,6 +17,7 @@ export function ReplacePhoto({ bottle }: { bottle: Bottle }) {
       {bottle.photoUrl === null ? null : (
         <img
           src={bottle.photoUrl}
+          crossOrigin="anonymous"
           alt={t("photo.ofBottle", { name: bottle.name })}
           className="h-40 w-full rounded-card bg-surface object-contain"
         />
