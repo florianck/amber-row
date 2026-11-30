@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Owner ticket #62: Vercel and Neon projects, the photo bucket, production settings and the first deploy.
 
-register_section production "Production hosting and first deploy" 13 gh jq git curl openssl vercel neonctl
+register_section production "Production hosting and first deploy" 13 gh jq git curl openssl node vercel neonctl
 PRODUCTION_OWNS=(
   VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID NEON_DIRECT_CONNECTION_STRING PUBLIC_BASE_URL
   PHOTO_STORE_SERVICE_URL PHOTO_STORE_BUCKET PHOTO_STORE_ACCESS_KEY PHOTO_STORE_SECRET_KEY

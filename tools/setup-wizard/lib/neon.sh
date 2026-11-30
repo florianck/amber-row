@@ -15,39 +15,13 @@ neon_api() {
   printf '%s\n' "$answer"
 }
 
-_url_decoded() { printf '%b' "${1//%/\\x}"; }
-
-_npgsql_value() {
-  if [[ "$1" =~ [\;=\"\'[:space:]] ]]; then
-    printf '"%s"' "${1//\"/\"\"}"
-  else
-    printf '%s' "$1"
-  fi
-}
-
-_npgsql_option() {
-  local name="${1%%=*}" value="${1#*=}" word capitalised=""
-  local -A keywords=([sslmode]="SSL Mode" [channel_binding]="Channel Binding")
-  [[ -n "${keywords[$name]:-}" ]] || { printf 'The connection URI option %s has no Npgsql keyword here.\n' "$name" >&2; return 1; }
-  IFS=- read -ra words <<<"$value"
-  for word in "${words[@]}"; do capitalised+="${word^}"; done
-  printf ';%s=%s' "${keywords[$name]}" "$capitalised"
-}
-
-# npgsql_from_uri < postgresql://user:password@host[:port]/database[?options] prints the Npgsql form.
+# npgsql_from_uri < postgresql://user:password@host/database?options prints the Npgsql form, as the preview workflow does.
 npgsql_from_uri() {
-  local uri pattern='^postgres(ql)?://([^:@/]+):([^@/]*)@([^:/?]+)(:([0-9]+))?/([^?]+)(\?(.*))?$' option options
-  uri=$(cat)
-  [[ "$uri" =~ $pattern ]] || { printf 'Not a PostgreSQL connection URI.\n' >&2; return 1; }
-  local user="${BASH_REMATCH[2]}" password="${BASH_REMATCH[3]}" host="${BASH_REMATCH[4]}" port="${BASH_REMATCH[6]}"
-  local database="${BASH_REMATCH[7]}" query="${BASH_REMATCH[9]}"
-  printf 'Host=%s' "$host"
-  [[ -z "$port" ]] || printf ';Port=%s' "$port"
-  printf ';Database=%s' "$(_npgsql_value "$(_url_decoded "$database")")"
-  printf ';Username=%s' "$(_npgsql_value "$(_url_decoded "$user")")"
-  printf ';Password=%s' "$(_npgsql_value "$(_url_decoded "$password")")"
-  IFS='&' read -ra options <<<"$query"
-  for option in "${options[@]}"; do _npgsql_option "$option" || return 1; done
+  node --input-type=module --eval '
+    import { readFileSync } from "node:fs";
+    import { npgsqlConnectionString } from "'"$REPOSITORY_ROOT"'/tools/deploy/src/postgresConnection.ts";
+    process.stdout.write(npgsqlConnectionString(readFileSync(0, "utf8").trim()));
+  '
 }
 
 cors_configuration() {
