@@ -1,5 +1,6 @@
 namespace AmberRow.Api.Bottles;
 
+using AmberRow.Api.Photos;
 using AmberRow.Application.Bottles;
 
 internal sealed record ListedBottle(
@@ -9,10 +10,11 @@ internal sealed record ListedBottle(
     string? Style,
     int? AgeInYears,
     decimal? AlcoholByVolume,
-    bool OnMenu
+    bool OnMenu,
+    string? PhotoUrl
 )
 {
-    public static ListedBottle From(BottleSummary summary) =>
+    public static ListedBottle From(BottleSummary summary, PhotoAddresses photos) =>
         new(
             summary.Id.Value,
             summary.Name,
@@ -20,6 +22,7 @@ internal sealed record ListedBottle(
             summary.Style,
             summary.AgeInYears,
             summary.AlcoholByVolume,
-            summary.OnMenu
+            summary.OnMenu,
+            photos.Of(summary.Photo)
         );
 }

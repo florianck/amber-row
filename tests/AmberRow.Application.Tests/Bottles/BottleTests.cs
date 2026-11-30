@@ -360,7 +360,8 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
                     "Amber Spirit",
                     12,
                     40.5m,
-                    OnMenu: true
+                    OnMenu: true,
+                    Photo: null
                 ),
             ],
             (await InCabinet(Home)).Succeeded()

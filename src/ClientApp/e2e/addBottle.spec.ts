@@ -27,7 +27,6 @@ test("an Owner adds a Bottle by hand, lands on its page and finds it under its S
     .getByRole("button", { name: "Flasche hinzufügen" })
     .click();
   const sheet = page.getByRole("dialog", { name: "Flasche hinzufügen" });
-  await expect(sheet.getByRole("button", { name: /Foto aufnehmen/u })).toBeDisabled();
   await sheet.getByRole("link", { name: /Ohne Foto fortfahren/u }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Flasche hinzufügen" })).toBeVisible();

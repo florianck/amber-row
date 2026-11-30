@@ -1,6 +1,7 @@
 namespace AmberRow.Infrastructure.Bottles;
 
 using System.Linq.Expressions;
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Persistence;
@@ -14,6 +15,7 @@ internal static class BottlesModel
     public const string TextsTable = "bottle_texts";
 
     private const int LanguageTagMaximumLength = 35;
+    private const int PhotoKeyLength = 32;
 
     public static void MapBottles(
         this ModelBuilder model,
@@ -54,6 +56,11 @@ internal static class BottlesModel
                 .Property(stored => stored.PrivateNote)
                 .HasMaxLength(Bottle.PrivateNoteMaximumLength);
             bottle
+                .Property(stored => stored.Photo)
+                .HasConversion(PhotoConverter())
+                .HasColumnName("photo_key")
+                .HasMaxLength(PhotoKeyLength);
+            bottle
                 .Property(stored => stored.SourceLanguage)
                 .HasConversion(LanguageConverter())
                 .HasMaxLength(LanguageTagMaximumLength);
@@ -86,6 +93,15 @@ internal static class BottlesModel
             code => code == null ? null : code.Value,
             value => value == null ? null : StoredCountry(value)
         );
+
+    private static ValueConverter<PhotoKey?, string?> PhotoConverter() =>
+        new(
+            key => key == null ? null : key.Value,
+            value => value == null ? null : StoredPhoto(value)
+        );
+
+    private static PhotoKey StoredPhoto(string value) =>
+        PhotoKey.Parse(value).Match(key => key, invalid => throw Corrupt(invalid.Code));
 
     private static CountryCode StoredCountry(string value) =>
         CountryCode.Create(value).Match(code => code, invalid => throw Corrupt(invalid.Code));

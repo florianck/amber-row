@@ -1,0 +1,101 @@
+import { screen, waitFor } from "@testing-library/react";
+import { delay, http } from "msw";
+import { expect, test, vi } from "vitest";
+import { renderWithProviders } from "../../../testing/renderWithProviders";
+import { server } from "../../../testing/server";
+import { aBottle, bottleHandlers } from "../bottleHandlers";
+import { BottlePage } from "../BottlePage";
+import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
+
+const photoUrl = "http://localhost:9000/photos/0123456789abcdef0123456789abcdef";
+const newPhotoUrl = "http://localhost:9000/photos/fedcba9876543210fedcba9876543210";
+
+function renderBottle(overrides: Parameters<typeof aBottle>[0] = {}) {
+  server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })));
+  return renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
+}
+
+test("the Bottle's page shows its photo from the photo store", async () => {
+  renderBottle({ photoUrl });
+
+  expect(await screen.findByRole("img", { name: "Foto von Metaxa 12 Stars" })).toHaveAttribute("src", photoUrl);
+  expect(screen.getByRole("button", { name: "Foto ersetzen" })).toBeVisible();
+});
+
+test("a Bottle without a photo offers to add one", async () => {
+  renderBottle({ photoUrl: null });
+
+  expect(await screen.findByRole("button", { name: "Foto hinzufügen" })).toBeVisible();
+  expect(screen.queryByRole("img", { name: /Foto von/u })).not.toBeInTheDocument();
+});
+
+test("Foto ersetzen uploads the new photo under a new key and shows it", async () => {
+  fakeBrowserPhotos();
+  const stored: File[] = [];
+  const replacements: unknown[] = [];
+  server.use(
+    bottleHandlers.storesPhoto("fedcba9876543210fedcba9876543210", stored),
+    bottleHandlers.replacesPhoto(aBottle({ id: "b1", cabinetId: "c1", photoUrl: newPhotoUrl }), replacements),
+  );
+  const { person } = renderBottle({ photoUrl });
+
+  await person.upload(await screen.findByLabelText("Foto ersetzen"), aPhoto());
+
+  await waitFor(() => {
+    expect(screen.getByRole("img", { name: "Foto von Metaxa 12 Stars" })).toHaveAttribute("src", newPhotoUrl);
+  });
+  expect(stored).toHaveLength(1);
+  expect(replacements).toEqual([{ key: "fedcba9876543210fedcba9876543210" }]);
+  expect(screen.getByRole("button", { name: "Foto ersetzen" })).not.toHaveAttribute("aria-disabled", "true");
+});
+
+test("while the photo is replaced the button says so and waits", async () => {
+  fakeBrowserPhotos();
+  server.use(http.post("*/api/photos", () => delay("infinite")));
+  const { person } = renderBottle({ photoUrl });
+
+  await person.upload(await screen.findByLabelText("Foto ersetzen"), aPhoto());
+
+  expect(await screen.findByRole("button", { name: "Foto wird ersetzt …" })).toHaveAttribute("aria-disabled", "true");
+});
+
+test("a replacement that is no photo is refused with a clear German message, and the old photo stays", async () => {
+  fakeBrowserPhotos({ readable: false });
+  server.use(bottleHandlers.refusesPhoto("photos.unsupported-format"));
+  const { person } = renderBottle({ photoUrl });
+
+  await person.upload(
+    await screen.findByLabelText("Foto ersetzen"),
+    new File(["GIF89a"], "a.gif", { type: "image/gif" }),
+  );
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
+  );
+  expect(screen.getByRole("img", { name: "Foto von Metaxa 12 Stars" })).toHaveAttribute("src", photoUrl);
+});
+
+test("Foto ersetzen opens the photo library, but not again while a photo is being replaced", async () => {
+  fakeBrowserPhotos();
+  server.use(http.post("*/api/photos", () => delay("infinite")));
+  const opened = vi.spyOn(HTMLInputElement.prototype, "click");
+  const { person } = renderBottle({ photoUrl });
+
+  await person.click(await screen.findByRole("button", { name: "Foto ersetzen" }));
+  expect(opened).toHaveBeenCalledOnce();
+  await person.upload(screen.getByLabelText("Foto ersetzen"), aPhoto());
+  await person.click(await screen.findByRole("button", { name: "Foto wird ersetzt …" }));
+
+  expect(opened).toHaveBeenCalledOnce();
+});
+
+test("closing the photo library without a choice keeps the photo", async () => {
+  const replacements: unknown[] = [];
+  server.use(bottleHandlers.replacesPhoto(aBottle({ id: "b1" }), replacements));
+  const { person } = renderBottle({ photoUrl });
+
+  await person.upload(await screen.findByLabelText("Foto ersetzen"), []);
+
+  expect(screen.getByRole("button", { name: "Foto ersetzen" })).toBeVisible();
+  expect(replacements).toEqual([]);
+});

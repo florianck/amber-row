@@ -8,7 +8,8 @@ using AmberRow.Api.Tests.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
+public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer photoStore)
+    : IAsyncLifetime
 {
     private const string Password = "Correct-Horse-Battery-Staple-7";
     private const string WrongPassword = "Wrong-Horse-Battery-Staple-8";
@@ -38,7 +39,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync() =>
         factory = await postgres.StartProductionApp(
-            [new("Auth:BootstrapCode", BootstrapCode)],
+            [new("Auth:BootstrapCode", BootstrapCode), .. photoStore.Settings],
             services =>
                 services
                     .AddSingleton<CapturedConsole>()
@@ -85,8 +86,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
         using var client = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
         await DriveThePasswordReset(client, await DriveTheAuthFlows(client));
         await DriveTheInvitationFlows(client);
-        await DriveTheBottleFlows(client);
-        await DriveTheFlowsStillToCome(client);
+        await DriveTheBottleFlows(client, await DriveThePhotoUploads(client));
     }
 
     private async Task<string> DriveTheAuthFlows(HttpClient client)
@@ -240,7 +240,37 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
         return recoveryCode;
     }
 
-    private static async Task DriveTheBottleFlows(HttpClient client)
+    private static async Task<string> DriveThePhotoUploads(HttpClient client)
+    {
+        using var refused = await Upload(client, Encoding.UTF8.GetBytes(PhotoContent));
+        using var stored = await Upload(
+            client,
+            [0xFF, 0xD8, 0xFF, 0xE0, .. Encoding.UTF8.GetBytes(PhotoContent)]
+        );
+        stored.EnsureSuccessStatusCode();
+        return (
+            await stored.Content.ReadFromJsonAsync<JsonElement>(
+                TestContext.Current.CancellationToken
+            )
+        )
+            .GetProperty("key")
+            .GetString()
+            ?? "";
+    }
+
+    private static async Task<HttpResponseMessage> Upload(HttpClient client, byte[] bytes)
+    {
+        using var photo = new ByteArrayContent(bytes);
+        photo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        using var upload = new MultipartFormDataContent { { photo, "photo", "bottle.jpg" } };
+        return await client.PostAsync(
+            new Uri("/api/photos", UriKind.Relative),
+            upload,
+            TestContext.Current.CancellationToken
+        );
+    }
+
+    private static async Task DriveTheBottleFlows(HttpClient client, string photo)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var cabinet = await client.PostAsJsonAsync(
@@ -259,28 +289,22 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
                 Name = "Metaxa 12 Stars",
                 SpiritCategory = "brandy-and-cognac",
                 PrivateNote = RequestBodyMarker,
+                Photo = photo,
             },
             cancellationToken
         );
         added.EnsureSuccessStatusCode();
+        using var replaced = await client.PutAsJsonAsync(
+            new Uri($"{added.Headers.Location}/photo", UriKind.Relative),
+            new { Key = photo },
+            cancellationToken
+        );
+        replaced.EnsureSuccessStatusCode();
         using var listed = await client.GetAsync(
             new Uri($"/api/cabinets/{cabinetId}/bottles", UriKind.Relative),
             cancellationToken
         );
         using var found = await client.GetAsync(added.Headers.Location, cancellationToken);
         found.EnsureSuccessStatusCode();
-    }
-
-    private static async Task DriveTheFlowsStillToCome(HttpClient client)
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        using var photo = new ByteArrayContent(Encoding.UTF8.GetBytes(PhotoContent));
-        photo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
-        using var upload = new MultipartFormDataContent { { photo, "photo", "bottle.jpg" } };
-        using var photoUpload = await client.PostAsync(
-            new Uri("/api/photos", UriKind.Relative),
-            upload,
-            cancellationToken
-        );
     }
 }

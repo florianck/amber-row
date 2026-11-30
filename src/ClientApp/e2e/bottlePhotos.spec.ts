@@ -1,0 +1,165 @@
+import type { Page } from "@playwright/test";
+import { removeEveryOwner } from "./database";
+import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
+import { expect, test } from "./test";
+
+const longestSide = 2000;
+const aboutOneMegabyte = 1_000_000;
+
+test.beforeEach(async () => {
+  await removeEveryOwner();
+});
+
+async function openANewCabinet(page: Page) {
+  await registerTheFirstOwner(page);
+  await createTheFirstCabinet(page, "Zuhause");
+  await expect(page.getByRole("heading", { name: "Noch keine Flaschen" })).toBeVisible();
+}
+
+async function openTheAddSheet(page: Page) {
+  await page
+    .getByRole("navigation", { name: "Barschrank" })
+    .getByRole("button", { name: "Flasche hinzufügen" })
+    .click();
+  return page.getByRole("dialog", { name: "Flasche hinzufügen" });
+}
+
+// A large, detailed photo like a phone camera takes: 3,000 × 4,000 px of noise that JPEG cannot squeeze much.
+async function aPhoneSizedPhoto(page: Page) {
+  const base64 = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(3000, 4000);
+    const context = canvas.getContext("2d");
+    if (context === null) {
+      throw new Error("No 2D canvas in this browser.");
+    }
+    const pixels = context.createImageData(canvas.width, canvas.height);
+    for (let index = 0; index < pixels.data.length; index += 1) {
+      pixels.data[index] = index % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+    }
+    context.putImageData(pixels, 0, 0);
+    const jpeg = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.95 });
+    const bytes = new Uint8Array(await jpeg.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) {
+      binary += String.fromCodePoint(byte);
+    }
+    return btoa(binary);
+  });
+  return { name: "metaxa.jpg", mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") };
+}
+
+async function chooseFromTheLibrary(page: Page, open: () => Promise<void>, file: Parameters<Page["setInputFiles"]>[1]) {
+  const chooser = page.waitForEvent("filechooser");
+  await open();
+  await (await chooser).setFiles(file);
+}
+
+async function chooseSpiritCategory(page: Page, category: string) {
+  await page.getByRole("button", { name: /^Spirituosenart/u }).click();
+  await page.getByRole("dialog", { name: "Spirituosenart" }).getByRole("button", { name: category }).click();
+  await expect(page.getByRole("dialog", { name: "Spirituosenart" })).toHaveCount(0);
+}
+
+async function saveTheBottle(page: Page, name: string, category: string) {
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await chooseSpiritCategory(page, category);
+  await expect(page.getByText("Foto wird hochgeladen …")).toHaveCount(0);
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+async function photoOnThePage(page: Page, name: string) {
+  const photo = page.getByRole("img", { name: `Foto von ${name}` });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  return photo;
+}
+
+test("an Owner photographs a Bottle in the camera frame and finds the photo on its page and in the list", async ({
+  page,
+}) => {
+  await openANewCabinet(page);
+
+  await (await openTheAddSheet(page)).getByRole("link", { name: /Foto aufnehmen/u }).click();
+  await expect(page.getByText("Die ganze Flasche, Etikett lesbar")).toBeVisible();
+  await expect(page.getByText("Eine Flasche pro Foto")).toBeVisible();
+  const camera = page.getByLabel("Foto aufnehmen");
+  await expect.poll(() => camera.evaluate((video: HTMLVideoElement) => video.videoWidth)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Auslösen" }).click();
+
+  await expect(page.getByRole("img", { name: "Dein Foto der Flasche" })).toBeVisible();
+  await expect(page.getByText("in Zuhause")).toBeVisible();
+  await saveTheBottle(page, "Metaxa 12 Stars", "Brandy & Cognac");
+
+  const photo = await photoOnThePage(page, "Metaxa 12 Stars");
+  const address = (await photo.getAttribute("src")) ?? "";
+  const stored = await page.request.get(address);
+  expect(stored.status()).toBe(200);
+  expect(stored.headers()["content-type"]).toBe("image/jpeg");
+  expect(stored.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+
+  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
+  const row = page.getByRole("region", { name: "Brandy & Cognac" }).getByRole("link", { name: /Metaxa 12 Stars/u });
+  await expect(row.locator("img")).toHaveAttribute("src", address);
+});
+
+test("a large photo from the library is downscaled to at most 2,000 px and about 1 MB before upload", async ({
+  page,
+}) => {
+  await openANewCabinet(page);
+  const fixture = await aPhoneSizedPhoto(page);
+  expect(fixture.buffer.length).toBeGreaterThan(2 * aboutOneMegabyte);
+
+  const sheet = await openTheAddSheet(page);
+  await chooseFromTheLibrary(page, () => sheet.getByRole("button", { name: /Aus Fotos wählen/u }).click(), fixture);
+  await expect(page.getByRole("img", { name: "Dein Foto der Flasche" })).toBeVisible();
+  await saveTheBottle(page, "Lagavulin 16", "Whisky");
+
+  const photo = await photoOnThePage(page, "Lagavulin 16");
+  const size = await photo.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]);
+  expect(size).toEqual([1500, longestSide]);
+  const stored = await page.request.get((await photo.getAttribute("src")) ?? "");
+  expect((await stored.body()).length).toBeLessThanOrEqual(aboutOneMegabyte);
+});
+
+test("a file that is no photo is refused with a clear German message", async ({ page }) => {
+  await openANewCabinet(page);
+
+  const sheet = await openTheAddSheet(page);
+  await chooseFromTheLibrary(page, () => sheet.getByRole("button", { name: /Aus Fotos wählen/u }).click(), {
+    name: "etikett.txt",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("Metaxa 12 Stars, 40 % vol."),
+  });
+
+  await expect(page.getByRole("alert")).toHaveText(
+    "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
+  );
+  await expect(page.getByRole("button", { name: "Foto ersetzen" })).toBeVisible();
+});
+
+test("Foto ersetzen gives a saved Bottle a new photo under a new key", async ({ page }) => {
+  await openANewCabinet(page);
+  const sheet = await openTheAddSheet(page);
+  await chooseFromTheLibrary(
+    page,
+    () => sheet.getByRole("button", { name: /Aus Fotos wählen/u }).click(),
+    await aPhoneSizedPhoto(page),
+  );
+  await saveTheBottle(page, "Monkey 47", "Gin");
+  const first = (await (await photoOnThePage(page, "Monkey 47")).getAttribute("src")) ?? "";
+
+  await chooseFromTheLibrary(
+    page,
+    () => page.getByRole("button", { name: "Foto ersetzen" }).click(),
+    await aPhoneSizedPhoto(page),
+  );
+
+  const photo = page.getByRole("img", { name: "Foto von Monkey 47" });
+  await expect(photo).not.toHaveAttribute("src", first);
+  const replaced = (await photo.getAttribute("src")) ?? "";
+  expect(replaced).toMatch(/\/[0-9a-f]{32}$/u);
+  await page.reload();
+  await expect(photo).toHaveAttribute("src", replaced);
+  expect((await page.request.get(first)).status()).toBe(200);
+});

@@ -7,6 +7,8 @@ public interface IBottleRepository
 {
     Task<OwnerId?> OwnerOfCabinet(CabinetId cabinet, CancellationToken cancellationToken);
 
+    Task<Bottle?> Find(BottleId id, CancellationToken cancellationToken);
+
     void Add(Bottle bottle);
 
     Task RemoveEveryBottleOf(OwnerId owner, CancellationToken cancellationToken);

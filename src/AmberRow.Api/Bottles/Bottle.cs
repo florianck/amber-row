@@ -1,5 +1,6 @@
 namespace AmberRow.Api.Bottles;
 
+using AmberRow.Api.Photos;
 using AmberRow.Application.Bottles;
 
 internal sealed record Bottle
@@ -28,13 +29,15 @@ internal sealed record Bottle
 
     public required string? PrivateNote { get; init; }
 
+    public required string? PhotoUrl { get; init; }
+
     public required bool OnMenu { get; init; }
 
     public required string SourceLanguage { get; init; }
 
     public required BottleTexts[] Texts { get; init; }
 
-    public static Bottle From(BottleDetails details) =>
+    public static Bottle From(BottleDetails details, PhotoAddresses photos) =>
         new()
         {
             Id = details.Id.Value,
@@ -49,6 +52,7 @@ internal sealed record Bottle
             AlcoholByVolume = details.AlcoholByVolume,
             VolumeInMillilitres = details.VolumeInMillilitres,
             PrivateNote = details.PrivateNote,
+            PhotoUrl = photos.Of(details.Photo),
             OnMenu = details.OnMenu,
             SourceLanguage = details.SourceLanguage,
             Texts = [.. details.Texts.Select(BottleTexts.From)],

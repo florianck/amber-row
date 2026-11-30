@@ -59,6 +59,8 @@ public sealed class Bottle
 
     public string? PrivateNote { get; private set; }
 
+    public PhotoKey? Photo { get; private set; }
+
     public bool IsOffMenu { get; private set; }
 
     public bool IsFinished { get; private set; }
@@ -91,6 +93,11 @@ public sealed class Bottle
             return unknownCountry;
         }
 
+        if (PhotoOf(draft.Photo).IsFailure(out var invalidPhoto, out var photo))
+        {
+            return invalidPhoto;
+        }
+
         if (TextsOf(draft.Texts).IsFailure(out var invalidTexts, out var typedTexts))
         {
             return invalidTexts;
@@ -113,11 +120,23 @@ public sealed class Bottle
             AlcoholByVolume = draft.AlcoholByVolume,
             VolumeInMillilitres = draft.VolumeInMillilitres,
             PrivateNote = Typed.Text(draft.PrivateNote),
+            Photo = photo.Key,
             IsOffMenu = false,
             IsFinished = false,
         };
         bottle.texts.AddRange(typedTexts);
         return bottle;
+    }
+
+    public Result ReplacePhoto(string key)
+    {
+        if (PhotoKey.Parse(key).IsFailure(out var invalid, out var photo))
+        {
+            return invalid;
+        }
+
+        Photo = photo;
+        return Result.Success;
     }
 
     public BottleTexts TextsIn(LanguageTag language) =>
@@ -176,6 +195,18 @@ public sealed class Bottle
             : new OptionalCountry(Code: null);
 
     private sealed record OptionalCountry(CountryCode? Code);
+
+    private static Result<OptionalPhoto> PhotoOf(string? key) =>
+        key is null
+            ? new OptionalPhoto(Key: null)
+            : PhotoKey
+                .Parse(key)
+                .Match<Result<OptionalPhoto>>(
+                    parsed => new OptionalPhoto(parsed),
+                    invalid => invalid
+                );
+
+    private sealed record OptionalPhoto(PhotoKey? Key);
 
     private static Result<IReadOnlyList<BottleTexts>> TextsOf(IReadOnlyList<LanguageTexts> typed)
     {

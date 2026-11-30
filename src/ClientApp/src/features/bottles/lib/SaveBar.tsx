@@ -7,14 +7,18 @@ import { problemMessage } from "./messages";
 
 export const SaveBar = withForm({
   defaultValues: bottleFormDefaults,
-  props: { pending: false, failure: null as Error | null },
-  render: function SaveBarRender({ form, pending, failure }) {
+  props: { pending: false, photoUploading: false, failure: null as Error | null },
+  render: function SaveBarRender({ form, pending, photoUploading, failure }) {
     const { t } = useTranslation("bottles");
     const blockedId = useId();
     return (
       <div className="sticky bottom-0 mt-auto bg-linear-to-b from-bg/0 to-bg to-20% px-5 pt-4 pb-7.5">
         {failure === null ? null : <FormProblem>{t(problemMessage(failure))}</FormProblem>}
-        <form.Subscribe selector={(state) => spiritCategoryProblem(state.values.spiritCategory)}>
+        <form.Subscribe
+          selector={(state) =>
+            spiritCategoryProblem(state.values.spiritCategory) ?? (photoUploading ? "photo.waitForUpload" : undefined)
+          }
+        >
           {(blocked) => (
             <>
               <Button

@@ -13,8 +13,9 @@
     "title": "Flasche hinzufügen",
     "description": "Ein Foto der ganzen Flasche genügt. Amber Row füllt den Rest aus.",
     "takePhoto": "Foto aufnehmen",
+    "takePhotoHint": "Empfohlen",
     "choosePhoto": "Aus Fotos wählen",
-    "photoSoon": "Bald verfügbar",
+    "choosePhotoHint": "Ein vorhandenes Bild",
     "withoutPhoto": "Ohne Foto fortfahren",
     "withoutPhotoHint": "Alles von Hand eintragen",
     "open": "Flasche hinzufügen"
@@ -104,5 +105,29 @@
     "heading": "Diese Flasche gibt es nicht",
     "explanation": "Vielleicht wurde sie gelöscht, oder der Link ist unvollständig.",
     "home": "Zur Startseite"
+  },
+  "camera": {
+    "heading": "Foto aufnehmen",
+    "hint": "Die ganze Flasche, Etikett lesbar",
+    "oneBottle": "Eine Flasche pro Foto",
+    "frame": "Rahmen für die ganze Flasche",
+    "shutter": "Auslösen",
+    "cancel": "Abbrechen",
+    "library": "Fotos",
+    "libraryLabel": "Aus Fotos wählen",
+    "unavailable": "Die Kamera ist nicht verfügbar. Erlaube den Zugriff auf die Kamera oder wähle ein Foto aus deinen Fotos."
+  },
+  "photo": {
+    "section": "Foto",
+    "add": "Foto hinzufügen",
+    "replace": "Foto ersetzen",
+    "preview": "Dein Foto der Flasche",
+    "uploading": "Foto wird hochgeladen …",
+    "waitForUpload": "Warte, bis das Foto hochgeladen ist.",
+    "replacing": "Foto wird ersetzt …",
+    "unsupportedFormat": "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
+    "tooLarge": "Das Foto ist zu groß. Es darf höchstens 4 MB haben.",
+    "keyInvalid": "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch.",
+    "ofBottle": "Foto von {{name}}"
   }
 }

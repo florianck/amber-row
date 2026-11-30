@@ -16,6 +16,7 @@ export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
     volumeInMillilitres: 700,
     privateNote: "Geschenk von Niko, Athen 2025.",
     onMenu: true,
+    photoUrl: null,
     sourceLanguage: "de",
     texts: [
       {
@@ -39,6 +40,7 @@ export function aListedBottle(overrides: Partial<ListedBottle> = {}): ListedBott
     ageInYears: 12,
     alcoholByVolume: 40,
     onMenu: true,
+    photoUrl: null,
     ...overrides,
   };
 }
@@ -62,4 +64,25 @@ export const bottleHandlers = {
     }),
   refusesAdding: (cabinetId: string, code: string, status = 400) =>
     http.post(`*/api/cabinets/${cabinetId}/bottles`, () => problem(status, code)),
+  storesPhoto: (key: string, received: File[] = []) =>
+    http.post("*/api/photos", async ({ request }) => {
+      const photo = (await request.formData()).get("photo");
+      if (photo !== null && typeof photo !== "string") {
+        received.push(photo);
+      }
+      return HttpResponse.json({ key }, { status: 201 });
+    }),
+  refusesPhoto: (code: string, status = 400, received: File[] = []) =>
+    http.post("*/api/photos", async ({ request }) => {
+      const photo = (await request.formData()).get("photo");
+      if (photo !== null && typeof photo !== "string") {
+        received.push(photo);
+      }
+      return problem(status, code);
+    }),
+  replacesPhoto: (replaced: Bottle, received: unknown[] = []) =>
+    http.put(`*/api/bottles/${replaced.id}/photo`, async ({ request }) => {
+      received.push(await request.json());
+      return HttpResponse.json(replaced);
+    }),
 };

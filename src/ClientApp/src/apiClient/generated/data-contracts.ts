@@ -44,6 +44,7 @@ export interface Bottle {
   /** @format int32 */
   volumeInMillilitres: null | number;
   privateNote: null | string;
+  photoUrl: null | string;
   onMenu: boolean;
   sourceLanguage: string;
   texts: BottleTexts[];
@@ -86,6 +87,9 @@ export interface ErrorReportingSettings {
   release: string;
 }
 
+/** @format binary */
+export type IFormFile = File;
+
 export interface Invitation {
   /** @format uuid */
   id: string;
@@ -106,6 +110,7 @@ export interface ListedBottle {
   /** @format double */
   alcoholByVolume: null | number;
   onMenu: boolean;
+  photoUrl: null | string;
 }
 
 export interface NewBottle {
@@ -122,6 +127,7 @@ export interface NewBottle {
   /** @format int32 */
   volumeInMillilitres?: null | number;
   privateNote?: null | string;
+  photo?: null | string;
   texts?: BottleTexts[];
 }
 
@@ -152,6 +158,10 @@ export interface PasswordReset {
   newPassword: string;
 }
 
+export interface PhotoReplacement {
+  key: string;
+}
+
 export interface ProblemDetails {
   type?: null | string;
   title?: null | string;
@@ -175,4 +185,8 @@ export interface Registration {
 export interface StatusReport {
   version: string;
   schema: string;
+}
+
+export interface StoredPhoto {
+  key: string;
 }

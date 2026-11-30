@@ -1,7 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sheet, SheetContent, SheetTrigger } from "../../../components/sheet";
+import { takeNewBottlePhoto } from "../newBottlePhoto";
+import { PhotoPicker } from "./PhotoPicker";
 
 const option = "flex w-full items-center gap-3.5 rounded-field bg-raised p-3.5 text-left";
 
@@ -28,20 +30,32 @@ function Options({ children }: { children: ReactNode }) {
 
 export function AddBottleSheet({ cabinetId, trigger }: { cabinetId: string; trigger: ReactElement }) {
   const { t } = useTranslation("bottles");
+  const navigate = useNavigate();
   return (
     <Sheet>
       <SheetTrigger render={trigger} />
       <SheetContent title={t("addSheet.title")} description={t("addSheet.description")}>
         <Options>
           <li>
-            <button type="button" disabled className={`${option} opacity-60`}>
-              <OptionText icon="◎" label={t("addSheet.takePhoto")} hint={t("addSheet.photoSoon")} />
-            </button>
+            <Link
+              to="/bottles/new/camera"
+              search={{ cabinet: cabinetId }}
+              className={`${option} focus-visible:shadow-focus`}
+            >
+              <OptionText icon="◎" label={t("addSheet.takePhoto")} hint={t("addSheet.takePhotoHint")} />
+            </Link>
           </li>
           <li>
-            <button type="button" disabled className={`${option} opacity-60`}>
-              <OptionText icon="▧" label={t("addSheet.choosePhoto")} hint={t("addSheet.photoSoon")} />
-            </button>
+            <PhotoPicker
+              label={t("addSheet.choosePhoto")}
+              onPicked={(photo) => {
+                void takeNewBottlePhoto(photo);
+                void navigate({ to: "/bottles/new", search: { cabinet: cabinetId } });
+              }}
+              className={`${option} focus-visible:shadow-focus`}
+            >
+              <OptionText icon="▧" label={t("addSheet.choosePhoto")} hint={t("addSheet.choosePhotoHint")} />
+            </PhotoPicker>
           </li>
           <li>
             <Link to="/bottles/new" search={{ cabinet: cabinetId }} className={`${option} focus-visible:shadow-focus`}>

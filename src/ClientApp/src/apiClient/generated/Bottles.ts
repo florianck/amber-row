@@ -12,9 +12,12 @@
 
 import type {
   Bottle,
+  IFormFile,
   ListedBottle,
   NewBottle,
+  PhotoReplacement,
   ProblemDetails,
+  StoredPhoto,
 } from "./data-contracts";
 import { HttpClient, type RequestParams } from "./http-client";
 
@@ -70,6 +73,47 @@ export class Bottles<SecurityDataType = unknown> {
     this.http.request<Bottle, ProblemDetails>({
       path: `/api/bottles/${id}`,
       method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name ReplaceBottlePhoto
+   * @request PUT:/api/bottles/{id}/photo
+   */
+  replaceBottlePhoto = (
+    id: string,
+    data: PhotoReplacement,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/bottles/${id}/photo`,
+      method: "PUT",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name StorePhoto
+   * @request POST:/api/photos
+   */
+  storePhoto = (
+    data: {
+      photo?: IFormFile;
+    },
+    params: RequestParams = {},
+  ) =>
+    this.http.request<StoredPhoto, ProblemDetails>({
+      path: `/api/photos`,
+      method: "POST",
+      body: data,
+      type: "multipart/form-data",
       format: "json",
       ...params,
     });

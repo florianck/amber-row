@@ -1,11 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
 import { Button } from "../../components/button";
 import { Kicker } from "../../components/ornament";
 import { bottleQueries } from "./bottleQueries";
-import { BottleGlyph } from "./lib/BottleGlyph";
+import { BottleHero } from "./lib/BottleHero";
+import { ReplacePhoto } from "./lib/ReplacePhoto";
 import { countryName } from "./lib/countries";
 import { formatNumber } from "./lib/numbers";
 
@@ -120,6 +120,7 @@ function OwnerTools({ bottle }: { bottle: Bottle }) {
       <p id="owner-tools-soon" className="mx-5 mt-2 text-center text-[12.5px] text-muted">
         {t("page.soon")}
       </p>
+      <ReplacePhoto bottle={bottle} />
     </>
   );
 }
@@ -129,17 +130,7 @@ export function BottlePage({ bottleId }: { bottleId: string }) {
   const { data: bottle } = useSuspenseQuery(bottleQueries.detail(bottleId));
   return (
     <article className="pb-10">
-      <div className="relative flex h-65 items-end justify-center bg-[radial-gradient(70%_60%_at_50%_76%,#5a3812_0%,#23170b_45%,var(--color-bg)_100%)] pb-16">
-        <Link
-          to="/cabinets/$cabinetId"
-          params={{ cabinetId: bottle.cabinetId }}
-          aria-label={t("page.back")}
-          className="absolute top-3 left-4.5 flex size-10 items-center justify-center rounded-full bg-black/45 text-[17px] focus-visible:shadow-focus"
-        >
-          <span aria-hidden="true">‹</span>
-        </Link>
-        <BottleGlyph height={170} />
-      </div>
+      <BottleHero bottle={bottle} />
       <div className="relative -mt-10 px-5.5 text-center">
         <Kicker>
           {[t(`spiritCategory.${bottle.spiritCategory}`), bottle.style].filter((part) => part !== null).join(" · ")}

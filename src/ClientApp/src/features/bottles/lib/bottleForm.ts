@@ -71,8 +71,9 @@ function text(typed: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-export function toNewBottle(values: BottleFormValues): NewBottle {
+export function toNewBottle(values: BottleFormValues, photo: string | null): NewBottle {
   return {
+    photo,
     name: values.name.trim(),
     producer: text(values.producer),
     spiritCategory: values.spiritCategory,

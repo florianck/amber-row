@@ -110,3 +110,17 @@ test("every Spirit Category has its German heading", async () => {
     "Sonstiges",
   ]);
 });
+
+test("a row shows the Bottle's photo, or the bottle outline without one", async () => {
+  server.use(
+    bottleHandlers.list("c1", [
+      aListedBottle({ id: "b1", name: "Metaxa 12 Stars", photoUrl: "http://localhost:9000/photos/abc" }),
+      aListedBottle({ id: "b2", name: "Metaxa 7 Stars", photoUrl: null }),
+    ]),
+  );
+  renderWithProviders(<CabinetBottles cabinetId="c1" />);
+
+  const withPhoto = await screen.findByRole("link", { name: /Metaxa 12 Stars/u });
+  expect(withPhoto.querySelector("img")).toHaveAttribute("src", "http://localhost:9000/photos/abc");
+  expect(screen.getByRole("link", { name: /Metaxa 7 Stars/u }).querySelector("img")).toBeNull();
+});

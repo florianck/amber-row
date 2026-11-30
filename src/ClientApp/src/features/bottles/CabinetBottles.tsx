@@ -23,7 +23,11 @@ function BottleRow({ bottle }: { bottle: ListedBottle }) {
         className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus"
       >
         <span className="flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)]">
-          <BottleGlyph height={54} />
+          {bottle.photoUrl === null ? (
+            <BottleGlyph height={54} />
+          ) : (
+            <img src={bottle.photoUrl} alt="" loading="lazy" className="size-full object-cover" />
+          )}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15.5px] font-semibold">{bottle.name}</span>

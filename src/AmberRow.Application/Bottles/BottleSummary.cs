@@ -1,5 +1,6 @@
 namespace AmberRow.Application.Bottles;
 
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 
 public sealed record BottleSummary(
@@ -9,7 +10,8 @@ public sealed record BottleSummary(
     string? Style,
     int? AgeInYears,
     decimal? AlcoholByVolume,
-    bool OnMenu
+    bool OnMenu,
+    PhotoKey? Photo
 )
 {
     public static BottleSummary Of(Bottle bottle) =>
@@ -20,6 +22,7 @@ public sealed record BottleSummary(
             bottle.Style,
             bottle.AgeInYears,
             bottle.AlcoholByVolume,
-            bottle.IsOnMenu
+            bottle.IsOnMenu,
+            bottle.Photo
         );
 }
