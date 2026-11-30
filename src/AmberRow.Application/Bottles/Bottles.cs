@@ -60,8 +60,8 @@ public sealed class Bottles(
         CancellationToken cancellationToken
     )
     {
-        var cabinetOwner = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
-        if (cabinetOwner is null || cabinetOwner != currentOwner.Id)
+        var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
+        if (ownerOfCabinet is null || ownerOfCabinet != currentOwner.Id)
         {
             return BottlesErrors.CabinetNotFound;
         }

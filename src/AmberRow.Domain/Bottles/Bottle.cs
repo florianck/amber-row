@@ -88,7 +88,7 @@ public sealed class Bottle
             return invalid;
         }
 
-        var added = new Bottle(
+        var bottle = new Bottle(
             BottleId.NewRandom(),
             owner,
             cabinet,
@@ -101,13 +101,13 @@ public sealed class Bottle
             IsOffMenu = false,
             IsFinished = false,
         };
-        added.Take(valid);
-        if (!added.texts.Exists(entry => entry.Language == LanguageTag.SourceLanguage))
+        bottle.Take(valid);
+        if (!bottle.texts.Exists(entry => entry.Language == LanguageTag.SourceLanguage))
         {
-            added.texts.Insert(0, BottleTexts.Empty(LanguageTag.SourceLanguage));
+            bottle.texts.Insert(0, BottleTexts.Empty(LanguageTag.SourceLanguage));
         }
 
-        return added;
+        return bottle;
     }
 
     public Result Change(BottleChanges changes)
