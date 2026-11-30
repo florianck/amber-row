@@ -131,9 +131,13 @@ jobs:
           if-no-files-found: error
 
   backend-mutation:
-    name: Backend mutation testing
+    name: Backend mutation testing (${{ matrix.project }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Domain, Application]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -146,16 +150,29 @@ jobs:
             Directory.Packages.props
             .config/dotnet-tools.json
       - run: dotnet tool restore
-      - name: Mutate the Domain and Application code this change touched
-        run: tools/mutation/mutate-diff.sh "$MUTATION_BASE"
+      - name: Mutate the AmberRow.${{ matrix.project }} code this change touched
+        run: tools/mutation/mutate-diff.sh "$MUTATION_BASE" "$PROJECT"
         env:
           MUTATION_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          PROJECT: ${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: stryker-report-backend
-          path: src/AmberRow.*/StrykerOutput
+          name: stryker-report-${{ matrix.project }}
+          path: src/AmberRow.${{ matrix.project }}/StrykerOutput
           if-no-files-found: ignore
+
+  backend-mutation-result:
+    name: Backend mutation testing
+    if: always()
+    needs: [backend-mutation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require every project's mutation run to pass
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.backend-mutation.result }}
 
   frontend:
     name: Frontend
@@ -338,7 +355,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, backend-mutation, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
+    needs: [repository, renovate-config, backend, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production

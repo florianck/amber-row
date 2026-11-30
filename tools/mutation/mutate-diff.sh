@@ -2,11 +2,15 @@
 set -euo pipefail
 
 base="${1:-origin/main}"
+projects=("${@:2}")
+if [ "${#projects[@]}" -eq 0 ]; then
+  projects=(Domain Application)
+fi
 root="$(git rev-parse --show-toplevel)"
 cd "${root}"
 merge_base="$(git merge-base "${base}" HEAD)"
 
-for project in Domain Application; do
+for project in "${projects[@]}"; do
   directory="src/AmberRow.${project}"
   mapfile -t changed < <(
     {
