@@ -175,6 +175,44 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     }
 
     [Fact]
+    public async Task An_upload_far_over_four_megabytes_is_refused_as_too_large_a_request()
+    {
+        await using var app = await postgres.StartApp();
+        app.UseKestrel(port: 0);
+        app.StartServer();
+        using var kestrel = app.CreateDefaultClient();
+        using var waitsForContinue = new SocketsHttpHandler
+        {
+            Expect100ContinueTimeout = Timeout.InfiniteTimeSpan,
+        };
+        using var browser = new HttpClient(waitsForContinue) { BaseAddress = kestrel.BaseAddress };
+        using var registered = await browser.PostAsJsonAsync(
+            Uri("/api/auth/register"),
+            new
+            {
+                username = "florian",
+                password = Password,
+                bootstrapCode = AmberRowApp.BootstrapCode,
+            },
+            Cancellation
+        );
+        registered.EnsureSuccessStatusCode();
+        var session = registered.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+        using var file = new ByteArrayContent(new byte[2 * MaximumBytes]);
+        using var form = new MultipartFormDataContent { { file, "photo", "bottle.jpg" } };
+        using var upload = new HttpRequestMessage(HttpMethod.Post, Uri("/api/photos"))
+        {
+            Content = form,
+        };
+        upload.Headers.Add("Cookie", session);
+        upload.Headers.ExpectContinue = true;
+
+        using var refused = await browser.SendAsync(upload, Cancellation);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, refused.StatusCode);
+    }
+
+    [Fact]
     public async Task Only_a_signed_in_Owner_uploads_or_replaces_a_photo()
     {
         await using var app = await postgres.StartApp();

@@ -2,12 +2,18 @@ namespace AmberRow.Api.Bottles;
 
 using AmberRow.Api.Photos;
 using AmberRow.Api.Problems;
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 internal static class BottlesEndpoints
 {
+    private const int MultipartFormOverheadBytes = 64 * 1024;
+
+    private const long PhotoUploadLimit = Photo.MaximumBytes + MultipartFormOverheadBytes;
+
     public static IEndpointRouteBuilder MapBottlesEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var bottles = endpoints
@@ -47,7 +53,9 @@ internal static class BottlesEndpoints
             .WithName("StorePhoto")
             // The session cookie is SameSite=Lax, so another site's form cannot post a photo in an Owner's name.
             .DisableAntiforgery()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .WithMetadata(new RequestSizeLimitAttribute(PhotoUploadLimit))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
         return endpoints;
     }
 
@@ -109,6 +117,11 @@ internal static class BottlesEndpoints
         CancellationToken cancellationToken
     )
     {
+        if (photo?.Length > Photo.MaximumBytes)
+        {
+            return PhotoErrors.TooLarge.ToProblem();
+        }
+
         using var upload = new MemoryStream();
         if (photo is not null)
         {
