@@ -56,6 +56,8 @@ export interface BottleChanges {
   details?: null | NewBottle;
   offMenu?: null | boolean;
   finished?: null | boolean;
+  /** @format uuid */
+  cabinetId?: null | string;
 }
 
 export interface BottleTexts {

@@ -46,13 +46,28 @@ public sealed class Bottles(
             return BottlesErrors.NotFound;
         }
 
-        if (bottle.Change(changes).IsFailure(out var refused))
+        var ownerOfCabinet = changes.Cabinet is { } cabinet
+            ? await bottles.OwnerOfCabinet(cabinet, cancellationToken)
+            : null;
+        if (bottle.Change(changes, ownerOfCabinet).IsFailure(out var refused))
         {
             return refused;
         }
 
         await unitOfWork.SaveChanges(cancellationToken);
         return BottleDetails.Of(bottle);
+    }
+
+    public async Task<Result> Delete(BottleId id, CancellationToken cancellationToken)
+    {
+        if (await bottles.Find(id, cancellationToken) is not { } bottle)
+        {
+            return BottlesErrors.NotFound;
+        }
+
+        bottles.Remove(bottle);
+        await unitOfWork.SaveChanges(cancellationToken);
+        return Result.Success;
     }
 
     public async Task<Result<BottleSummary[]>> InCabinet(

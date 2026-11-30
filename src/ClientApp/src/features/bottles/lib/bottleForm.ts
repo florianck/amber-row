@@ -31,6 +31,7 @@ export const bottleFormDefaults = {
   privateNote: "",
   shownOnMenu: true,
   finished: false,
+  cabinetId: "",
 };
 
 export type BottleFormValues = typeof bottleFormDefaults;
@@ -120,9 +121,15 @@ export function bottleFormValues(bottle: Bottle): BottleFormValues {
     privateNote: bottle.privateNote ?? "",
     shownOnMenu: !bottle.offMenu,
     finished: bottle.finished,
+    cabinetId: bottle.cabinetId,
   };
 }
 
 export function toBottleChanges(values: BottleFormValues): BottleChanges {
-  return { details: toNewBottle(values), offMenu: !values.shownOnMenu, finished: values.finished };
+  return {
+    details: toNewBottle(values),
+    offMenu: !values.shownOnMenu,
+    finished: values.finished,
+    cabinetId: values.cabinetId,
+  };
 }

@@ -21,11 +21,18 @@ interface BottleToEdit {
   changes: BottleChanges;
 }
 
-async function refetchCabinet(queryClient: QueryClient, cabinetId: string) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: bottleQueries.list(cabinetId).queryKey }),
-    queryClient.invalidateQueries({ queryKey: menuQueries.detail(cabinetId).queryKey }),
-  ]);
+interface BottleToDelete {
+  bottleId: string;
+  cabinetId: string;
+}
+
+async function refetchCabinets(queryClient: QueryClient, ...cabinetIds: string[]) {
+  await Promise.all(
+    [...new Set(cabinetIds)].flatMap((cabinetId) => [
+      queryClient.invalidateQueries({ queryKey: bottleQueries.list(cabinetId).queryKey }),
+      queryClient.invalidateQueries({ queryKey: menuQueries.detail(cabinetId).queryKey }),
+    ]),
+  );
 }
 
 export const bottleMutations = {
@@ -34,15 +41,24 @@ export const bottleMutations = {
       mutationFn: ({ cabinetId, bottle }: BottleToAdd) => callApi(bottlesApi.addBottle(cabinetId, bottle)),
       onSuccess: async (added) => {
         queryClient.setQueryData(bottleQueries.detail(added.id).queryKey, added);
-        await refetchCabinet(queryClient, added.cabinetId);
+        await refetchCabinets(queryClient, added.cabinetId);
       },
     }),
   edit: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: ({ bottleId, changes }: BottleToEdit) => callApi(bottlesApi.editBottle(bottleId, changes)),
       onSuccess: async (edited) => {
+        const before = queryClient.getQueryData(bottleQueries.detail(edited.id).queryKey);
         queryClient.setQueryData(bottleQueries.detail(edited.id).queryKey, edited);
-        await refetchCabinet(queryClient, edited.cabinetId);
+        await refetchCabinets(queryClient, before?.cabinetId ?? edited.cabinetId, edited.cabinetId);
+      },
+    }),
+  delete: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: ({ bottleId }: BottleToDelete) => callApi(bottlesApi.deleteBottle(bottleId)),
+      onSuccess: async (_deleted, { bottleId, cabinetId }) => {
+        queryClient.removeQueries({ queryKey: bottleQueries.detail(bottleId).queryKey });
+        await refetchCabinets(queryClient, cabinetId);
       },
     }),
   replacePhoto: (queryClient: QueryClient) =>
@@ -51,7 +67,7 @@ export const bottleMutations = {
         callApi(bottlesApi.replaceBottlePhoto(bottleId, { key: await storePhoto(photo) })),
       onSuccess: async (replaced) => {
         queryClient.setQueryData(bottleQueries.detail(replaced.id).queryKey, replaced);
-        await refetchCabinet(queryClient, replaced.cabinetId);
+        await refetchCabinets(queryClient, replaced.cabinetId);
       },
     }),
 };

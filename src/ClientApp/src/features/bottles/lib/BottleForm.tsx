@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../../apiClient/generated/data-contracts";
 import { withForm } from "../../../components/form";
 import { Identity, Numbers, Origin, Section, Texts } from "./BottleFields";
+import { BottleDeletion } from "./BottleDeletion";
 import { bottleFormDefaults } from "./bottleForm";
+import { CabinetField } from "./CabinetField";
 import { MenuSwitches } from "./MenuSwitches";
 import { ReplacePhoto } from "./ReplacePhoto";
 import { SaveBar } from "./SaveBar";
@@ -29,6 +31,7 @@ export const BottleForm = withForm({
       >
         <div className="flex flex-col gap-3 px-5">
           {withMenuSwitches ? <MenuSwitches form={form} /> : null}
+          {saved === null ? null : <CabinetField form={form} />}
           <Section title={t("form.details")}>
             <Identity form={form} />
             <Origin form={form} />
@@ -37,6 +40,7 @@ export const BottleForm = withForm({
           <Texts form={form} />
           {saved === null ? null : <ReplacePhoto bottle={saved} />}
           <p className="pt-3 text-[12.5px] text-muted">{t("form.required")}</p>
+          {saved === null ? null : <BottleDeletion bottle={saved} />}
         </div>
         <SaveBar form={form} pending={pending} photoUploading={photoUploading} failure={failure} />
       </form>

@@ -110,8 +110,9 @@ public sealed class Bottle
         return bottle;
     }
 
-    public Result Change(BottleChanges changes)
+    public Result Change(BottleChanges changes, OwnerId? ownerOfCabinet)
     {
+        ValidDraft? correction = null;
         if (changes.Draft is { } draft)
         {
             if (Validated(draft).IsFailure(out var invalid, out var valid))
@@ -119,13 +120,37 @@ public sealed class Bottle
                 return invalid;
             }
 
-            Name = valid.Name;
-            SpiritCategory = valid.SpiritCategory;
-            Take(valid);
+            correction = valid;
+        }
+
+        if (
+            changes.Cabinet is { } cabinet
+            && MoveTo(cabinet, ownerOfCabinet).IsFailure(out var refusedMove)
+        )
+        {
+            return refusedMove;
+        }
+
+        if (correction is not null)
+        {
+            Name = correction.Name;
+            SpiritCategory = correction.SpiritCategory;
+            Take(correction);
         }
 
         IsOffMenu = changes.OffMenu ?? IsOffMenu;
         IsFinished = changes.Finished ?? IsFinished;
+        return Result.Success;
+    }
+
+    public Result MoveTo(CabinetId cabinet, OwnerId? ownerOfCabinet)
+    {
+        if (ownerOfCabinet != Owner)
+        {
+            return BottlesErrors.CabinetNotFound;
+        }
+
+        Cabinet = cabinet;
         return Result.Success;
     }
 

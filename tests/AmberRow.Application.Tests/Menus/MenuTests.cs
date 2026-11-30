@@ -185,6 +185,42 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_moved_Bottle_leaves_the_Menu_of_its_old_Cabinet_for_that_of_the_new_one()
+    {
+        var bottle = await Add(Draft("Lagavulin 16", SpiritCategory.Whisky));
+        var office = (
+            await host.Use<Cabinets, Result<CabinetSummary>>(cabinets =>
+                cabinets.Create(new NewCabinet("Büro"), Cancellation)
+            )
+        )
+            .Succeeded()
+            .Id;
+        await Edit(bottle, new BottleChanges { Cabinet = office });
+        host.SignOut();
+
+        Assert.Empty((await MenuOf(Home)).Succeeded().Sections);
+        Assert.Equal(
+            [bottle],
+            (await MenuOf(office))
+                .Succeeded()
+                .Sections.SelectMany(section => section.Bottles)
+                .Select(shown => shown.Id)
+        );
+    }
+
+    [Fact]
+    public async Task A_deleted_Bottle_is_no_longer_on_the_Menu()
+    {
+        var bottle = await Add(Draft("Lagavulin 16", SpiritCategory.Whisky));
+        (
+            await host.Use<Bottles, Result>(bottles => bottles.Delete(bottle, Cancellation))
+        ).Succeeded();
+        host.SignOut();
+
+        Assert.Empty((await MenuOf(Home)).Succeeded().Sections);
+    }
+
+    [Fact]
     public async Task An_empty_Cabinet_has_a_Menu_without_sections()
     {
         host.SignOut();
