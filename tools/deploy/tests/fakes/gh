@@ -1,16 +1,31 @@
 #!/usr/bin/env node
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 appendFileSync(process.env.FAKE_CALLS, `gh ${args.join(" ")}\n`);
 const state = JSON.parse(readFileSync(process.env.FAKE_STATE, "utf8"));
+const save = () => writeFileSync(process.env.FAKE_STATE, JSON.stringify(state));
 const path = args.find((arg) => arg.startsWith("repos/")) ?? "";
+const method = args.includes("--method") ? args[args.indexOf("--method") + 1] : "GET";
+const body = (args.find((arg) => arg.startsWith("body=")) ?? "").slice("body=".length);
 const commits = /\/pulls\/(\d+)\/commits/.exec(path);
+const issueComments = /\/issues\/(\d+)\/comments/.exec(path);
+const comment = /\/issues\/comments\/(\d+)/.exec(path);
 
 if (commits) {
   process.stdout.write(state.pullRequests[commits[1]].map((sha) => `${sha}\n`).join(""));
 } else if (path.includes("/pulls")) {
   process.stdout.write(Object.keys(state.pullRequests).map((number) => `${number}\n`).join(""));
+} else if (issueComments && method === "POST") {
+  state.comments ??= [];
+  state.comments.push({ id: state.comments.length + 1, issue: Number(issueComments[1]), body });
+  save();
+} else if (issueComments) {
+  const onIssue = (state.comments ?? []).filter(({ issue }) => issue === Number(issueComments[1]));
+  process.stdout.write(JSON.stringify([onIssue.map(({ id, body }) => ({ id, body }))]));
+} else if (comment && method === "PATCH") {
+  state.comments.find(({ id }) => id === Number(comment[1])).body = body;
+  save();
 } else {
   process.exitCode = 2;
 }

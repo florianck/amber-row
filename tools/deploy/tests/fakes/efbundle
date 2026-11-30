@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+import { appendFileSync } from "node:fs";
+
+appendFileSync(process.env.FAKE_CALLS, `efbundle ${process.argv.slice(2).join(" ")}\n`);
+process.exitCode = Number(process.env.FAKE_MIGRATION_EXIT_CODE ?? "0");

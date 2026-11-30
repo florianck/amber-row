@@ -9,7 +9,7 @@ pre-commit:
       run: npm run --silent gates:typecheck && npm run --silent gates:test
 
     - name: deploy tool tests
-      glob: "{tools/deploy/**,.github/workflows/{ci,backup,photo-sweep}.yml}"
+      glob: "{tools/deploy/**,.github/workflows/{ci,backup,photo-sweep,preview}.yml}"
       run: npm run --silent deploy:typecheck && npm run --silent deploy:test
 
     - name: setup wizard tests
