@@ -18,6 +18,7 @@ interface BottleToAdd {
 
 interface BottleToEdit {
   bottleId: string;
+  cabinetId: string;
   changes: BottleChanges;
 }
 
@@ -47,10 +48,9 @@ export const bottleMutations = {
   edit: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: ({ bottleId, changes }: BottleToEdit) => callApi(bottlesApi.editBottle(bottleId, changes)),
-      onSuccess: async (edited) => {
-        const before = queryClient.getQueryData(bottleQueries.detail(edited.id).queryKey);
+      onSuccess: async (edited, { cabinetId }) => {
         queryClient.setQueryData(bottleQueries.detail(edited.id).queryKey, edited);
-        await refetchCabinets(queryClient, before?.cabinetId ?? edited.cabinetId, edited.cabinetId);
+        await refetchCabinets(queryClient, cabinetId, edited.cabinetId);
       },
     }),
   delete: (queryClient: QueryClient) =>

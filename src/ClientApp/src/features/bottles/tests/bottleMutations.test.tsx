@@ -79,7 +79,9 @@ test("editing a Bottle caches the edited Bottle and refetches only its Cabinet's
   queryClient.setQueryData(bottleQueries.list("c2").queryKey, []);
   const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
 
-  await expect(result.current.mutateAsync({ bottleId: "b1", changes: { finished: true } })).resolves.toEqual(edited);
+  await expect(
+    result.current.mutateAsync({ bottleId: "b1", cabinetId: "c1", changes: { finished: true } }),
+  ).resolves.toEqual(edited);
 
   expect(received).toEqual([{ finished: true }]);
   expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(edited);
@@ -95,7 +97,9 @@ test("a refused edit changes nothing cached", async () => {
   queryClient.setQueryData(bottleQueries.list("c1").queryKey, []);
   const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
 
-  await expect(result.current.mutateAsync({ bottleId: "b1", changes: { offMenu: true } })).rejects.toMatchObject({
+  await expect(
+    result.current.mutateAsync({ bottleId: "b1", cabinetId: "c1", changes: { offMenu: true } }),
+  ).rejects.toMatchObject({
     code: "bottles.not-found",
   });
 
@@ -114,7 +118,7 @@ test("moving a Bottle refetches the lists of the Cabinet it left and the one it 
   }
   const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
 
-  await result.current.mutateAsync({ bottleId: "b1", changes: { cabinetId: "c2" } });
+  await result.current.mutateAsync({ bottleId: "b1", cabinetId: "c1", changes: { cabinetId: "c2" } });
 
   expect(received).toEqual([{ cabinetId: "c2" }]);
   expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(moved);
@@ -165,8 +169,21 @@ test("editing a Bottle that was not cached refetches its Cabinet's list", async 
   queryClient.setQueryData(bottleQueries.list("c1").queryKey, []);
   const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
 
-  await result.current.mutateAsync({ bottleId: "b1", changes: { finished: true } });
+  await result.current.mutateAsync({ bottleId: "b1", cabinetId: "c1", changes: { finished: true } });
 
   expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(edited);
   expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(true);
+});
+
+test("moving a Bottle that was not cached still refetches the list of the Cabinet it left", async () => {
+  server.use(bottleHandlers.edits(aBottle({ id: "b1", cabinetId: "c2" })));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(bottleQueries.list("c1").queryKey, []);
+  queryClient.setQueryData(bottleQueries.list("c2").queryKey, []);
+  const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
+
+  await result.current.mutateAsync({ bottleId: "b1", cabinetId: "c1", changes: { cabinetId: "c2" } });
+
+  expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(true);
 });

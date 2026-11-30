@@ -24,7 +24,7 @@ export function useEditBottleForm(bottle: Bottle, suggestionsFor: SuggestionsFor
     },
     onSubmit: ({ value }) => {
       edit.mutate(
-        { bottleId: bottle.id, changes: toBottleChanges(value) },
+        { bottleId: bottle.id, cabinetId: bottle.cabinetId, changes: toBottleChanges(value) },
         {
           onSuccess: (edited) => {
             toasts.add({ title: t("edit.saved") });

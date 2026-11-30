@@ -28,6 +28,7 @@ test("every change to a Bottle refetches the Menu of its Cabinet and no other", 
     () =>
       renderMutation(queryClient, bottleMutations.edit(queryClient)).result.current.mutateAsync({
         bottleId: "b1",
+        cabinetId: "c1",
         changes: { offMenu: true },
       }),
     () =>
@@ -55,7 +56,7 @@ test("moving a Bottle refetches the Menus of the Cabinet it left and the one it 
   }
   const { result } = renderMutation(queryClient, bottleMutations.edit(queryClient));
 
-  await result.current.mutateAsync({ bottleId: "b1", changes: { cabinetId: "c2" } });
+  await result.current.mutateAsync({ bottleId: "b1", cabinetId: "c1", changes: { cabinetId: "c2" } });
 
   expect(queryClient.getQueryState(menuQueries.detail("c1").queryKey)?.isInvalidated).toBe(true);
   expect(queryClient.getQueryState(menuQueries.detail("c2").queryKey)?.isInvalidated).toBe(true);
