@@ -1,0 +1,28 @@
+{
+  "guest": {
+    "kicker": "Die Karte",
+    "categories": "Spirituosenarten",
+    "all": "Alle",
+    "ageValue": "{{count}} J.",
+    "empty": "Noch stehen keine Flaschen auf der Karte.",
+    "farewell": "Wohl bekomm's.",
+    "back": "Zurück zur Karte"
+  },
+  "notFound": {
+    "heading": "Diese Karte gibt es nicht",
+    "explanation": "Vielleicht wurde der Barschrank gelöscht, oder der Link ist unvollständig."
+  },
+  "sharing": {
+    "intro": "So sehen deine Gäste {{cabinet}}.",
+    "kicker": "Die Karte",
+    "qrCode": "QR-Code der Karte von {{cabinet}}",
+    "asGuest": "Als Gast ansehen",
+    "asGuestHint": "Genau das, was der QR-Code zeigt",
+    "copyLink": "Link kopieren",
+    "copyLinkHint": "Zum Verschicken",
+    "copied": "Link kopiert",
+    "printedMenu": "Gedruckte Karte",
+    "printedMenuHint": "Titelseite und Kartenseiten im A5-Format",
+    "soon": "Kommt bald"
+  }
+}

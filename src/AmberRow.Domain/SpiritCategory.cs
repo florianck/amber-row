@@ -1,4 +1,4 @@
-namespace AmberRow.Domain.Bottles;
+namespace AmberRow.Domain;
 
 public enum SpiritCategory
 {

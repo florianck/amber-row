@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { withForm } from "../../../components/form";
 import { ageProblem, alcoholProblem, bottleFormDefaults, limits, nameProblem, volumeProblem } from "./bottleForm";
-import { allCountries, frequentCountries } from "./countries";
+import { allCountries, frequentCountries } from "../../../i18n/countries";
 import { SpiritCategoryField } from "./SpiritCategoryField";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {

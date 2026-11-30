@@ -27,8 +27,6 @@ public static class BottlesErrors
 
     public static Error TextTooLong => new("bottles.text-too-long", ErrorKind.Invalid);
 
-    public static Error LanguageInvalid => new("bottles.language-invalid", ErrorKind.Invalid);
-
     public static Error LanguageRepeated => new("bottles.language-repeated", ErrorKind.Invalid);
 
     public static Error CabinetNotFound => new("bottles.cabinet-not-found", ErrorKind.NotFound);
