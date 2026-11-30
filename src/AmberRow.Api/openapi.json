@@ -15,7 +15,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FirstOwnerRegistration"
+                "$ref": "#/components/schemas/OwnerRegistration"
               }
             }
           },
@@ -44,6 +44,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -131,6 +141,131 @@
         }
       }
     },
+    "/api/auth/invitations": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "CreateInvitation",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedInvitation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "ListInvitations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Invitation"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/invitations/{id}": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "WithdrawInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -174,6 +309,27 @@
   },
   "components": {
     "schemas": {
+      "CreatedInvitation": {
+        "required": [
+          "id",
+          "token",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Credentials": {
         "required": [
           "username",
@@ -211,24 +367,41 @@
           }
         }
       },
-      "FirstOwnerRegistration": {
+      "Invitation": {
         "required": [
-          "username",
-          "password",
-          "bootstrapCode"
+          "id",
+          "status",
+          "expiresAt",
+          "accepter"
         ],
         "type": "object",
         "properties": {
-          "username": {
-            "type": "string"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "password": {
-            "type": "string"
+          "status": {
+            "$ref": "#/components/schemas/InvitationStatus"
           },
-          "bootstrapCode": {
-            "type": "string"
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accepter": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "InvitationStatus": {
+        "enum": [
+          "open",
+          "accepted",
+          "withdrawn",
+          "expired"
+        ]
       },
       "Owner": {
         "required": [
@@ -243,6 +416,33 @@
           },
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "OwnerRegistration": {
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "bootstrapCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "invitationToken": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

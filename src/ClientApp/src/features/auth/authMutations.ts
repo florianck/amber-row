@@ -1,7 +1,7 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { authApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
-import type { Credentials, FirstOwnerRegistration } from "../../apiClient/generated/data-contracts";
+import type { Credentials, OwnerRegistration } from "../../apiClient/generated/data-contracts";
 import { authQueries } from "./authQueries";
 
 async function startSession(queryClient: QueryClient): Promise<void> {
@@ -12,7 +12,7 @@ async function startSession(queryClient: QueryClient): Promise<void> {
 export const authMutations = {
   register: (queryClient: QueryClient) =>
     mutationOptions({
-      mutationFn: (registration: FirstOwnerRegistration) => callApi(authApi.register(registration)),
+      mutationFn: (registration: OwnerRegistration) => callApi(authApi.register(registration)),
       onSuccess: () => startSession(queryClient),
       // The response carries the recovery code, which must not outlive the screen that shows it.
       gcTime: 0,
@@ -21,6 +21,18 @@ export const authMutations = {
     mutationOptions({
       mutationFn: (credentials: Credentials) => callApi(authApi.signIn(credentials)),
       onSuccess: () => startSession(queryClient),
+    }),
+  createInvitation: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: () => callApi(authApi.createInvitation()),
+      onSuccess: () => queryClient.invalidateQueries(authQueries.invitations()),
+      // The response carries the Invitation token, which must not outlive the screen that shows it.
+      gcTime: 0,
+    }),
+  withdrawInvitation: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: (id: string) => callApi(authApi.withdrawInvitation(id)),
+      onSettled: () => queryClient.invalidateQueries(authQueries.invitations()),
     }),
   signOut: (queryClient: QueryClient) =>
     mutationOptions({

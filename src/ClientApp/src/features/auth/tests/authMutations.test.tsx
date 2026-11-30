@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
-import { aRegistration, anOwner, authHandlers } from "../authHandlers";
+import { aCreatedInvitation, aRegistration, anInvitation, anOwner, authHandlers } from "../authHandlers";
 import { authMutations } from "../authMutations";
 import { authQueries } from "../authQueries";
 
@@ -101,4 +101,66 @@ test("signing out ends the session on the server and clears the whole cache", as
 
   expect(queryClient.getQueryCache().getAll()).toEqual([]);
   expect(signedOut).toBe(true);
+});
+
+test("registering with an Invitation sends its token instead of a bootstrap code", async () => {
+  let sent: unknown = null;
+  server.use(
+    http.post("*/api/auth/register", async ({ request }) => {
+      sent = await request.json();
+      return HttpResponse.json(aRegistration());
+    }),
+    authHandlers.signedIn(),
+  );
+  const queryClient = createTestQueryClient();
+  const { result } = renderMutation(queryClient, authMutations.register(queryClient));
+
+  await result.current.mutateAsync({ ...credentials, invitationToken: "the-token" });
+
+  expect(sent).toEqual({ ...credentials, invitationToken: "the-token" });
+});
+
+test("creating an Invitation marks the list stale and forgets its token once its screen is gone", async () => {
+  const token = "q8Zt3XwR7mN2vB5kL9pQ1g";
+  server.use(authHandlers.createsInvitation(aCreatedInvitation({ token })));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.invitations().queryKey, []);
+  const { result, unmount } = renderMutation(queryClient, authMutations.createInvitation(queryClient));
+
+  await expect(result.current.mutateAsync()).resolves.toEqual(aCreatedInvitation({ token }));
+
+  expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
+  unmount();
+  await waitFor(() => {
+    expect(queryClient.getMutationCache().getAll()).toEqual([]);
+  });
+});
+
+test("withdrawing an Invitation withdraws exactly that one and marks the list stale", async () => {
+  let withdrawn = "";
+  server.use(
+    http.delete("*/api/auth/invitations/:id", ({ params }) => {
+      withdrawn = String(params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.invitations().queryKey, [anInvitation({ id: "abc" })]);
+  const { result } = renderMutation(queryClient, authMutations.withdrawInvitation(queryClient));
+
+  await result.current.mutateAsync("abc");
+
+  expect(withdrawn).toBe("abc");
+  expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
+});
+
+test("a refused withdrawal still marks the list stale, as it has changed meanwhile", async () => {
+  server.use(authHandlers.refusesWithdrawal());
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.invitations().queryKey, [anInvitation()]);
+  const { result } = renderMutation(queryClient, authMutations.withdrawInvitation(queryClient));
+
+  await expect(result.current.mutateAsync("abc")).rejects.toMatchObject({ code: "auth.invitation-not-open" });
+
+  expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
 });

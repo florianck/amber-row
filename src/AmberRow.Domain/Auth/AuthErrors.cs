@@ -25,4 +25,38 @@ public static class AuthErrors
     );
 
     public static readonly Error OwnerUnknown = new("auth.owner-unknown", ErrorKind.Unauthorized);
+
+    public static readonly Error UsernameTaken = new("auth.username-taken", ErrorKind.Conflict);
+
+    public static readonly Error InvitationUnknown = new(
+        "auth.invitation-unknown",
+        ErrorKind.Forbidden
+    );
+
+    public static readonly Error InvitationExpired = new(
+        "auth.invitation-expired",
+        ErrorKind.Forbidden
+    );
+
+    public static readonly Error InvitationWithdrawn = new(
+        "auth.invitation-withdrawn",
+        ErrorKind.Forbidden
+    );
+
+    public static readonly Error InvitationUsed = new("auth.invitation-used", ErrorKind.Forbidden);
+
+    public static readonly Error InvitationLimitReached = new(
+        "auth.invitation-limit-reached",
+        ErrorKind.Conflict
+    );
+
+    public static readonly Error InvitationNotFound = new(
+        "auth.invitation-not-found",
+        ErrorKind.NotFound
+    );
+
+    public static readonly Error InvitationNotOpen = new(
+        "auth.invitation-not-open",
+        ErrorKind.Conflict
+    );
 }

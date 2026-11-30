@@ -22,3 +22,11 @@ test("a signed-in Owner sees who is signed in and can sign out, which forgets ev
     expect(queryClient.getQueryData(authQueries.me().queryKey)).toBeUndefined();
   });
 });
+
+test("the avatar with the Owner's initial leads to the account", async () => {
+  renderWithProviders(<OwnerHome owner={anOwner({ username: "niko" })} />);
+
+  const avatar = await screen.findByRole("link", { name: "Konto" });
+  expect(avatar).toHaveAttribute("href", "/account");
+  expect(avatar).toHaveTextContent("N");
+});

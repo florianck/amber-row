@@ -2,8 +2,11 @@ namespace AmberRow.Api.Tests.Testing;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
-public sealed class AmberRowApp(string connectionString) : WebApplicationFactory<Program>
+public sealed class AmberRowApp(string connectionString, TimeProvider? clock = null)
+    : WebApplicationFactory<Program>
 {
     public const string BootstrapCode = "api-test-bootstrap-code";
 
@@ -18,5 +21,9 @@ public sealed class AmberRowApp(string connectionString) : WebApplicationFactory
     {
         builder.UseSetting("ConnectionStrings:AmberRow", connectionString);
         builder.UseSetting("Auth:BootstrapCode", BootstrapCode);
+        if (clock is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        }
     }
 }

@@ -11,6 +11,13 @@ public interface IOwnerAccounts
         CancellationToken cancellationToken
     );
 
+    Task<Result<OwnerId>> RegisterInvited(
+        NewOwner owner,
+        InvitationTokenHash invitation,
+        Func<Invitation?, OwnerId, Result> admission,
+        CancellationToken cancellationToken
+    );
+
     Task<OwnerId?> FindByCredentials(Credentials credentials, CancellationToken cancellationToken);
 
     Task<OwnerProfile?> Find(OwnerId owner, CancellationToken cancellationToken);

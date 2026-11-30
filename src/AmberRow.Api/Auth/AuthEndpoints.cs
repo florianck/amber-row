@@ -22,7 +22,8 @@ internal static class AuthEndpoints
         auth.MapPost("/register", Register)
             .WithName("Register")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         auth.MapPost("/sign-in", SignIn)
             .WithName("SignIn")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
@@ -31,18 +32,34 @@ internal static class AuthEndpoints
             .WithName("GetMe")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+        var invitations = auth.MapGroup("/invitations").RequireAuthorization();
+        invitations
+            .MapPost("", Invite)
+            .WithName("CreateInvitation")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        invitations
+            .MapGet("", ListInvitations)
+            .WithName("ListInvitations")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        invitations
+            .MapDelete("/{id:guid}", Withdraw)
+            .WithName("WithdrawInvitation")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         return endpoints;
     }
 
     private static async Task<Results<Ok<Registration>, ProblemHttpResult>> Register(
-        FirstOwnerRegistration registration,
+        OwnerRegistration registration,
         Auth auth,
         HttpContext http,
         CancellationToken cancellationToken
     )
     {
         if (
-            (await auth.RegisterFirstOwner(registration, cancellationToken)).IsFailure(
+            (await registration.Submit(auth, cancellationToken)).IsFailure(
                 out var refused,
                 out var registered
             )
@@ -104,4 +121,44 @@ internal static class AuthEndpoints
 
         return TypedResults.Ok(Owner.From(owner));
     }
+
+    private static async Task<Results<Created<CreatedInvitation>, ProblemHttpResult>> Invite(
+        ClaimsPrincipal principal,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        (await auth.Invite(principal.SignedInOwner(), cancellationToken)).Match<
+            Results<Created<CreatedInvitation>, ProblemHttpResult>
+        >(
+            invitation => TypedResults.Created((Uri?)null, CreatedInvitation.From(invitation)),
+            error => error.ToProblem()
+        );
+
+    private static async Task<Ok<Invitation[]>> ListInvitations(
+        ClaimsPrincipal principal,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        TypedResults.Ok(
+            (await auth.Invitations(principal.SignedInOwner(), cancellationToken))
+                .Select(Invitation.From)
+                .ToArray()
+        );
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Withdraw(
+        Guid id,
+        ClaimsPrincipal principal,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await auth.WithdrawInvitation(
+                principal.SignedInOwner(),
+                new Domain.Auth.InvitationId(id),
+                cancellationToken
+            )
+        ).Match<Results<NoContent, ProblemHttpResult>>(
+            _ => TypedResults.NoContent(),
+            error => error.ToProblem()
+        );
 }

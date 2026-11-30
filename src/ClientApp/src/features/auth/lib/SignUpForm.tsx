@@ -1,31 +1,38 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { FirstOwnerRegistration, Registration } from "../../../apiClient/generated/data-contracts";
+import type { OwnerRegistration, Registration } from "../../../apiClient/generated/data-contracts";
 import { revalidateLogic, useAppForm } from "../../../components/form";
 import { Kicker } from "../../../components/ornament";
 import { AuthForm, DisplayHeading, FormProblem, SwitchLink } from "./AuthScreen";
-import { SignUpFields, signUpDefaults } from "./CredentialFields";
+import { BootstrapCodeField, NewCredentialFields, signUpDefaults } from "./CredentialFields";
 import { problemMessage } from "./messages";
 
 interface SignUpFormProps {
-  register: UseMutationResult<Registration, Error, FirstOwnerRegistration>;
+  register: UseMutationResult<Registration, Error, OwnerRegistration>;
+  invitation: string | undefined;
 }
 
-export function SignUpForm({ register }: SignUpFormProps) {
+export function SignUpForm({ register, invitation }: SignUpFormProps) {
   const { t } = useTranslation("auth");
   const form = useAppForm({
     defaultValues: signUpDefaults,
     validationLogic: revalidateLogic(),
     onSubmit: ({ value }) => {
-      register.mutate({ ...value, bootstrapCode: value.bootstrapCode.trim(), username: value.username.trim() });
+      const credentials = { username: value.username.trim(), password: value.password };
+      register.mutate(
+        invitation === undefined
+          ? { ...credentials, bootstrapCode: value.bootstrapCode.trim() }
+          : { ...credentials, invitationToken: invitation },
+      );
     },
   });
   return (
     <>
-      <Kicker>{t("signUp.kicker")}</Kicker>
+      <Kicker>{invitation === undefined ? t("signUp.kicker") : t("signUp.invitedKicker")}</Kicker>
       <DisplayHeading>{t("signUp.heading")}</DisplayHeading>
       <AuthForm onSubmit={() => form.handleSubmit()}>
-        <SignUpFields form={form} />
+        {invitation === undefined ? <BootstrapCodeField form={form} /> : null}
+        <NewCredentialFields form={form} />
         {register.isError ? <FormProblem>{t(problemMessage(register.error))}</FormProblem> : null}
         <form.AppForm>
           <form.SubmitButton pending={register.isPending}>
