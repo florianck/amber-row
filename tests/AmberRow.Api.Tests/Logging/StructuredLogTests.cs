@@ -85,6 +85,7 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
         using var client = Factory.CreateClient(new() { BaseAddress = new("https://localhost") });
         await DriveThePasswordReset(client, await DriveTheAuthFlows(client));
         await DriveTheInvitationFlows(client);
+        await DriveTheBottleFlows(client);
         await DriveTheFlowsStillToCome(client);
     }
 
@@ -237,6 +238,37 @@ public sealed class StructuredLogTests(PostgresServer postgres) : IAsyncLifetime
     {
         secrets.AddRange([recoveryCode, recoveryCode.Replace("-", "", StringComparison.Ordinal)]);
         return recoveryCode;
+    }
+
+    private static async Task DriveTheBottleFlows(HttpClient client)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var cabinet = await client.PostAsJsonAsync(
+            new Uri("/api/cabinets", UriKind.Relative),
+            new { Name = "Zuhause" },
+            cancellationToken
+        );
+        cabinet.EnsureSuccessStatusCode();
+        var cabinetId = (await cabinet.Content.ReadFromJsonAsync<JsonElement>(cancellationToken))
+            .GetProperty("id")
+            .GetGuid();
+        using var added = await client.PostAsJsonAsync(
+            new Uri($"/api/cabinets/{cabinetId}/bottles", UriKind.Relative),
+            new
+            {
+                Name = "Metaxa 12 Stars",
+                SpiritCategory = "brandy-and-cognac",
+                PrivateNote = RequestBodyMarker,
+            },
+            cancellationToken
+        );
+        added.EnsureSuccessStatusCode();
+        using var listed = await client.GetAsync(
+            new Uri($"/api/cabinets/{cabinetId}/bottles", UriKind.Relative),
+            cancellationToken
+        );
+        using var found = await client.GetAsync(added.Headers.Location, cancellationToken);
+        found.EnsureSuccessStatusCode();
     }
 
     private static async Task DriveTheFlowsStillToCome(HttpClient client)

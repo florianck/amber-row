@@ -3,8 +3,10 @@ namespace AmberRow.Infrastructure.Persistence;
 using AmberRow.Application;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Auth;
+using AmberRow.Infrastructure.Bottles;
 using AmberRow.Infrastructure.Cabinets;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -23,6 +25,8 @@ internal sealed class AmberRowDbContext(
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
     public DbSet<Cabinet> Cabinets => Set<Cabinet>();
+
+    public DbSet<Bottle> Bottles => Set<Bottle>();
 
     // EF Core reads a query filter's context members anew for every query, so each request sees its own Owner.
     private OwnerId? SignedInOwner => currentOwner.Id;
@@ -67,6 +71,7 @@ internal sealed class AmberRowDbContext(
         builder.MapOwnerAccounts();
         builder.MapInvitations();
         builder.MapCabinets(cabinet => cabinet.Owner == SignedInOwner);
+        builder.MapBottles(bottle => bottle.Owner == SignedInOwner);
     }
 
     Task IUnitOfWork.SaveChanges(CancellationToken cancellationToken) =>
