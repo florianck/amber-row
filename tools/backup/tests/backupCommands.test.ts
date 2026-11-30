@@ -58,6 +58,17 @@ const keyFile = join(workDirectory, "operator.key");
 let recipient = "";
 let dump = "";
 
+const aGhThatDownloadsTheDump = () => {
+  const fakes = mkdtempSync(join(tmpdir(), "backup-fakes-"));
+  const calls = join(fakes, "calls");
+  writeFileSync(
+    join(fakes, "gh"),
+    `#!/bin/sh\necho "$@" >> "${calls}"\nwhile [ "$1" != "--dir" ]; do shift; done\ncp "${dump}" "$2/amber-row-2026-11-30T02-00-00Z.dump.age"\n`,
+  );
+  chmodSync(join(fakes, "gh"), 0o755);
+  return { fakes, calls };
+};
+
 before(async () => {
   execFileSync("docker", [
     "run",
@@ -135,13 +146,22 @@ describe("the nightly backup", () => {
 
   test("restores the backup of a workflow run, which it downloads", async () => {
     const restored = freshDatabase();
-    const fakes = mkdtempSync(join(tmpdir(), "backup-fakes-"));
-    const calls = join(fakes, "calls");
-    writeFileSync(
-      join(fakes, "gh"),
-      `#!/bin/sh\necho "$@" >> "${calls}"\nwhile [ "$1" != "--dir" ]; do shift; done\ncp "${dump}" "$2/amber-row-2026-11-30T02-00-00Z.dump.age"\n`,
-    );
-    chmodSync(join(fakes, "gh"), 0o755);
+    const { fakes, calls } = aGhThatDownloadsTheDump();
+
+    const { status, output } = await runCli(["restore", "--run", "4711", "--identity", keyFile], {
+      DATABASE_CONNECTION_STRING: connectionTo(restored),
+      GITHUB_REPOSITORY: "someone/amber-row-fork",
+      PATH: `${fakes}:${process.env["PATH"] ?? ""}`,
+    });
+
+    assert.equal(status, 0, output);
+    assert.match(readFileSync(calls, "utf8"), /^run download 4711 --repo someone\/amber-row-fork --name database-backup --dir /mu);
+    assert.equal(await rowCounts(restored), await rowCounts("amberrow"));
+  });
+
+  test("outside GitHub Actions it downloads from the repository of the clone it runs in", async () => {
+    const restored = freshDatabase();
+    const { fakes, calls } = aGhThatDownloadsTheDump();
 
     const { status, output } = await runCli(["restore", "--run", "4711", "--identity", keyFile], {
       DATABASE_CONNECTION_STRING: connectionTo(restored),
@@ -149,7 +169,7 @@ describe("the nightly backup", () => {
     });
 
     assert.equal(status, 0, output);
-    assert.match(readFileSync(calls, "utf8"), /^run download 4711 --repo florianck\/amber-row --name database-backup --dir /mu);
+    assert.match(readFileSync(calls, "utf8"), /^run download 4711 --name database-backup --dir /mu);
     assert.equal(await rowCounts(restored), await rowCounts("amberrow"));
   });
 

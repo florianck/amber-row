@@ -45,10 +45,11 @@ export const restore = async (database: Database, input: string, identity: strin
   await Promise.all([finished(age, "age"), finished(pgRestore, "pg_restore")]);
 };
 
-export const downloadBackup = async (repository: string, run: string): Promise<string> => {
+export const downloadBackup = async (repository: string | undefined, run: string): Promise<string> => {
   const directory = mkdtempSync(join(tmpdir(), "amber-row-backup-"));
+  const repositoryOfTheClone = repository === undefined || repository === "" ? [] : ["--repo", repository];
   await finished(
-    spawn("gh", ["run", "download", run, "--repo", repository, "--name", backupArtifact, "--dir", directory], { stdio: "inherit" }),
+    spawn("gh", ["run", "download", run, ...repositoryOfTheClone, "--name", backupArtifact, "--dir", directory], { stdio: "inherit" }),
     "gh run download",
   );
   const [file, ...others] = readdirSync(directory).filter((name) => name.endsWith(".dump.age"));

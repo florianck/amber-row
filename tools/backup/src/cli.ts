@@ -34,7 +34,7 @@ switch (command) {
     const input =
       values.run === undefined
         ? required(values.input, "--input or --run")
-        : await downloadBackup(process.env["GITHUB_REPOSITORY"] ?? "florianck/amber-row", values.run);
+        : await downloadBackup(process.env["GITHUB_REPOSITORY"], values.run);
     await restore(database, input, identity);
     process.stdout.write(await rowCounts(database));
     break;
