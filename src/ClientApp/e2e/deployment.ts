@@ -1,4 +1,4 @@
-import { createServer, request } from "node:http";
+import { type IncomingMessage, createServer, request } from "node:http";
 import { test as base } from "./test";
 
 export const currentVersion = process.env.BUILD_VERSION ?? "local";
@@ -8,6 +8,14 @@ export const nextBuild = {
   version: process.env.NEXT_BUILD_VERSION ?? "next",
 };
 
+// [DEBUG-sw54]
+export const debugSw54: string[] = [];
+const sw54 = (line: string) => debugSw54.push(`[DEBUG-sw54] ${line}`);
+const sw54Request = (incoming: IncomingMessage, [target, started]: [string, number], outcome: string) =>
+  sw54(
+    `${new Date(started).toISOString()} proxy ${incoming.method ?? ""} ${incoming.url ?? ""} -> ${target} ${outcome} sw=${String(incoming.headers["service-worker"])} cc=${String(incoming.headers["cache-control"])} +${String(Date.now() - started)}ms`,
+  );
+
 interface Deployment {
   url: string;
   deploy: (build: { url: string }) => void;
@@ -16,6 +24,8 @@ interface Deployment {
 async function startDeployment(currentUrl: string): Promise<{ deployment: Deployment; stop: () => Promise<void> }> {
   let deployed = new URL(currentUrl);
   const server = createServer((incoming, outgoing) => {
+    const started = Date.now();
+    const target = deployed.port;
     const upstream = request(
       {
         hostname: deployed.hostname,
@@ -25,11 +35,13 @@ async function startDeployment(currentUrl: string): Promise<{ deployment: Deploy
         headers: { ...incoming.headers, host: deployed.host },
       },
       (answer) => {
+        sw54Request(incoming, [target, started], String(answer.statusCode));
         outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
         answer.pipe(outgoing);
       },
     );
-    upstream.on("error", () => {
+    upstream.on("error", (error) => {
+      sw54Request(incoming, [target, started], `ERROR ${error.message}`);
       outgoing.destroy();
     });
     incoming.pipe(upstream);
