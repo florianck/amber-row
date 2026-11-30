@@ -1,0 +1,65 @@
+import { HttpResponse, http } from "msw";
+import type { Bottle, ListedBottle } from "../../apiClient/generated/data-contracts";
+
+export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
+  return {
+    id: "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+    cabinetId: "3f6c1d2e-8b4a-4c9e-9e44-1a2b3c4d5e6f",
+    name: "Metaxa 12 Stars",
+    producer: "Metaxa",
+    spiritCategory: "brandy-and-cognac",
+    style: "Amber Spirit",
+    country: "GR",
+    region: "Attika",
+    ageInYears: 12,
+    alcoholByVolume: 40,
+    volumeInMillilitres: 700,
+    privateNote: "Geschenk von Niko, Athen 2025.",
+    onMenu: true,
+    sourceLanguage: "de",
+    texts: [
+      {
+        language: "de",
+        description: "Griechischer Brandy, vermählt mit Muskatwein aus Samos und Rosenblättern.",
+        nose: "Honig, Rosenblätter, Rosinen",
+        palate: "Weich, Karamell, Eiche, Muskat",
+        finish: "Mittellang, warm und süß",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function aListedBottle(overrides: Partial<ListedBottle> = {}): ListedBottle {
+  return {
+    id: "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+    name: "Metaxa 12 Stars",
+    spiritCategory: "brandy-and-cognac",
+    style: "Amber Spirit",
+    ageInYears: 12,
+    alcoholByVolume: 40,
+    onMenu: true,
+    ...overrides,
+  };
+}
+
+function problem(status: number, code: string) {
+  return HttpResponse.json(
+    { status, title: "Problem", code },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
+export const bottleHandlers = {
+  list: (cabinetId: string, bottles: ListedBottle[] = []) =>
+    http.get(`*/api/cabinets/${cabinetId}/bottles`, () => HttpResponse.json(bottles)),
+  detail: (bottle: Bottle = aBottle()) => http.get(`*/api/bottles/${bottle.id}`, () => HttpResponse.json(bottle)),
+  notFound: (id: string) => http.get(`*/api/bottles/${id}`, () => problem(404, "bottles.not-found")),
+  adds: (added: Bottle = aBottle(), received: unknown[] = []) =>
+    http.post(`*/api/cabinets/${added.cabinetId}/bottles`, async ({ request }) => {
+      received.push(await request.json());
+      return HttpResponse.json(added, { status: 201 });
+    }),
+  refusesAdding: (cabinetId: string, code: string, status = 400) =>
+    http.post(`*/api/cabinets/${cabinetId}/bottles`, () => problem(status, code)),
+};

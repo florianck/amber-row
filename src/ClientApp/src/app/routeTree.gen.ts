@@ -8,6 +8,7 @@ import { Route as AccountRouteImport } from './../routes/account'
 import { Route as PasswordResetRouteImport } from './../routes/password-reset'
 import { Route as SignInRouteImport } from './../routes/sign-in'
 import { Route as SignUpRouteImport } from './../routes/sign-up'
+import { Route as BottlesBottleIdRouteImport } from './../routes/bottles.$bottleId'
 import { Route as BottlesNewRouteImport } from './../routes/bottles.new'
 import { Route as CabinetsCabinetIdRouteImport } from './../routes/cabinets.$cabinetId'
 import { Route as CabinetsNewRouteImport } from './../routes/cabinets.new'
@@ -38,6 +39,11 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BottlesBottleIdRoute = BottlesBottleIdRouteImport.update({
+  id: '/bottles/$bottleId',
+  path: '/bottles/$bottleId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BottlesNewRoute = BottlesNewRouteImport.update({
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/password-reset': typeof PasswordResetRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/bottles/$bottleId': typeof BottlesBottleIdRoute
   '/bottles/new': typeof BottlesNewRoute
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/password-reset': typeof PasswordResetRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/bottles/$bottleId': typeof BottlesBottleIdRoute
   '/bottles/new': typeof BottlesNewRoute
   '/cabinets/new': typeof CabinetsNewRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/password-reset': typeof PasswordResetRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/bottles/$bottleId': typeof BottlesBottleIdRoute
   '/bottles/new': typeof BottlesNewRoute
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/password-reset'
     | '/sign-in'
     | '/sign-up'
+    | '/bottles/$bottleId'
     | '/bottles/new'
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/password-reset'
     | '/sign-in'
     | '/sign-up'
+    | '/bottles/$bottleId'
     | '/bottles/new'
     | '/cabinets/new'
     | '/cabinets/$cabinetId/menu'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/password-reset'
     | '/sign-in'
     | '/sign-up'
+    | '/bottles/$bottleId'
     | '/bottles/new'
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
@@ -158,6 +170,7 @@ export interface RootRouteChildren {
   PasswordResetRoute: typeof PasswordResetRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  BottlesBottleIdRoute: typeof BottlesBottleIdRoute
   BottlesNewRoute: typeof BottlesNewRoute
   CabinetsCabinetIdRoute: typeof CabinetsCabinetIdRouteWithChildren
   CabinetsNewRoute: typeof CabinetsNewRoute
@@ -199,6 +212,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bottles/$bottleId': {
+      id: '/bottles/$bottleId'
+      path: '/bottles/$bottleId'
+      fullPath: '/bottles/$bottleId'
+      preLoaderRoute: typeof BottlesBottleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bottles/new': {
@@ -265,6 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   PasswordResetRoute: PasswordResetRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  BottlesBottleIdRoute: BottlesBottleIdRoute,
   BottlesNewRoute: BottlesNewRoute,
   CabinetsCabinetIdRoute: CabinetsCabinetIdRouteWithChildren,
   CabinetsNewRoute: CabinetsNewRoute,

@@ -1,0 +1,76 @@
+/* eslint-disable */
+/* tslint:disable */
+// @ts-nocheck
+/*
+ * ---------------------------------------------------------------
+ * ## THIS FILE WAS GENERATED VIA SWAGGER-TYPESCRIPT-API        ##
+ * ##                                                           ##
+ * ## AUTHOR: acacode                                           ##
+ * ## SOURCE: https://github.com/acacode/swagger-typescript-api ##
+ * ---------------------------------------------------------------
+ */
+
+import type {
+  Bottle,
+  ListedBottle,
+  NewBottle,
+  ProblemDetails,
+} from "./data-contracts";
+import { HttpClient, type RequestParams } from "./http-client";
+
+export class Bottles<SecurityDataType = unknown> {
+  http: HttpClient<SecurityDataType>;
+
+  constructor(http: HttpClient<SecurityDataType>) {
+    this.http = http;
+  }
+
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name ListBottles
+   * @request GET:/api/cabinets/{cabinetId}/bottles
+   */
+  listBottles = (cabinetId: string, params: RequestParams = {}) =>
+    this.http.request<ListedBottle[], ProblemDetails>({
+      path: `/api/cabinets/${cabinetId}/bottles`,
+      method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name AddBottle
+   * @request POST:/api/cabinets/{cabinetId}/bottles
+   */
+  addBottle = (
+    cabinetId: string,
+    data: NewBottle,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/cabinets/${cabinetId}/bottles`,
+      method: "POST",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name GetBottle
+   * @request GET:/api/bottles/{id}
+   */
+  getBottle = (id: string, params: RequestParams = {}) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/bottles/${id}`,
+      method: "GET",
+      format: "json",
+      ...params,
+    });
+}

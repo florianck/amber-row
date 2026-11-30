@@ -71,6 +71,96 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                     b.ToTable("invitations", (string)null);
                 });
 
+            modelBuilder.Entity("AmberRow.Domain.Bottles.Bottle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("AgeInYears")
+                        .HasColumnType("integer")
+                        .HasColumnName("age_in_years");
+
+                    b.Property<decimal?>("AlcoholByVolume")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("alcohol_by_volume");
+
+                    b.Property<Guid>("Cabinet")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cabinet_id");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("country");
+
+                    b.Property<bool>("IsFinished")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_finished");
+
+                    b.Property<bool>("IsOffMenu")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_off_menu");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("Owner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("PrivateNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("private_note");
+
+                    b.Property<string>("Producer")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("producer");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("region");
+
+                    b.Property<string>("SourceLanguage")
+                        .IsRequired()
+                        .HasMaxLength(35)
+                        .HasColumnType("character varying(35)")
+                        .HasColumnName("source_language");
+
+                    b.Property<string>("SpiritCategory")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("spirit_category");
+
+                    b.Property<string>("Style")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("style");
+
+                    b.Property<int?>("VolumeInMillilitres")
+                        .HasColumnType("integer")
+                        .HasColumnName("volume_in_millilitres");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bottles");
+
+                    b.HasIndex("Cabinet")
+                        .HasDatabaseName("ix_bottles_cabinet_id");
+
+                    b.HasIndex("Owner")
+                        .HasDatabaseName("ix_bottles_owner_id");
+
+                    b.ToTable("bottles", (string)null);
+                });
+
             modelBuilder.Entity("AmberRow.Domain.Cabinets.Cabinet", b =>
                 {
                     b.Property<Guid>("Id")
@@ -243,6 +333,52 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasName("pk_owner_tokens");
 
                     b.ToTable("owner_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("AmberRow.Domain.Bottles.Bottle", b =>
+                {
+                    b.OwnsMany("AmberRow.Domain.Bottles.BottleTexts", "Texts", b1 =>
+                        {
+                            b1.Property<Guid>("bottle_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("bottle_id");
+
+                            b1.Property<string>("Language")
+                                .HasMaxLength(35)
+                                .HasColumnType("character varying(35)")
+                                .HasColumnName("language");
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("description");
+
+                            b1.Property<string>("Finish")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("finish");
+
+                            b1.Property<string>("Nose")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("nose");
+
+                            b1.Property<string>("Palate")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("palate");
+
+                            b1.HasKey("bottle_id", "Language")
+                                .HasName("pk_bottle_texts");
+
+                            b1.ToTable("bottle_texts", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("bottle_id")
+                                .HasConstraintName("fk_bottle_texts_bottles_bottle_id");
+                        });
+
+                    b.Navigation("Texts");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

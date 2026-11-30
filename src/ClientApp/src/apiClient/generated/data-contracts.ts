@@ -10,10 +10,51 @@
  * ---------------------------------------------------------------
  */
 
+export type SpiritCategory =
+  | "whisky"
+  | "brandy-and-cognac"
+  | "rum"
+  | "gin"
+  | "vodka"
+  | "tequila-and-mezcal"
+  | "liqueur"
+  | "other";
+
 export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
 export interface AccountDeletion {
   username: string;
+}
+
+export interface Bottle {
+  /** @format uuid */
+  id: string;
+  /** @format uuid */
+  cabinetId: string;
+  name: string;
+  producer: null | string;
+  spiritCategory: SpiritCategory;
+  style: null | string;
+  country: null | string;
+  region: null | string;
+  /** @format int32 */
+  ageInYears: null | number;
+  /** @format double */
+  alcoholByVolume: null | number;
+  /** @format int32 */
+  volumeInMillilitres: null | number;
+  privateNote: null | string;
+  onMenu: boolean;
+  sourceLanguage: string;
+  texts: BottleTexts[];
+}
+
+export interface BottleTexts {
+  language: string;
+  description?: null | string;
+  nose?: null | string;
+  palate?: null | string;
+  finish?: null | string;
 }
 
 export interface Cabinet {
@@ -54,6 +95,36 @@ export interface Invitation {
   accepter: null | string;
 }
 
+export interface ListedBottle {
+  /** @format uuid */
+  id: string;
+  name: string;
+  spiritCategory: SpiritCategory;
+  style: null | string;
+  /** @format int32 */
+  ageInYears: null | number;
+  /** @format double */
+  alcoholByVolume: null | number;
+  onMenu: boolean;
+}
+
+export interface NewBottle {
+  name: string;
+  producer?: null | string;
+  spiritCategory?: null | SpiritCategory;
+  style?: null | string;
+  country?: null | string;
+  region?: null | string;
+  /** @format int32 */
+  ageInYears?: null | number;
+  /** @format double */
+  alcoholByVolume?: null | number;
+  /** @format int32 */
+  volumeInMillilitres?: null | number;
+  privateNote?: null | string;
+  texts?: BottleTexts[];
+}
+
 export interface NewCabinet {
   name: string;
 }
@@ -84,11 +155,8 @@ export interface PasswordReset {
 export interface ProblemDetails {
   type?: null | string;
   title?: null | string;
-  /**
-   * @format int32
-   * @pattern ^-?(?:0|[1-9]\d*)$
-   */
-  status?: null | number | string;
+  /** @format int32 */
+  status?: null | number;
   detail?: null | string;
   instance?: null | string;
 }

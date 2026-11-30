@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyCabinet } from "../features/cabinets/EmptyCabinet";
+import { CabinetBottles } from "../features/bottles/CabinetBottles";
+import { bottleQueries } from "../features/bottles/bottleQueries";
 
 export const Route = createFileRoute("/cabinets/$cabinetId/")({
-  component: EmptyCabinet,
+  loader: ({ context, params }) => context.queryClient.query(bottleQueries.list(params.cabinetId)),
+  component: Bottles,
 });
+
+function Bottles() {
+  const { cabinetId } = Route.useParams();
+  return <CabinetBottles cabinetId={cabinetId} />;
+}

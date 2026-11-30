@@ -21,24 +21,13 @@
     "kicker": "Barschrank",
     "navigation": "Barschrank",
     "bottles": "Flaschen",
-    "addBottle": "Flasche hinzufügen",
     "menu": "Karte"
-  },
-  "empty": {
-    "heading": "Noch keine Flaschen",
-    "explanation": "Fotografiere eine Flasche, Amber Row füllt die Angaben für dich aus.",
-    "addFirstBottle": "Erste Flasche hinzufügen"
   },
   "comingSoon": {
     "menu": {
       "heading": "Die Karte",
       "explanation": "Hier zeigst du deinen Gästen bald die Karte dieses Barschranks, als QR-Code, Link oder gedruckt."
-    },
-    "addBottle": {
-      "heading": "Flasche hinzufügen",
-      "explanation": "Bald legst du hier Flaschen an, mit Foto oder von Hand."
-    },
-    "back": "Zurück zum Barschrank"
+    }
   },
   "notFound": {
     "heading": "Diesen Barschrank gibt es nicht",

@@ -8,10 +8,11 @@ import { CabinetSwitcher } from "./lib/CabinetSwitcher";
 interface CabinetShellProps {
   cabinetId: string;
   account: ReactNode;
+  addBottle: ReactNode;
   children: ReactNode;
 }
 
-export function CabinetShell({ cabinetId, account, children }: CabinetShellProps) {
+export function CabinetShell({ cabinetId, account, addBottle, children }: CabinetShellProps) {
   const { t } = useTranslation("cabinets");
   const { data: cabinet } = useSuspenseQuery(cabinetQueries.detail(cabinetId));
   return (
@@ -26,7 +27,7 @@ export function CabinetShell({ cabinetId, account, children }: CabinetShellProps
         {account}
       </header>
       {children}
-      <BottomBar cabinetId={cabinetId} />
+      <BottomBar cabinetId={cabinetId} addBottle={addBottle} />
     </div>
   );
 }

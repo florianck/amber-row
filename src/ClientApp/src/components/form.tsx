@@ -19,12 +19,23 @@ interface LabelledProps {
   hint?: string;
 }
 
+function RequiredMark({ required }: { required: boolean | undefined }) {
+  return required === true ? (
+    <span aria-hidden="true" className="text-amber">
+      {" *"}
+    </span>
+  ) : null;
+}
+
 function TextField({ label, hint, ...input }: LabelledProps & TextInputProps) {
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
     <Field name={field.name} invalid={error !== undefined}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel>
+        {label}
+        <RequiredMark required={input.required} />
+      </FieldLabel>
       <Input
         {...input}
         value={field.state.value}
@@ -35,6 +46,47 @@ function TextField({ label, hint, ...input }: LabelledProps & TextInputProps) {
       />
       {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
       {error === undefined ? null : <FieldError>{error}</FieldError>}
+    </Field>
+  );
+}
+
+function TextAreaField({ label, hint, rows, ...input }: LabelledProps & TextInputProps & { rows: number }) {
+  const field = useFieldContext<string>();
+  const error = firstError(field.state.meta.errors);
+  return (
+    <Field name={field.name} invalid={error !== undefined}>
+      <FieldLabel>{label}</FieldLabel>
+      <Input
+        {...input}
+        render={<textarea rows={rows} />}
+        className="resize-y leading-normal"
+        value={field.state.value}
+        onValueChange={(value) => {
+          field.handleChange(value);
+        }}
+        onBlur={field.handleBlur}
+      />
+      {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
+      {error === undefined ? null : <FieldError>{error}</FieldError>}
+    </Field>
+  );
+}
+
+function SelectField({ label, hint, children }: LabelledProps & { children: ReactNode }) {
+  const field = useFieldContext<string>();
+  return (
+    <Field name={field.name}>
+      <FieldLabel>{label}</FieldLabel>
+      <Input
+        render={<select>{children}</select>}
+        className="h-[3.25rem] appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10"
+        value={field.state.value}
+        onValueChange={(value) => {
+          field.handleChange(value);
+        }}
+        onBlur={field.handleBlur}
+      />
+      {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
     </Field>
   );
 }
@@ -103,7 +155,7 @@ export function FormProblem({ children }: { children: ReactNode }) {
 export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, PasswordField, CheckboxField },
+  fieldComponents: { TextField, TextAreaField, SelectField, PasswordField, CheckboxField },
   formComponents: { SubmitButton },
 });
 

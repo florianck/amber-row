@@ -1,11 +1,14 @@
 namespace AmberRow.Application.Tests.Auth;
 
 using AmberRow.Application.Auth;
+using AmberRow.Application.Bottles;
 using AmberRow.Application.Cabinets;
 using AmberRow.Application.Tests.Testing;
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
+using AmberRow.Domain.Bottles;
+using AmberRow.Domain.Cabinets;
 using Npgsql;
 
 public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
@@ -146,8 +149,8 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         (await RegisterInvited("anna", fromNiko.Token.Value)).Succeeded();
         (await Invite(Florian)).Succeeded();
         (await Withdraw(Florian, (await Invite(Florian)).Succeeded().Id)).Succeeded();
-        await CreateCabinet(Florian, "Zuhause");
-        await CreateCabinet(niko, "Büro");
+        var florians = await AddBottle(Florian, await CreateCabinet(Florian, "Zuhause"));
+        var nikos = await AddBottle(niko, await CreateCabinet(niko, "Büro"));
 
         (await DeleteAccount(niko, "niko")).Succeeded();
         (await DeleteAccount(Florian, "florian")).Succeeded();
@@ -156,6 +159,9 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.DoesNotContain(Florian.Value.ToString(), stored, StringComparison.Ordinal);
         Assert.DoesNotContain(niko.Value.ToString(), stored, StringComparison.Ordinal);
         Assert.DoesNotContain(accepted.Id.Value.ToString(), stored, StringComparison.Ordinal);
+        Assert.DoesNotContain(florians.Value.ToString(), stored, StringComparison.Ordinal);
+        Assert.DoesNotContain(nikos.Value.ToString(), stored, StringComparison.Ordinal);
+        Assert.DoesNotContain("Karamell", stored, StringComparison.Ordinal);
         Assert.Contains(fromNiko.Id.Value.ToString(), stored, StringComparison.Ordinal);
     }
 
@@ -214,14 +220,37 @@ public sealed class AccountDeletionTests(AmberRowTestHost host) : IAsyncLifetime
 
     private Task<T> Use<T>(Func<Auth, Task<T>> use) => host.Use(use);
 
-    private async Task CreateCabinet(OwnerId owner, string name)
+    private async Task<CabinetId> CreateCabinet(OwnerId owner, string name)
     {
         host.SignIn(owner);
-        (
+        return (
             await host.Use<Cabinets, Result<CabinetSummary>>(cabinets =>
                 cabinets.Create(new NewCabinet(name), Cancellation)
             )
-        ).Succeeded();
+        )
+            .Succeeded()
+            .Id;
+    }
+
+    private async Task<BottleId> AddBottle(OwnerId owner, CabinetId cabinet)
+    {
+        host.SignIn(owner);
+        return (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.Add(
+                    cabinet,
+                    new BottleDraft
+                    {
+                        Name = "Metaxa 12 Stars",
+                        SpiritCategory = SpiritCategory.BrandyAndCognac,
+                        Texts = [new LanguageTexts("de", "Weich", "Honig", "Karamell", "Warm")],
+                    },
+                    Cancellation
+                )
+            )
+        )
+            .Succeeded()
+            .Id;
     }
 
     private async Task<string> EverythingStored()

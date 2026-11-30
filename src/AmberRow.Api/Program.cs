@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using AmberRow.Api.Auth;
+using AmberRow.Api.Bottles;
 using AmberRow.Api.Cabinets;
 using AmberRow.Api.Crawlers;
 using AmberRow.Api.ErrorReporting;
@@ -13,6 +15,9 @@ builder.WriteJsonLogsToTheConsole();
 builder.ReportErrorsToSentryWhenConfigured();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict
+);
 builder.Services.AddBuildVersion();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -37,6 +42,7 @@ if (app.Environment.IsDevelopment())
 app.MapRobotsTxt();
 app.MapAuthEndpoints();
 app.MapCabinetsEndpoints();
+app.MapBottlesEndpoints();
 app.MapStatusEndpoints();
 app.MapErrorReportingEndpoints();
 app.MapSinglePageAppFallback();

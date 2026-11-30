@@ -1,0 +1,98 @@
+namespace AmberRow.Infrastructure.Bottles;
+
+using System.Linq.Expressions;
+using AmberRow.Domain.Bottles;
+using AmberRow.Domain.Cabinets;
+using AmberRow.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+internal static class BottlesModel
+{
+    public const string Table = "bottles";
+    public const string TextsTable = "bottle_texts";
+
+    private const int LanguageTagMaximumLength = 35;
+
+    public static void MapBottles(
+        this ModelBuilder model,
+        Expression<Func<Bottle, bool>> ownedBySignedInOwner
+    ) =>
+        model.Entity<Bottle>(bottle =>
+        {
+            bottle.ToTable(Table);
+            bottle.HasKey(stored => stored.Id);
+            bottle
+                .Property(stored => stored.Id)
+                .HasConversion(id => id.Value, value => new BottleId(value))
+                .ValueGeneratedNever();
+            bottle
+                .Property(stored => stored.Owner)
+                .HasConversion(OwnerColumns.OwnerIdConverter)
+                .HasColumnName("owner_id");
+            bottle.HasIndex(stored => stored.Owner);
+            bottle
+                .Property(stored => stored.Cabinet)
+                .HasConversion(id => id.Value, value => new CabinetId(value))
+                .HasColumnName("cabinet_id");
+            bottle.HasIndex(stored => stored.Cabinet);
+            bottle.Property(stored => stored.Name).HasMaxLength(Bottle.NameMaximumLength);
+            bottle.Property(stored => stored.Producer).HasMaxLength(Bottle.ProducerMaximumLength);
+            bottle
+                .Property(stored => stored.SpiritCategory)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+            bottle.Property(stored => stored.Style).HasMaxLength(Bottle.StyleMaximumLength);
+            bottle
+                .Property(stored => stored.Country)
+                .HasConversion(CountryConverter())
+                .HasMaxLength(2);
+            bottle.Property(stored => stored.Region).HasMaxLength(Bottle.RegionMaximumLength);
+            bottle.Property(stored => stored.AlcoholByVolume).HasPrecision(4, 1);
+            bottle
+                .Property(stored => stored.PrivateNote)
+                .HasMaxLength(Bottle.PrivateNoteMaximumLength);
+            bottle
+                .Property(stored => stored.SourceLanguage)
+                .HasConversion(LanguageConverter())
+                .HasMaxLength(LanguageTagMaximumLength);
+            bottle.OwnsMany(stored => stored.Texts, MapTexts);
+            bottle.HasQueryFilter(OwnerColumns.OwnershipFilter, ownedBySignedInOwner);
+        });
+
+    private static void MapTexts(OwnedNavigationBuilder<Bottle, BottleTexts> texts)
+    {
+        texts.ToTable(TextsTable);
+        texts.WithOwner().HasForeignKey("bottle_id");
+        texts
+            .Property(stored => stored.Language)
+            .HasConversion(LanguageConverter())
+            .HasMaxLength(LanguageTagMaximumLength);
+        texts.HasKey("bottle_id", nameof(BottleTexts.Language));
+        texts
+            .Property(stored => stored.Description)
+            .HasMaxLength(BottleTexts.DescriptionMaximumLength);
+        texts.Property(stored => stored.Nose).HasMaxLength(BottleTexts.TastingNoteMaximumLength);
+        texts.Property(stored => stored.Palate).HasMaxLength(BottleTexts.TastingNoteMaximumLength);
+        texts.Property(stored => stored.Finish).HasMaxLength(BottleTexts.TastingNoteMaximumLength);
+    }
+
+    private static ValueConverter<LanguageTag, string> LanguageConverter() =>
+        new(tag => tag.Value, value => StoredLanguage(value));
+
+    private static ValueConverter<CountryCode?, string?> CountryConverter() =>
+        new(
+            code => code == null ? null : code.Value,
+            value => value == null ? null : StoredCountry(value)
+        );
+
+    private static CountryCode StoredCountry(string value) =>
+        CountryCode.Create(value).Match(code => code, invalid => throw Corrupt(invalid.Code));
+
+    private static LanguageTag StoredLanguage(string value) =>
+        LanguageTag.Create(value).Match(tag => tag, invalid => throw Corrupt(invalid.Code));
+
+    private static InvalidOperationException Corrupt(string rule) =>
+        new($"A stored Bottle breaks the rule {rule}.");
+}

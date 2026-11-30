@@ -15,6 +15,11 @@ public static class ApplicationServices
             IInTransactionHandler<OwnerDeleted>,
             Cabinets.RemoveTheCabinetsOfADeletedOwner
         >();
+        services.AddScoped<Bottles.Bottles>();
+        services.AddScoped<
+            IInTransactionHandler<OwnerDeleted>,
+            Bottles.RemoveTheBottlesOfADeletedOwner
+        >();
         services.AddScoped<Status.Status>();
         services.AddScoped<ErrorReporting.ErrorReporting>();
         return services;

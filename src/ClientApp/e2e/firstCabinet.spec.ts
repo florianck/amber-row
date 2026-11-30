@@ -36,10 +36,7 @@ test("a new Owner names their first Cabinet and lands in it, empty, with the bot
   await expect(page.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
 
   await bottomBar.getByRole("link", { name: "Flaschen" }).click();
-  await page.getByRole("link", { name: "Erste Flasche hinzufügen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Flasche hinzufügen" })).toBeVisible();
-  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
-  await expect(page.getByRole("heading", { name: "Noch keine Flaschen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Erste Flasche hinzufügen" })).toBeVisible();
 });
 
 test("a returning Owner opening / lands in their Cabinet, on any device", async ({ page, browser }) => {

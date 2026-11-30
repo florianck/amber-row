@@ -11,7 +11,11 @@ const office = aCabinet({ id: "c2", name: "Büro" });
 function renderShell(path = "/cabinets/c1") {
   server.use(cabinetHandlers.detail(home), cabinetHandlers.list([office, home]));
   return renderWithProviders(
-    <CabinetShell cabinetId="c1" account={<a href="/account">Konto</a>}>
+    <CabinetShell
+      cabinetId="c1"
+      account={<a href="/account">Konto</a>}
+      addBottle={<button type="button">Flasche hinzufügen</button>}
+    >
       <p>Inhalt</p>
     </CabinetShell>,
     { path },
@@ -27,14 +31,15 @@ test("the Cabinet's name heads the page, next to the way to the account", async 
   expect(screen.getByText("Inhalt")).toBeVisible();
 });
 
-test("the bottom bar leads to the Bottles, to adding a Bottle and to the Menu", async () => {
+test("the bottom bar leads to the Bottles and to the Menu, with adding a Bottle between them", async () => {
   renderShell();
 
   const bottomBar = await screen.findByRole("navigation", { name: "Barschrank" });
   const links = within(bottomBar).getAllByRole("link");
-  expect(links.map((link) => link.getAttribute("href"))).toEqual(["/cabinets/c1", "/bottles/new", "/cabinets/c1/menu"]);
-  expect(links.map((link) => link.textContent)).toEqual(["▤Flaschen", "＋", "▦Karte"]);
-  expect(within(bottomBar).getByRole("link", { name: "Flasche hinzufügen" })).toBeVisible();
+  expect(links.map((link) => link.getAttribute("href"))).toEqual(["/cabinets/c1", "/cabinets/c1/menu"]);
+  expect(links.map((link) => link.textContent)).toEqual(["▤Flaschen", "▦Karte"]);
+  expect(within(bottomBar).getByRole("button", { name: "Flasche hinzufügen" })).toBeVisible();
+  expect(bottomBar.textContent).toBe("▤FlaschenFlasche hinzufügen▦Karte");
 });
 
 test("the bottom bar marks where the Owner is", async () => {
