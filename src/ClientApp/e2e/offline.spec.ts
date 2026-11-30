@@ -86,6 +86,27 @@ function offlineData(page: Page) {
   });
 }
 
+function storedQueriesIn(stored: unknown): unknown[] {
+  if (typeof stored !== "object" || stored === null || !("clientState" in stored)) {
+    return [];
+  }
+  const { clientState } = stored;
+  return typeof clientState === "object" &&
+    clientState !== null &&
+    "queries" in clientState &&
+    Array.isArray(clientState.queries)
+    ? clientState.queries
+    : [];
+}
+
+async function storedQuery(page: Page, queryKey: readonly string[]): Promise<string> {
+  const hash = `"queryHash":${JSON.stringify(JSON.stringify(queryKey))}`;
+  const queries = storedQueriesIn(JSON.parse((await offlineData(page)) || "null")).map((query) =>
+    JSON.stringify(query),
+  );
+  return queries.find((query) => query.includes(hash)) ?? "";
+}
+
 function cachedAddresses(page: Page) {
   return page.evaluate(async () => {
     const addresses: string[] = [];
@@ -110,11 +131,12 @@ test("offline, the Owner reads the Cabinet and Bottle they loaded, photo include
   await untilTheServiceWorkerControlsThePage(page);
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
+  const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   await addABottleWithAPhoto(page, "Metaxa 12 Stars");
   await photoShown(page, "Metaxa 12 Stars");
   await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
   await expect(page.getByRole("link", { name: /Metaxa 12 Stars/u })).toBeVisible();
-  await expect.poll(() => offlineData(page)).toContain("Metaxa 12 Stars");
+  await expect.poll(() => storedQuery(page, ["bottles", "list", cabinetId])).toContain("Metaxa 12 Stars");
   await expect
     .poll(async () => (await cachedAddresses(page)).some((cached) => cached.startsWith("bottle-photos ")))
     .toBe(true);
