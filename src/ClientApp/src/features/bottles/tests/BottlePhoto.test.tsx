@@ -1,19 +1,18 @@
 import { screen, waitFor } from "@testing-library/react";
 import { delay, http } from "msw";
 import { expect, test, vi } from "vitest";
-import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
-import { BottlePage } from "../BottlePage";
 import { renderEdit } from "./editBottlePage";
 import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
+import { renderBottlePage } from "./bottlePage";
 
 const photoUrl = "http://localhost:9000/photos/0123456789abcdef0123456789abcdef";
 const newPhotoUrl = "http://localhost:9000/photos/fedcba9876543210fedcba9876543210";
 
 function renderBottle(overrides: Parameters<typeof aBottle>[0] = {}) {
   server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })));
-  return renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
+  return renderBottlePage();
 }
 
 test("the Bottle's page shows its photo from the photo store", async () => {

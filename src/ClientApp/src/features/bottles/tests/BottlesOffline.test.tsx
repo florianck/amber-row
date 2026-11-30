@@ -4,9 +4,9 @@ import { goOffline, needingConnection, offlineStateOf } from "../../../testing/c
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { AddBottleButton } from "../AddBottleButton";
-import { BottlePage } from "../BottlePage";
 import { CabinetBottles } from "../CabinetBottles";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
+import { renderBottlePage } from "./bottlePage";
 
 test("offline, ＋ does not offer to add a Bottle", async () => {
   const { person } = renderWithProviders(<AddBottleButton cabinetId="c1" />);
@@ -31,7 +31,7 @@ test("offline, an empty Cabinet does not offer to add its first Bottle", async (
 
 test("offline, the Bottle's page shows the Bottle but does not lead to editing it", async () => {
   server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1" })));
-  renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
+  renderBottlePage();
   await screen.findByRole("heading", { level: 1, name: "Metaxa 12 Stars" });
 
   goOffline();
@@ -42,7 +42,7 @@ test("offline, the Bottle's page shows the Bottle but does not lead to editing i
 
 test("offline, the Bottle's page does not print its Menu Page", async () => {
   server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1" })));
-  renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
+  renderBottlePage();
   await screen.findByRole("heading", { level: 1, name: "Metaxa 12 Stars" });
 
   goOffline();

@@ -3,7 +3,7 @@ import { HttpResponse, delay, http } from "msw";
 import { expect, test } from "vitest";
 import { server } from "../../../testing/server";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
-import { chooseSpiritCategory, renderPage, save } from "./newBottlePage";
+import { announcedAsSaved, chooseSpiritCategory, renderPage, save } from "./newBottlePage";
 
 test("the form names its Cabinet and asks for every detail with a German label, in a sensible order", async () => {
   renderPage();
@@ -152,7 +152,9 @@ test("a complete Bottle is saved with German numbers read right, then the Bottle
       ],
     },
   ]);
-  expect(await screen.findByText("Gespeichert und auf der Karte")).toBeVisible();
+  await waitFor(() => {
+    expect(announcedAsSaved()).toEqual(["b1"]);
+  });
 });
 
 test("a name and a Spirit Category are enough; empty fields are sent as nothing", async () => {

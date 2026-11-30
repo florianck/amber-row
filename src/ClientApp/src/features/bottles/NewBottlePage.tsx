@@ -9,16 +9,16 @@ import { useNewBottlePhoto } from "./newBottlePhoto";
 
 interface NewBottlePageProps {
   cabinetId: string;
-  cabinetName: string;
   autofill: { panel: ReactNode; suggested: SuggestedFields | null; suggestionsFor: SuggestionsFor };
+  announceSaved: (bottleId: string) => void;
 }
 
-export function NewBottlePage({ cabinetId, cabinetName, autofill }: NewBottlePageProps) {
-  const { form, add } = useNewBottleForm(cabinetId, autofill.suggestionsFor);
+export function NewBottlePage({ cabinetId, autofill, announceSaved }: NewBottlePageProps) {
+  const { form, add } = useNewBottleForm(cabinetId, autofill.suggestionsFor, announceSaved);
   const photoUploading = useNewBottlePhoto().status === "uploading";
   return (
     <div className="flex min-h-dvh flex-col">
-      <NewBottleHeader cabinetId={cabinetId} cabinetName={cabinetName} />
+      <NewBottleHeader cabinetId={cabinetId} />
       <NewBottlePhotoArea />
       {autofill.panel}
       <BottleForm
