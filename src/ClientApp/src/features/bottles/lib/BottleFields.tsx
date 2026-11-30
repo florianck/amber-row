@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { withForm } from "../../../components/form";
 import { ageProblem, alcoholProblem, bottleFormDefaults, limits, nameProblem, volumeProblem } from "./bottleForm";
 import { allCountries, frequentCountries } from "./countries";
-import { useFieldMarks } from "./FieldMarks";
+import { FieldMarks, useFieldMarks } from "./FieldMarks";
 import { SpiritCategoryField } from "./SpiritCategoryField";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -229,6 +230,24 @@ export const Texts = withForm({
           </form.AppField>
         </Section>
       </>
+    );
+  },
+});
+
+export const Details = withForm({
+  defaultValues: bottleFormDefaults,
+  props: { suggested: null as SuggestedFields | null },
+  render: function DetailsRender({ form, suggested }) {
+    const { t } = useTranslation("bottles");
+    return (
+      <FieldMarks suggested={suggested}>
+        <Section title={t("form.details")}>
+          <Identity form={form} />
+          <Origin form={form} />
+          <Numbers form={form} />
+        </Section>
+        <Texts form={form} />
+      </FieldMarks>
     );
   },
 });

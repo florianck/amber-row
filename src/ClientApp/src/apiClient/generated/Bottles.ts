@@ -97,6 +97,19 @@ export class Bottles<SecurityDataType = unknown> {
    * No description
    *
    * @tags Bottles
+   * @name DeleteBottle
+   * @request DELETE:/api/bottles/{id}
+   */
+  deleteBottle = (id: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/bottles/${id}`,
+      method: "DELETE",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
    * @name ReplaceBottlePhoto
    * @request PUT:/api/bottles/{id}/photo
    */

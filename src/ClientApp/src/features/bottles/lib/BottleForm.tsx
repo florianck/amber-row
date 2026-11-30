@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import type { Bottle, SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { withForm } from "../../../components/form";
-import { Identity, Numbers, Origin, Section, Texts } from "./BottleFields";
+import { Details } from "./BottleFields";
+import { BottleDeletion } from "./BottleDeletion";
 import { bottleFormDefaults } from "./bottleForm";
-import { FieldMarks } from "./FieldMarks";
+import { CabinetField } from "./CabinetField";
 import { MenuSwitches } from "./MenuSwitches";
 import { ReplacePhoto } from "./ReplacePhoto";
 import { SaveBar } from "./SaveBar";
@@ -31,16 +32,11 @@ export const BottleForm = withForm({
       >
         <div className="flex flex-col gap-3 px-5">
           {withMenuSwitches ? <MenuSwitches form={form} /> : null}
-          <FieldMarks suggested={suggested}>
-            <Section title={t("form.details")}>
-              <Identity form={form} />
-              <Origin form={form} />
-              <Numbers form={form} />
-            </Section>
-            <Texts form={form} />
-          </FieldMarks>
+          {saved === null ? null : <CabinetField form={form} />}
+          <Details form={form} suggested={suggested} />
           {saved === null ? null : <ReplacePhoto bottle={saved} />}
           <p className="pt-3 text-[12.5px] text-muted">{t("form.required")}</p>
+          {saved === null ? null : <BottleDeletion bottle={saved} />}
         </div>
         <SaveBar form={form} pending={pending} photoUploading={photoUploading} failure={failure} />
       </form>
