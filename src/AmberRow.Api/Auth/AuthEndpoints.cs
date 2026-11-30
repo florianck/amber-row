@@ -36,6 +36,11 @@ internal static class AuthEndpoints
             .WithName("GetMe")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+        auth.MapPost("/account-deletion", DeleteAccount)
+            .WithName("DeleteAccount")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
         var invitations = auth.MapGroup("/invitations").RequireAuthorization();
         invitations
             .MapPost("", Invite)
@@ -45,6 +50,10 @@ internal static class AuthEndpoints
         invitations
             .MapGet("", ListInvitations)
             .WithName("ListInvitations")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        invitations
+            .MapGet("/received", ListReceivedInvitations)
+            .WithName("ListReceivedInvitations")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
         invitations
             .MapDelete("/{id:guid}", Withdraw)
@@ -138,6 +147,27 @@ internal static class AuthEndpoints
         return TypedResults.Ok(Owner.From(owner));
     }
 
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAccount(
+        AccountDeletion deletion,
+        ClaimsPrincipal principal,
+        Auth auth,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            (
+                await auth.DeleteAccount(principal.SignedInOwner(), deletion, cancellationToken)
+            ).IsFailure(out var refused)
+        )
+        {
+            return refused.ToProblem();
+        }
+
+        await http.SignOutOwner();
+        return TypedResults.NoContent();
+    }
+
     private static async Task<Results<Created<CreatedInvitation>, ProblemHttpResult>> Invite(
         ClaimsPrincipal principal,
         Auth auth,
@@ -158,6 +188,17 @@ internal static class AuthEndpoints
         TypedResults.Ok(
             (await auth.Invitations(principal.SignedInOwner(), cancellationToken))
                 .Select(Invitation.From)
+                .ToArray()
+        );
+
+    private static async Task<Ok<ReceivedInvitation[]>> ListReceivedInvitations(
+        ClaimsPrincipal principal,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        TypedResults.Ok(
+            (await auth.ReceivedInvitations(principal.SignedInOwner(), cancellationToken))
+                .Select(ReceivedInvitation.From)
                 .ToArray()
         );
 

@@ -13,4 +13,9 @@ public interface IInvitations
         where T : notnull;
 
     Task<IReadOnlyList<SentInvitation>> SentBy(OwnerId sender, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReceivedInvitation>> AcceptedBy(
+        OwnerId accepter,
+        CancellationToken cancellationToken
+    );
 }

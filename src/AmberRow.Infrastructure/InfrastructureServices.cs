@@ -15,6 +15,7 @@ public static class InfrastructureServices
         IConfiguration configuration
     )
     {
+        services.AddScoped<DomainEventDispatcher>();
         services.AddDbContext<AmberRowDbContext>(options =>
             options.UseAmberRowDatabase(
                 configuration.GetConnectionString(Database.ConnectionStringName)

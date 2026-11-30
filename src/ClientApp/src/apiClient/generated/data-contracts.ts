@@ -12,6 +12,10 @@
 
 export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
+export interface AccountDeletion {
+  username: string;
+}
+
 export interface CreatedInvitation {
   /** @format uuid */
   id: string;
@@ -73,6 +77,12 @@ export interface ProblemDetails {
   status?: null | number | string;
   detail?: null | string;
   instance?: null | string;
+}
+
+export interface ReceivedInvitation {
+  /** @format uuid */
+  id: string;
+  sender: null | string;
 }
 
 export interface Registration {

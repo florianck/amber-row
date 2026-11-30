@@ -40,7 +40,7 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
-                    b.Property<Guid>("Sender")
+                    b.Property<Guid?>("Sender")
                         .HasColumnType("uuid")
                         .HasColumnName("sender_id");
 

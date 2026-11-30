@@ -98,6 +98,33 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
         return true;
     }
 
+    public async Task<Result> Delete(
+        OwnerId owner,
+        Func<Owner, Result> deletion,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var account = await OwnerAccountsModel.LockOwner(db, owner.Value, cancellationToken);
+        if (account is null)
+        {
+            return AuthErrors.OwnerUnknown;
+        }
+
+        var deleted = new Owner(owner, account.UserName ?? "");
+        if (deletion(deleted).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await InvitationsModel.RemoveThoseLeftWithoutAnOwner(db, owner, cancellationToken);
+        db.Users.Remove(account);
+        db.Enlist(deleted);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Success;
+    }
+
     public async Task<OwnerId?> FindByCredentials(
         Credentials credentials,
         CancellationToken cancellationToken

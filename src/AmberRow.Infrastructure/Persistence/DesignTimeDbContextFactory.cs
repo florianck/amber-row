@@ -12,6 +12,11 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<A
     {
         var options = new DbContextOptionsBuilder<AmberRowDbContext>();
         options.UseAmberRowDatabase(LocalConnectionString);
-        return new AmberRowDbContext(options.Options);
+        return new AmberRowDbContext(options.Options, new DomainEventDispatcher(new NoServices()));
+    }
+
+    private sealed class NoServices : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
     }
 }

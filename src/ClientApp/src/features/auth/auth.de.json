@@ -94,6 +94,7 @@
     "invitationLimitReached": "Du hast schon 3 offene Einladungen. Zieh eine zurück, um eine neue zu erstellen.",
     "invitationNotOpen": "Diese Einladung ist nicht mehr offen.",
     "recoveryCodeWrong": "Benutzername oder Wiederherstellungscode stimmt nicht.",
+    "deletionNotConfirmed": "Der Benutzername stimmt nicht. Tippe ihn genau so ein, wie er oben steht.",
     "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
   },
   "account": {
@@ -114,6 +115,14 @@
       "linkNotice": "Schick den Link jetzt an deinen Freund. Amber Row speichert ihn nicht und zeigt ihn dir nie wieder.",
       "copy": "Link kopieren",
       "copied": "Kopiert"
+    },
+    "invitedBy": "Eingeladen von {{sender}}",
+    "deletion": {
+      "heading": "Konto löschen",
+      "explanation": "Löscht dein Konto mit allen Barschränken, Flaschen und offenen Einladungen, sofort und endgültig. Tippe zur Bestätigung deinen Benutzernamen ein.",
+      "confirmation": "Benutzername zur Bestätigung",
+      "submit": "Endgültig löschen",
+      "submitting": "Wird gelöscht …"
     }
   }
 }

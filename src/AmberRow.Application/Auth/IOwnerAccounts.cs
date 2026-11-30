@@ -25,6 +25,12 @@ public interface IOwnerAccounts
         CancellationToken cancellationToken
     );
 
+    Task<Result> Delete(
+        OwnerId owner,
+        Func<Owner, Result> deletion,
+        CancellationToken cancellationToken
+    );
+
     Task<OwnerId?> FindByCredentials(Credentials credentials, CancellationToken cancellationToken);
 
     Task<OwnerProfile?> Find(OwnerId owner, CancellationToken cancellationToken);

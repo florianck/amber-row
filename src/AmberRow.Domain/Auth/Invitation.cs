@@ -17,7 +17,7 @@ public sealed class Invitation
 
     public InvitationId Id { get; private set; }
 
-    public OwnerId Sender { get; private set; }
+    public OwnerId? Sender { get; private set; }
 
     public InvitationTokenHash TokenHash { get; private set; } = new("");
 

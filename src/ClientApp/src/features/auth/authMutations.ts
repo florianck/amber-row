@@ -40,6 +40,13 @@ export const authMutations = {
       // The response carries the new recovery code, which must not outlive the screen that shows it.
       gcTime: 0,
     }),
+  deleteAccount: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: (username: string) => callApi(authApi.deleteAccount({ username })),
+      onSuccess: () => {
+        queryClient.clear();
+      },
+    }),
   signOut: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: () => callApi(authApi.signOut()),

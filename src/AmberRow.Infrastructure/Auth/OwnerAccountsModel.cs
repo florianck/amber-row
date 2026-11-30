@@ -54,4 +54,13 @@ internal static class OwnerAccountsModel
                 $"SELECT * FROM owners WHERE normalized_user_name = {normalizedUserName} FOR UPDATE"
             )
             .SingleOrDefaultAsync(cancellationToken);
+
+    public static Task<OwnerAccount?> LockOwner(
+        AmberRowDbContext db,
+        Guid id,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Users.FromSql($"SELECT * FROM owners WHERE id = {id} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
 }
