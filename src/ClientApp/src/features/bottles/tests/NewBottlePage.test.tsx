@@ -250,6 +250,8 @@ test.each([
   ["bottles.country-unknown", 400, "Wähle das Land aus der Liste."],
   ["bottles.cabinet-not-found", 404, "Diesen Barschrank gibt es nicht mehr."],
   ["bottles.text-too-long", 400, "Ein Text ist zu lang."],
+  ["photos.not-found", 404, "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch."],
+  ["photos.key-reused", 400, "Dieses Foto gehört schon zu einer anderen Flasche. Nimm bitte ein neues auf."],
   ["something.else", 500, "Das hat nicht geklappt. Versuch es bitte noch einmal."],
 ])("a refusal %s is explained", async (code, status, message) => {
   server.use(bottleHandlers.refusesAdding("c1", code, status));

@@ -143,6 +143,7 @@
     "unsupportedFormat": "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
     "tooLarge": "Das Foto ist zu groß. Es darf höchstens 4 MB haben.",
     "keyInvalid": "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch.",
+    "keyReused": "Dieses Foto gehört schon zu einer anderen Flasche. Nimm bitte ein neues auf.",
     "ofBottle": "Foto von {{name}}"
   },
   "suggestion": {

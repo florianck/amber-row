@@ -18,6 +18,8 @@ const problemMessages = {
   "photos.unsupported-format": "photo.unsupportedFormat",
   "photos.too-large": "photo.tooLarge",
   "photos.key-invalid": "photo.keyInvalid",
+  "photos.not-found": "photo.keyInvalid",
+  "photos.key-reused": "photo.keyReused",
 } as const;
 
 export type ProblemMessage = ProblemMessageOf<typeof problemMessages>;
