@@ -1,7 +1,6 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { AccountLink } from "../features/auth/AccountLink";
-import { onlyWhenSignedIn } from "../features/auth/authGuards";
-import { authQueries } from "../features/auth/authQueries";
+import { onlyWhenSignedIn, ownerToShow } from "../features/auth/authGuards";
 import { AddBottleButton } from "../features/bottles/AddBottleButton";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { CabinetShell } from "../features/cabinets/CabinetShell";
@@ -12,7 +11,7 @@ export const Route = createFileRoute("/cabinets/$cabinetId")({
   beforeLoad: ({ context }) => onlyWhenSignedIn(context.queryClient),
   loader: async ({ context, params }) => {
     const [owner] = await Promise.all([
-      context.queryClient.query(authQueries.me()),
+      ownerToShow(context.queryClient),
       openCabinet(context.queryClient, params.cabinetId),
       context.queryClient.query(cabinetQueries.list()),
     ]);
@@ -25,10 +24,10 @@ export const Route = createFileRoute("/cabinets/$cabinetId")({
 function Cabinet() {
   const { owner } = Route.useLoaderData();
   const { cabinetId } = Route.useParams();
-  return owner === null ? null : (
+  return (
     <CabinetShell
       cabinetId={cabinetId}
-      account={<AccountLink owner={owner} />}
+      account={owner === null ? null : <AccountLink owner={owner} />}
       addBottle={<AddBottleButton cabinetId={cabinetId} />}
     >
       <Outlet />

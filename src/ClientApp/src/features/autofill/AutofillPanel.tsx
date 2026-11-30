@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { AutofillAllowance } from "../../apiClient/generated/data-contracts";
 import { Button } from "../../components/button";
+import { useConnection } from "../../components/connection";
 import { retryAutofill, useAutofill } from "./autofill";
 import type { AutofillFlow } from "./autofillFlow";
 import { autofillQueries } from "./autofillQueries";
@@ -55,6 +56,26 @@ function Message({
   }
 }
 
+function Retry() {
+  const { t } = useTranslation("autofill");
+  const connection = useConnection();
+  return (
+    <div className="flex flex-col items-end">
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={connection.offline}
+        focusableWhenDisabled
+        aria-describedby={connection.describedBy}
+        onClick={retryAutofill}
+      >
+        {t("panel.retry")}
+      </Button>
+      {connection.hint}
+    </div>
+  );
+}
+
 function Lines({ title, hint }: { title: string; hint?: string }) {
   return (
     <>
@@ -91,11 +112,7 @@ export function AutofillPanel() {
         </output>
         {flow.status === "allowanceUsedUp" ? null : <Remaining allowance={allowance} />}
       </div>
-      {flow.status === "failed" ? (
-        <Button variant="ghost" size="sm" onClick={retryAutofill}>
-          {t("panel.retry")}
-        </Button>
-      ) : null}
+      {flow.status === "failed" ? <Retry /> : null}
     </section>
   );
 }
