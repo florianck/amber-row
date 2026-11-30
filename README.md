@@ -31,7 +31,7 @@ docker compose up --wait --build app
 
 Register the first Owner at `/sign-up` with the bootstrap code `local-bootstrap-code` (set by `AUTH_BOOTSTRAP_CODE` for the image, `Auth:BootstrapCode` in `appsettings.Development.json` for `dotnet watch`).
 
-The Anthropic stub answers with `dev/anthropic-stub/scenarios/<name>.json`, chosen by `ANTHROPIC_STUB_SCENARIO` (default `bottle-recognised`). The host ports are `POSTGRES_PORT`, `PHOTO_STORE_PORT`, `ANTHROPIC_STUB_PORT` and `APP_PORT`.
+The Anthropic stub answers with `dev/anthropic-stub/scenarios/<name>.json`, chosen by `ANTHROPIC_STUB_SCENARIO` (default `bottle-recognised`). The host ports are `POSTGRES_PORT`, `PHOTO_STORE_PORT`, `ANTHROPIC_STUB_PORT`, `APP_PORT` and `APP_NEXT_PORT`.
 
 ## Test it
 
@@ -40,6 +40,6 @@ dotnet test --solution AmberRow.slnx    # needs Docker for Testcontainers
 npm --prefix src/ClientApp test
 npm --prefix src/ClientApp run mutate   # StrykerJS on the feature lines changed since origin/main
 tools/mutation/mutate-diff.sh           # Stryker.NET on the Domain and Application files changed since origin/main
-docker compose up --wait --build app && npm --prefix src/ClientApp run e2e   # empties the Owners in the compose Postgres
+docker compose up --wait --build app app-next && npm --prefix src/ClientApp run e2e   # empties the Owners in the compose Postgres; app-next is the next build for the update prompt
 npm run gates -- files                  # the repository gates over every tracked file
 ```

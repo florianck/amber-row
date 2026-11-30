@@ -88,7 +88,7 @@ services:
       target: app
       args:
         BUILD_VERSION: ${BUILD_VERSION:-local}
-    environment:
+    environment: &app-environment
       ConnectionStrings__AmberRow: Host=postgres;Database=amberrow;Username=amberrow;Password=amberrow
       Auth__BootstrapCode: ${AUTH_BOOTSTRAP_CODE:-local-bootstrap-code}
       Anthropic__BaseUrl: http://anthropic-stub:4010
@@ -99,6 +99,20 @@ services:
       PhotoStore__PublicBaseUrl: http://localhost:${PHOTO_STORE_PORT:-9000}/photos
     ports:
       - ${APP_PORT:-8080}:8080
+    depends_on:
+      setup:
+        condition: service_started
+
+  app-next:
+    profiles: [app]
+    build:
+      context: .
+      target: app
+      args:
+        BUILD_VERSION: ${NEXT_BUILD_VERSION:-next}
+    environment: *app-environment
+    ports:
+      - ${APP_NEXT_PORT:-8081}:8080
     depends_on:
       setup:
         condition: service_started

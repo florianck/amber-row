@@ -231,8 +231,10 @@ jobs:
             migrate.tags=amber-row-migrate
             migrate.cache-from=type=gha,scope=migrate
             migrate.cache-to=type=gha,scope=migrate,mode=max
-      - name: Start Postgres, RustFS, the Anthropic stub and the production image
-        run: docker compose up --wait --wait-timeout 120 app
+            app-next.tags=amber-row-app-next
+            app-next.cache-from=type=gha,scope=app
+      - name: Start Postgres, RustFS, the Anthropic stub and two builds of the production image
+        run: docker compose up --wait --wait-timeout 120 app app-next
       - uses: actions/setup-node@v7
         with:
           node-version-file: src/ClientApp/.nvmrc
@@ -244,6 +246,22 @@ jobs:
         working-directory: src/ClientApp
       - run: npm run e2e
         working-directory: src/ClientApp
+      - name: Check with Lighthouse that the production image is installable
+        working-directory: src/ClientApp
+        env:
+          # renovate: datasource=npm depName=lighthouse
+          LIGHTHOUSE_VERSION: 13.6.0
+        run: |
+          chrome=$(node --input-type=module --eval 'import { chromium } from "@playwright/test"; console.log(chromium.executablePath());')
+          npx --yes "lighthouse@$LIGHTHOUSE_VERSION" http://localhost:8080/ \
+            --config-path=e2e/lighthouse/installability.config.ts \
+            --chrome-path="$chrome" \
+            --chrome-flags="--headless=new --no-sandbox" \
+            --output=json --output-path="$RUNNER_TEMP/lighthouse.json" --quiet
+          if ! jq --exit-status '.audits["installable-manifest"].score == 1' "$RUNNER_TEMP/lighthouse.json" > /dev/null; then
+            echo "::error title=Not installable::$(jq --raw-output '.audits["installable-manifest"] | .displayValue // .errorMessage' "$RUNNER_TEMP/lighthouse.json")"
+            exit 1
+          fi
       - name: Show the service logs
         if: failure()
         run: docker compose logs
@@ -414,6 +432,7 @@ jobs:
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
           SOURCE_MAP_URL_PREFIX: "~/assets"
+          BUILD_VERSION: ${{ github.sha }}
         run: |
           npm ci
           npx vite build --sourcemap hidden
