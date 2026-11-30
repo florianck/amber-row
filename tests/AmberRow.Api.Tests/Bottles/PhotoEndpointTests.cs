@@ -194,6 +194,37 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
         );
     }
 
+    [Fact]
+    public async Task Bottles_without_photos_work_while_no_photo_store_is_configured()
+    {
+        await using var app = await postgres.StartProductionApp(
+            [new("Auth:BootstrapCode", AmberRowApp.BootstrapCode)],
+            _ => { }
+        );
+        using var florian = app.CreateClient(new() { BaseAddress = new("https://localhost") });
+        (
+            await florian.PostAsJsonAsync(
+                Uri("/api/auth/register"),
+                new
+                {
+                    username = "florian",
+                    password = Password,
+                    bootstrapCode = AmberRowApp.BootstrapCode,
+                },
+                Cancellation
+            )
+        ).EnsureSuccessStatusCode();
+        var cabinet = await CreateCabinet(florian);
+
+        using var added = await florian.PostAsJsonAsync(
+            Uri($"/api/cabinets/{cabinet}/bottles"),
+            new { name = "Monkey 47", spiritCategory = "gin" },
+            Cancellation
+        );
+
+        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+    }
+
     private static Uri Uri(string path) => new(path, UriKind.Relative);
 
     private static async Task<HttpResponseMessage> Upload(
