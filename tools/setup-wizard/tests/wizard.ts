@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,6 +9,17 @@ export type Run = { status: number | null; stdout: string; stderr: string; calls
 
 const wizardDirectory = join(import.meta.dirname, "..");
 const fakes = join(import.meta.dirname, "fakes");
+
+const linesOf = (file: string): string[] => {
+  try {
+    return readFileSync(file, "utf8").split("\n").filter(Boolean);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+};
 
 export const newHome = (): string => mkdtempSync(join(tmpdir(), "setup-wizard-"));
 
@@ -41,12 +52,7 @@ export const runWizard = (
     child.stderr.on("data", (chunk) => (stderr += chunk));
     child.stdin.end(input);
     child.on("close", (status) => {
-      const calls = existsSync(callsFile)
-        ? readFileSync(callsFile, "utf8")
-            .split("\n")
-            .filter(Boolean)
-            .map((line) => JSON.parse(line) as Call)
-        : [];
+      const calls = linesOf(callsFile).map((line) => JSON.parse(line) as Call);
       resolve({ status, stdout, stderr, calls, home, stateFile });
     });
   });

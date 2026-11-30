@@ -1,12 +1,23 @@
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
+
+const readLines = (file) => {
+  try {
+    return readFileSync(file, "utf8").split("\n").filter(Boolean);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+};
 
 export const runFake = (path) => {
   const name = basename(path);
   const args = process.argv.slice(2);
   const stdin = process.stdin.isTTY ? "" : readFileSync(0, "utf8");
   const calls = process.env.FAKE_CALLS;
-  const previous = existsSync(calls) ? readFileSync(calls, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const previous = readLines(calls).map((line) => JSON.parse(line));
   appendFileSync(calls, `${JSON.stringify({ name, args, stdin })}\n`);
   const command = [name, ...args].join(" ");
   const replies = JSON.parse(readFileSync(process.env.FAKE_REPLIES, "utf8"));
