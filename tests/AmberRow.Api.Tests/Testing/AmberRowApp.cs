@@ -9,6 +9,8 @@ public sealed class AmberRowApp(string connectionString) : WebApplicationFactory
 
     public string ConnectionString => connectionString;
 
+    public string? WebRoot { get; init; }
+
     public HttpClient CreateBrowser() =>
         CreateClient(
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
@@ -18,5 +20,9 @@ public sealed class AmberRowApp(string connectionString) : WebApplicationFactory
     {
         builder.UseSetting("ConnectionStrings:AmberRow", connectionString);
         builder.UseSetting("Auth:BootstrapCode", BootstrapCode);
+        if (WebRoot is not null)
+        {
+            builder.UseSetting(WebHostDefaults.WebRootKey, WebRoot);
+        }
     }
 }

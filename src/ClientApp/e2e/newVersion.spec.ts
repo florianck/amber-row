@@ -24,9 +24,6 @@ test.afterEach(async ({ page }, testInfo) => {
   );
 });
 
-// The browser installs the new version, with its whole precache, before it reports it waiting; CI runners need more than the default 5 s.
-const theNewVersionInstalls = 15_000;
-
 function runningBuild(page: Page) {
   return page.locator('meta[name="build-version"]');
 }
@@ -71,9 +68,7 @@ test("a new version waits until the Owner taps Neu laden, so a half-filled form 
   await returnToTheApp(page);
   debugSw54.push(`[DEBUG-sw54] ${new Date().toISOString()} returned to the app`);
 
-  await expect(page.getByRole("status")).toHaveText("Neue Version verfügbarNeu laden", {
-    timeout: theNewVersionInstalls,
-  });
+  await expect(page.getByRole("status")).toHaveText("Neue Version verfügbarNeu laden");
   await expect(page.getByLabel("Benutzername")).toHaveValue("florian");
   await expect(runningBuild(page)).toHaveAttribute("content", currentVersion);
 
