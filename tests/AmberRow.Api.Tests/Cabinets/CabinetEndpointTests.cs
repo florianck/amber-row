@@ -144,6 +144,58 @@ public sealed class CabinetEndpointTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task An_Owner_deletes_a_Cabinet_with_its_Bottles()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var id = (await Json(await Create(florian, "Zuhause"))).GetProperty("id").GetGuid();
+        var bottle = (
+            await Json(
+                await florian.PostAsJsonAsync(
+                    Uri($"/api/cabinets/{id}/bottles"),
+                    new { name = "Metaxa 12 Stars", spiritCategory = "brandy-and-cognac" },
+                    Cancellation
+                )
+            )
+        )
+            .GetProperty("id")
+            .GetGuid();
+
+        using var deleted = await florian.DeleteAsync(Uri($"/api/cabinets/{id}"), Cancellation);
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await AssertProblem(
+            await florian.GetAsync(Uri($"/api/cabinets/{id}"), Cancellation),
+            HttpStatusCode.NotFound,
+            "cabinets.not-found"
+        );
+        await AssertProblem(
+            await florian.GetAsync(Uri($"/api/bottles/{bottle}"), Cancellation),
+            HttpStatusCode.NotFound,
+            "bottles.not-found"
+        );
+    }
+
+    [Fact]
+    public async Task Another_Owners_Cabinet_cannot_be_deleted()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        using var niko = await SignedInInvitedOwner(app, florian, "niko");
+        var florians = (await Json(await Create(florian, "Zuhause"))).GetProperty("id").GetGuid();
+
+        await AssertProblem(
+            await niko.DeleteAsync(Uri($"/api/cabinets/{florians}"), Cancellation),
+            HttpStatusCode.NotFound,
+            "cabinets.not-found"
+        );
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await florian.GetAsync(Uri($"/api/cabinets/{florians}"), Cancellation)).StatusCode
+        );
+    }
+
+    [Fact]
     public async Task Only_a_signed_in_Owner_reaches_Cabinets()
     {
         await using var app = await postgres.StartApp();
@@ -166,6 +218,11 @@ public sealed class CabinetEndpointTests(PostgresServer postgres)
         );
         await AssertProblem(
             await Rename(stranger, Guid.NewGuid(), "Zuhause"),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await stranger.DeleteAsync(Uri($"/api/cabinets/{Guid.NewGuid()}"), Cancellation),
             HttpStatusCode.Unauthorized,
             "auth.signed-out"
         );

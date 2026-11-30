@@ -35,6 +35,8 @@ export const cabinetHandlers = {
         ? HttpResponse.json<Cabinet>({ id: params.id, name: body.name })
         : problem(400, "cabinets.name-required");
     }),
+  deletes: (id: string) => http.delete(`*/api/cabinets/${id}`, () => new HttpResponse(null, { status: 204 })),
+  refusesDeletion: (id: string) => http.delete(`*/api/cabinets/${id}`, () => problem(404, "cabinets.not-found")),
   refusesRename: (id: string, code: string) =>
     http.patch(`*/api/cabinets/${id}`, () => problem(code === "cabinets.not-found" ? 404 : 400, code)),
 };

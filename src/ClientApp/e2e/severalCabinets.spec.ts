@@ -38,12 +38,12 @@ test("an Owner creates a second Cabinet, switches between both and renames one",
   await page.getByRole("button", { name: "Zuhause" }).click();
   await sheet.getByRole("link", { name: "Einstellungen von „Zuhause“" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Barschrank „Zuhause“" })).toBeVisible();
-  await page.getByLabel("Name").fill(" ");
+  await page.getByLabel("Name", { exact: true }).fill(" ");
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription(
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveAccessibleDescription(
     "Höchstens 40 Zeichen. Gib dem Barschrank einen Namen.",
   );
-  await page.getByLabel("Name").fill("Wohnzimmer");
+  await page.getByLabel("Name", { exact: true }).fill("Wohnzimmer");
   await page.getByRole("button", { name: "Speichern" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Wohnzimmer" })).toBeVisible();
