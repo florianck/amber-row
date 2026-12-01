@@ -156,7 +156,7 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     {
         var photo = (await Store(Jpeg)).Succeeded();
 
-        var added = (await Add(photo.Value)).Succeeded();
+        var added = (await Add(photo)).Succeeded();
 
         Assert.Equal(photo, added.Photo);
         Assert.Equal(photo, (await Find(added.Id)).Succeeded().Photo);
@@ -172,28 +172,23 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Null(Assert.Single((await InHome()).Succeeded()).Photo);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("0123456789abcdef0123456789abcde")]
-    [InlineData("0123456789abcdef0123456789abcdef0")]
-    [InlineData("0123456789ABCDEF0123456789ABCDEF")]
-    [InlineData("../other-bucket/0123456789abcdef")]
-    public async Task A_Bottle_refuses_a_photo_key_the_store_never_handed_out(string key)
+    [Fact]
+    public async Task A_Bottle_refuses_a_photo_key_that_is_not_in_the_photo_store()
     {
-        var refused = (await Add(key)).Failed();
+        var refused = (await Add(PhotoKey.NewRandom())).Failed();
 
-        Assert.Equal("photos.key-invalid", refused.Code);
-        Assert.Equal(ErrorKind.Invalid, refused.Kind);
+        Assert.Equal("photos.not-found", refused.Code);
+        Assert.Empty((await InHome()).Succeeded());
     }
 
     [Fact]
     public async Task Replacing_the_photo_puts_the_new_key_on_the_Bottle_and_keeps_the_old_object()
     {
         var first = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(first.Value)).Succeeded();
+        var bottle = (await Add(first)).Succeeded();
         var second = (await Store(Png)).Succeeded();
 
-        var replaced = (await ReplacePhoto(bottle.Id, second.Value)).Succeeded();
+        var replaced = (await ReplacePhoto(bottle.Id, second)).Succeeded();
 
         Assert.Equal(second, replaced.Photo);
         Assert.Equal(second, (await Find(bottle.Id)).Succeeded().Photo);
@@ -209,7 +204,7 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     public async Task Editing_a_Bottle_keeps_its_photo()
     {
         var photo = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(photo.Value)).Succeeded();
+        var bottle = (await Add(photo)).Succeeded();
 
         var edited = (
             await host.Use<Bottles, Result<BottleDetails>>(bottles =>
@@ -239,19 +234,31 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         var bottle = (await Add(photo: null)).Succeeded();
         var photo = (await Store(Jpeg)).Succeeded();
 
-        Assert.Equal(photo, (await ReplacePhoto(bottle.Id, photo.Value)).Succeeded().Photo);
+        Assert.Equal(photo, (await ReplacePhoto(bottle.Id, photo)).Succeeded().Photo);
     }
 
     [Fact]
-    public async Task Replacing_refuses_an_invalid_key_and_keeps_the_photo()
+    public async Task Replacing_refuses_a_key_that_is_not_in_the_photo_store_and_keeps_the_photo()
     {
         var photo = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(photo.Value)).Succeeded();
+        var bottle = (await Add(photo)).Succeeded();
 
-        var refused = (await ReplacePhoto(bottle.Id, "not-a-key")).Failed();
+        var refused = (await ReplacePhoto(bottle.Id, PhotoKey.NewRandom())).Failed();
 
-        Assert.Equal("photos.key-invalid", refused.Code);
+        Assert.Equal("photos.not-found", refused.Code);
         Assert.Equal(photo, (await Find(bottle.Id)).Succeeded().Photo);
+    }
+
+    [Fact]
+    public async Task Replacing_refuses_the_key_the_Bottle_already_has()
+    {
+        var photo = (await Store(Jpeg)).Succeeded();
+        var bottle = (await Add(photo)).Succeeded();
+
+        var refused = (await ReplacePhoto(bottle.Id, photo)).Failed();
+
+        Assert.Equal("photos.key-reused", refused.Code);
+        Assert.Equal(ErrorKind.Invalid, refused.Kind);
     }
 
     [Fact]
@@ -274,8 +281,8 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         var photo = (await Store(Jpeg)).Succeeded();
         host.SignIn(niko);
 
-        var refused = (await ReplacePhoto(bottle.Id, photo.Value)).Failed();
-        var unknown = (await ReplacePhoto(BottleId.NewRandom(), photo.Value)).Failed();
+        var refused = (await ReplacePhoto(bottle.Id, photo)).Failed();
+        var unknown = (await ReplacePhoto(BottleId.NewRandom(), photo)).Failed();
 
         Assert.Equal("bottles.not-found", refused.Code);
         Assert.Equal("bottles.not-found", unknown.Code);
@@ -286,7 +293,7 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     private Task<Result<PhotoKey>> Store(byte[] upload) =>
         host.Use<Bottles, Result<PhotoKey>>(bottles => bottles.StorePhoto(upload, Cancellation));
 
-    private Task<Result<BottleDetails>> Add(string? photo) =>
+    private Task<Result<BottleDetails>> Add(PhotoKey? photo) =>
         host.Use<Bottles, Result<BottleDetails>>(bottles =>
             bottles.Add(
                 Home,
@@ -300,7 +307,7 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
             )
         );
 
-    private Task<Result<BottleDetails>> ReplacePhoto(BottleId bottle, string photo) =>
+    private Task<Result<BottleDetails>> ReplacePhoto(BottleId bottle, PhotoKey photo) =>
         host.Use<Bottles, Result<BottleDetails>>(bottles =>
             bottles.ReplacePhoto(bottle, photo, Cancellation)
         );

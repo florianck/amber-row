@@ -106,7 +106,7 @@ public sealed class PhotoSweepTests(AmberRowTestHost host) : IAsyncLifetime
         var replacement = await Store();
         (
             await host.Use<Bottles, Result<BottleDetails>>(bottles =>
-                bottles.ReplacePhoto(kept, replacement.Value, Cancellation)
+                bottles.ReplacePhoto(kept, replacement, Cancellation)
             )
         ).Succeeded();
         var ofADeletedBottle = await Store();
@@ -157,7 +157,7 @@ public sealed class PhotoSweepTests(AmberRowTestHost host) : IAsyncLifetime
                     {
                         Name = "Metaxa 12 Stars",
                         SpiritCategory = SpiritCategory.BrandyAndCognac,
-                        Photo = photo.Value,
+                        Photo = photo,
                     },
                     Cancellation
                 )

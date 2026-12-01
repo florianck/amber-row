@@ -98,6 +98,22 @@ public sealed class CabinetTests(AmberRowTestHost host) : IAsyncLifetime
         );
     }
 
+    [Fact]
+    public async Task Cabinets_are_listed_in_reading_order_whatever_the_case_and_accents()
+    {
+        host.SignIn(Florian);
+        (await Create("Zuhause")).Succeeded();
+        (await Create("ärmelkanal")).Succeeded();
+        (await Create("bar")).Succeeded();
+        (await Create("Arbeit")).Succeeded();
+
+        Assert.Equal(
+            ["Arbeit", "ärmelkanal", "bar", "Zuhause"],
+            (await Use(cabinets => cabinets.All(Cancellation))).Select(cabinet => cabinet.Name),
+            StringComparer.Ordinal
+        );
+    }
+
     [Theory]
     [InlineData("  Zuhause ", "Zuhause")]
     [InlineData("Bar im Keller", "Bar im Keller")]

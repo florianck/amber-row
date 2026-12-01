@@ -28,6 +28,19 @@ internal sealed class S3PhotoStore(PhotoStoreOptions options) : IPhotoStore, IDi
         await client.Value.PutObjectAsync(request, cancellationToken);
     }
 
+    public async Task<bool> Exists(PhotoKey key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.Value.GetObjectMetadataAsync(Bucket(), key.Value, cancellationToken);
+            return true;
+        }
+        catch (AmazonS3Exception missing) when (missing.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
     public async Task<Photo?> Read(PhotoKey key, CancellationToken cancellationToken)
     {
         try

@@ -271,14 +271,12 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
             )
         ).Succeeded();
 
-    private async Task<string> StorePhoto(byte[] photo) =>
+    private async Task<PhotoKey> StorePhoto(byte[] photo) =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>
                 bottles.StorePhoto(photo, Cancellation)
             )
-        )
-            .Succeeded()
-            .Value;
+        ).Succeeded();
 
     private sealed record PrintedPage(
         string Heading,

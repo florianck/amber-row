@@ -187,6 +187,26 @@ public sealed class InvitationEndpointTests(PostgresServer postgres)
             HttpStatusCode.Conflict,
             "auth.username-taken"
         );
+        Assert.Equal(
+            "open",
+            Assert
+                .Single((await Invitations(florian)).EnumerateArray())
+                .GetProperty("status")
+                .GetString()
+        );
+    }
+
+    [Fact]
+    public async Task A_taken_username_with_an_unknown_Invitation_is_refused_for_the_Invitation()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        await AssertProblem(
+            await Register(app.CreateBrowser(), "florian", invitationToken: "made-up-token"),
+            HttpStatusCode.Forbidden,
+            "auth.invitation-unknown"
+        );
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

@@ -50,7 +50,12 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         claude = await FakeClaude.Start();
         claude.Answer = FakeClaude.Recognising(ClaudeAnswerMarker);
         factory = await postgres.StartProductionApp(
-            [new("Auth:BootstrapCode", BootstrapCode), .. photoStore.Settings, .. claude.Settings],
+            [
+                new("Auth:BootstrapCode", BootstrapCode),
+                new("Logging:Console:FormatterOptions:IncludeScopes", "true"),
+                .. photoStore.Settings,
+                .. claude.Settings,
+            ],
             services =>
                 services
                     .AddSingleton<CapturedConsole>()
@@ -81,6 +86,23 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
 
         var log = string.Join(Environment.NewLine, Console().Lines);
         Assert.All(secrets, secret => Assert.DoesNotContain(secret, log, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_captured_log_includes_scopes_so_nothing_hides_in_them()
+    {
+        var logger = Factory.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Scoped");
+
+        using (logger.BeginScope("scope-marker-5150"))
+        {
+            logger.Log(LogLevel.Warning, default, "Inside a scope.", exception: null, (state, _) =>
+                state
+            );
+        }
+
+        Assert.Contains(Console().Lines, line =>
+            line.Contains("scope-marker-5150", StringComparison.Ordinal)
+        );
     }
 
     public async ValueTask DisposeAsync()
@@ -341,9 +363,10 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
             cancellationToken
         );
         added.EnsureSuccessStatusCode();
+        var replacement = await DriveThePhotoUploads(client);
         using var replaced = await client.PutAsJsonAsync(
             new Uri($"{added.Headers.Location}/photo", UriKind.Relative),
-            new { Key = photo },
+            new { Key = replacement },
             cancellationToken
         );
         replaced.EnsureSuccessStatusCode();

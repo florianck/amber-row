@@ -1,5 +1,7 @@
 namespace AmberRow.Application.Tests.Menus;
 
+using System.Globalization;
+using System.Text.RegularExpressions;
 using AmberRow.Application.Auth;
 using AmberRow.Application.Bottles;
 using AmberRow.Application.Cabinets;
@@ -170,6 +172,40 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_Menu_shows_exactly_the_Bottles_the_Owner_sees_as_on_the_Menu()
+    {
+        await Add(Draft("Lagavulin 16", SpiritCategory.Whisky));
+        await Edit(
+            await Add(Draft("Port Ellen 1979", SpiritCategory.Whisky)),
+            new BottleChanges { OffMenu = true }
+        );
+        await Edit(
+            await Add(Draft("Talisker 10", SpiritCategory.Whisky)),
+            new BottleChanges { Finished = true }
+        );
+        await Edit(
+            await Add(Draft("Monkey 47", SpiritCategory.Gin)),
+            new BottleChanges { Finished = true, OffMenu = true }
+        );
+        var onMenuForTheOwner = (
+            await host.Use<Bottles, Result<BottleSummary[]>>(bottles =>
+                bottles.InCabinet(Home, Cancellation)
+            )
+        )
+            .Succeeded()
+            .Where(bottle => bottle.OnMenu)
+            .Select(bottle => bottle.Id);
+        host.SignOut();
+
+        var menu = (await MenuOf(Home)).Succeeded();
+
+        Assert.Equal(
+            onMenuForTheOwner,
+            menu.Sections.SelectMany(section => section.Bottles).Select(bottle => bottle.Id)
+        );
+    }
+
+    [Fact]
     public async Task A_Bottle_back_on_the_Menu_is_shown_again()
     {
         var bottle = await Add(Draft("Lagavulin 16", SpiritCategory.Whisky));
@@ -277,9 +313,55 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     {
         var qrCode = (await LinkTo(Home)).Succeeded().QrCode;
 
-        // The 64-character link needs QR version 5 at ECC M: 37 modules, plus 4 quiet ones on each side.
-        Assert.Equal(45, qrCode.Size);
-        Assert.StartsWith("M4,4h", qrCode.Path, StringComparison.Ordinal);
+        var (left, top, right, bottom) = DarkModuleBounds(qrCode.Path);
+
+        Assert.Equal(4, left);
+        Assert.Equal(4, top);
+        Assert.Equal(4, qrCode.Size - right);
+        Assert.Equal(4, qrCode.Size - bottom);
+    }
+
+    private static (int Left, int Top, int Right, int Bottom) DarkModuleBounds(string path)
+    {
+        var (x, y, startX, startY) = (0, 0, 0, 0);
+        var (left, top, right, bottom) = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
+        foreach (
+            Match command in Regex.Matches(
+                path,
+                @"(?<command>[MhvzZ])\s*(?<first>-?\d+)?(?:,(?<second>-?\d+))?",
+                RegexOptions.ExplicitCapture,
+                TimeSpan.FromSeconds(1)
+            )
+        )
+        {
+            var first = command.Groups["first"].Success
+                ? int.Parse(command.Groups["first"].Value, CultureInfo.InvariantCulture)
+                : 0;
+            switch (command.Groups["command"].Value)
+            {
+                case "M":
+                    (x, y) = (
+                        first,
+                        int.Parse(command.Groups["second"].Value, CultureInfo.InvariantCulture)
+                    );
+                    (startX, startY) = (x, y);
+                    break;
+                case "h":
+                    x += first;
+                    break;
+                case "v":
+                    y += first;
+                    break;
+                default:
+                    (x, y) = (startX, startY);
+                    break;
+            }
+
+            (left, top) = (Math.Min(left, x), Math.Min(top, y));
+            (right, bottom) = (Math.Max(right, x), Math.Max(bottom, y));
+        }
+
+        return (left, top, right, bottom);
     }
 
     [Fact]
@@ -349,14 +431,12 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
             )
         ).Succeeded();
 
-    private async Task<string> StorePhoto() =>
+    private async Task<PhotoKey> StorePhoto() =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>
                 bottles.StorePhoto(TinyJpeg, Cancellation)
             )
-        )
-            .Succeeded()
-            .Value;
+        ).Succeeded();
 
     private static readonly byte[] TinyJpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
 

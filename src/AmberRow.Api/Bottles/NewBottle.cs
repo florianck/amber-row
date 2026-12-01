@@ -1,5 +1,6 @@
 namespace AmberRow.Api.Bottles;
 
+using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 
 internal sealed record NewBottle
@@ -28,20 +29,25 @@ internal sealed record NewBottle
 
     public BottleTexts[] Texts { get; init; } = [];
 
-    public BottleDraft ToDraft() =>
-        new()
-        {
-            Name = Name,
-            Producer = Producer,
-            SpiritCategory = SpiritCategory?.ToDomain(),
-            Style = Style,
-            Country = Country,
-            Region = Region,
-            AgeInYears = AgeInYears,
-            AlcoholByVolume = AlcoholByVolume,
-            VolumeInMillilitres = VolumeInMillilitres,
-            PrivateNote = PrivateNote,
-            Photo = Photo,
-            Texts = [.. Texts.Select(texts => texts.ToDomain())],
-        };
+    public Result<BottleDraft> ToDraft()
+    {
+        PhotoKey? photo = null;
+        return Photo is not null && PhotoKey.Parse(Photo).IsFailure(out var invalid, out photo)
+            ? invalid
+            : new BottleDraft
+            {
+                Name = Name,
+                Producer = Producer,
+                SpiritCategory = SpiritCategory,
+                Style = Style,
+                Country = Country,
+                Region = Region,
+                AgeInYears = AgeInYears,
+                AlcoholByVolume = AlcoholByVolume,
+                VolumeInMillilitres = VolumeInMillilitres,
+                PrivateNote = PrivateNote,
+                Photo = photo,
+                Texts = [.. Texts.Select(texts => texts.ToDomain())],
+            };
+    }
 }

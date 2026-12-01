@@ -1,6 +1,6 @@
 namespace AmberRow.Api.Autofill;
 
-using AmberRow.Application.Autofill;
+using AmberRow.Domain.Autofill;
 
 internal static class AutofillServices
 {
@@ -9,9 +9,9 @@ internal static class AutofillServices
         IConfiguration configuration
     ) =>
         services.AddSingleton(
-            new AutofillSettings(
-                configuration.GetValue("Autofill:Allowance", AutofillSettings.DefaultAllowance),
-                configuration.GetValue("Autofill:Budget", AutofillSettings.DefaultBudget)
+            new AutofillLimits(
+                configuration.GetValue("Autofill:Allowance", AutofillLimits.DefaultAllowance),
+                configuration.GetValue("Autofill:Budget", AutofillLimits.DefaultBudget)
             )
         );
 }
