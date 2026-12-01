@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { migrate } from "./migration.ts";
 import { neonApiUrl } from "./neon.ts";
 import { deployPreview, type PreviewSettings, removePreview } from "./preview.ts";
 import {
@@ -14,6 +15,7 @@ import { smokeCheck } from "./smokeCheck.ts";
 
 const usage =
   "usage: npm run deploy -- check-configuration deploy|backup|photo-sweep|preview" +
+  " | migrate --migration-bundle <path>" +
   " | smoke-check --base-url <url> --expected-version <version> [--attempts <n>]" +
   " | prune-images --current <deployment> [--previous <deployment>] [--dry-run]" +
   " | deploy-preview --pull-request <n> --commit <sha> --source <checkout> --migration-bundle <path> --migration-runtime <image>" +
@@ -82,6 +84,14 @@ switch (command) {
       console.log(`::error title=${label} configuration incomplete::Missing for ${workflow}: ${missing.join(", ")}`);
       process.exitCode = 1;
     }
+    break;
+  }
+  case "migrate": {
+    const { values } = parseArgs({ args, options: { "migration-bundle": { type: "string" } } });
+    process.exitCode = migrate(
+      required(values["migration-bundle"], "--migration-bundle"),
+      environment("NEON_DIRECT_CONNECTION_STRING"),
+    );
     break;
   }
   case "smoke-check": {
