@@ -41,12 +41,23 @@ describe("the production deploy job", () => {
   });
 
   test("deploys, then migrates, then promotes, with nothing that lets a failed migration through", () => {
-    const migrate = steps.findIndex((step) => (step.run ?? "").includes("efbundle\" --connection"));
+    const migrate = stepIndex("migrate");
 
     assert.ok(stepIndex("deploy") < migrate && migrate < stepIndex("promote"));
     for (const step of steps.slice(migrate, stepIndex("promote") + 1)) {
       assert.equal(step.if, "steps.configuration.outputs.configured == 'true'");
     }
+  });
+
+  test("migrates through the deploy tool, which keeps the database password out of every command line", () => {
+    const migrate = steps[stepIndex("migrate")];
+
+    assert.equal(migrate?.run, 'node tools/deploy/src/cli.ts migrate --migration-bundle "$RUNNER_TEMP/migration-bundle/efbundle"');
+    assert.match(migrate?.env?.["NEON_DIRECT_CONNECTION_STRING"] ?? "", /secrets\.NEON_DIRECT_CONNECTION_STRING/u);
+    assert.deepEqual(
+      steps.filter((step) => /--connection\s+"?\$NEON/u.test(step.run ?? "")),
+      [],
+    );
   });
 
   test("uploads the PWA source maps after the promotion only when the Sentry auth token exists", () => {
