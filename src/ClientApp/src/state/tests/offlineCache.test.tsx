@@ -1,6 +1,6 @@
 import { type QueryClient, useIsRestoring } from "@tanstack/react-query";
 import { PersistQueryClientProvider, persistQueryClientSave } from "@tanstack/react-query-persist-client";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { createTestQueryClient } from "../../testing/createTestQueryClient";
 import { offlineCache } from "../offlineCache";
@@ -27,6 +27,8 @@ async function persisting(queryClient: QueryClient) {
     </PersistQueryClientProvider>,
   );
   await screen.findByText("restored");
+  await act(() => Promise.resolve());
+  expect(queryClient.getQueryCache().hasListeners()).toBe(true);
   return rendered;
 }
 
