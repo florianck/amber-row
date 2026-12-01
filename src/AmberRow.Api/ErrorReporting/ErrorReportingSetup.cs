@@ -13,12 +13,12 @@ internal static class ErrorReportingSetup
     {
         var sentry = builder.Configuration.GetSection("Sentry");
         var settings = new ErrorReportingSettings(
-            string.IsNullOrWhiteSpace(sentry["Dsn"]) ? null : sentry["Dsn"],
+            DsnOrNull(sentry["PwaDsn"]),
             sentry["Environment"] ?? builder.Environment.EnvironmentName,
             sentry["Release"] ?? BuildVersionSource.Current.Value
         );
         builder.Services.AddSingleton(settings);
-        if (settings.Dsn is { } dsn)
+        if (DsnOrNull(sentry["Dsn"]) is { } dsn)
         {
             builder.WebHost.UseSentry(options =>
             {
@@ -39,6 +39,8 @@ internal static class ErrorReportingSetup
         }
         return builder;
     }
+
+    private static string? DsnOrNull(string? dsn) => string.IsNullOrWhiteSpace(dsn) ? null : dsn;
 
     private static SentryEvent WithoutQueryString(SentryEvent sentryEvent, SentryHint hint)
     {

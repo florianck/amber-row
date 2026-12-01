@@ -1,0 +1,6 @@
+neon projects get <id>
+
+Get a project
+
+Global options: see neon --help
+

@@ -1,0 +1,10 @@
+neon branches delete <id|name>
+
+Delete a branch
+
+Options:
+--project-id
+└────────────────>  Project ID [string]
+
+Global options: see neon --help
+

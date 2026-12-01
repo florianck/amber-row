@@ -1,0 +1,13 @@
+▲ vercel alias remove <alias> [options]
+Remove an alias using its hostname
+
+Options:
+  --confirm-name <NAME>  Approve the removal by naming the alias hostname
+  -y, --yes              Deprecated: use --confirm-name. Agents can't approve
+                         with --yes
+
+Global Options: See `vercel --help`
+
+Examples:
+  Remove an alias without a prompt, once a person approves
+    vercel alias remove my-api.vercel.app --confirm-name my-api.vercel.app

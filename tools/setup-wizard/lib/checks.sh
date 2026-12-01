@@ -36,6 +36,10 @@ vcr_images() {
   done
 }
 
+answers_without_login() {
+  [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "${1%/}/api/status")" == "200" ]]
+}
+
 sentry_dsn_in_eu() { [[ "$1" =~ ^https://[^@]+@[^/]+\.ingest\.de\.sentry\.io/[0-9]+$ ]]; }
 
 # reopen ADR "why" says which decision no longer holds.

@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Owner ticket #65: the age key pair, the first nightly backup and a restore rehearsal on Neon (ADR-0016).
 
-register_section backups "Backups and restore rehearsal" 5 gh jq age age-keygen neonctl docker npm
+register_section backups "Backups and restore rehearsal" 5 gh jq age age-keygen node npx docker npm
 BACKUPS_OWNS=(BACKUP_AGE_RECIPIENT)
 HANDLED_SETTINGS+=("${BACKUPS_OWNS[@]}")
 BACKUP_RETENTION_DAYS=30
@@ -62,26 +62,23 @@ _backups_first_backup() {
   fi
 }
 
-# The rehearsal runs the commands of the runbook, so a real recovery repeats what already worked once.
 _backups_restore_rehearsal() {
-  local project production database role branch restored current
+  local project database branch restored current
   project=$(recall NEON_PROJECT_ID)
-  production=$(recall NEON_PRODUCTION_BRANCH)
   database=$(recall NEON_DATABASE_NAME)
-  role=$(recall NEON_ROLE_NAME)
   branch="restore-$(date +%Y-%m-%d)"
   say "Following $RUNBOOK on the Neon branch $branch."
   (cd "$REPOSITORY_ROOT" && npm ci --silent)
   neonctl branches create --project-id "$project" --name "$branch" >/dev/null
   neonctl databases delete "$database" --project-id "$project" --branch "$branch" >/dev/null
-  neonctl databases create --project-id "$project" --name "$database" --owner-name "$role" --branch "$branch" >/dev/null
+  neonctl databases create --project-id "$project" --name "$database" --owner-name "$(recall NEON_ROLE_NAME)" --branch "$branch" >/dev/null
   restored=$(
-    DATABASE_CONNECTION_STRING="$(neonctl connection-string "$branch" --project-id "$project" --database-name "$database" --role-name "$role")" &&
+    DATABASE_CONNECTION_STRING="$(neon_connection_string "$branch")" &&
       export DATABASE_CONNECTION_STRING &&
       cd "$REPOSITORY_ROOT" && npm run --silent backup -- restore --run "$(recall BACKUP_RUN)" --identity "$(recall AGE_KEY_FILE)"
   )
   current=$(
-    DATABASE_CONNECTION_STRING="$(neonctl connection-string "$production" --project-id "$project" --database-name "$database" --role-name "$role")" &&
+    DATABASE_CONNECTION_STRING="$(neon_connection_string "$(recall NEON_PRODUCTION_BRANCH)")" &&
       export DATABASE_CONNECTION_STRING &&
       cd "$REPOSITORY_ROOT" && npm run --silent backup -- row-counts
   )
@@ -93,7 +90,7 @@ _backups_restore_rehearsal() {
     record_check backups "Restore rehearsal" fail "row counts differ"
   fi
   neonctl branches delete "$branch" --project-id "$project" >/dev/null
-  if neonctl branches list --project-id "$project" --output json | jq -e --arg b "$branch" '(if type == "array" then . else .branches end) | any(.name == $b)' >/dev/null; then
+  if neonctl branches list --project-id "$project" --output json | neon_items branches | jq -e --arg b "$branch" 'any(.[]; .name == $b)' >/dev/null; then
     record_check backups "Rehearsal branch deleted" fail "$branch still exists"
   else
     record_check backups "Rehearsal branch deleted" pass "$branch deleted"

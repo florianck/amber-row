@@ -57,6 +57,7 @@ main() {
     printf 'Install first: %s\n' "${missing% }" >&2
     return 1
   fi
+  [[ -d "$REPOSITORY_ROOT/node_modules/yaml" ]] || (cd "$REPOSITORY_ROOT" && npm ci --silent)
   start_wizard "Amber Row setup: ${chosen[*]}" "$total"
   for section in "${chosen[@]}"; do
     if (($# == 0)) && section_passed "$section"; then

@@ -15,6 +15,25 @@ neon_api() {
   printf '%s\n' "$answer"
 }
 
+# neonctl lists come as an array, or as an object holding the array under KEY.
+neon_items() { jq --arg key "$1" 'if type == "array" then . else .[$key] end'; }
+
+# neon_connection_string BRANCH [--pooled] prints the Npgsql connection string of the app's database and role on BRANCH.
+neon_connection_string() {
+  neonctl connection-string "$1" --project-id "$(recall NEON_PROJECT_ID)" --database-name "$(recall NEON_DATABASE_NAME)" \
+    --role-name "$(recall NEON_ROLE_NAME)" "${@:2}" | npgsql_from_uri
+}
+
+# preview_name host|branch|origins PREFIX PULL_REQUEST names a preview's parts as the preview workflow does.
+preview_name() {
+  node --input-type=module --eval '
+    import { previewBranchName, previewHost, previewOrigins } from "'"$REPOSITORY_ROOT"'/tools/deploy/src/preview.ts";
+    const [kind, prefix, pullRequest] = process.argv.slice(1);
+    const names = { host: () => previewHost(prefix, Number(pullRequest)), branch: () => previewBranchName(Number(pullRequest)), origins: () => previewOrigins(prefix) };
+    console.log(names[kind]());
+  ' "$@"
+}
+
 # npgsql_from_uri < postgresql://user:password@host/database?options prints the Npgsql form, as the preview workflow does.
 npgsql_from_uri() {
   node --input-type=module --eval '

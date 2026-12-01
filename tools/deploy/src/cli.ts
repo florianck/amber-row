@@ -8,7 +8,7 @@ import {
   readPreviewSettings,
   readProductionSettings,
   type Workflow,
-} from "./productionConfiguration.ts";
+} from "./workflowSettings.ts";
 import { pruneImages } from "./pruneImages.ts";
 import { smokeCheck } from "./smokeCheck.ts";
 
@@ -16,7 +16,7 @@ const usage =
   "usage: npm run deploy -- check-configuration deploy|backup|photo-sweep|preview" +
   " | smoke-check --base-url <url> --expected-version <version> [--attempts <n>]" +
   " | prune-images --current <deployment> [--previous <deployment>] [--dry-run]" +
-  " | deploy-preview --pull-request <n> --commit <sha> --migration-bundle <path>" +
+  " | deploy-preview --pull-request <n> --commit <sha> --source <checkout> --migration-bundle <path> --migration-runtime <image>" +
   " | remove-preview --pull-request <n>";
 
 const required = (value: string | undefined, name: string): string => {
@@ -115,12 +115,20 @@ switch (command) {
   case "deploy-preview": {
     const { values } = parseArgs({
       args,
-      options: { "pull-request": { type: "string" }, commit: { type: "string" }, "migration-bundle": { type: "string" } },
+      options: {
+        "pull-request": { type: "string" },
+        commit: { type: "string" },
+        source: { type: "string" },
+        "migration-bundle": { type: "string" },
+        "migration-runtime": { type: "string" },
+      },
     });
     await deployPreview(previewSettings(), {
       pullRequest: pullRequestNumber(values["pull-request"]),
       commit: required(values.commit, "--commit"),
+      checkout: required(values.source, "--source"),
       migrationBundle: required(values["migration-bundle"], "--migration-bundle"),
+      migrationRuntime: required(values["migration-runtime"], "--migration-runtime"),
     });
     break;
   }

@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+import { runFake } from "./fakeCli.js";
+
+const [yes, packageAtVersion = "", ...args] = process.argv.slice(2);
+const at = packageAtVersion.lastIndexOf("@");
+if (yes !== "--yes" || at <= 0) {
+  process.stderr.write(`the fake npx runs only npx --yes <package>@<version>, not ${process.argv.slice(2).join(" ")}\n`);
+  process.exit(2);
+}
+runFake(packageAtVersion.slice(0, at), args, packageAtVersion.slice(at + 1));

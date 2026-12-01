@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { problemsOf } from "../cliHelp.ts";
 
 const args = process.argv.slice(2);
+const problems = problemsOf({ cli: "vercel", args });
+if (problems.length > 0) {
+  process.stderr.write(`${problems.join("\n")}\n`);
+  process.exit(3);
+}
 appendFileSync(process.env.FAKE_CALLS, `vercel ${args.join(" ")}\n`);
 const state = JSON.parse(readFileSync(process.env.FAKE_STATE, "utf8"));
 const save = () => writeFileSync(process.env.FAKE_STATE, JSON.stringify(state));
@@ -24,13 +30,15 @@ if (args[0] === "vcr" && args[1] === "ls") {
 } else if (args[0] === "deploy") {
   state.deploys ??= [];
   const url = `https://amber-row-${state.deploys.length + 1}.vercel.app`;
-  state.deploys.push({ url, prod: args.includes("--prod"), env: valuesOf("--env"), buildEnv: valuesOf("--build-env"), meta: valuesOf("--meta") });
+  const source = args.find((arg, index) => index > 0 && !arg.startsWith("--") && !args[index - 1].startsWith("--"));
+  const env = valuesOf("--env").map((name) => (name.includes("=") ? name : `${name}=${process.env[name]}`));
+  state.deploys.push({ url, source, prod: args.includes("--prod"), env, buildEnv: valuesOf("--build-env"), meta: valuesOf("--meta") });
   save();
   process.stdout.write(`${url}\n`);
 } else if (args[0] === "alias" && args[1] === "set") {
   state.aliases = { ...state.aliases, [args[3]]: args[2] };
   save();
-} else if (args[0] === "alias" && args[1] === "rm") {
+} else if (args[0] === "alias" && args[1] === "rm" && valuesOf("--confirm-name")[0] === args[2]) {
   state.aliases = Object.fromEntries(Object.entries(state.aliases ?? {}).filter(([alias]) => alias !== args[2]));
   save();
 } else {

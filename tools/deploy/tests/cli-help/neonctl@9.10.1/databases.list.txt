@@ -1,0 +1,12 @@
+neon databases list
+
+List databases
+
+Options:
+--project-id
+└────────────────>  Project ID [string]
+--branch
+└────────────────>  Branch ID or name [string]
+
+Global options: see neon --help
+

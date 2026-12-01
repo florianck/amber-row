@@ -58,10 +58,10 @@ describe("setup wizard", () => {
   });
 
   test("names the missing commands of the chosen sections before it starts", async () => {
-    const { status, output } = await runScript(["backups"], { path: pathWithout("age", "age-keygen", "neonctl") });
+    const { status, output } = await runScript(["backups"], { path: pathWithout("age", "age-keygen", "npx") });
 
     assert.equal(status, 1);
-    assert.match(output, /Install first: age age-keygen neonctl\n/u);
+    assert.match(output, /Install first: age age-keygen npx\n/u);
   });
 
   test("shows the owner tickets that can be closed, from the results of earlier runs", async () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { withServer } from "./server.ts";
-import { runWizard } from "./wizard.ts";
+import { commandLine, newHome, runWizard } from "./wizard.ts";
 
 const apiKey = "neon-api-key-never-shown";
 
@@ -106,5 +106,76 @@ describe("photo bucket CORS", () => {
         assert.equal(received[0]?.headers["access-control-request-method"], "GET");
       },
     );
+  });
+});
+
+describe("photo bucket keys", () => {
+  test("revokes every earlier production key of the bucket once the new one is in use, and nothing else", async () => {
+    await withServer(
+      (request, response) => {
+        response.statusCode = request.method === "DELETE" ? 204 : 200;
+        response.end(
+          request.method === "GET"
+            ? JSON.stringify({
+                credentials: [
+                  { token_id: "nak_old", name: "amber-row-production", branch_id: "br-main" },
+                  { token_id: "nak_new", name: "amber-row-production", branch_id: "br-main" },
+                  { token_id: "nak_revoked", name: "amber-row-production", branch_id: "br-main", revoked_at: "2026-11-01T00:00:00Z" },
+                  { token_id: "nak_preview", name: "amber-row-preview", branch_id: "br-main" },
+                ],
+              })
+            : "",
+        );
+      },
+      async (baseUrl, received) => {
+        const home = newHome();
+        await runWizard("remember NEON_PROJECT_ID p-1; remember NEON_PRODUCTION_BRANCH_ID br-main; remember PHOTO_STORE_KEY_ID nak_new", { home });
+
+        const run = await runWizard("load_sections; revoke_superseded_photo_keys", { home, env: { NEON_API_URL: baseUrl, NEON_API_KEY: apiKey } });
+
+        assert.equal(run.status, 0, run.stderr);
+        assert.deepEqual(
+          received.map(({ method, url }) => `${method} ${url}`),
+          ["GET /projects/p-1/branches/br-main/credentials", "DELETE /projects/p-1/branches/br-main/credentials/nak_old"],
+        );
+      },
+    );
+  });
+});
+
+describe("Neon API key for previews", () => {
+  const key = "napi_project_scoped_never_shown";
+
+  test("creates a key that reaches only the project, hands it to GitHub on stdin and revokes the one it replaces", async () => {
+    const home = newHome();
+    await runWizard("remember NEON_PROJECT_ID p-1", { home });
+
+    const run = await runWizard("load_sections; put_preview_neon_api_key", {
+      home,
+      replies: [
+        { command: "neonctl projects get p-1 --output json", stdout: { id: "p-1", org_id: "org-1" } },
+        {
+          command: "neonctl api-keys list --org-id org-1 --output json",
+          stdout: [
+            { id: 11, name: "amber-row-previews", project_id: "p-1" },
+            { id: 12, name: "someone-else" },
+          ],
+        },
+        { command: "neonctl api-keys create", stdout: { id: 13, key, name: "amber-row-previews", project_id: "p-1" } },
+      ],
+    });
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(
+      run.calls.map((call) => [commandLine(call), call.stdin]),
+      [
+        ["neonctl projects get p-1 --output json", ""],
+        ["neonctl api-keys list --org-id org-1 --output json", ""],
+        ["neonctl api-keys create --name amber-row-previews --project-id p-1 --output json", ""],
+        ["gh secret set NEON_API_KEY --env preview --repo florianck/amber-row", key],
+        ["neonctl api-keys revoke 11 --org-id org-1", ""],
+      ],
+    );
+    assert.doesNotMatch(run.stdout + run.stderr, new RegExp(key, "u"));
   });
 });

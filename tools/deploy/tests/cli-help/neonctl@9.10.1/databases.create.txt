@@ -1,0 +1,16 @@
+neon databases create
+
+Create a database
+
+Options:
+--project-id
+└────────────────>  Project ID [string]
+--branch
+└────────────────>  Branch ID or name [string]
+--name
+└────────────────>  Database name [string] [required]
+--owner-name
+└────────────────>  Owner name [string]
+
+Global options: see neon --help
+

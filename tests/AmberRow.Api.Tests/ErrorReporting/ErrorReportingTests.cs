@@ -71,10 +71,11 @@ public sealed class ErrorReportingTests(PostgresServer postgres)
     }
 
     [Fact]
-    public async Task With_a_DSN_the_PWA_gets_the_DSN_environment_and_release()
+    public async Task With_a_PWA_DSN_the_PWA_gets_its_own_DSN_with_environment_and_release()
     {
         await using var factory = await App([
-            new("Sentry:Dsn", "https://public@o1.ingest.de.sentry.io/2"),
+            new("Sentry:Dsn", "https://backend@o1.ingest.de.sentry.io/2"),
+            new("Sentry:PwaDsn", "https://pwa@o1.ingest.de.sentry.io/3"),
             new("Sentry:Environment", "preview"),
             new("Sentry:Release", "0123abc"),
         ]);
@@ -82,11 +83,23 @@ public sealed class ErrorReportingTests(PostgresServer postgres)
         var configuration = await PwaConfiguration(factory);
 
         Assert.Equal(
-            "https://public@o1.ingest.de.sentry.io/2",
+            "https://pwa@o1.ingest.de.sentry.io/3",
             configuration.GetProperty("dsn").GetString()
         );
         Assert.Equal("preview", configuration.GetProperty("environment").GetString());
         Assert.Equal("0123abc", configuration.GetProperty("release").GetString());
+    }
+
+    [Fact]
+    public async Task The_backend_DSN_alone_leaves_the_PWA_without_error_reporting()
+    {
+        await using var factory = await App([
+            new("Sentry:Dsn", "https://backend@o1.ingest.de.sentry.io/2"),
+        ]);
+
+        var configuration = await PwaConfiguration(factory);
+
+        Assert.Null(configuration.GetProperty("dsn").GetString());
     }
 
     private Task<ProductionApp> App(IEnumerable<KeyValuePair<string, string>> configuration) =>

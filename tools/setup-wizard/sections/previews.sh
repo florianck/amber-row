@@ -1,20 +1,14 @@
 # shellcheck shell=bash
 # Owner ticket #64: a preview per pull request on its own Neon branch.
 
-register_section previews "PR previews" 5 gh jq curl vercel neonctl base64
+register_section previews "PR previews" 5 gh jq curl node npx base64
 PREVIEWS_OWNS=(NEON_API_KEY NEON_PROJECT_ID NEON_DATABASE_NAME NEON_ROLE_NAME PREVIEW_ALIAS_PREFIX)
-PREVIEWS_SET_BY_THE_WORKFLOW=(
-  ConnectionStrings__AmberRow PublicBaseUrl Autofill__Budget PhotoStore__ServiceUrl PhotoStore__Bucket
-  PhotoStore__AccessKey PhotoStore__SecretKey PhotoStore__PublicBaseUrl Sentry__Environment
-)
+mapfile -t PREVIEWS_SET_BY_THE_WORKFLOW < <(jq -r '.setPerDeployment[]' "$PREVIEW_SETTINGS")
 HANDLED_SETTINGS+=("${PREVIEWS_OWNS[@]}" "${PREVIEWS_SET_BY_THE_WORKFLOW[@]}")
 PREVIEW_BRANCHES_AT_ONCE=8
+PREVIEW_NEON_KEY_NAME=amber-row-previews
 
 section_previews() {
-  if [[ ! -f "$PREVIEW_SETTINGS" ]]; then
-    warn "The preview workflow is not on main yet ($PREVIEW_SETTINGS is missing). Pull main and run this section again."
-    return 1
-  fi
   stage "GitHub environment 'preview'"
   ensure_github_login
   ensure_vercel_login
@@ -49,20 +43,44 @@ _previews_github_environment() {
   put_github_variable preview PHOTO_STORE_BUCKET "$(recall PHOTO_STORE_BUCKET_NAME)"
   put_github_variable preview PREVIEW_ALIAS_PREFIX "$(recall VERCEL_PROJECT_NAME)"
   if ! github_names preview | grep -qxF VERCEL_TOKEN || confirm "VERCEL_TOKEN is set for previews already. Replace it?"; then
+    say "Vercel has no token for one project only: this one can do on your Hobby account what you can."
+    say "Only the preview workflow's own tooling from main uses it, never a pull request's code (ADR-0016)."
     open_url "https://vercel.com/account/settings/tokens"
-    step "Create Token → name amber-row-previews, your Hobby account, the longest expiry → copy."
+    step "Create Token → name amber-row-previews, scope your Hobby account, expiry 90 days → Create → copy."
+    note "When it expires, previews fail; create a new one and run this section again. Delete the old one there."
     ask_secret_into "Paste the Vercel token for previews:" "put_github_secret preview VERCEL_TOKEN"
   fi
   if ! github_names preview | grep -qxF NEON_API_KEY || confirm "NEON_API_KEY is set for previews already. Replace it?"; then
-    open_url "https://console.neon.tech/app/settings/api-keys"
-    step "Create new API key → name amber-row-previews → copy. It creates and deletes the preview branches."
-    ask_secret_into "Paste the Neon API key for previews:" "put_github_secret preview NEON_API_KEY"
+    put_preview_neon_api_key
   fi
   { github_names preview; github_names repository; } |
     require_settings previews "$PREVIEW_SETTINGS" github-environment-secret "${PREVIEWS_OWNS[@]}" VERCEL_TOKEN
   { github_names preview; github_names repository; } |
     require_settings previews "$PREVIEW_SETTINGS" github-environment-variable "${PREVIEWS_OWNS[@]}" VERCEL_ORG_ID VERCEL_PROJECT_ID PHOTO_STORE_BUCKET
 }
+
+# put_preview_neon_api_key gives previews a Neon API key that reaches only this project, and revokes the one it replaces.
+put_preview_neon_api_key() {
+  local project org old
+  project=$(recall NEON_PROJECT_ID)
+  org=$(neonctl projects get "$project" --output json | jq -r '.org_id // empty')
+  if [[ -z "$org" ]]; then
+    warn "The Neon project belongs to no organization, so Neon cannot scope a key to it."
+    open_url "https://console.neon.tech/app/settings/api-keys"
+    step "Create new API key → name $PREVIEW_NEON_KEY_NAME → copy. It creates and deletes the preview branches."
+    ask_secret_into "Paste the Neon API key for previews:" "put_github_secret preview NEON_API_KEY"
+    return 0
+  fi
+  old=$(neonctl api-keys list --org-id "$org" --output json | jq -r --arg name "$PREVIEW_NEON_KEY_NAME" '.[] | select(.name == $name) | .id')
+  neonctl api-keys create --name "$PREVIEW_NEON_KEY_NAME" --project-id "$project" --output json | jq -j .key |
+    put_github_secret preview NEON_API_KEY
+  for id in $old; do
+    neonctl api-keys revoke "$id" --org-id "$org" >/dev/null
+    note "Revoked the Neon API key $id it replaces."
+  done
+}
+
+turn_off_vercel_authentication() { vercel project protection disable "$1" --sso >/dev/null; }
 
 _previews_vercel_settings() {
   put_vercel_value preview PORT 8080
@@ -83,7 +101,7 @@ _previews_vercel_settings() {
 }
 
 _previews_test_pull_request() {
-  local branch main_sha number run host prefix
+  local branch main_sha number run host project
   branch="setup/preview-check-$(date +%Y%m%d%H%M)"
   main_sha=$(github git/ref/heads/main | jq -r .object.sha)
   github git/refs --method POST -f "ref=refs/heads/$branch" -f "sha=$main_sha" >/dev/null
@@ -95,8 +113,8 @@ _previews_test_pull_request() {
   remember PREVIEW_CHECK_BRANCH "$branch"
   say "Opened #$number. Waiting for its preview…"
   run=$(_previews_run "$branch" 1)
-  prefix=$(recall VERCEL_PROJECT_NAME)
-  host="$prefix-pr-$number.vercel.app"
+  project=$(recall VERCEL_PROJECT_NAME)
+  host=$(preview_name host "$project" "$number")
   if wait_for_run "$run" && github "issues/$number/comments" | jq -e --arg host "$host" 'any(.[]; .body | contains($host))' >/dev/null; then
     record_check previews "Preview deployed and commented" pass "https://$host"
   else
@@ -104,6 +122,16 @@ _previews_test_pull_request() {
     return 0
   fi
   _previews_bucket_cors "$number" "https://$host"
+  if ! answers_without_login "https://$host"; then
+    say "Vercel Authentication protects previews by default: a phone without a Vercel login gets a login page."
+    say "Turned off, previews rely on the app's own sign-in, like production (ADR-0016)."
+    confirm "Turn Vercel Authentication off for the project $project?" && turn_off_vercel_authentication "$project"
+  fi
+  if answers_without_login "https://$host"; then
+    record_check previews "Preview answers without a Vercel login" pass "https://$host/api/status answers 200"
+  else
+    record_check previews "Preview answers without a Vercel login" fail "https://$host/api/status does not answer 200"
+  fi
   say "Open https://$host on your phone, register with the preview bootstrap code and add a Bottle with a photo."
   if confirm "Does the preview work on your phone?"; then
     record_check previews "Preview works on a phone" pass "confirmed by the owner"
@@ -122,8 +150,8 @@ _previews_run() {
 }
 
 preview_branch_id() {
-  neonctl branches list --project-id "$(recall NEON_PROJECT_ID)" --output json |
-    jq -r --arg name "preview/pr-$1" '(if type == "array" then . else .branches end)[] | select(.name == $name) | .id'
+  neonctl branches list --project-id "$(recall NEON_PROJECT_ID)" --output json | neon_items branches |
+    jq -r --arg name "$(preview_name branch "$(recall VERCEL_PROJECT_NAME || true)" "$1")" '.[] | select(.name == $name) | .id'
 }
 
 _previews_bucket_cors() {
@@ -144,11 +172,10 @@ _previews_close_test_pull_request() {
   github "pulls/$number" --method PATCH -f state=closed >/dev/null
   run=$(_previews_run "$branch" 2)
   wait_for_run "$run" || true
-  if [[ -z "$(preview_branch_id "$number")" && "$(step_conclusion "$run" "Remove the preview" \
-    "Delete the Neon branch with its photo bucket branch, prune the images and update the comment")" == "success" ]]; then
+  if [[ -z "$(preview_branch_id "$number")" && "$(step_conclusion "$run" preview.yml remove preview)" == "success" ]]; then
     record_check previews "Closing deletes the Neon branch and prunes its images" pass "run $run"
   else
-    record_check previews "Closing deletes the Neon branch and prunes its images" fail "run $run; Neon branch preview/pr-$number still there or step failed"
+    record_check previews "Closing deletes the Neon branch and prunes its images" fail "run $run; the Neon branch of #$number is still there or the step failed"
   fi
   github "git/refs/heads/$branch" --method DELETE >/dev/null || true
 }

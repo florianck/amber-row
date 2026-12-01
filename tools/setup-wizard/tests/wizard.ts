@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export type Reply = { command: string; stdout?: unknown; outputs?: unknown[]; stderr?: string; status?: number };
-export type Call = { name: string; args: string[]; stdin: string };
+export type Call = { name: string; args: string[]; stdin: string; problems: string[] };
 export type Run = { status: number | null; stdout: string; stderr: string; calls: Call[]; home: string; stateFile: string };
 
 const wizardDirectory = join(import.meta.dirname, "..");
@@ -25,11 +25,19 @@ export const newHome = (): string => mkdtempSync(join(tmpdir(), "setup-wizard-")
 
 export const stateFileIn = (home: string): string => join(home, "state", "setup.env");
 
+const withoutUnknownOptions = (run: Run): Run => {
+  const problems = run.calls.flatMap((call) => call.problems);
+  if (problems.length > 0) {
+    throw new Error(`The wizard called a CLI with what its recorded --help does not show:\n${problems.join("\n")}`);
+  }
+  return run;
+};
+
 export const runWizard = (
   script: string,
   { replies = [], env = {}, input = "", home = newHome() }: { replies?: Reply[]; env?: Record<string, string>; input?: string; home?: string } = {},
 ) =>
-  new Promise<Run>((resolve) => {
+  new Promise<Run>((resolve, reject) => {
     const callsFile = join(home, "calls.jsonl");
     const repliesFile = join(home, "replies.json");
     writeFileSync(repliesFile, JSON.stringify(replies));
@@ -53,7 +61,11 @@ export const runWizard = (
     child.stdin.end(input);
     child.on("close", (status) => {
       const calls = linesOf(callsFile).map((line) => JSON.parse(line) as Call);
-      resolve({ status, stdout, stderr, calls, home, stateFile });
+      try {
+        resolve(withoutUnknownOptions({ status, stdout, stderr, calls, home, stateFile }));
+      } catch (error) {
+        reject(error as Error);
+      }
     });
   });
 

@@ -1,0 +1,8 @@
+▲ vercel login
+Sign in to your Vercel account.
+
+Global Options: See `vercel --help` (except --token)
+
+Examples:
+  Sign in to your Vercel account.
+    vercel login

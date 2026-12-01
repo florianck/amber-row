@@ -1,0 +1,20 @@
+▲ vercel vcr image ls <repository> [options]
+List images in a container registry repository
+
+Options:
+  --json                      Output as JSON
+  -n, --limit <NUMBER>        Number of results to return per page (default: 20,
+                              max: 100)
+  --next <CURSOR>             Show the next page using the cursor from the
+                              previous output
+  -p, --project <NAME_OR_ID>  Project name or ID (default: linked project).
+  --untagged                  Only list images that have no tags
+
+Global Options: See `vercel --help`
+
+Examples:
+  List images in a repository
+    vercel vcr image ls my-app
+
+  List untagged images as JSON
+    vercel vcr image ls my-app --untagged --json

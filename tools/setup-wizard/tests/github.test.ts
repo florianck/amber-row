@@ -11,14 +11,23 @@ const api = "gh api repos/florianck/amber-row";
 const outsideAnyHook = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 
 describe("branch protection", () => {
-  test("requires the checks of the newest merged pull request, without the deploy jobs", async () => {
+  test("requires the checks of the newest merged pull request, without the production deploy and the preview jobs", async () => {
     const run = await runWizard("required_checks", {
       replies: [
         { command: `${api}/pulls?state=closed`, stdout: [{ merged_at: null, head: { sha: "unmerged" } }, { merged_at: "2026-11-30T10:00:00Z", head: { sha: "abc" } }] },
         {
           command: `${api}/commits/abc/check-runs`,
           stdout: {
-            check_runs: [{ name: "Frontend" }, { name: "Deploy the preview" }, { name: "Backend" }, { name: "Deploy to production" }, { name: "Remove the preview" }, { name: "Backend" }],
+            check_runs: [
+              { name: "Frontend" },
+              { name: "Check the preview configuration" },
+              { name: "Build the pull request's migration bundle" },
+              { name: "Deploy the preview" },
+              { name: "Backend" },
+              { name: "Deploy to production" },
+              { name: "Remove the preview" },
+              { name: "Backend" },
+            ],
           },
         },
       ],
@@ -106,8 +115,8 @@ describe("workflow runs", () => {
     assert.match(red.stdout, /failure/u);
   });
 
-  test("reads the conclusion of one step of one job", async () => {
-    const run = await runWizard('step_conclusion 9 "Deploy to production" "Promote the deployment to the production domain"', {
+  test("reads the conclusion of one step of one job, both named by their ids in the workflow", async () => {
+    const run = await runWizard("step_conclusion 9 ci.yml deploy promote", {
       replies: [
         {
           command: `${api}/actions/runs/9/jobs`,

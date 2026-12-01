@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { checkWorkflowConfiguration, readProductionSettings, type Setting } from "../src/productionConfiguration.ts";
+import { checkWorkflowConfiguration, readProductionSettings, type Setting } from "../src/workflowSettings.ts";
 
 const settings: readonly Setting[] = [
   { name: "VERCEL_TOKEN", location: "github-environment-secret", workflows: ["deploy"] },
