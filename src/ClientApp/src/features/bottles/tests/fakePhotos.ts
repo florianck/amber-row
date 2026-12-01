@@ -17,7 +17,7 @@ interface FakePhotoDecoding {
 
 const megabyte = 1_000_000;
 
-function fakeObjectUrls(previews: Blob[]) {
+function fakeObjectUrls(previews: Blob[], released: string[]) {
   Object.defineProperty(URL, "createObjectURL", {
     configurable: true,
     value: (blob: Blob) => {
@@ -25,8 +25,15 @@ function fakeObjectUrls(previews: Blob[]) {
       return `blob:preview-${String(previews.length)}`;
     },
   });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    configurable: true,
+    value: (address: string) => {
+      released.push(address);
+    },
+  });
   onTestFinished(() => {
     Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
   });
 }
 
@@ -39,7 +46,8 @@ export function fakeBrowserPhotos({
   const encoded: Encoded[] = [];
   const previews: Blob[] = [];
   const closed: string[] = [];
-  fakeObjectUrls(previews);
+  const released: string[] = [];
+  fakeObjectUrls(previews, released);
   vi.stubGlobal(
     "createImageBitmap",
     vi.fn<() => Promise<unknown>>(() =>
@@ -70,7 +78,7 @@ export function fakeBrowserPhotos({
       }
     },
   );
-  return { encoded, previews, closed };
+  return { encoded, previews, closed, released };
 }
 
 export const aPhoto = (name = "metaxa.jpg") =>

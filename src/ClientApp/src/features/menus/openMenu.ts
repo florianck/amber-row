@@ -1,19 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
+import { orNotFound } from "../../apiClient/appError";
 import type { Menu } from "../../apiClient/generated/data-contracts";
-import { AppError } from "../../apiClient/appError";
 import { menuQueries } from "./menuQueries";
 import { bottleOnMenu } from "./lib/bottleOnMenu";
 
-export async function openMenu(queryClient: QueryClient, cabinetId: string): Promise<Menu> {
-  try {
-    return await queryClient.query(menuQueries.detail(cabinetId));
-  } catch (error) {
-    if (error instanceof AppError && error.status === 404) {
-      notFound({ throw: true });
-    }
-    throw error;
-  }
+export function openMenu(queryClient: QueryClient, cabinetId: string): Promise<Menu> {
+  return orNotFound(queryClient.query(menuQueries.detail(cabinetId)));
 }
 
 export async function openMenuBottle(queryClient: QueryClient, cabinetId: string, bottleId: string): Promise<void> {

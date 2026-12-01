@@ -1,6 +1,5 @@
-import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { type Query, type QueryClient, defaultShouldDehydrateQuery, onlineManager } from "@tanstack/react-query";
-import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
+import type { PersistedClient, Persister, PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import { createStore, del, get, set } from "idb-keyval";
 
 declare global {
@@ -34,17 +33,70 @@ function followTheBrowsersConnection(): void {
   });
 }
 
-function device() {
-  return createStore("amber-row", "offline-cache");
+const theDevice = createStore("amber-row", "offline-cache");
+const storageKey = "REACT_QUERY_OFFLINE_CACHE";
+const pauseBetweenWrites = 1000;
+
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    globalThis.setTimeout(resolve, milliseconds);
+  });
 }
 
-const persister = createAsyncStoragePersister({
-  storage: {
-    getItem: (key) => get<string>(key, device()),
-    setItem: (key, value: string) => set(key, value, device()),
-    removeItem: (key) => del(key, device()),
+function writesToTheDevice() {
+  let next: PersistedClient | undefined;
+  let writing: Promise<void> | undefined;
+  async function writeUntilNothingIsLeft(): Promise<void> {
+    while (next !== undefined) {
+      const client = next;
+      next = undefined;
+      await set(storageKey, JSON.stringify(client), theDevice).catch(() => null);
+      if (next !== undefined) {
+        await wait(pauseBetweenWrites);
+      }
+    }
+    writing = undefined;
+  }
+  return {
+    write: (client: PersistedClient): Promise<void> => {
+      next = client;
+      writing ??= writeUntilNothingIsLeft();
+      return writing;
+    },
+    settled: async (): Promise<void> => {
+      let current = writing;
+      while (current !== undefined) {
+        await current;
+        current = writing;
+      }
+    },
+    dropPending: (): void => {
+      next = undefined;
+    },
+  };
+}
+
+const writes = writesToTheDevice();
+
+function isPersistedClient(stored: unknown): stored is PersistedClient {
+  return typeof stored === "object" && stored !== null && "timestamp" in stored && "clientState" in stored;
+}
+
+async function forget(): Promise<void> {
+  writes.dropPending();
+  await writes.settled();
+  await del(storageKey, theDevice);
+}
+
+const persister: Persister = {
+  persistClient: writes.write,
+  restoreClient: async () => {
+    const stored = await get<string>(storageKey, theDevice);
+    const restored: unknown = stored === undefined ? undefined : JSON.parse(stored);
+    return isPersistedClient(restored) ? restored : undefined;
   },
-});
+  removeClient: forget,
+};
 
 const persistOptions = {
   persister,
@@ -74,9 +126,8 @@ export const offlineCache = {
       queryClient.setQueryDefaults([rootKey], { gcTime: sevenDays });
     }
   },
-  forget: async (): Promise<void> => {
-    await persister.removeClient();
-  },
+  forget,
+  written: (): Promise<void> => writes.settled(),
   loadedAt: (queryClient: QueryClient): Date | undefined => {
     const loads = queryClient
       .getQueryCache()

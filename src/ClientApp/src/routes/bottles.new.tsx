@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { onlyWhenSignedIn } from "../features/auth/authGuards";
 import { AutofillPanel } from "../features/autofill/AutofillPanel";
 import {
@@ -11,8 +11,8 @@ import {
 import { NewBottlePage } from "../features/bottles/NewBottlePage";
 import { forgetNewBottlePhoto, watchNewBottlePhoto } from "../features/bottles/newBottlePhoto";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
-import { cabinetQueries } from "../features/cabinets/cabinetQueries";
 import { openCabinet } from "../features/cabinets/openCabinet";
+import { announceSavedOnMenu } from "../features/menus/MenuPagePrinting";
 
 export const Route = createFileRoute("/bottles/new")({
   validateSearch: (search: Record<string, unknown>): { cabinet?: string } =>
@@ -39,13 +39,15 @@ export const Route = createFileRoute("/bottles/new")({
 
 function NewBottle() {
   const { cabinet = "" } = Route.useSearch();
-  const { data: opened } = useSuspenseQuery(cabinetQueries.detail(cabinet));
   const suggested = useAutofillSuggestion();
+  const { t } = useTranslation("menus");
   return (
     <NewBottlePage
-      cabinetId={opened.id}
-      cabinetName={opened.name}
+      cabinetId={cabinet}
       autofill={{ panel: <AutofillPanel />, suggested, suggestionsFor: fillWithAutofill }}
+      announceSaved={(bottleId) => {
+        announceSavedOnMenu(bottleId, t);
+      }}
     />
   );
 }

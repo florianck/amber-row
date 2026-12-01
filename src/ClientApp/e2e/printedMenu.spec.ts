@@ -15,9 +15,13 @@ async function pagesOf(download: Download): Promise<number> {
   return pdf.match(/\/Type\s*\/Page(?!s)/gu)?.length ?? 0;
 }
 
+const printedFile = /\/api\/(?:menus|bottles)\/[^/]+\/(?:printed-menu|cover-page|menu-page)$/u;
+
 async function downloadBy(page: Page, click: () => Promise<void>): Promise<Download> {
   const download = page.waitForEvent("download");
+  const response = page.waitForResponse((answer) => printedFile.test(new URL(answer.url()).pathname));
   await click();
+  expect((await response).headers()["content-type"]).toBe("application/pdf");
   return download;
 }
 

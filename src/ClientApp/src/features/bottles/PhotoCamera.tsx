@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, type CameraHandle } from "../../components/camera";
+import { Camera, type CameraHandle } from "./lib/Camera";
 import { PhotoPicker } from "./lib/PhotoPicker";
 import { takeNewBottlePhoto } from "./newBottlePhoto";
 

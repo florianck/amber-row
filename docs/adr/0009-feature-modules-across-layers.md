@@ -19,6 +19,7 @@ The features `Auth`, `Cabinets`, `Bottles`, `Autofill` and `Menus` have the same
 
 - `src/ClientApp/src/` holds `app` (shell, providers), `routes` (thin TanStack Router files), `features/*`, and the shared modules `components` (shadcn), `i18n`, `state` and `apiClient`. Dependencies point that way only.
 - A feature may import another feature only through its `*Queries.ts`, for cache invalidation. UI from two features is combined in a route.
+- Beside the five features, the frontend has features without a backend Application feature: `offline` (banner, not-loaded page), `newVersion` (update prompt), `status` (build version, API tag `Status`) and `errorReporting` (Sentry, API tag `ErrorReporting`). They follow the same rules.
 - `apiClient/generated/` is generator output only, so the drift check stays exact. The hand-written instance and error mapping sit at the root of `apiClient/`. Type-only imports of `generated/data-contracts.ts` are allowed everywhere; runtime imports of `generated/` only from `apiClient/`.
 - There are no wrapper hooks such as `useBottles`. A `queryOptions` object works in both a component and a route loader, which a hook cannot.
 

@@ -1,6 +1,7 @@
 {
   "prompt": {
     "message": "Neue Version verfügbar",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "region": "Neue Version"
   }
 }

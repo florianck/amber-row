@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
 import { BottleDescription, type DescribedBottle } from "./BottleDescription";
 import { bottleQueries } from "./bottleQueries";
-import { OwnerTools } from "./lib/OwnerTools";
+import { type MenuPageSlot, OwnerTools } from "./lib/OwnerTools";
 
 function described(bottle: Bottle): DescribedBottle {
   const texts = bottle.texts.find((entry) => entry.language === bottle.sourceLanguage);
@@ -31,12 +31,12 @@ function BackToCabinet({ cabinetId }: { cabinetId: string }) {
   );
 }
 
-export function BottlePage({ bottleId }: { bottleId: string }) {
+export function BottlePage({ bottleId, menuPage }: { bottleId: string; menuPage: MenuPageSlot }) {
   const { data: bottle } = useSuspenseQuery(bottleQueries.detail(bottleId));
   return (
     <article className="pb-10">
       <BottleDescription bottle={described(bottle)} back={<BackToCabinet cabinetId={bottle.cabinetId} />} />
-      <OwnerTools bottle={bottle} />
+      <OwnerTools bottle={bottle} menuPage={menuPage} />
     </article>
   );
 }

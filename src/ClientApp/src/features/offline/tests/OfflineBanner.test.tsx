@@ -73,3 +73,16 @@ test("the date follows data loaded later", async () => {
 
   expect(await screen.findByText(/Stand vom 30\.11\.2026/u)).toBeVisible();
 });
+
+test("the banner's live region stays in the page, so going offline is announced", async () => {
+  renderWithProviders(<OfflineBanner />, { queryClient: aClientThatLoadedTheCabinets() });
+  const region = await screen.findByRole("status", { name: "Verbindung" });
+  expect(region).toBeEmptyDOMElement();
+
+  act(() => {
+    onlineManager.setOnline(false);
+  });
+
+  expect(screen.getByRole("status")).toBe(region);
+  expect(region).toHaveTextContent(/^Offline – Stand vom/u);
+});

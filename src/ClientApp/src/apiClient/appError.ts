@@ -1,3 +1,4 @@
+import { notFound } from "@tanstack/react-router";
 import type { HttpResponse } from "./generated/http-client";
 
 export class AppError extends Error {
@@ -32,4 +33,34 @@ async function problemCodeOf(response: Response): Promise<string | undefined> {
   return typeof problem === "object" && problem !== null && "code" in problem && typeof problem.code === "string"
     ? problem.code
     : undefined;
+}
+
+export async function orNotFound<Loaded>(loading: Promise<Loaded>): Promise<Loaded> {
+  try {
+    return await loading;
+  } catch (error) {
+    if (error instanceof AppError && error.status === 404) {
+      notFound({ throw: true });
+    }
+    throw error;
+  }
+}
+
+export type ProblemMessageOf<Messages extends Readonly<Record<string, string>>> =
+  | Messages[keyof Messages]
+  | "errors.unexpected";
+
+function isKnownProblem<Messages extends Readonly<Record<string, string>>>(
+  messages: Messages,
+  code: string | undefined,
+): code is Extract<keyof Messages, string> {
+  return code !== undefined && Object.hasOwn(messages, code);
+}
+
+export function problemMessageFrom<const Messages extends Readonly<Record<string, string>>>(
+  messages: Messages,
+  error: unknown,
+): ProblemMessageOf<Messages> {
+  const code = error instanceof AppError ? error.code : undefined;
+  return isKnownProblem(messages, code) ? messages[code] : "errors.unexpected";
 }

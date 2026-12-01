@@ -1,4 +1,4 @@
-import { AppError } from "../../../apiClient/appError";
+import { type ProblemMessageOf, problemMessageFrom } from "../../../apiClient/appError";
 
 const problemMessages = {
   "cabinets.name-required": "validation.nameRequired",
@@ -6,15 +6,10 @@ const problemMessages = {
   "cabinets.not-found": "errors.notFound",
 } as const;
 
-export type ProblemMessage = (typeof problemMessages)[keyof typeof problemMessages] | "errors.unexpected";
-
-function isKnownProblem(code: string | undefined): code is keyof typeof problemMessages {
-  return code !== undefined && Object.hasOwn(problemMessages, code);
-}
+export type ProblemMessage = ProblemMessageOf<typeof problemMessages>;
 
 export function problemMessage(error: unknown): ProblemMessage {
-  const code = error instanceof AppError ? error.code : undefined;
-  return isKnownProblem(code) ? problemMessages[code] : "errors.unexpected";
+  return problemMessageFrom(problemMessages, error);
 }
 
 export const maximumNameLength = 40;

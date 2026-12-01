@@ -6,7 +6,15 @@ COPY src/ClientApp/package.json src/ClientApp/package-lock.json ./
 RUN npm ci
 COPY src/ClientApp/ ./
 ARG BUILD_VERSION=local
-RUN npm run build
+# renovate: datasource=npm depName=@sentry/cli
+ARG SENTRY_CLI_VERSION=3.8.2
+RUN npm run build -- --sourcemap hidden \
+ && npx --yes "@sentry/cli@${SENTRY_CLI_VERSION}" sourcemaps inject dist/assets \
+ && cp -R dist /source-maps \
+ && find dist -name "*.map" -delete
+
+FROM scratch AS source-maps
+COPY --from=client /source-maps/assets /
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS backend
 ARG TARGETARCH

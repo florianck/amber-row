@@ -10,12 +10,12 @@ const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 const hmac = (key, data) => createHmac("sha256", key).update(data).digest();
 
 // AWS Signature Version 4, which every S3-compatible store requires: https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
-async function s3Put(query, body) {
+async function s3Put(query, body, extraHeaders = {}) {
   const amzDate = new Date().toISOString().replaceAll(/[-:]|\.\d{3}/g, "");
   const date = amzDate.slice(0, 8);
   const payloadHash = sha256(body);
   const path = `/${bucket}`;
-  const headers = { host: endpoint.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
+  const headers = { ...extraHeaders, host: endpoint.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
   const signedHeaders = Object.keys(headers).join(";");
   const canonicalHeaders = Object.entries(headers)
     .map(([name, value]) => `${name}:${value}\n`)
@@ -53,4 +53,17 @@ const publicRead = JSON.stringify({
 });
 await expectOk(await s3Put("policy=", publicRead), `Making bucket "${bucket}" public-read`);
 
-console.log(`Bucket "${bucket}" at ${endpoint.origin} is public-read.`);
+const corsOrigins = (process.env.PHOTO_STORE_CORS_ORIGINS ?? "http://localhost:*,http://127.0.0.1:*").split(",");
+const cors = [
+  "<CORSConfiguration><CORSRule>",
+  ...corsOrigins.map((origin) => `<AllowedOrigin>${origin.trim()}</AllowedOrigin>`),
+  "<AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader>",
+  "<MaxAgeSeconds>86400</MaxAgeSeconds>",
+  "</CORSRule></CORSConfiguration>",
+].join("");
+await expectOk(
+  await s3Put("cors=", cors, { "content-md5": createHash("md5").update(cors).digest("base64") }),
+  `Allowing ${corsOrigins.join(", ")} to read bucket "${bucket}" with CORS`,
+);
+
+console.log(`Bucket "${bucket}" at ${endpoint.origin} is public-read, with CORS for ${corsOrigins.join(", ")}.`);

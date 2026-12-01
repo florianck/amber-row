@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import type { SpiritCategory } from "../../../apiClient/generated/data-contracts";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { GuestMenu } from "../GuestMenu";
@@ -45,7 +46,7 @@ const menu = aMenu({
   ],
 });
 
-function renderMenu(spiritCategory?: string) {
+function renderMenu(spiritCategory?: SpiritCategory) {
   server.use(menuHandlers.menu("c1", menu));
   return renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={spiritCategory} />, {
     path: spiritCategory === undefined ? "/menu/c1" : `/menu/c1?spiritCategory=${spiritCategory}`,
@@ -76,6 +77,13 @@ test("each Bottle opens its own page on the Menu", async () => {
     "src",
     "http://localhost:9000/photos/k1",
   );
+});
+
+test("a Bottle's photo on the Menu is loaded with CORS, like everywhere else", async () => {
+  renderMenu();
+
+  const row = await screen.findByRole("link", { name: /Hendrick's/u });
+  expect(row.querySelector("img")).toHaveAttribute("crossorigin", "anonymous");
 });
 
 test("the chips show every Spirit Category on the Menu, with all of them chosen at first", async () => {

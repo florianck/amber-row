@@ -60,7 +60,10 @@
     "no-console": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
-    "import/no-unassigned-import": ["error", { "allow": ["@testing-library/jest-dom/vitest", "**/*.css"] }],
+    "import/no-unassigned-import": [
+      "error",
+      { "allow": ["@testing-library/jest-dom/vitest", "fake-indexeddb/auto", "**/*.css"] }
+    ],
     // The automatic JSX runtime (React 17+) needs no React in scope.
     "react/react-in-jsx-scope": "off",
     // The types of ESTree nodes, QueryFunctionContext and Playwright fixtures are mutable and cannot be passed as readonly.
@@ -73,10 +76,6 @@
     ]
   },
   "overrides": [
-    {
-      "files": ["src/components/**"],
-      "rules": { "amber-row/no-react-state-hooks": "off" }
-    },
     {
       "files": ["src/routes/**"],
       "rules": { "amber-row/route-exports-only-route": "error" }

@@ -18,7 +18,7 @@ function Remaining({ allowance }: { allowance: AutofillAllowance | undefined }) 
     return null;
   }
   return (
-    <p data-few={allowance.remaining <= fewLeft} className="text-xs text-muted data-[few=true]:text-danger">
+    <p data-few={allowance.remaining <= fewLeft} className="text-xs text-muted data-[few=true]:text-warning">
       {t("panel.remaining", {
         remaining: allowance.remaining,
         total: allowance.total,

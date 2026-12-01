@@ -49,6 +49,17 @@ describe("the production deploy job", () => {
     }
   });
 
+  test("uploads the source maps of the image's own client build, which the shipped bundle finds by debug ID", () => {
+    const upload = steps[stepIndex("source-maps")]?.run ?? "";
+    const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
+
+    assert.match(dockerfile, /sentry\/cli@\$\{SENTRY_CLI_VERSION\}" sourcemaps inject dist\/assets/u);
+    assert.match(dockerfile, /^FROM scratch AS source-maps$/mu);
+    assert.match(upload, /--target source-maps/u);
+    assert.match(upload, /--build-arg "BUILD_VERSION=\$GITHUB_SHA"/u);
+    assert.doesNotMatch(upload, /vite build/u);
+  });
+
   test("migrates through the deploy tool, which keeps the database password out of every command line", () => {
     const migrate = steps[stepIndex("migrate")];
 

@@ -3,6 +3,8 @@ import type { SuggestedFields } from "../../../apiClient/generated/data-contract
 import { Toasts } from "../../../components/toast";
 import { createReducerStore } from "../../../state/createReducerStore";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
+import { server } from "../../../testing/server";
+import { aCabinet, cabinetHandlers } from "../../cabinets/cabinetHandlers";
 import { NewBottlePage } from "../NewBottlePage";
 
 const suggestions = createReducerStore(
@@ -11,13 +13,13 @@ const suggestions = createReducerStore(
 );
 
 let fill: ((fields: SuggestedFields) => void) | null = null;
+let announced: string[] = [];
 
 function AutofilledPage() {
   const suggested = suggestions.useSelector((fields) => fields);
   return (
     <NewBottlePage
       cabinetId="c1"
-      cabinetName="Zuhause"
       autofill={{
         panel: <p>Autofill-Panel</p>,
         suggested,
@@ -25,12 +27,17 @@ function AutofilledPage() {
           fill = filler;
         },
       }}
+      announceSaved={(bottleId) => {
+        announced.push(bottleId);
+      }}
     />
   );
 }
 
 export function renderPage() {
   fill = null;
+  announced = [];
+  server.use(cabinetHandlers.detail(aCabinet({ id: "c1", name: "Zuhause" })));
   return renderWithProviders(
     <>
       <Toasts />
@@ -54,3 +61,5 @@ export async function chooseSpiritCategory(person: ReturnType<typeof renderPage>
 }
 
 export const save = () => screen.getByRole("button", { name: "Speichern" });
+
+export const announcedAsSaved = () => announced;

@@ -1,10 +1,15 @@
 import { Link } from "@tanstack/react-router";
+import type { ComponentType, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../../apiClient/generated/data-contracts";
 import { buttonVariants } from "../../../components/button";
 import { cn } from "../../../components/cn";
-import { ActionNeedingConnection, useConnection } from "../../../components/connection";
-import { MenuPageButton, MenuPageHint } from "./MenuPageButton";
+import { ActionNeedingConnection, type Connection, useConnection } from "../../../components/connection";
+
+export interface MenuPageSlot {
+  Button: ComponentType<{ connection: Connection }>;
+  hint: ReactNode;
+}
 
 function MenuStatus({ bottle }: { bottle: Bottle }) {
   const { t } = useTranslation("bottles");
@@ -18,7 +23,7 @@ function MenuStatus({ bottle }: { bottle: Bottle }) {
   );
 }
 
-export function OwnerTools({ bottle }: { bottle: Bottle }) {
+export function OwnerTools({ bottle, menuPage }: { bottle: Bottle; menuPage: MenuPageSlot }) {
   const { t } = useTranslation("bottles");
   const connection = useConnection();
   const editLook = cn(buttonVariants({ variant: "secondary", size: "sm" }), "focus-visible:shadow-focus");
@@ -38,7 +43,7 @@ export function OwnerTools({ bottle }: { bottle: Bottle }) {
         <p className="text-[14.5px] whitespace-pre-line">{bottle.privateNote ?? t("page.noPrivateNote")}</p>
       </section>
       <div className="mx-5 mt-3.5 grid grid-cols-2 gap-2.5">
-        <MenuPageButton bottle={bottle} connection={connection} />
+        <menuPage.Button connection={connection} />
         {connection.offline ? (
           <ActionNeedingConnection describedBy={connection.describedBy} className={editLook}>
             <span aria-hidden="true">✎</span>
@@ -52,7 +57,7 @@ export function OwnerTools({ bottle }: { bottle: Bottle }) {
         )}
       </div>
       {connection.hint}
-      <MenuPageHint bottle={bottle} />
+      {menuPage.hint}
     </>
   );
 }

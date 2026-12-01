@@ -7,4 +7,5 @@ export function aStatusReport(overrides: Partial<StatusReport> = {}): StatusRepo
 
 export const statusHandlers = {
   current: (report: StatusReport = aStatusReport()) => http.get("*/api/status", () => HttpResponse.json(report)),
+  fails: (status: number) => http.get("*/api/status", () => new HttpResponse(null, { status })),
 };

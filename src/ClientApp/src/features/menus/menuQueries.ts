@@ -7,18 +7,19 @@ const all = ["menus"] as const;
 const details = () => [...all, "detail"] as const;
 const links = () => [...all, "link"] as const;
 
+const detail = (cabinetId: string) =>
+  queryOptions({
+    queryKey: [...details(), cabinetId] as const,
+    queryFn: ({ signal }) => callApi(menusApi.getMenu(cabinetId, { signal })),
+  });
+
 export const menuQueries = {
   all,
   details,
-  detail: (cabinetId: string) =>
-    queryOptions({
-      queryKey: [...details(), cabinetId] as const,
-      queryFn: ({ signal }) => callApi(menusApi.getMenu(cabinetId, { signal })),
-    }),
+  detail,
   bottle: (cabinetId: string, bottleId: string) =>
     queryOptions({
-      queryKey: [...details(), cabinetId] as const,
-      queryFn: ({ signal }) => callApi(menusApi.getMenu(cabinetId, { signal })),
+      ...detail(cabinetId),
       select: (menu) => bottleOnMenu(menu, bottleId) ?? null,
     }),
   links,

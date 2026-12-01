@@ -1,6 +1,6 @@
 import { type QueryClient, useIsRestoring } from "@tanstack/react-query";
 import { PersistQueryClientProvider, persistQueryClientSave } from "@tanstack/react-query-persist-client";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { createTestQueryClient } from "../../testing/createTestQueryClient";
 import { offlineCache } from "../offlineCache";
@@ -9,8 +9,6 @@ const sevenDays = 7 * 24 * 60 * 60 * 1000;
 const cabinets = ["cabinets", "list"] as const;
 const bottles = ["bottles", "list", "zuhause"] as const;
 const me = ["auth", "me"] as const;
-const writesAtMostEverySecond = { timeout: 4000 };
-vi.setConfig({ testTimeout: 15_000 });
 type Key = readonly ["cabinets" | "bottles" | "auth" | "menus", ...string[]];
 
 afterEach(() => {
@@ -29,6 +27,8 @@ async function persisting(queryClient: QueryClient) {
     </PersistQueryClientProvider>,
   );
   await screen.findByText("restored");
+  await act(() => Promise.resolve());
+  expect(queryClient.getQueryCache().hasListeners()).toBe(true);
   return rendered;
 }
 
@@ -38,9 +38,8 @@ async function storedKeys(): Promise<string[]> {
 }
 
 async function untilStored(key: Key) {
-  await waitFor(async () => {
-    expect(await storedKeys()).toContain(JSON.stringify(key));
-  }, writesAtMostEverySecond);
+  await offlineCache.written();
+  expect(await storedKeys()).toContain(JSON.stringify(key));
 }
 
 async function afterAReload(): Promise<QueryClient> {

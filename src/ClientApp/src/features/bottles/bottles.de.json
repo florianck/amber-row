@@ -66,9 +66,7 @@
     "privateNotePlaceholder": "z. B. Geschenk von …",
     "required": "Mit * markierte Felder brauchen eine Angabe.",
     "save": "Speichern",
-    "saving": "Wird gespeichert …",
-    "saved": "Gespeichert und auf der Karte",
-    "printMenuPage": "Kartenseite drucken"
+    "saving": "Wird gespeichert …"
   },
   "edit": {
     "heading": "Bearbeiten",
@@ -114,13 +112,9 @@
     "finish": "Abgang",
     "privateNote": "Nur für dich",
     "noPrivateNote": "Keine Notiz.",
-    "menuPage": "Kartenseite",
     "edit": "Bearbeiten",
     "offMenu": "Nicht auf der Karte",
-    "finished": "Ausgetrunken",
-    "menuPagePreparing": "Wird erstellt …",
-    "menuPageOnlyOnMenu": "Nur Flaschen auf der Karte haben eine Kartenseite.",
-    "menuPageFailed": "Die Kartenseite ließ sich nicht erstellen. Versuch es bitte noch einmal."
+    "finished": "Ausgetrunken"
   },
   "notFound": {
     "heading": "Diese Flasche gibt es nicht",
@@ -149,6 +143,7 @@
     "unsupportedFormat": "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
     "tooLarge": "Das Foto ist zu groß. Es darf höchstens 4 MB haben.",
     "keyInvalid": "Das Foto ist nicht mehr da. Lade es bitte noch einmal hoch.",
+    "keyReused": "Dieses Foto gehört schon zu einer anderen Flasche. Nimm bitte ein neues auf.",
     "ofBottle": "Foto von {{name}}"
   },
   "suggestion": {

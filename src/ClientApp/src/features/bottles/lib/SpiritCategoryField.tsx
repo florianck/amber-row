@@ -4,7 +4,7 @@ import type { SpiritCategory } from "../../../apiClient/generated/data-contracts
 import { cn } from "../../../components/cn";
 import { type FieldMark, MarkBadge } from "../../../components/form";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "../../../components/sheet";
-import { spiritCategories } from "./spiritCategories";
+import { spiritCategories } from "../../../apiClient/spiritCategories";
 
 interface SpiritCategoryFieldProps {
   value: SpiritCategory | null;

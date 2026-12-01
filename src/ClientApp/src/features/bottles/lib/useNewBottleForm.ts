@@ -1,15 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
 import { revalidateLogic, useAppForm } from "../../../components/form";
 import { bottleMutations } from "../bottleMutations";
 import { storedNewBottlePhoto } from "../newBottlePhoto";
 import { bottleFormDefaults, toNewBottle } from "./bottleForm";
-import { announceSavedOnMenu } from "./printMenuPage";
 import { fillUntouchedFields, type SuggestionsFor } from "./suggestion";
 
-export function useNewBottleForm(cabinetId: string, suggestionsFor: SuggestionsFor) {
-  const { t } = useTranslation("bottles");
+export function useNewBottleForm(
+  cabinetId: string,
+  suggestionsFor: SuggestionsFor,
+  announceSaved: (bottleId: string) => void,
+) {
   const navigate = useNavigate();
   const add = useMutation(bottleMutations.add(useQueryClient()));
   const form = useAppForm({
@@ -27,7 +28,7 @@ export function useNewBottleForm(cabinetId: string, suggestionsFor: SuggestionsF
         { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },
         {
           onSuccess: (bottle) => {
-            announceSavedOnMenu(bottle.id, t);
+            announceSaved(bottle.id);
             void navigate({ to: "/bottles/$bottleId", params: { bottleId: bottle.id } });
           },
         },

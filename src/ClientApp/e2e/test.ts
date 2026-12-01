@@ -7,6 +7,14 @@ export const test = base.extend<{ accessibility: void }>({
   accessibility: [
     async ({ page }, use) => {
       await use();
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+            .map((animation) => animation.finished.catch(() => animation)),
+        ),
+      );
       const { violations } = await new AxeBuilder({ page }).analyze();
       const blocking = violations
         .filter((violation) => blockingImpacts.has(violation.impact ?? ""))

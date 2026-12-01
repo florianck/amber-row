@@ -8,7 +8,7 @@ Owners open Amber Row at the bar, sometimes in a cellar with poor reception. The
 
 ## Decisions
 
-- The service worker is generated with `vite-plugin-pwa` (Workbox). It precaches the app shell and the static fonts and icons. It caches Bottle photos at runtime **cache-first** with an expiry of 300 entries, which is safe because photo keys are immutable (ADR-0013). It never caches `/api/*`.
+- The service worker is generated with `vite-plugin-pwa` (Workbox). It precaches the app shell and the static fonts and icons. It caches Bottle photos at runtime **cache-first** with an expiry of 300 entries, which is safe because photo keys are immutable (ADR-0013). It never caches `/api/*`. The photo bucket allows `GET` from the app's origins with CORS, and every Bottle photo is loaded with `crossorigin="anonymous"`, so the cache holds only real `200` responses. An opaque response would hide its status, so a failed photo could be cached for good under its immutable key. The setup wizard sets that CORS rule on the production bucket; compose sets it on the local one.
 - Server data is persisted by TanStack Query's `PersistQueryClientProvider` into IndexedDB. Only the `cabinets` and `bottles` root keys are dehydrated; `auth`, `menus` and every mutation are not. The persisted cache lives at most 7 days, and its `buster` is the build version.
 - Offline, the Owner reads Cabinets and Bottles and sees a banner "Offline – Stand vom {date}". Every action that writes is disabled with "Nur mit Verbindung möglich". Mutations are never queued.
 - The Guest Menu has no offline mode.

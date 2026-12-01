@@ -1,7 +1,6 @@
 import { callApiForResponse } from "./appError";
 
-// Long enough for the browser to start saving the file before its address is revoked.
-const keepAddressFor = 60_000;
+const keepAddressUntilTheBrowserHasStartedSaving = 60_000;
 
 export async function downloadFile(request: Promise<Response>): Promise<void> {
   const response = await callApiForResponse(request);
@@ -15,7 +14,7 @@ export async function downloadFile(request: Promise<Response>): Promise<void> {
   link.click();
   globalThis.setTimeout(() => {
     URL.revokeObjectURL(address);
-  }, keepAddressFor);
+  }, keepAddressUntilTheBrowserHasStartedSaving);
 }
 
 // RFC 6266: ASP.NET Core sends the UTF-8 name as filename* (RFC 8187) beside an ASCII-only filename.

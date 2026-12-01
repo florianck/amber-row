@@ -19,6 +19,7 @@ export function BottleHero({ bottle, back }: { bottle: HeroBottle; back: ReactNo
       ) : (
         <img
           src={bottle.photoUrl}
+          crossOrigin="anonymous"
           alt={t("photo.ofBottle", { name: bottle.name })}
           className="absolute inset-0 size-full object-contain pb-10"
         />

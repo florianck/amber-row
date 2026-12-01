@@ -1,19 +1,18 @@
 import "@testing-library/jest-dom/vitest";
+import "fake-indexeddb/auto";
 import { onlineManager } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react";
-import { IDBFactory } from "fake-indexeddb";
-import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { resetEveryReducerStore } from "../state/createReducerStore";
+import { offlineCache } from "../state/offlineCache";
 import { server } from "./server";
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
 });
-beforeEach(() => {
-  vi.stubGlobal("indexedDB", new IDBFactory());
-});
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await offlineCache.forget();
   server.resetHandlers();
   resetEveryReducerStore();
   vi.unstubAllGlobals();

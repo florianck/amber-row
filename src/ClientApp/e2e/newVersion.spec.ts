@@ -26,7 +26,7 @@ test("a new version waits until the Owner taps Neu laden, so a half-filled form 
   deployment.deploy(nextBuild);
   await returnToTheApp(page);
 
-  await expect(page.getByRole("status")).toHaveText("Neue Version verfügbarNeu laden");
+  await expect(page.getByRole("status", { name: "Neue Version" })).toHaveText("Neue Version verfügbarNeu laden");
   await expect(page.getByLabel("Benutzername")).toHaveValue("florian");
   await expect(runningBuild(page)).toHaveAttribute("content", currentVersion);
 
@@ -34,5 +34,5 @@ test("a new version waits until the Owner taps Neu laden, so a half-filled form 
 
   await expect(runningBuild(page)).toHaveAttribute("content", nextBuild.version);
   await expect(page.getByLabel("Benutzername")).toHaveValue("");
-  await expect(page.getByRole("status")).toBeEmpty();
+  await expect(page.getByRole("status", { name: "Neue Version" })).toBeEmpty();
 });

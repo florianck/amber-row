@@ -31,7 +31,13 @@ export function MenuRow({ cabinetId, bottle }: { cabinetId: string; bottle: Menu
           {bottle.photoUrl === null ? (
             <BottleGlyph height={54} />
           ) : (
-            <img src={bottle.photoUrl} alt="" loading="lazy" className="size-full object-cover" />
+            <img
+              src={bottle.photoUrl}
+              crossOrigin="anonymous"
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+            />
           )}
         </span>
         <span className="min-w-0 flex-1">

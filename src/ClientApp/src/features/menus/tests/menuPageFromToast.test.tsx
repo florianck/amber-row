@@ -1,17 +1,36 @@
 import { screen, within } from "@testing-library/react";
+import { useTranslation } from "react-i18next";
 import { expect, test } from "vitest";
+import { Toasts } from "../../../components/toast";
+import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { watchSavedFiles } from "../../../testing/savedFiles";
 import { server } from "../../../testing/server";
-import { menuHandlers } from "../../menus/menuHandlers";
-import { aBottle, bottleHandlers } from "../bottleHandlers";
-import { chooseSpiritCategory, renderPage, save } from "./newBottlePage";
+import { menuHandlers } from "../menuHandlers";
+import { announceSavedOnMenu } from "../MenuPagePrinting";
+
+function NewBottleForm() {
+  const { t } = useTranslation("menus");
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        announceSavedOnMenu("b1", t);
+      }}
+    >
+      Speichern
+    </button>
+  );
+}
 
 async function saveANewBottle() {
-  server.use(bottleHandlers.adds(aBottle({ id: "b1", cabinetId: "c1" }), []));
-  const rendered = renderPage();
-  await rendered.person.type(await screen.findByRole("textbox", { name: "Name" }), "Metaxa 12 Stars");
-  await chooseSpiritCategory(rendered.person, "Brandy & Cognac");
-  await rendered.person.click(save());
+  const rendered = renderWithProviders(
+    <>
+      <Toasts />
+      <NewBottleForm />
+    </>,
+  );
+  await screen.findByRole("region", { name: "Notifications" });
+  await rendered.person.click(screen.getByRole("button", { name: "Speichern" }));
   return rendered;
 }
 

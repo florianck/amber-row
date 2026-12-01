@@ -6,7 +6,7 @@ import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
 import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
 import { cabinetQueries } from "../cabinetQueries";
-import { cabinetToOpen } from "../lastOpenedCabinet";
+import { cabinetToOpen } from "../../../state/lastOpenedCabinet";
 import { openCabinet } from "../openCabinet";
 
 const home = aCabinet({ id: "c1", name: "Zuhause" });

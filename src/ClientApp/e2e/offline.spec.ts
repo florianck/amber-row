@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { untilAutofillHasFilledTheForm } from "./autofill";
 import { chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
@@ -46,6 +47,7 @@ async function addABottleWithAPhoto(page: Page, name: string) {
     .getByRole("button", { name: /Aus Fotos wählen/u })
     .click();
   await (await chooser).setFiles(photo);
+  await untilAutofillHasFilledTheForm(page);
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
   await chooseSpiritCategory(page, "Brandy & Cognac");
   await expect(page.getByText("Foto wird hochgeladen …")).toHaveCount(0);
@@ -107,6 +109,13 @@ async function storedQuery(page: Page, queryKey: readonly string[]): Promise<str
   return queries.find((query) => query.includes(hash)) ?? "";
 }
 
+function cachedPhotoStatus(page: Page, address: string) {
+  return page.evaluate(
+    async (photo) => (await (await caches.open("bottle-photos")).match(photo, { ignoreVary: true }))?.status,
+    address,
+  );
+}
+
 function cachedAddresses(page: Page) {
   return page.evaluate(async () => {
     const addresses: string[] = [];
@@ -134,12 +143,11 @@ test("offline, the Owner reads the Cabinet and Bottle they loaded, photo include
   const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   await addABottleWithAPhoto(page, "Metaxa 12 Stars");
   await photoShown(page, "Metaxa 12 Stars");
+  const photo = (await page.getByRole("img", { name: "Foto von Metaxa 12 Stars" }).getAttribute("src")) ?? "";
   await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
   await expect(page.getByRole("link", { name: /Metaxa 12 Stars/u })).toBeVisible();
   await expect.poll(() => storedQuery(page, ["bottles", "list", cabinetId])).toContain("Metaxa 12 Stars");
-  await expect
-    .poll(async () => (await cachedAddresses(page)).some((cached) => cached.startsWith("bottle-photos ")))
-    .toBe(true);
+  await expect.poll(() => cachedPhotoStatus(page, photo)).toBe(200);
   expect((await cachedAddresses(page)).filter((cached) => cached.includes("/api/"))).toEqual([]);
 
   await goOffline(context, page);
@@ -165,7 +173,9 @@ test("a page never loaded online says it is not available offline", async ({ pag
   await untilTheServiceWorkerControlsThePage(page);
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
-  await expect.poll(() => offlineData(page)).toContain("Zuhause");
+  const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  await expect.poll(() => storedQuery(page, ["cabinets", "list"])).toContain("Zuhause");
+  await expect.poll(() => storedQuery(page, ["bottles", "list", cabinetId])).toContain('"status":"success"');
 
   await goOffline(context, page);
   await expect(page.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();

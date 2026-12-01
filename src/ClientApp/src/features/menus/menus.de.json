@@ -20,7 +20,8 @@
     "asGuestHint": "Genau das, was der QR-Code zeigt",
     "copyLink": "Link kopieren",
     "copyLinkHint": "Zum Verschicken",
-    "copied": "Link kopiert"
+    "copied": "Link kopiert",
+    "copyFailed": "Ging nicht – kopiere die Adresse unter dem QR-Code."
   },
   "printed": {
     "wholeMenu": "Gedruckte Karte",
@@ -30,5 +31,13 @@
     "coverPageHint": "Mit Namen und QR-Code, zum Nachdrucken",
     "preparing": "Wird erstellt …",
     "failed": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+  },
+  "menuPage": {
+    "button": "Kartenseite",
+    "preparing": "Wird erstellt …",
+    "onlyOnMenu": "Nur Flaschen auf der Karte haben eine Kartenseite.",
+    "failed": "Die Kartenseite ließ sich nicht erstellen. Versuch es bitte noch einmal.",
+    "saved": "Gespeichert und auf der Karte",
+    "print": "Kartenseite drucken"
   }
 }

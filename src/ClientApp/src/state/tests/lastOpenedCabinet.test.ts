@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from "vitest";
-import { aCabinet } from "../cabinetHandlers";
-import { cabinetToOpen, rememberOpenedCabinet } from "../lastOpenedCabinet";
+import type { Cabinet } from "../../apiClient/generated/data-contracts";
+import { cabinetToOpen, forgetOpenedCabinet, rememberOpenedCabinet } from "../lastOpenedCabinet";
 
-const home = aCabinet({ id: "c1", name: "Zuhause" });
-const office = aCabinet({ id: "c2", name: "Büro" });
+const home: Cabinet = { id: "c1", name: "Zuhause" };
+const office: Cabinet = { id: "c2", name: "Büro" };
 
 afterEach(() => {
   localStorage.clear();
@@ -30,4 +30,12 @@ test("an Owner without Cabinets has none to open", () => {
   rememberOpenedCabinet("c1");
 
   expect(cabinetToOpen([])).toBeUndefined();
+});
+
+test("a forgotten Cabinet is no longer the one to open", () => {
+  rememberOpenedCabinet("c2");
+
+  forgetOpenedCabinet();
+
+  expect(cabinetToOpen([home, office])).toBe(home);
 });

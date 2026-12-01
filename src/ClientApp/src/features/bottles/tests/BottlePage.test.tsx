@@ -1,13 +1,12 @@
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
-import { BottlePage } from "../BottlePage";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
+import { renderBottlePage } from "./bottlePage";
 
 function renderBottle(overrides: Parameters<typeof aBottle>[0] = {}) {
   server.use(bottleHandlers.detail(aBottle({ id: "b1", cabinetId: "c1", ...overrides })));
-  return renderWithProviders(<BottlePage bottleId="b1" />, { path: "/bottles/b1" });
+  return renderBottlePage();
 }
 
 test("the Bottle's page shows what a Guest will see: kind, name, producer, facts, description and Tasting Notes", async () => {
@@ -44,7 +43,7 @@ test("the Owner also sees their private note and the ways to print and edit the 
   const note = await screen.findByRole("region", { name: "Nur für dich" });
   expect(note).toHaveTextContent("Geschenk von Niko, Athen 2025.");
   expect(screen.getByRole("button", { name: "Kartenseite" })).toHaveAttribute("aria-disabled", "false");
-  expect(screen.queryByText("Nur Flaschen auf der Karte haben eine Kartenseite.")).toBeNull();
+  expect(screen.getByText("Hinweis zur Kartenseite")).toBeVisible();
   expect(screen.getByRole("link", { name: "Bearbeiten" })).toHaveAttribute("href", "/bottles/b1/edit");
   expect(screen.queryByText("Nicht auf der Karte")).toBeNull();
   expect(screen.getByRole("link", { name: "Zurück zum Barschrank" })).toHaveAttribute("href", "/cabinets/c1");

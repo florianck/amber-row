@@ -2,14 +2,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { MenuSection } from "../../apiClient/generated/data-contracts";
+import type { MenuSection, SpiritCategory } from "../../apiClient/generated/data-contracts";
 import { Kicker, Ornament } from "../../components/ornament";
 import { MenuRow } from "./lib/MenuRow";
 import { menuQueries } from "./menuQueries";
 
 interface Chosen {
   cabinetId: string;
-  spiritCategory: string | undefined;
+  spiritCategory: SpiritCategory | undefined;
 }
 
 function Chip({ cabinetId, spiritCategory, children }: Chosen & { children: ReactNode }) {

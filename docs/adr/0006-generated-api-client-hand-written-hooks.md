@@ -29,7 +29,7 @@ Researched in `docs/research/tanstack-query-key-patterns.md` (TanStack Query 5.1
 - **Calls that fetch no cacheable data** are plain `mutationOptions` without a factory: login, registration, logout, password reset.
   - They still manage the cache. Login and registration refetch `me`, and login first drops queries left from a previous Owner. Logout clears the cache.
   - The recovery code is read from the registration response and never cached.
-- **Each feature owns one root key** (`cabinets`, `bottles`, `menus`, `auth`). The union is registered as the global key type, so collisions fail `tsc`.
+- **Each feature owns one root key** (`cabinets`, `bottles`, `menus`, `auth`, `autofill`, `status`). The union is registered as the global key type, so collisions fail `tsc`.
 - **Mutations invalidate in their own options.** A Bottle mutation also invalidates the affected Menu.
 - **Prefetching and route loaders** use `queryClient.query(...)`.
 - **Keys hold only serializable values.** The abort `signal` is passed to the generated call.
