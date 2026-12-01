@@ -1,0 +1,15 @@
+neon api-keys revoke <id>
+
+Revoke an API key. Anything using it stops working immediately
+
+Positionals:
+id                  The API key id, from `api-keys list` [string]
+                    [required]
+
+Options:
+--org-id
+└────────────────>  Revoke an organization key instead of an account key
+                    [string]
+
+Global options: see neon --help
+

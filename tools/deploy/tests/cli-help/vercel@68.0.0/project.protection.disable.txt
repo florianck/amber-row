@@ -1,0 +1,45 @@
+▲ vercel project protection disable [name] [options]
+Turn off deployment protection settings for a project
+
+Options:
+  --customer-support-code-visibility   Apply action to customer support code
+                                       visibility protection.
+  --git-fork-protection                Apply action to Git fork protection.
+  --json                               Output as JSON
+  --password                           Apply action to password protection
+                                       (requires eligible plan/permissions).
+  --protection-bypass                  Apply action to automation protection
+                                       bypass secrets.
+  --protection-bypass-secret <SECRET>  Optional secret value for protection
+                                       bypass. Required when disabling bypass.
+  --protection-password <PASSWORD>     Password value when enabling password
+                                       protection (max 72 characters). Requires
+                                       --password.
+  --skew                               Apply action to skew protection.
+  --skew-max-age <SECONDS>             When enabling with --skew, max age in
+                                       seconds for skew protection (default:
+                                       2592000, 30 days).
+  --sso                                Apply action to SSO protection.
+  -y, --yes                            Accepted for scripts. Disabling never
+                                       asks for confirmation
+
+Global Options: See `vercel --help`
+
+Examples:
+  Disable password protection
+    vercel project protection disable my-app --password
+
+  Disable customer support code visibility
+    vercel project protection disable my-app --customer-support-code-visibility
+
+  Disable skew protection
+    vercel project protection disable my-app --skew
+
+  Disable bypass with secret
+    vercel project protection disable my-app --protection-bypass --protection-bypass-secret <secret>
+
+  Disable Git fork protection
+    vercel project protection disable my-app --git-fork-protection
+
+  Disable SSO for a named project
+    vercel project protection disable my-app --sso

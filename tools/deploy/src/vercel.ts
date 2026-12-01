@@ -1,5 +1,5 @@
 import type { Deployment, Image } from "./imagePruning.ts";
-import { run, runWithSecretArguments } from "./run.ts";
+import { run } from "./run.ts";
 
 type Page<Key extends string, Item> = Record<Key, Item[]> & { pagination?: { next?: string | null } };
 
@@ -43,20 +43,23 @@ export const findDeployment = (urlOrId: string): Deployment => {
 };
 
 export const deployPreview = ({
+  source,
   env,
   buildEnv,
   meta,
 }: {
+  source: string;
   env: Readonly<Record<string, string>>;
   buildEnv: Readonly<Record<string, string>>;
   meta: Readonly<Record<string, string>>;
 }): string => {
   const pairs = (flag: string, values: Readonly<Record<string, string>>) =>
     Object.entries(values).flatMap(([name, value]) => [flag, `${name}=${value}`]);
-  return runWithSecretArguments(
+  const namesReadFromTheEnvironment = Object.keys(env).flatMap((name) => ["--env", name]);
+  return run(
     "vercel",
-    ["deploy", "--yes", ...pairs("--env", env), ...pairs("--build-env", buildEnv), ...pairs("--meta", meta)],
-    "vercel deploy",
+    ["deploy", source, "--yes", ...namesReadFromTheEnvironment, ...pairs("--build-env", buildEnv), ...pairs("--meta", meta)],
+    { env: { ...process.env, ...env } },
   ).trim();
 };
 
@@ -65,5 +68,5 @@ export const setAlias = (deploymentUrl: string, alias: string): void => {
 };
 
 export const removeAlias = (alias: string): void => {
-  run("vercel", ["alias", "rm", alias, "--yes"]);
+  run("vercel", ["alias", "rm", alias, "--confirm-name", alias]);
 };

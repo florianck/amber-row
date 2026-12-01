@@ -18,12 +18,81 @@ env:
   VERCEL_CLI_VERSION: 68.0.0
 
 jobs:
-  deploy:
-    name: Deploy the preview
+  configuration:
+    name: Check the preview configuration
     if: >-
       github.event.action != 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: preview
+    permissions:
+      contents: read
+    outputs:
+      configured: ${{ steps.configuration.outputs.configured }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_DATABASE_NAME: ${{ vars.NEON_DATABASE_NAME }}
+      NEON_ROLE_NAME: ${{ vars.NEON_ROLE_NAME }}
+      PHOTO_STORE_BUCKET: ${{ vars.PHOTO_STORE_BUCKET }}
+      PREVIEW_ALIAS_PREFIX: ${{ vars.PREVIEW_ALIAS_PREFIX }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+      - name: Check the preview configuration
+        id: configuration
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: node tools/deploy/src/cli.ts check-configuration preview
+
+  build:
+    name: Build the pull request's migration bundle
+    needs: configuration
+    if: needs.configuration.outputs.configured == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            .config/dotnet-tools.json
+      - name: Build the EF Core migration bundle
+        run: |
+          dotnet tool restore
+          dotnet ef migrations bundle \
+            --project src/AmberRow.Infrastructure \
+            --startup-project src/AmberRow.Infrastructure \
+            --configuration Release \
+            --output "$RUNNER_TEMP/preview-migration-bundle/efbundle"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview-migration-bundle
+          path: ${{ runner.temp }}/preview-migration-bundle/efbundle
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy the preview
+    needs: [configuration, build]
+    if: needs.configuration.outputs.configured == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: preview
@@ -40,42 +109,31 @@ jobs:
       PREVIEW_ALIAS_PREFIX: ${{ vars.PREVIEW_ALIAS_PREFIX }}
       PULL_REQUEST: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # renovate: datasource=docker depName=mcr.microsoft.com/dotnet/aspnet
+      MIGRATION_RUNTIME_VERSION: 10.0.15
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
           ref: ${{ github.event.pull_request.head.sha }}
+          path: pull-request
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: src/ClientApp/.nvmrc
-      - name: Check the preview configuration
-        id: configuration
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-        run: node tools/deploy/src/cli.ts check-configuration preview
-      - uses: actions/setup-dotnet@v6
-        if: steps.configuration.outputs.configured == 'true'
+      - uses: actions/download-artifact@v7
         with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: |
-            Directory.Packages.props
-            .config/dotnet-tools.json
-      - name: Build the EF Core migration bundle
-        if: steps.configuration.outputs.configured == 'true'
-        run: |
-          dotnet tool restore
-          dotnet ef migrations bundle \
-            --project src/AmberRow.Infrastructure \
-            --startup-project src/AmberRow.Infrastructure \
-            --configuration Release \
-            --output "$RUNNER_TEMP/efbundle"
+          name: preview-migration-bundle
+          path: ${{ runner.temp }}/preview-migration-bundle
       - name: Install the Vercel CLI
-        if: steps.configuration.outputs.configured == 'true'
-        run: npm install --global "vercel@$VERCEL_CLI_VERSION"
+        run: |
+          chmod +x "$RUNNER_TEMP/preview-migration-bundle/efbundle"
+          npm install --global "vercel@$VERCEL_CLI_VERSION"
       - name: Branch the database and photo bucket, migrate, deploy and comment
         id: preview
-        if: steps.configuration.outputs.configured == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
@@ -84,7 +142,9 @@ jobs:
           node tools/deploy/src/cli.ts deploy-preview
           --pull-request "$PULL_REQUEST"
           --commit "$HEAD_SHA"
-          --migration-bundle "$RUNNER_TEMP/efbundle"
+          --source pull-request
+          --migration-bundle "$RUNNER_TEMP/preview-migration-bundle/efbundle"
+          --migration-runtime "mcr.microsoft.com/dotnet/aspnet:$MIGRATION_RUNTIME_VERSION"
 
   remove:
     name: Remove the preview
@@ -111,6 +171,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: src/ClientApp/.nvmrc

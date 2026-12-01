@@ -1,12 +1,7 @@
 # shellcheck shell=bash
 # The deploy half of the production section: the first deploys and every row of ADR-0021's "Unverified" table.
 
-DEPLOY_STEPS=(
-  "Deploy without moving the production domain"
-  "Migrate the database through Neon's direct endpoint"
-  "Promote the deployment to the production domain"
-  "Smoke-check production"
-)
+DEPLOY_STEPS=(deploy migrate promote smoke-check)
 COLD_START_IDLE_SECONDS=300
 
 _production_deploy_stages() {
@@ -37,10 +32,10 @@ _served_deployment() {
 _production_deploy() {
   local label="$1" run step conclusion failed=()
   run=$(latest_green_main_run ci.yml)
-  rerun_job "$run" "$DEPLOY_JOB" || true
+  rerun_job "$run" "$(deploy_job)" || true
   for step in "${DEPLOY_STEPS[@]}"; do
-    conclusion=$(step_conclusion "$run" "$DEPLOY_JOB" "$step")
-    [[ "$conclusion" == "success" ]] || failed+=("$step: ${conclusion:-missing}")
+    conclusion=$(step_conclusion "$run" ci.yml deploy "$step")
+    [[ "$conclusion" == "success" ]] || failed+=("$(workflow_name ci.yml deploy "$step"): ${conclusion:-missing}")
   done
   if ((${#failed[@]} == 0)); then
     record_check production "$label" pass "deploy → migrations → promote → smoke check, run $run"
@@ -61,6 +56,7 @@ _production_first_deploy() {
   fi
   record_check production "--skip-domain and promote on Hobby (ADR-0021)" pass "both steps succeeded"
   remember FIRST_DEPLOYMENT "$(_served_deployment "$(recall PUBLIC_BASE_URL)")"
+  revoke_superseded_photo_keys
 }
 
 _production_function_region() {
@@ -147,7 +143,7 @@ _production_sweep_and_first_owner() {
   fi
   endpoint="$(recall PHOTO_STORE_ENDPOINT)/$(recall PHOTO_STORE_BUCKET_NAME)"
   mapfile -t origins < <(_photo_origins)
-  if cors_allows "$endpoint/cors-check" "${origins[0]}" && cors_allows "$endpoint/cors-check" "${origins[1]/\*/pr-1}" &&
+  if cors_allows "$endpoint/cors-check" "${origins[0]}" && cors_allows "$endpoint/cors-check" "${origins[1]/\*/1}" &&
     ! cors_allows "$endpoint/cors-check" "https://example.com"; then
     record_check production "Photo bucket CORS" pass "GET allowed from ${origins[*]} only"
   else

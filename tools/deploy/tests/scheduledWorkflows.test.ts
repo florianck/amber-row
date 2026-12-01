@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { parse } from "yaml";
-import { isRequiredBy, readProductionSettings, type Workflow } from "../src/productionConfiguration.ts";
+import { isRequiredBy, readProductionSettings, type Workflow } from "../src/workflowSettings.ts";
 
 type Step = {
   id?: string;

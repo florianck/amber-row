@@ -1,0 +1,43 @@
+neon connection-string [branch] [options]
+
+Positionals:
+branch              Branch name or id. Defaults to the default branch if
+                    omitted. Can be written in the point-in-time format:
+                    "branch@timestamp" or "branch@lsn" [string]
+
+Options:
+--project-id
+└────────────────>  Project ID [string]
+--role-name
+└────────────────>  Role name. Defaults to neondb_owner, else the only role
+                    besides the Data API and Neon Auth roles [string]
+--database-name
+└────────────────>  Database name [string]
+--pooled
+└────────────────>  Use pooled connection [boolean] [default: false]
+--prisma
+└────────────────>  Use connection string for Prisma setup [boolean]
+                    [default: false]
+--endpoint-type
+└────────────────>  Endpoint type [string] [choices: "read_only",
+                    "read_write"]
+--extended
+└────────────────>  Show extended information [boolean]
+--psql
+└────────────────>  Connect to a database via psql using connection string
+                    [boolean] [default: false]
+--ssl
+└────────────────>  SSL mode [string] [choices: "require", "verify-ca",
+                    "verify-full", "omit"] [default: "require"]
+
+Global options: see neon --help
+
+Examples:
+neon cs main
+  Get connection string for the main branch
+neon cs main@2024-01-01T00:00:00Z
+  Get connection string for the main branch at a specific
+  point in time
+neon cs main@0/234235
+  Get connection string for the main branch at a specific
+  LSN

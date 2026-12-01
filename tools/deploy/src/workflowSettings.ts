@@ -13,7 +13,7 @@ export type Workflow = (typeof workflows)[number];
 
 export type Setting = { name: string; location: SettingLocation; workflows?: readonly Workflow[]; optional?: boolean };
 
-export type ProductionConfiguration = { state: "absent" | "partial" | "complete"; missing: string[] };
+export type WorkflowConfiguration = { state: "absent" | "partial" | "complete"; missing: string[] };
 
 export const productionSettingsFile = new URL("../production-settings.json", import.meta.url);
 
@@ -44,7 +44,7 @@ export const checkWorkflowConfiguration = (
   settings: readonly Setting[],
   workflow: Workflow,
   environment: Readonly<Record<string, string | undefined>>,
-): ProductionConfiguration => {
+): WorkflowConfiguration => {
   const required = settings.filter(isRequiredBy(workflow));
   const isSet = ({ name }: Setting): boolean => (environment[name] ?? "") !== "";
   const missing = required.filter((setting) => !isSet(setting)).map(({ name }) => name);

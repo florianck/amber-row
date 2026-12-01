@@ -468,6 +468,7 @@ jobs:
             --meta "commitSha=$GITHUB_SHA")
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Migrate the database through Neon's direct endpoint
+        id: migrate
         if: steps.configuration.outputs.configured == 'true'
         env:
           NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
@@ -479,6 +480,7 @@ jobs:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: vercel promote "$DEPLOYMENT_URL" --yes
       - name: Smoke-check production
+        id: smoke-check
         if: steps.configuration.outputs.configured == 'true'
         run: node tools/deploy/src/cli.ts smoke-check --base-url "$PUBLIC_BASE_URL" --expected-version "$GITHUB_SHA"
       - name: Look for the Sentry auth token

@@ -5,12 +5,16 @@ REPOSITORY="${AMBER_ROW_REPOSITORY:-florianck/amber-row}"
 
 # shellcheck source=tools/setup-wizard/lib/wizard.sh
 source "$WIZARD_LIBRARY/wizard.sh"
+# shellcheck source=tools/setup-wizard/lib/clis.sh
+source "$WIZARD_LIBRARY/clis.sh"
 # shellcheck source=tools/setup-wizard/lib/state.sh
 source "$WIZARD_LIBRARY/state.sh"
 # shellcheck source=tools/setup-wizard/lib/settings.sh
 source "$WIZARD_LIBRARY/settings.sh"
 # shellcheck source=tools/setup-wizard/lib/secrets.sh
 source "$WIZARD_LIBRARY/secrets.sh"
+# shellcheck source=tools/setup-wizard/lib/workflows.sh
+source "$WIZARD_LIBRARY/workflows.sh"
 # shellcheck source=tools/setup-wizard/lib/github.sh
 source "$WIZARD_LIBRARY/github.sh"
 # shellcheck source=tools/setup-wizard/lib/neon.sh

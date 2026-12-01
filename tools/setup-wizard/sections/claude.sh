@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Owner ticket #63: the Claude key, the first Autofill eval and the Autofill Budget.
 
-register_section claude "Claude key and first Autofill eval" 7 gh jq vercel
+register_section claude "Claude key and first Autofill eval" 7 gh jq node npx
 CLAUDE_OWNS=(Anthropic__ApiKey Anthropic__Model)
 HANDLED_SETTINGS+=("${CLAUDE_OWNS[@]}")
 DEFAULT_CLAUDE_MODEL=claude-sonnet-5-5

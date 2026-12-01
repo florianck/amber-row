@@ -1,17 +1,17 @@
 # shellcheck shell=bash
 
 WAIT_SECONDS="${AMBER_ROW_WAIT_SECONDS:-20}"
-DEPLOY_JOB="Deploy to production"
-NOT_REQUIRED_CHECKS=("$DEPLOY_JOB" "Deploy the preview" "Remove the preview")
+
+deploy_job() { workflow_name ci.yml deploy; }
 
 github() { gh api "repos/$REPOSITORY/$1" "${@:2}"; }
 
 me() { gh api user | jq -r .login; }
 
 required_checks() {
-  local sha excluded=()
+  local sha check excluded=()
   sha=$(github "pulls?state=closed&base=main&sort=updated&direction=desc&per_page=20" | jq -r '[.[] | select(.merged_at)][0].head.sha')
-  for check in "${NOT_REQUIRED_CHECKS[@]}"; do excluded+=(-e "$check"); done
+  while read -r check; do excluded+=(-e "$check"); done < <(deploy_job; workflow_job_names preview.yml)
   github "commits/$sha/check-runs?per_page=100" | jq -r '.check_runs[].name' | { grep -vxF "${excluded[@]}" || true; } | sort -u
 }
 
@@ -66,8 +66,12 @@ wait_for_run() {
 
 _jobs() { github "actions/runs/$1/jobs?per_page=100"; }
 
+# step_conclusion RUN WORKFLOW JOB_ID STEP_ID
 step_conclusion() {
-  _jobs "$1" | jq -r --arg job "$2" --arg step "$3" '.jobs[] | select(.name == $job) | .steps[] | select(.name == $step) | .conclusion'
+  local job step
+  job=$(workflow_name "$2" "$3")
+  step=$(workflow_name "$2" "$3" "$4")
+  _jobs "$1" | jq -r --arg job "$job" --arg step "$step" '.jobs[] | select(.name == $job) | .steps[] | select(.name == $step) | .conclusion'
 }
 
 rerun_job() {
@@ -89,7 +93,7 @@ latest_green_main_run() {
 # deleted_images RUN prints the "Deleting <repository> <image>" lines of the run's deploy job log.
 deleted_images() {
   local job
-  job=$(_jobs "$1" | jq -r --arg job "$DEPLOY_JOB" '.jobs[] | select(.name == $job) | .id')
+  job=$(_jobs "$1" | jq -r --arg job "$(deploy_job)" '.jobs[] | select(.name == $job) | .id')
   [[ -n "$job" ]] || return 0
   github "actions/jobs/$job/logs" 2>/dev/null | grep -o 'Deleting [^ ]* [^ ]* (.*)' || true
 }

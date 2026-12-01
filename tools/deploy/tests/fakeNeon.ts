@@ -8,12 +8,14 @@ export type FakeCredential = { token_id: string; name?: string; branch_id: strin
 export type FakeNeonState = {
   branches: FakeBranch[];
   credentials: FakeCredential[];
+  passwords: Record<string, string>;
   runningOperationPolls: number;
   requests: string[];
 };
 
 export const projectId = "shiny-wind-028834";
 export const apiKey = "neon-api-key";
+export const productionPassword = "pa;ss";
 
 const productionBranch: FakeBranch = { id: "br-production", name: "production", default: true };
 
@@ -31,17 +33,19 @@ export const startFakeNeon = async (initial: Partial<FakeNeonState> = {}) => {
   const state: FakeNeonState = {
     branches: [productionBranch],
     credentials: [],
+    passwords: {},
     runningOperationPolls: 0,
     requests: [],
     ...initial,
   };
+  const passwordOf = (branchId: string): string => state.passwords[branchId] ?? productionPassword;
   const answer = (response: ServerResponse, status: number, body: unknown) =>
     response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     const url = new URL(request.url ?? "/", "http://neon");
     const route = `${request.method} ${url.pathname}`;
-    state.requests.push(route);
+    state.requests.push(url.pathname.endsWith("/connection_uri") ? `${route}?branch_id=${url.searchParams.get("branch_id")}` : route);
     if (request.headers.authorization !== `Bearer ${apiKey}`) {
       return answer(response, 401, { code: "", message: "authorization failed" });
     }
@@ -69,12 +73,15 @@ export const startFakeNeon = async (initial: Partial<FakeNeonState> = {}) => {
       state.runningOperationPolls -= 1;
       return answer(response, 200, { operation: { id: "op-create", status } });
     }
+    if (route === `GET ${base}/operations/op-reset`) {
+      return answer(response, 200, { operation: { id: "op-reset", status: "finished" } });
+    }
     if (route === `GET ${base}/connection_uri`) {
       const branchId = url.searchParams.get("branch_id") ?? "";
       const pooled = url.searchParams.get("pooled") === "true";
       const [database, role] = [url.searchParams.get("database_name"), url.searchParams.get("role_name")];
       return answer(response, 200, {
-        uri: `postgresql://${role}:pa%3Bss@${host(branchId, pooled)}/${database}?sslmode=require&channel_binding=require`,
+        uri: `postgresql://${role}:${encodeURIComponent(passwordOf(branchId))}@${host(branchId, pooled)}/${database}?sslmode=require&channel_binding=require`,
       });
     }
     if (branch === undefined) {
@@ -85,6 +92,15 @@ export const startFakeNeon = async (initial: Partial<FakeNeonState> = {}) => {
       state.branches = state.branches.filter(({ id }) => id !== branch.id);
       state.credentials = state.credentials.filter(({ branch_id }) => branch_id !== branch.id);
       return answer(response, 200, { branch, operations: [] });
+    }
+    const reset = /^\/roles\/([^/]+)\/reset_password$/u.exec(rest);
+    if (request.method === "POST" && reset !== null) {
+      const password = `np;${branch.id}-${state.requests.length}`;
+      state.passwords[branch.id] = password;
+      return answer(response, 200, {
+        role: { branch_id: branch.id, name: decodeURIComponent(reset[1] ?? ""), password },
+        operations: [{ id: "op-reset", status: "running" }],
+      });
     }
     if (request.method === "GET" && rest === "/storage") {
       return answer(response, 200, {

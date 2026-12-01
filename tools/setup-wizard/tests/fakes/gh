@@ -1,4 +1,4 @@
 #!/usr/bin/env node
 import { runFake } from "./fakeCli.js";
 
-runFake(process.argv[1]);
+runFake("gh", process.argv.slice(2));

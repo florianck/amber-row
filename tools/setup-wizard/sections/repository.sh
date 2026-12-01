@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Owner ticket #61: repository settings.
 
-register_section repository "Repository settings" 6 gh jq git
+register_section repository "Repository settings" 6 gh jq git node npm
 SCHEDULED_WORKFLOWS=(.github/workflows/backup.yml .github/workflows/photo-sweep.yml)
 
 _repository_settings() { gh api "repos/$REPOSITORY"; }

@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Owner ticket #62: Vercel and Neon projects, the photo bucket, production settings and the first deploy.
 
-register_section production "Production hosting and first deploy" 13 gh jq git curl openssl node vercel neonctl
+register_section production "Production hosting and first deploy" 13 gh jq git curl openssl node npx
 PRODUCTION_OWNS=(
   VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID NEON_DIRECT_CONNECTION_STRING PUBLIC_BASE_URL
   PHOTO_STORE_SERVICE_URL PHOTO_STORE_BUCKET PHOTO_STORE_ACCESS_KEY PHOTO_STORE_SECRET_KEY
@@ -11,6 +11,7 @@ PRODUCTION_OWNS=(
 HANDLED_SETTINGS+=("${PRODUCTION_OWNS[@]}")
 DEFAULT_AUTOFILL_ALLOWANCE=30
 DEFAULT_AUTOFILL_BUDGET=600
+PHOTO_STORE_KEY_NAME=amber-row-production
 
 section_production() {
   stage "Vercel and Neon accounts"
@@ -53,7 +54,11 @@ _production_accounts() {
 _production_vercel_project() {
   ask_with_default VERCEL_PROJECT_NAME amber-row "Vercel project name (it becomes https://<name>.vercel.app):"
   warn "Never rename or delete this project: the printed QR codes depend on its address (ADR-0014)."
-  vercel project create "$VERCEL_PROJECT_NAME" >/dev/null 2>&1 || note "The project exists already."
+  if vercel project inspect "$VERCEL_PROJECT_NAME" >/dev/null 2>&1; then
+    note "The project $VERCEL_PROJECT_NAME exists already."
+  else
+    vercel project create "$VERCEL_PROJECT_NAME" >/dev/null
+  fi
   (cd "$REPOSITORY_ROOT" && vercel link --yes --project "$VERCEL_PROJECT_NAME" >/dev/null)
   VERCEL_ORG_ID=$(jq -r .orgId "$REPOSITORY_ROOT/.vercel/project.json")
   VERCEL_PROJECT_ID=$(jq -r .projectId "$REPOSITORY_ROOT/.vercel/project.json")
@@ -73,11 +78,11 @@ _production_neon_project() {
   local project region
   NEON_PROJECT_ID=$(recall NEON_PROJECT_ID || true)
   if [[ -z "$NEON_PROJECT_ID" ]]; then
-    project=$(neonctl projects create --name "$(recall VERCEL_PROJECT_NAME)" --region-id "$NEON_REGION" --output json)
-    NEON_PROJECT_ID=$(jq -r '.project.id // .id' <<<"$project")
+    project=$(neonctl projects create --name "$(recall VERCEL_PROJECT_NAME)" --region-id "$NEON_REGION" --no-secrets --output json)
+    NEON_PROJECT_ID=$(jq -r .project.id <<<"$project")
     remember NEON_PROJECT_ID "$NEON_PROJECT_ID"
   fi
-  region=$(neonctl projects get "$NEON_PROJECT_ID" --output json | jq -r '.project.region_id // .region_id')
+  region=$(neonctl projects get "$NEON_PROJECT_ID" --output json | jq -r .region_id)
   if [[ "$region" == "$NEON_REGION" ]]; then
     record_check production "Neon project in Frankfurt (ADR-0013)" pass "$NEON_PROJECT_ID in $region"
   else
@@ -85,20 +90,23 @@ _production_neon_project() {
     reopen ADR-0013 "the Neon project is not in Frankfurt. Do not move it to the US; stop here."
     return 1
   fi
-  local branches
-  branches=$(neonctl branches list --project-id "$NEON_PROJECT_ID" --output json | jq 'if type == "array" then . else .branches end')
-  remember NEON_PRODUCTION_BRANCH_ID "$(jq -r '.[] | select(.default) | .id' <<<"$branches")"
+  local branches branch
+  branches=$(neonctl branches list --project-id "$NEON_PROJECT_ID" --output json | neon_items branches)
+  branch=$(jq -r '.[] | select(.default) | .id' <<<"$branches")
+  remember NEON_PRODUCTION_BRANCH_ID "$branch"
   remember NEON_PRODUCTION_BRANCH "$(jq -r '.[] | select(.default) | .name' <<<"$branches")"
   remember NEON_DATABASE_NAME amberrow
   remember NEON_ROLE_NAME neondb_owner
-  neonctl databases create --project-id "$NEON_PROJECT_ID" --name amberrow --owner-name neondb_owner >/dev/null 2>&1 ||
+  if neonctl databases list --project-id "$NEON_PROJECT_ID" --branch "$branch" --output json | neon_items databases |
+    jq -e 'any(.[]; .name == "amberrow")' >/dev/null; then
     note "The database amberrow exists already."
+  else
+    neonctl databases create --project-id "$NEON_PROJECT_ID" --branch "$branch" --name amberrow --owner-name neondb_owner >/dev/null
+  fi
 }
 
 _photo_origins() {
-  local name
-  name=$(recall VERCEL_PROJECT_NAME)
-  printf '%s\n' "$(recall PUBLIC_BASE_URL)" "https://$name-*.vercel.app"
+  printf '%s\n' "$(recall PUBLIC_BASE_URL)" "$(preview_name origins "$(recall VERCEL_PROJECT_NAME)" 0)"
 }
 
 _production_photo_bucket() {
@@ -130,33 +138,45 @@ _production_photo_bucket() {
     return 0
   fi
   credential=$(neon_api POST "/projects/$project/branches/$branch/credentials" \
-    '{"name":"amber-row-production","scopes":["storage:read","storage:write"],"principal_type":"user"}')
+    "$(jq -nc --arg name "$PHOTO_STORE_KEY_NAME" '{ name: $name, scopes: ["storage:read", "storage:write"], principal_type: "user" }')")
   jq -j .token_id <<<"$credential" | put_github_secret production PHOTO_STORE_ACCESS_KEY
   jq -j .token_id <<<"$credential" | put_vercel_secret production PhotoStore__AccessKey
   jq -j .s3_secret_access_key <<<"$credential" | put_github_secret production PHOTO_STORE_SECRET_KEY
   jq -j .s3_secret_access_key <<<"$credential" | put_vercel_secret production PhotoStore__SecretKey
   jq -r '.token_id, .s3_secret_access_key' <<<"$credential" | put_bucket_cors "$endpoint" "$bucket" "$region" "${origins[@]}"
+  remember PHOTO_STORE_KEY_ID "$(jq -r .token_id <<<"$credential")"
   credential=""
   say "The bucket lets the PWA read photos with CORS from: ${origins[*]}"
+  note "The keys these replace are revoked once production deploys with the new ones."
+}
+
+# revoke_superseded_photo_keys revokes every production bucket key but the one production now uses.
+revoke_superseded_photo_keys() {
+  local path token
+  [[ -n "$(recall PHOTO_STORE_KEY_ID || true)" ]] || return 0
+  path="/projects/$(recall NEON_PROJECT_ID)/branches/$(recall NEON_PRODUCTION_BRANCH_ID)/credentials"
+  for token in $(neon_api GET "$path" | jq -r --arg name "$PHOTO_STORE_KEY_NAME" --arg current "$(recall PHOTO_STORE_KEY_ID)" \
+    '.credentials[] | select(.name == $name and .token_id != $current and .revoked_at == null) | .token_id'); do
+    neon_api DELETE "$path/$token" >/dev/null
+    note "Revoked the superseded photo bucket key $token."
+  done
 }
 
 _production_database_settings() {
-  local project branch database role
-  project=$(recall NEON_PROJECT_ID)
+  local branch
   branch=$(recall NEON_PRODUCTION_BRANCH)
-  database=$(recall NEON_DATABASE_NAME)
-  role=$(recall NEON_ROLE_NAME)
-  neonctl connection-string "$branch" --project-id "$project" --database-name "$database" --role-name "$role" |
-    npgsql_from_uri | put_github_secret production NEON_DIRECT_CONNECTION_STRING
-  neonctl connection-string "$branch" --project-id "$project" --database-name "$database" --role-name "$role" --pooled |
-    npgsql_from_uri | put_vercel_secret production ConnectionStrings__AmberRow
+  neon_connection_string "$branch" | put_github_secret production NEON_DIRECT_CONNECTION_STRING
+  neon_connection_string "$branch" --pooled | put_vercel_secret production ConnectionStrings__AmberRow
   say "Migrations, backups and the sweep use the direct endpoint; the app uses the pooled one."
 }
 
 _production_github_environment() {
   jq -n '{ deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } }' |
     github environments/production --method PUT --input - >/dev/null
-  github environments/production/deployment-branch-policies --method POST -f name=main -f type=branch >/dev/null 2>&1 || true
+  if ! github "environments/production/deployment-branch-policies?per_page=100" |
+    jq -e 'any(.branch_policies[]; .name == "main" and .type == "branch")' >/dev/null; then
+    github environments/production/deployment-branch-policies --method POST -f name=main -f type=branch >/dev/null
+  fi
   say "The production environment accepts only main."
   put_github_variable production VERCEL_ORG_ID "$(recall VERCEL_ORG_ID)"
   put_github_variable production VERCEL_PROJECT_ID "$(recall VERCEL_PROJECT_ID)"

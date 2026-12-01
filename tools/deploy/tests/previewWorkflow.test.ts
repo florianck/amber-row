@@ -2,11 +2,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { parse } from "yaml";
-import { isUsedBy, readPreviewSettings } from "../src/productionConfiguration.ts";
+import { isUsedBy, readPreviewSettings } from "../src/workflowSettings.ts";
 
-type Step = { id?: string; name?: string; uses?: string; run?: string; if?: string; with?: Record<string, string>; env?: Record<string, string> };
+type Step = {
+  id?: string;
+  name?: string;
+  uses?: string;
+  run?: string;
+  if?: string;
+  with?: Record<string, string | boolean>;
+  env?: Record<string, string>;
+  "working-directory"?: string;
+};
 type Job = {
   if?: string;
+  needs?: string | string[];
+  outputs?: Record<string, string>;
   environment?: string;
   permissions?: Record<string, string>;
   env?: Record<string, string>;
@@ -20,9 +31,20 @@ const workflow = parse(source) as {
   permissions: Record<string, string>;
   jobs: Record<string, Job>;
 };
-const jobs = { deploy: workflow.jobs["deploy"], remove: workflow.jobs["remove"] };
+const jobs = {
+  configuration: workflow.jobs["configuration"],
+  build: workflow.jobs["build"],
+  deploy: workflow.jobs["deploy"],
+  remove: workflow.jobs["remove"],
+};
+const gatedJobs = { configuration: jobs.configuration, remove: jobs.remove };
 
 const configured = "steps.configuration.outputs.configured == 'true'";
+const configuredForThePreview = "needs.configuration.outputs.configured == 'true'";
+const headSha = "${{ github.event.pull_request.head.sha }}";
+const baseRef = "${{ github.event.pull_request.base.ref }}";
+
+const checkouts = (job: Job | undefined): Step[] => (job?.steps ?? []).filter((step) => step.uses?.startsWith("actions/checkout@"));
 
 describe("the preview workflow", () => {
   test("runs on the pull request's own events, which never hand secrets to a fork", () => {
@@ -32,7 +54,7 @@ describe("the preview workflow", () => {
   });
 
   test("previews only pull requests that collaborators opened from a branch of this repository", () => {
-    for (const job of Object.values(jobs)) {
+    for (const job of Object.values(gatedJobs)) {
       assert.match(job?.if ?? "", /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/u);
       assert.match(
         job?.if ?? "",
@@ -42,7 +64,7 @@ describe("the preview workflow", () => {
   });
 
   test("deploys while the pull request is open and removes the preview when it closes", () => {
-    assert.match(jobs.deploy?.if ?? "", /github\.event\.action != 'closed'/u);
+    assert.match(jobs.configuration?.if ?? "", /github\.event\.action != 'closed'/u);
     assert.match(jobs.remove?.if ?? "", /github\.event\.action == 'closed'/u);
   });
 
@@ -53,14 +75,67 @@ describe("the preview workflow", () => {
 
   test("uses the preview environment and may only read the code and write the pull request comment", () => {
     assert.deepEqual(workflow.permissions, { contents: "read" });
-    for (const job of Object.values(jobs)) {
+    for (const job of [jobs.deploy, jobs.remove]) {
       assert.equal(job?.environment, "preview");
       assert.deepEqual(job?.permissions, { contents: "read", "pull-requests": "write" });
     }
+    assert.equal(jobs.configuration?.environment, "preview");
+    assert.deepEqual(jobs.configuration?.permissions, { contents: "read" });
+  });
+
+  test("builds the pull request's migration bundle in a job that has no environment and no secret", () => {
+    assert.equal(jobs.build?.environment, undefined);
+    assert.deepEqual(jobs.build?.permissions, { contents: "read" });
+    assert.doesNotMatch(JSON.stringify(jobs.build), /secrets\./u);
+    assert.deepEqual(
+      checkouts(jobs.build).map((step) => step.with),
+      [{ ref: headSha, "persist-credentials": false }],
+    );
+  });
+
+  test("never runs code of the pull request where a secret is: the deploy tooling comes from the base branch", () => {
+    for (const job of Object.values(jobs).filter((candidate) => JSON.stringify(candidate).includes("secrets."))) {
+      const atTheRoot = checkouts(job).filter((step) => step.with?.["path"] === undefined);
+      assert.deepEqual(
+        atTheRoot.map((step) => step.with?.["ref"]),
+        [baseRef],
+      );
+      for (const step of checkouts(job)) {
+        assert.equal(step.with?.["persist-credentials"], false);
+      }
+      assert.deepEqual(
+        (job?.steps ?? []).filter((step) => step["working-directory"] !== undefined),
+        [],
+      );
+    }
+    assert.deepEqual(
+      checkouts(jobs.deploy).find((step) => step.with?.["path"] !== undefined)?.with,
+      { ref: headSha, path: "pull-request", "persist-credentials": false },
+    );
+    assert.match(jobs.deploy?.steps.find((step) => step.id === "preview")?.run ?? "", /--source pull-request/u);
+  });
+
+  test("migrates on the .NET runtime image the Dockerfile's migrator uses", () => {
+    const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
+    const migrator = /^FROM mcr\.microsoft\.com\/dotnet\/aspnet:(\S+) AS migrator$/mu.exec(dockerfile)?.[1];
+
+    assert.equal(String(jobs.deploy?.env?.["MIGRATION_RUNTIME_VERSION"]), migrator);
+    assert.match(
+      jobs.deploy?.steps.find((step) => step.id === "preview")?.run ?? "",
+      /--migration-runtime "mcr\.microsoft\.com\/dotnet\/aspnet:\$MIGRATION_RUNTIME_VERSION"/u,
+    );
+  });
+
+  test("builds and deploys only once the configuration check found the preview environment configured", () => {
+    assert.equal(jobs.configuration?.outputs?.["configured"], "${{ steps.configuration.outputs.configured }}");
+    assert.equal(jobs.build?.if, configuredForThePreview);
+    assert.deepEqual(jobs.build?.needs, "configuration");
+    assert.equal(jobs.deploy?.if, configuredForThePreview);
+    assert.deepEqual(jobs.deploy?.needs, ["configuration", "build"]);
   });
 
   test("skips every step after the configuration check while the preview environment is not configured", () => {
-    for (const job of Object.values(jobs)) {
+    for (const job of [jobs.remove]) {
       const steps = job?.steps ?? [];
       const check = steps.findIndex((step) => step.id === "configuration");
 
@@ -76,7 +151,7 @@ describe("the preview workflow", () => {
     const expected = readPreviewSettings()
       .filter(isUsedBy("preview"))
       .map(({ name }) => name);
-    for (const job of Object.values(jobs)) {
+    for (const job of [jobs.configuration, jobs.deploy, jobs.remove]) {
       const steps = job?.steps ?? [];
       for (const step of steps.filter((candidate) => candidate.id === "configuration" || candidate.id === "preview")) {
         const environment = { ...job?.env, ...step.env };
@@ -92,7 +167,7 @@ describe("the preview workflow", () => {
   test("deploys the pull request's head commit, whose image the pruning recognises", () => {
     const steps = jobs.deploy?.steps ?? [];
 
-    assert.equal(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["ref"], "${{ github.event.pull_request.head.sha }}");
+    assert.equal(checkouts(jobs.deploy).find((step) => step.with?.["path"] === "pull-request")?.with?.["ref"], headSha);
     assert.match(steps.find((step) => step.id === "preview")?.run ?? "", /deploy-preview .*--commit "\$HEAD_SHA"/u);
     assert.equal(jobs.deploy?.env?.["HEAD_SHA"], "${{ github.event.pull_request.head.sha }}");
   });
@@ -100,9 +175,6 @@ describe("the preview workflow", () => {
   test("removes the preview of the closed pull request", () => {
     assert.match(jobs.remove?.steps.find((step) => step.id === "preview")?.run ?? "", /remove-preview --pull-request "\$PULL_REQUEST"/u);
     assert.equal(jobs.remove?.env?.["PULL_REQUEST"], "${{ github.event.pull_request.number }}");
-    assert.equal(
-      jobs.remove?.steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["ref"],
-      "${{ github.event.pull_request.base.ref }}",
-    );
+    assert.equal(checkouts(jobs.remove)[0]?.with?.["ref"], baseRef);
   });
 });

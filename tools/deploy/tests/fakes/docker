@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+import { appendFileSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+appendFileSync(join(process.env.HOME, "docker.jsonl"), `${JSON.stringify({ args: process.argv.slice(2), env: process.env })}\n`);
+process.exitCode = Number(readFileSync(join(process.env.HOME, "docker-exit-code"), "utf8"));

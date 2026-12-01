@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The checks of ADR-0021 that need time: image pruning after more deploys, storage after a week, cold start after two idle weeks.
 
-register_section later "Checks that need time (results go to #62)" 3 gh jq curl vercel
+register_section later "Checks that need time (results go to #62)" 3 gh jq curl node npx
 IDLE_SECONDS_FOR_COLD_START=$((14 * 24 * 3600))
 SECONDS_BEFORE_STORAGE_CHECK=$((7 * 24 * 3600))
 

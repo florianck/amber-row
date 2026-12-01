@@ -151,7 +151,13 @@
       "name": "Sentry__Dsn",
       "location": "vercel-production",
       "optional": true,
-      "purpose": "DSN of the Sentry project in an organization with the EU (Germany) data region, so its host ends in ingest.de.sentry.io. It turns on error reporting for the backend and the PWA; without it Sentry stays off."
+      "purpose": "DSN of the backend's Sentry project in an organization with the EU (Germany) data region, so its host ends in ingest.de.sentry.io. It turns on the backend's error reporting; without it the backend reports nothing."
+    },
+    {
+      "name": "Sentry__PwaDsn",
+      "location": "vercel-production",
+      "optional": true,
+      "purpose": "DSN of the PWA's own Sentry project in the same EU organization. The app hands it to the PWA, which turns on the PWA's error reporting; without it the PWA reports nothing."
     },
     {
       "name": "Sentry__Environment",
@@ -184,7 +190,7 @@
         "deploy"
       ],
       "optional": true,
-      "purpose": "Slug of the Sentry project that Sentry__Dsn belongs to, needed with SENTRY_AUTH_TOKEN."
+      "purpose": "Slug of the PWA's Sentry project, the one Sentry__PwaDsn belongs to, needed with SENTRY_AUTH_TOKEN."
     }
   ]
 }
