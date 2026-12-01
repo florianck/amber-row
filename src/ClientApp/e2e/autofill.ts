@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expect } from "./test";
 
 export const month = (offset = 0) => {
   const now = new Date();
@@ -29,4 +30,9 @@ export async function aBottlePhoto(page: Page) {
     return btoa(binary);
   });
   return { name: "lagavulin.jpg", mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") };
+}
+
+export async function untilAutofillHasFilledTheForm(page: Page) {
+  await expect(page.getByText("Automatisch ausgefüllt")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).not.toHaveValue("");
 }

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { untilAutofillHasFilledTheForm } from "./autofill";
 import { chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
@@ -56,6 +57,7 @@ async function chooseFromTheLibrary(page: Page, open: () => Promise<void>, file:
 }
 
 async function saveTheBottle(page: Page, name: string, category: string) {
+  await untilAutofillHasFilledTheForm(page);
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
   await chooseSpiritCategory(page, category);
   await expect(page.getByText("Foto wird hochgeladen …")).toHaveCount(0);

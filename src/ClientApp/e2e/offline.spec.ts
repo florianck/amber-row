@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { untilAutofillHasFilledTheForm } from "./autofill";
 import { chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
@@ -46,6 +47,7 @@ async function addABottleWithAPhoto(page: Page, name: string) {
     .getByRole("button", { name: /Aus Fotos wählen/u })
     .click();
   await (await chooser).setFiles(photo);
+  await untilAutofillHasFilledTheForm(page);
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
   await chooseSpiritCategory(page, "Brandy & Cognac");
   await expect(page.getByText("Foto wird hochgeladen …")).toHaveCount(0);
@@ -172,6 +174,7 @@ test("a page never loaded online says it is not available offline", async ({ pag
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
   const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  await expect.poll(() => storedQuery(page, ["cabinets", "list"])).toContain("Zuhause");
   await expect.poll(() => storedQuery(page, ["bottles", "list", cabinetId])).toContain('"status":"success"');
 
   await goOffline(context, page);
