@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+import { appendFileSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+appendFileSync(join(process.env.HOME, "efbundle.jsonl"), `${JSON.stringify({ args: process.argv.slice(2), env: process.env })}\n`);
+process.stdout.write("Applying migration '20261130193904_AddAutofillBudgets'.\nDone.\n");
+process.exitCode = Number(readFileSync(join(process.env.HOME, "efbundle-exit-code"), "utf8"));

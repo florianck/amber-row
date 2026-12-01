@@ -472,7 +472,7 @@ jobs:
         if: steps.configuration.outputs.configured == 'true'
         env:
           NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
-        run: '"$RUNNER_TEMP/migration-bundle/efbundle" --connection "$NEON_DIRECT_CONNECTION_STRING"'
+        run: node tools/deploy/src/cli.ts migrate --migration-bundle "$RUNNER_TEMP/migration-bundle/efbundle"
       - name: Promote the deployment to the production domain
         id: promote
         if: steps.configuration.outputs.configured == 'true'
