@@ -6,6 +6,8 @@ using AmberRow.Domain.Autofill;
 using AmberRow.Infrastructure.Tests.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
     : IClassFixture<AnthropicStub>,
@@ -91,6 +93,21 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
     }
 
     [Fact]
+    public async Task A_refusal_logs_the_reason_Claude_gives()
+    {
+        await stub.Answers("spend-limit-reached");
+        var logs = new List<string>();
+
+        Failed(await ReadJpeg(logs: logs));
+
+        var refusal = Assert.Single(logs);
+        Assert.Contains("400", refusal, StringComparison.Ordinal);
+        Assert.Contains("invalid_request_error", refusal, StringComparison.Ordinal);
+        Assert.Contains("workspace API usage limits", refusal, StringComparison.Ordinal);
+        Assert.DoesNotContain(ApiKey, refusal, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Claude_not_answering_in_time_is_a_failed_reading()
     {
         await stub.Answers("timeout");
@@ -130,9 +147,11 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
         Assert.Equal(Model, body.GetProperty("model").GetString());
         var tool = Assert.Single(body.GetProperty("tools").EnumerateArray());
         Assert.Equal("record_bottle", tool.GetProperty("name").GetString());
-        Assert.Equal(
+        Assert.Equal("auto", body.GetProperty("tool_choice").GetProperty("type").GetString());
+        Assert.Contains(
             "record_bottle",
-            body.GetProperty("tool_choice").GetProperty("name").GetString()
+            body.GetProperty("system").GetString(),
+            StringComparison.Ordinal
         );
         var image = body.GetProperty("messages")[0].GetProperty("content")[0].GetProperty("source");
         Assert.Equal("base64", image.GetProperty("type").GetString());
@@ -144,7 +163,8 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
     private async Task<Result<LabelReading>> ReadJpeg(
         Uri? baseUrl = null,
         string? apiKey = ApiKey,
-        TimeSpan? timeout = null
+        TimeSpan? timeout = null,
+        List<string>? logs = null
     )
     {
         var configuration = new ConfigurationBuilder()
@@ -160,7 +180,7 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
             )
             .Build();
         await using var services = new ServiceCollection()
-            .AddLogging()
+            .AddLogging(logging => logging.AddProvider(new Collecting(logs ?? [])))
             .AddInfrastructure(configuration)
             .BuildServiceProvider();
         var photo = Photo
@@ -177,4 +197,30 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
             read => throw new InvalidOperationException($"Read {read}."),
             failed => failed
         );
+
+    private sealed class Collecting(List<string> logs) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) =>
+            categoryName.EndsWith("ClaudeLabelReader", StringComparison.Ordinal)
+                ? new Logger(logs)
+                : NullLogger.Instance;
+
+        public void Dispose() { }
+
+        private sealed class Logger(List<string> logs) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter
+            ) => logs.Add(formatter(state, exception));
+        }
+    }
 }
