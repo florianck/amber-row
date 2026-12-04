@@ -35,11 +35,12 @@ public sealed class FakeClaude : IAsyncDisposable
     public static string Recognising(string name) => $$$$"""
         {"type":"message","role":"assistant","stop_reason":"tool_use","content":[{"type":"tool_use","id":"toolu_1","name":"record_bottle","input":{
         "spiritRecognised":true,
-        "name":{"value":"{{{{name}}}}","source":"label"},
-        "spiritCategory":{"value":"whisky","source":"label"},
-        "country":{"value":"GB","source":"model-knowledge"},
-        "alcoholByVolume":{"value":43,"source":"label"},
-        "region":{"value":null,"source":"model-knowledge"}}}]}
+        "name":"{{{{name}}}}",
+        "spiritCategory":"whisky",
+        "country":"GB",
+        "alcoholByVolume":43,
+        "region":null,
+        "fromLabel":["name","spiritCategory","alcoholByVolume"]}}]}
         """;
 
     public static async Task<FakeClaude> Start()

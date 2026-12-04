@@ -6,6 +6,8 @@ internal static class LabelPrompt
 {
     public const string Tool = "record_bottle";
 
+    public const string FromLabel = "fromLabel";
+
     public static readonly string[] TextFields =
     [
         "name",
@@ -23,9 +25,9 @@ internal static class LabelPrompt
         Always answer by calling the tool record_bottle, and only with it.
         Use only what the photo shows and what you know yourself; you cannot search the web.
         If several bottles are visible, describe only the bottle in front or in the centre.
-        If the photo shows no bottle of spirits, set spiritRecognised to false and every value to null.
-        For every field give its value and its source: "label" when the photo shows it, "model-knowledge" when you know it although the label does not show it.
-        Give null as the value of a field you do not know. Never invent an age, strength or volume you can neither read nor know.
+        If the photo shows no bottle of spirits, set spiritRecognised to false and every field to null.
+        Give every field as a plain value, and list in fromLabel the fields the photo shows; leave out the ones you only know yourself.
+        Give null for a field you do not know. Never invent an age, strength or volume you can neither read nor know.
         Write style, description, nose, palate and finish in German. Keep proper names such as name, producer and region as written on the label.
         name is the bottling's name as a guest would order it, e.g. "Lagavulin 16". country is the ISO 3166-1 alpha-2 code of the country it was made in.
         alcoholByVolume is in percent, volumeInMillilitres in millilitres, ageInYears in whole years.
@@ -42,20 +44,29 @@ internal static class LabelPrompt
         };
         foreach (var text in TextFields)
         {
-            properties[text] = Field(new JsonArray("string", "null"));
+            properties[text] = Nullable("string");
         }
 
-        properties["country"] = Field(new JsonArray("string", "null"));
-        properties["spiritCategory"] = Field(
-            new JsonArray("string", "null"),
-            new JsonArray([
-                .. LabelAnswer.CategoryNames.Select(category => JsonValue.Create(category)),
-                null,
-            ])
-        );
-        properties["ageInYears"] = Field(new JsonArray("integer", "null"));
-        properties["alcoholByVolume"] = Field(new JsonArray("number", "null"));
-        properties["volumeInMillilitres"] = Field(new JsonArray("integer", "null"));
+        properties["country"] = Nullable("string");
+        var category = Nullable("string");
+        category["enum"] = new JsonArray([
+            .. LabelAnswer.CategoryNames.Select(name => JsonValue.Create(name)),
+            null,
+        ]);
+        properties["spiritCategory"] = category;
+        properties["ageInYears"] = Nullable("integer");
+        properties["alcoholByVolume"] = Nullable("number");
+        properties["volumeInMillilitres"] = Nullable("integer");
+        var fields = properties.Select(property => property.Key).Skip(1).ToList();
+        properties[FromLabel] = new JsonObject
+        {
+            ["type"] = "array",
+            ["items"] = new JsonObject
+            {
+                ["type"] = "string",
+                ["enum"] = new JsonArray([.. fields.Select(field => JsonValue.Create(field))]),
+            },
+        };
         return new JsonObject
         {
             ["type"] = "object",
@@ -66,27 +77,7 @@ internal static class LabelPrompt
         };
     }
 
-    private static JsonObject Field(JsonArray types, JsonArray? allowed = null)
-    {
-        var value = new JsonObject { ["type"] = types };
-        if (allowed is not null)
-        {
-            value["enum"] = allowed;
-        }
-
-        return new JsonObject
-        {
-            ["type"] = "object",
-            ["properties"] = new JsonObject
-            {
-                ["value"] = value,
-                ["source"] = new JsonObject
-                {
-                    ["type"] = "string",
-                    ["enum"] = new JsonArray("label", "model-knowledge"),
-                },
-            },
-            ["required"] = new JsonArray("value", "source"),
-        };
-    }
+    // Flat values only: nested objects in a tool's input come back garbled now and then.
+    private static JsonObject Nullable(string type) =>
+        new() { ["type"] = new JsonArray(type, "null") };
 }

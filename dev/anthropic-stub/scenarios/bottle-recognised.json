@@ -12,58 +12,28 @@
         "name": "record_bottle",
         "input": {
           "spiritRecognised": true,
-          "name": {
-            "value": "Lagavulin 16",
-            "source": "label"
-          },
-          "producer": {
-            "value": "Lagavulin",
-            "source": "label"
-          },
-          "spiritCategory": {
-            "value": "whisky",
-            "source": "label"
-          },
-          "style": {
-            "value": "Single Malt",
-            "source": "label"
-          },
-          "country": {
-            "value": "GB",
-            "source": "model-knowledge"
-          },
-          "region": {
-            "value": "Islay",
-            "source": "label"
-          },
-          "ageInYears": {
-            "value": 16,
-            "source": "label"
-          },
-          "alcoholByVolume": {
-            "value": 43,
-            "source": "label"
-          },
-          "volumeInMillilitres": {
-            "value": null,
-            "source": "label"
-          },
-          "description": {
-            "value": "Ein kraftvoller Islay-Malt mit tiefem Torfrauch, Seeluft und einer süßen Sherry-Note.",
-            "source": "model-knowledge"
-          },
-          "nose": {
-            "value": "Torfrauch, Jod, Trockenfrüchte",
-            "source": "model-knowledge"
-          },
-          "palate": {
-            "value": null,
-            "source": "label"
-          },
-          "finish": {
-            "value": "Lang, rauchig, warm",
-            "source": "model-knowledge"
-          }
+          "name": "Lagavulin 16",
+          "producer": "Lagavulin",
+          "spiritCategory": "whisky",
+          "style": "Single Malt",
+          "country": "GB",
+          "region": "Islay",
+          "ageInYears": 16,
+          "alcoholByVolume": 43,
+          "volumeInMillilitres": null,
+          "description": "Ein kraftvoller Islay-Malt mit tiefem Torfrauch, Seeluft und einer süßen Sherry-Note.",
+          "nose": "Torfrauch, Jod, Trockenfrüchte",
+          "palate": null,
+          "finish": "Lang, rauchig, warm",
+          "fromLabel": [
+            "name",
+            "producer",
+            "spiritCategory",
+            "style",
+            "region",
+            "ageInYears",
+            "alcoholByVolume"
+          ]
         }
       }
     ],
