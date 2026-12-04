@@ -75,10 +75,11 @@ _production_vercel_project() {
 }
 
 _production_neon_project() {
-  local project region
+  local project region org
   NEON_PROJECT_ID=$(recall NEON_PROJECT_ID || true)
   if [[ -z "$NEON_PROJECT_ID" ]]; then
-    project=$(neonctl projects create --name "$(recall VERCEL_PROJECT_NAME)" --region-id "$NEON_REGION" --no-secrets --output json)
+    org=$(neon_org_id) || return 1
+    project=$(neonctl projects create --name "$(recall VERCEL_PROJECT_NAME)" --region-id "$NEON_REGION" --org-id "$org" --no-secrets --output json)
     NEON_PROJECT_ID=$(jq -r .project.id <<<"$project")
     remember NEON_PROJECT_ID "$NEON_PROJECT_ID"
   fi
@@ -143,10 +144,18 @@ _production_photo_bucket() {
   jq -j .token_id <<<"$credential" | put_vercel_secret production PhotoStore__AccessKey
   jq -j .s3_secret_access_key <<<"$credential" | put_github_secret production PHOTO_STORE_SECRET_KEY
   jq -j .s3_secret_access_key <<<"$credential" | put_vercel_secret production PhotoStore__SecretKey
-  jq -r '.token_id, .s3_secret_access_key' <<<"$credential" | put_bucket_cors "$endpoint" "$bucket" "$region" "${origins[@]}"
   remember PHOTO_STORE_KEY_ID "$(jq -r .token_id <<<"$credential")"
+  # Neon gives a bucket it creates a CORS rule that lets every origin GET. The photos are public, so that rule meets
+  # ADR-0018 too, so it stays when Neon refuses the narrower rule to the bucket key.
+  if jq -r '.token_id, .s3_secret_access_key' <<<"$credential" | put_bucket_cors "$endpoint" "$bucket" "$region" "${origins[@]}"; then
+    say "The bucket lets the PWA read photos with CORS from: ${origins[*]}"
+  elif cors_allows "${endpoint%/}/$bucket/cors-check" "${origins[0]}"; then
+    warn "Neon refused the narrower CORS rule; the bucket keeps Neon's rule, which lets every origin read the public photos."
+  else
+    credential=""
+    return 1
+  fi
   credential=""
-  say "The bucket lets the PWA read photos with CORS from: ${origins[*]}"
   note "The keys these replace are revoked once production deploys with the new ones."
 }
 
@@ -185,7 +194,7 @@ _production_github_environment() {
     return 0
   fi
   open_url "https://vercel.com/account/settings/tokens"
-  step "Create Token → name amber-row-deploy, scope your Hobby account, the longest expiry offered → Create → copy."
+  step "Create Token → name amber-row-deploy, scope Full Account (a team-scoped token cannot promote), the longest expiry offered → Create → copy."
   note "When it expires, the deploy fails; create a new one and run this section again."
   ask_secret_into "Paste the Vercel token:" "put_github_secret production VERCEL_TOKEN"
 }

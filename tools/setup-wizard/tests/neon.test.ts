@@ -89,6 +89,24 @@ describe("photo bucket CORS", () => {
     );
   });
 
+  test("shows why the storage refused the rule, without the secret key", async () => {
+    await withServer(
+      (_request, response) => {
+        response.statusCode = 403;
+        response.end("<Error><Code>AccessDenied</Code><Message>Access Denied.</Message></Error>");
+      },
+      async (baseUrl) => {
+        const run = await runWizard(
+          `printf '%s\\n%s' access-key secret-key-never-shown | put_bucket_cors "${baseUrl}" photos eu-central-1 https://amber-row.vercel.app`,
+        );
+
+        assert.notEqual(run.status, 0);
+        assert.match(run.stderr, /CORS on the bucket photos failed: .*AccessDenied/u);
+        assert.doesNotMatch(run.stdout + run.stderr, /secret-key-never-shown/u);
+      },
+    );
+  });
+
   test("a preflight from an allowed origin passes", async () => {
     await withServer(
       (request, response) => {
@@ -177,5 +195,70 @@ describe("Neon API key for previews", () => {
       ],
     );
     assert.doesNotMatch(run.stdout + run.stderr, new RegExp(key, "u"));
+  });
+});
+
+describe("Neon organization", () => {
+  const organizations = (orgs: { id: string; name: string }[]) => (_request: unknown, response: { end: (body: string) => void }) =>
+    response.end(JSON.stringify({ organizations: orgs }));
+
+  test("takes the only organization of the account and remembers it", async () => {
+    await withServer(organizations([{ id: "org-only", name: "Mine" }]), async (baseUrl, received) => {
+      const home = newHome();
+      const run = await runWizard("neon_org_id; recall NEON_ORG_ID", { home, env: { NEON_API_URL: baseUrl, NEON_API_KEY: apiKey } });
+
+      assert.equal(run.status, 0, run.stderr);
+      assert.equal(received[0]?.url, "/users/me/organizations");
+      assert.equal(run.stdout, "org-only\norg-only");
+    });
+  });
+
+  test("asks which organization when the account has several, without putting the question on stdout", async () => {
+    await withServer(
+      organizations([
+        { id: "org-a", name: "First" },
+        { id: "org-b", name: "Second" },
+      ]),
+      async (baseUrl) => {
+        const run = await runWizard("org=$(neon_org_id); printf '%s' \"$org\"", {
+          input: "3\n2\n",
+          env: { NEON_API_URL: baseUrl, NEON_API_KEY: apiKey },
+        });
+
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(run.stdout, "org-b");
+        assert.match(run.stderr, /2\. Second \(org-b\)/u);
+      },
+    );
+  });
+
+  test("asks Neon no more once an organization is remembered", async () => {
+    const home = newHome();
+    await runWizard("remember NEON_ORG_ID org-kept", { home });
+
+    const run = await runWizard("neon_org_id", { home, env: { NEON_API_URL: "http://127.0.0.1:9", NEON_API_KEY: apiKey } });
+
+    assert.equal(run.stdout, "org-kept\n");
+  });
+
+  test("creates the production project in the organization", async () => {
+    const home = newHome();
+    await runWizard("remember VERCEL_PROJECT_NAME amber-row; remember NEON_ORG_ID org-1", { home });
+
+    const run = await runWizard("load_sections; _production_neon_project", {
+      home,
+      replies: [
+        { command: "neonctl projects create", stdout: { project: { id: "p-1" } } },
+        { command: "neonctl projects get p-1 --output json", stdout: { id: "p-1", region_id: "aws-eu-central-1" } },
+        { command: "neonctl branches list", stdout: [{ id: "br-1", name: "main", default: true }] },
+        { command: "neonctl databases list", stdout: [{ name: "amberrow" }] },
+      ],
+    });
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(
+      commandLine(run.calls[0]!),
+      "neonctl projects create --name amber-row --region-id aws-eu-central-1 --org-id org-1 --no-secrets --output json",
+    );
   });
 });

@@ -20,8 +20,20 @@ put_github_variable() {
 }
 
 _put_vercel() {
-  local target="$1" name="$2" kind="$3"
-  vercel env add "$name" --environment "$target" --force --yes "$kind" >/dev/null
+  local target="$1" name="$2" kind="$3" value answer
+  # The CLI takes stdin as the value only if it is there at once; a value that is still being made (neonctl) sends it
+  # to its prompt. So the whole value is read first.
+  value=$(cat)
+  if [[ -z "$value" ]]; then
+    printf 'Setting the Vercel %s variable %s failed: there is no value to set.\n' "$target" "$name" >&2
+    return 1
+  fi
+  # The CLI can answer with an action_required JSON instead of setting the variable, so look it up afterwards.
+  if ! answer=$(printf '%s' "$value" | vercel env add "$name" --environment "$target" --force --yes "$kind" 2>&1) ||
+    ! vercel_names "$target" | grep -qxF "$name"; then
+    printf 'Setting the Vercel %s variable %s failed:\n%s\n' "$target" "$name" "$answer" >&2
+    return 1
+  fi
   printf '  %s✓ set%s Vercel %s variable %s\n' "$GREEN" "$RESET" "$target" "$name"
 }
 

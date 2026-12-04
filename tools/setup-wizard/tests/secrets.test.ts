@@ -3,6 +3,10 @@ import { describe, test } from "node:test";
 import { commandLine, runWizard } from "./wizard.ts";
 
 const secret = "s3cr3t-value-never-shown";
+const listing = (...names: string[]) => ({
+  command: "vercel env ls --environment production --json",
+  stdout: { envs: names.map((key) => ({ key })) },
+});
 
 describe("secrets", () => {
   test("a GitHub environment secret reaches gh on stdin only", async () => {
@@ -20,23 +24,69 @@ describe("secrets", () => {
 
 describe("Vercel environment variables", () => {
   test("a Vercel secret reaches vercel on stdin only, stored as sensitive", async () => {
-    const run = await runWizard(`printf '%s' '${secret}' | put_vercel_secret production Auth__BootstrapCode`);
+    const run = await runWizard(`printf '%s' '${secret}' | put_vercel_secret production Auth__BootstrapCode`, {
+      replies: [listing("Auth__BootstrapCode")],
+    });
 
-    assert.equal(run.status, 0);
+    assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(
       run.calls.map((call) => [commandLine(call), call.stdin]),
-      [["vercel env add Auth__BootstrapCode --environment production --force --yes --sensitive", secret]],
+      [
+        ["vercel env add Auth__BootstrapCode --environment production --force --yes --sensitive", secret],
+        ["vercel env ls --environment production --json", ""],
+      ],
     );
     assert.doesNotMatch(run.stdout + run.stderr, new RegExp(secret));
   });
 
   test("a plain Vercel value stays readable in the dashboard", async () => {
-    const run = await runWizard("put_vercel_value production PORT 8080");
+    const run = await runWizard("put_vercel_value production PORT 8080", { replies: [listing("PORT")] });
 
-    assert.deepEqual(
-      run.calls.map((call) => [commandLine(call), call.stdin]),
-      [["vercel env add PORT --environment production --force --yes --no-sensitive", "8080"]],
-    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(run.calls.map((call) => [commandLine(call), call.stdin])[0], [
+      "vercel env add PORT --environment production --force --yes --no-sensitive",
+      "8080",
+    ]);
+  });
+
+  test("stops when Vercel does not list the variable afterwards, and shows what the CLI answered", async () => {
+    const run = await runWizard(`printf '%s' '${secret}' | put_vercel_secret production ConnectionStrings__AmberRow`, {
+      replies: [
+        { command: "vercel env add", stdout: { status: "action_required", message: "Provide all required inputs" } },
+        listing("PORT"),
+      ],
+    });
+
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /ConnectionStrings__AmberRow failed:[\s\S]*action_required/u);
+    assert.doesNotMatch(run.stdout, /✓ set/u);
+    assert.doesNotMatch(run.stdout + run.stderr, new RegExp(secret));
+  });
+
+  test("waits for a value that is still being made and hands it over whole", async () => {
+    const run = await runWizard(`{ sleep 1; printf '%s' '${secret}'; } | put_vercel_secret production ConnectionStrings__AmberRow`, {
+      replies: [listing("ConnectionStrings__AmberRow")],
+    });
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.calls[0]?.stdin, secret);
+  });
+
+  test("stops without calling Vercel when there is no value", async () => {
+    const run = await runWizard("printf '' | put_vercel_secret production ConnectionStrings__AmberRow");
+
+    assert.notEqual(run.status, 0);
+    assert.deepEqual(run.calls, []);
+    assert.match(run.stderr, /ConnectionStrings__AmberRow failed: there is no value/u);
+  });
+
+  test("stops when the CLI fails", async () => {
+    const run = await runWizard("put_vercel_value production PORT 8080", {
+      replies: [{ command: "vercel env add", stderr: "Error: forbidden", status: 1 }, listing("PORT")],
+    });
+
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /PORT failed:[\s\S]*forbidden/u);
   });
 
   test("lists the names set in a Vercel environment without showing values", async () => {
