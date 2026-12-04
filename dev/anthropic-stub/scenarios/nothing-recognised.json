@@ -12,58 +12,20 @@
         "name": "record_bottle",
         "input": {
           "spiritRecognised": false,
-          "name": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "producer": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "spiritCategory": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "style": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "country": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "region": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "ageInYears": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "alcoholByVolume": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "volumeInMillilitres": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "description": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "nose": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "palate": {
-            "value": null,
-            "source": "model-knowledge"
-          },
-          "finish": {
-            "value": null,
-            "source": "model-knowledge"
-          }
+          "name": null,
+          "producer": null,
+          "spiritCategory": null,
+          "style": null,
+          "country": null,
+          "region": null,
+          "ageInYears": null,
+          "alcoholByVolume": null,
+          "volumeInMillilitres": null,
+          "description": null,
+          "nose": null,
+          "palate": null,
+          "finish": null,
+          "fromLabel": []
         }
       }
     ],

@@ -148,6 +148,16 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
         var tool = Assert.Single(body.GetProperty("tools").EnumerateArray());
         Assert.Equal("record_bottle", tool.GetProperty("name").GetString());
         Assert.Equal("auto", body.GetProperty("tool_choice").GetProperty("type").GetString());
+        // Nested objects in the input came back garbled from the model, so every field is a plain value.
+        Assert.All(
+            tool.GetProperty("input_schema").GetProperty("properties").EnumerateObject(),
+            field =>
+                Assert.DoesNotContain(
+                    "\"object\"",
+                    field.Value.GetRawText(),
+                    StringComparison.Ordinal
+                )
+        );
         Assert.Contains(
             "record_bottle",
             body.GetProperty("system").GetString(),

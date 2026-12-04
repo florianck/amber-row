@@ -16,54 +16,29 @@
         "name": "record_bottle",
         "input": {
           "spiritRecognised": true,
-          "name": {
-            "value": "  ",
+          "name": "  ",
+          "producer": " Metaxa ",
+          "spiritCategory": "absinthe",
+          "style": null,
+          "country": "gr",
+          "region": "Scotland",
+          "ageInYears": 12.5,
+          "alcoholByVolume": 40.25,
+          "volumeInMillilitres": "700",
+          "description": 7,
+          "nose": {
+            "value": "Honig",
             "source": "label"
           },
-          "producer": {
-            "value": " Metaxa ",
-            "source": "label"
-          },
-          "spiritCategory": {
-            "value": "absinthe",
-            "source": "label"
-          },
-          "style": {
-            "value": null,
-            "source": "label"
-          },
-          "country": {
-            "value": "gr",
-            "source": "photo"
-          },
-          "region": {
-            "value": "Scotland",
-            "source": "label"
-          },
-          "ageInYears": {
-            "value": 12.5,
-            "source": "label"
-          },
-          "alcoholByVolume": {
-            "value": 40.25,
-            "source": "label"
-          },
-          "volumeInMillilitres": {
-            "value": "700",
-            "source": "label"
-          },
-          "description": {
-            "value": 7,
-            "source": "label"
-          },
-          "nose": "Honig",
-          "palate": {
-            "source": "label"
-          },
-          "finish": {
-            "value": "Warm",
-            "source": "label"
-          }
+          "finish": "Warm",
+          "fromLabel": [
+            "producer",
+            "region",
+            "alcoholByVolume",
+            "finish",
+            "Country",
+            7
+          ]
         }
       }
     ],

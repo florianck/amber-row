@@ -107,19 +107,25 @@ internal static class LabelAnswer
                 : (decimal?)null
         );
 
+    // Each field is a plain value; fromLabel names the fields the photo shows. Whatever Claude does not list there
+    // is marked for the Owner to check.
     private static (JsonElement Value, FieldSource Source)? Field(
         JsonElement input,
         string field
-    ) =>
-        input.TryGetProperty(field, out var suggested)
-        && suggested.ValueKind == JsonValueKind.Object
-        && suggested.TryGetProperty("value", out var value)
-            ? (value, SourceOf(suggested))
-            : null;
+    ) => input.TryGetProperty(field, out var value) ? (value, SourceOf(input, field)) : null;
 
-    // Whatever Claude does not attribute to the label is marked for the Owner to check.
-    private static FieldSource SourceOf(JsonElement suggested) =>
-        Text(suggested, "source") == "label" ? FieldSource.Label : FieldSource.ModelKnowledge;
+    private static FieldSource SourceOf(JsonElement input, string field) =>
+        FromLabel(input, field) ? FieldSource.Label : FieldSource.ModelKnowledge;
+
+    private static bool FromLabel(JsonElement input, string field) =>
+        input.TryGetProperty(LabelPrompt.FromLabel, out var fields)
+        && fields.ValueKind == JsonValueKind.Array
+        && fields
+            .EnumerateArray()
+            .Any(named =>
+                named.ValueKind == JsonValueKind.String
+                && string.Equals(named.GetString(), field, StringComparison.Ordinal)
+            );
 
     private static string? Text(JsonElement element, string property) =>
         element.ValueKind == JsonValueKind.Object
