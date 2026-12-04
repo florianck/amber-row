@@ -53,7 +53,10 @@ _later_cold_start() {
     record_check later "$label" pending "production had traffic; leave it idle for two weeks and run this section again"
     return 0
   fi
-  seconds=$(seconds_to_answer "$(recall PUBLIC_BASE_URL)")
+  if ! seconds=$(seconds_to_answer "$(recall PUBLIC_BASE_URL)"); then
+    record_check later "$label" fail "production's status endpoint did not answer; see above"
+    return 0
+  fi
   if within_seconds "$seconds" "$COLD_START_LIMIT_SECONDS"; then
     record_check later "$label" pass "${seconds} s"
   else

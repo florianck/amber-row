@@ -19,6 +19,22 @@ describe("Vercel function region", () => {
     );
   });
 
+  test("gives no region when something other than the app answers, and says what answered", async () => {
+    await withServer(
+      (_request, response) => {
+        response.statusCode = 403;
+        response.end("Approval required for amber-row.vercel.app:443.");
+      },
+      async (baseUrl) => {
+        const run = await runWizard(`function_region "${baseUrl}"`);
+
+        assert.notEqual(run.status, 0);
+        assert.equal(run.stdout, "");
+        assert.match(run.stderr, /api\/status answered 403: Approval required/u);
+      },
+    );
+  });
+
   test("a header with one region names that region", async () => {
     const run = await runWizard("region_of_vercel_id 'fra1::7lzbr-1764500000000-0a1b2c3d4e5f'");
 
@@ -34,6 +50,21 @@ describe("cold start", () => {
         const run = await runWizard(`seconds_to_answer "${baseUrl}"`);
 
         assert.ok(Number(run.stdout) >= 0.3 && Number(run.stdout) < 5, run.stdout);
+      },
+    );
+  });
+
+  test("does not time an answer that did not come from the app", async () => {
+    await withServer(
+      (_request, response) => {
+        response.statusCode = 403;
+        response.end("Approval required");
+      },
+      async (baseUrl) => {
+        const run = await runWizard(`seconds_to_answer "${baseUrl}"`);
+
+        assert.notEqual(run.status, 0);
+        assert.equal(run.stdout, "");
       },
     );
   });
