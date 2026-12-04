@@ -8,6 +8,10 @@
     "farewell": "Wohl bekomm's.",
     "back": "Zurück zur Karte"
   },
+  "preview": {
+    "label": "Gastansicht",
+    "back": "Zurück zum Barschrank"
+  },
   "notFound": {
     "heading": "Diese Karte gibt es nicht",
     "explanation": "Vielleicht wurde der Barschrank gelöscht, oder der Link ist unvollständig."

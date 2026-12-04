@@ -48,7 +48,7 @@ const menu = aMenu({
 
 function renderMenu(spiritCategory?: SpiritCategory) {
   server.use(menuHandlers.menu("c1", menu));
-  return renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={spiritCategory} />, {
+  return renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={spiritCategory} preview={false} />, {
     path: spiritCategory === undefined ? "/menu/c1" : `/menu/c1?spiritCategory=${spiritCategory}`,
   });
 }
@@ -115,11 +115,44 @@ test("the Menu is a drinks list, with no app navigation and nothing for the Owne
   expect(screen.getAllByRole("navigation")).toHaveLength(1);
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(screen.queryByText(/Bearbeiten|Nur für dich|Flaschen/u)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Zurück zum Barschrank" })).not.toBeInTheDocument();
+});
+
+function renderPreview(spiritCategory?: SpiritCategory) {
+  server.use(menuHandlers.menu("c1", menu));
+  return renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={spiritCategory} preview />, {
+    path:
+      spiritCategory === undefined ? "/menu/c1?preview=true" : `/menu/c1?spiritCategory=${spiritCategory}&preview=true`,
+  });
+}
+
+test("an Owner previewing the Menu goes back to the Cabinet's Karte tab", async () => {
+  renderPreview();
+
+  const preview = await screen.findByRole("navigation", { name: "Gastansicht" });
+  expect(within(preview).getByRole("link", { name: "Zurück zum Barschrank" })).toHaveAttribute(
+    "href",
+    "/cabinets/c1/menu",
+  );
+});
+
+test("an Owner previewing the Menu stays in the preview while choosing chips and opening Bottles", async () => {
+  renderPreview("gin");
+
+  const chips = within(await screen.findByRole("navigation", { name: "Spirituosenarten" })).getAllByRole("link");
+  expect(chips.map((chip) => [chip.textContent, chip.getAttribute("href"), chip.getAttribute("aria-current")])).toEqual(
+    [
+      ["Alle", "/menu/c1?preview=true", null],
+      ["Whisky", "/menu/c1?spiritCategory=whisky&preview=true", null],
+      ["Gin", "/menu/c1?spiritCategory=gin&preview=true", "page"],
+    ],
+  );
+  expect(screen.getByRole("link", { name: /Hendrick's/u })).toHaveAttribute("href", "/menu/c1/g1?preview=true");
 });
 
 test("an empty Menu says that no Bottle is on it yet", async () => {
   server.use(menuHandlers.menu("c1", aMenu({ sections: [] })));
-  renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={undefined} />, { path: "/menu/c1" });
+  renderWithProviders(<GuestMenu cabinetId="c1" spiritCategory={undefined} preview={false} />, { path: "/menu/c1" });
 
   expect(await screen.findByText("Noch stehen keine Flaschen auf der Karte.")).toBeVisible();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
