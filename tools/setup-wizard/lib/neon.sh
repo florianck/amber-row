@@ -15,6 +15,32 @@ neon_api() {
   printf '%s\n' "$answer"
 }
 
+# neon_org_id prints the Neon organization new projects go into, asking when the account has more than one.
+# Neon accounts now belong to an organization, and creating a project without one fails with "org_id is required".
+neon_org_id() {
+  local orgs count choice
+  if choice=$(recall NEON_ORG_ID) && [[ -n "$choice" ]]; then printf '%s\n' "$choice"; return 0; fi
+  orgs=$(neon_api GET /users/me/organizations | jq -c '.organizations // []') || return 1
+  count=$(jq length <<<"$orgs")
+  if (( count == 0 )); then
+    printf 'The Neon account belongs to no organization. Create one in the Neon Console, then run the wizard again.\n' >&2
+    return 1
+  fi
+  if (( count == 1 )); then
+    choice=$(jq -r '.[0].id' <<<"$orgs")
+  else
+    say "The Neon account belongs to $count organizations:" >&2
+    jq -r 'to_entries[] | "    \(.key + 1). \(.value.name) (\(.value.id))"' <<<"$orgs" >&2
+    while :; do
+      ask NEON_ORG_NUMBER "Which one gets the project? Number:" >&2 || return 1
+      [[ "$NEON_ORG_NUMBER" =~ ^[0-9]+$ ]] && (( NEON_ORG_NUMBER >= 1 && NEON_ORG_NUMBER <= count )) && break
+    done
+    choice=$(jq -r --argjson i "$((NEON_ORG_NUMBER - 1))" '.[$i].id' <<<"$orgs")
+  fi
+  remember NEON_ORG_ID "$choice"
+  printf '%s\n' "$choice"
+}
+
 # neonctl lists come as an array, or as an object holding the array under KEY.
 neon_items() { jq --arg key "$1" 'if type == "array" then . else .[$key] end'; }
 
@@ -53,18 +79,21 @@ cors_configuration() {
 
 # put_bucket_cors ENDPOINT BUCKET REGION ORIGIN... < "access key\nsecret key"
 put_bucket_cors() {
-  local endpoint="$1" bucket="$2" region="$3" access_key secret_key body
+  local endpoint="$1" bucket="$2" region="$3" access_key secret_key body answer
   shift 3
   read -r access_key
   read -r secret_key || true
   body=$(cors_configuration "$@")
-  printf 'user = "%s:%s"\n' "$access_key" "$secret_key" |
+  if ! answer=$(printf 'user = "%s:%s"\n' "$access_key" "$secret_key" |
     curl --config - --silent --show-error --fail-with-body --request PUT \
       --aws-sigv4 "aws:amz:$region:s3" \
       --header "Content-MD5: $(printf '%s' "$body" | openssl dgst -md5 -binary | base64)" \
       --header "x-amz-content-sha256: $(printf '%s' "$body" | openssl dgst -sha256 -r | cut -d' ' -f1)" \
       --header "Content-Type: application/xml" \
-      --data "$body" "${endpoint%/}/$bucket?cors" >/dev/null
+      --data "$body" "${endpoint%/}/$bucket?cors"); then
+    printf 'Setting CORS on the bucket %s failed: %s\n' "$bucket" "$answer" >&2
+    return 1
+  fi
 }
 
 # cors_allows URL ORIGIN sends the browser's preflight for a GET from ORIGIN.

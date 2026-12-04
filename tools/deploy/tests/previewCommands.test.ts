@@ -43,7 +43,7 @@ const previewSettings = {
   GITHUB_REPOSITORY: "florianck/amber-row",
 };
 
-const pullRequestSource = "/work/pull-request";
+const pullRequestSource = mkdtempSync(join(tmpdir(), "pull-request-"));
 const migrationBundle = "/runner/temp/migration-bundle/efbundle";
 const migrationRuntime = "mcr.microsoft.com/dotnet/aspnet:10.0.15";
 
@@ -220,7 +220,7 @@ describe("deploy-preview command", { concurrency: true }, () => {
       PhotoStore__PublicBaseUrl: "https://br-1.storage.neon.test/photos",
       Sentry__Environment: "preview",
     });
-    assert.deepEqual(deploy?.buildEnv, [`BUILD_VERSION=${headSha}`]);
+    assert.equal(readFileSync(join(pullRequestSource, "build-version"), "utf8"), `${headSha}\n`);
     assert.deepEqual(after.aliases, { "amber-row-pr-7.vercel.app": deploy?.url });
   });
 
