@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
 import { useConnection } from "./connection";
+import { formatNumber } from "../i18n/numbers";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field";
 import { Input, type InputProps } from "./input";
 import { PasswordInput } from "./password-input";
@@ -14,7 +15,37 @@ function firstError(errors: readonly unknown[]): string | undefined {
   return errors.find((error): error is string => typeof error === "string" && error !== "");
 }
 
-type TextInputProps = Omit<InputProps, "value" | "defaultValue" | "onValueChange" | "onBlur" | "name">;
+type TextInputProps = Omit<InputProps, "value" | "defaultValue" | "onValueChange" | "onBlur" | "name" | "maxLength">;
+
+interface SubmittableForm {
+  handleSubmit: () => Promise<void>;
+  state: { fieldMeta: Readonly<Partial<Record<string, { errors: readonly unknown[] }>>> };
+}
+
+export async function submitAndFocusFirstInvalidField(form: SubmittableForm, element: HTMLFormElement) {
+  await form.handleSubmit();
+  const { fieldMeta } = form.state;
+  const invalid = [...element.querySelectorAll<HTMLElement>("[name]")].find(
+    (control) => firstError(fieldMeta[control.getAttribute("name") ?? ""]?.errors ?? []) !== undefined,
+  );
+  invalid?.focus({ preventScroll: true });
+  invalid?.scrollIntoView({ block: "center" });
+}
+
+const nearTheLimit = 0.9;
+
+function CharacterCount({ typed, limit }: { typed: string; limit: number | undefined }) {
+  const length = typed.trim().length;
+  return limit === undefined || length < limit * nearTheLimit ? null : (
+    <span
+      aria-hidden="true"
+      data-over={length > limit ? "" : undefined}
+      className="self-end text-[12.5px] tabular-nums text-muted data-over:text-danger"
+    >
+      {formatNumber(length)}/{formatNumber(limit)}
+    </span>
+  );
+}
 
 export type FieldMark = "suggested" | "added" | "unknown";
 
@@ -63,7 +94,7 @@ function RequiredMark({ required }: { required: boolean | undefined }) {
   ) : null;
 }
 
-function TextField({ label, hint, mark, ...input }: LabelledProps & TextInputProps) {
+function TextField({ label, hint, mark, limit, ...input }: LabelledProps & TextInputProps & { limit?: number }) {
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
@@ -80,11 +111,19 @@ function TextField({ label, hint, mark, ...input }: LabelledProps & TextInputPro
       />
       {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
       {error === undefined ? null : <FieldError>{error}</FieldError>}
+      <CharacterCount typed={field.state.value} limit={limit} />
     </Field>
   );
 }
 
-function TextAreaField({ label, hint, mark, rows, ...input }: LabelledProps & TextInputProps & { rows: number }) {
+function TextAreaField({
+  label,
+  hint,
+  mark,
+  rows,
+  limit,
+  ...input
+}: LabelledProps & TextInputProps & { rows: number; limit?: number }) {
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
@@ -102,6 +141,7 @@ function TextAreaField({ label, hint, mark, rows, ...input }: LabelledProps & Te
       />
       {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
       {error === undefined ? null : <FieldError>{error}</FieldError>}
+      <CharacterCount typed={field.state.value} limit={limit} />
     </Field>
   );
 }

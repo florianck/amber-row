@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { withForm } from "../../../components/form";
-import { ageProblem, alcoholProblem, bottleFormDefaults, limits, nameProblem, volumeProblem } from "./bottleForm";
+import { ageProblem, alcoholProblem, bottleFormDefaults, nameProblem, textLimits, volumeProblem } from "./bottleForm";
 import { allCountries, frequentCountries } from "../../../i18n/countries";
 import { FieldMarks, useFieldMarks } from "./FieldMarks";
 import { SpiritCategoryField } from "./SpiritCategoryField";
+import { useFieldProblems } from "./useFieldProblems";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -27,6 +28,7 @@ const Kind = withForm({
   defaultValues: bottleFormDefaults,
   render: function KindRender({ form }) {
     const { t } = useTranslation("bottles");
+    const { tooLong } = useFieldProblems();
     const markOf = useFieldMarks();
     return (
       <div className="grid grid-cols-2 gap-2.5">
@@ -41,14 +43,14 @@ const Kind = withForm({
             />
           )}
         </form.AppField>
-        <form.AppField name="style">
+        <form.AppField name="style" validators={{ onDynamic: ({ value }) => tooLong("style", value) }}>
           {(field) => (
             <field.TextField
               label={t("form.style")}
               mark={markOf("style", field.state.meta.isDirty)}
               placeholder={t("form.stylePlaceholder")}
               autoComplete="off"
-              maxLength={limits.style}
+              limit={textLimits.style}
             />
           )}
         </form.AppField>
@@ -61,6 +63,7 @@ export const Identity = withForm({
   defaultValues: bottleFormDefaults,
   render: function IdentityRender({ form }) {
     const { t } = useTranslation("bottles");
+    const { tooLong } = useFieldProblems();
     const problem = useProblem();
     const markOf = useFieldMarks();
     return (
@@ -76,14 +79,14 @@ export const Identity = withForm({
             />
           )}
         </form.AppField>
-        <form.AppField name="producer">
+        <form.AppField name="producer" validators={{ onDynamic: ({ value }) => tooLong("producer", value) }}>
           {(field) => (
             <field.TextField
               label={t("form.producer")}
               mark={markOf("producer", field.state.meta.isDirty)}
               autoComplete="off"
               autoCapitalize="words"
-              maxLength={limits.producer}
+              limit={textLimits.producer}
             />
           )}
         </form.AppField>
@@ -97,6 +100,7 @@ export const Origin = withForm({
   defaultValues: bottleFormDefaults,
   render: function OriginRender({ form }) {
     const { t } = useTranslation("bottles");
+    const { tooLong } = useFieldProblems();
     const markOf = useFieldMarks();
     return (
       <div className="grid grid-cols-2 gap-2.5">
@@ -121,14 +125,14 @@ export const Origin = withForm({
             </field.SelectField>
           )}
         </form.AppField>
-        <form.AppField name="region">
+        <form.AppField name="region" validators={{ onDynamic: ({ value }) => tooLong("region", value) }}>
           {(field) => (
             <field.TextField
               label={t("form.region")}
               mark={markOf("region", field.state.meta.isDirty)}
               placeholder={t("form.regionPlaceholder")}
               autoComplete="off"
-              maxLength={limits.region}
+              limit={textLimits.region}
             />
           )}
         </form.AppField>
@@ -187,44 +191,45 @@ export const Texts = withForm({
   defaultValues: bottleFormDefaults,
   render: function TextsRender({ form }) {
     const { t } = useTranslation("bottles");
+    const { tooLong } = useFieldProblems();
     const markOf = useFieldMarks();
     return (
       <>
         <Section title={t("form.descriptionSection")}>
-          <form.AppField name="description">
+          <form.AppField name="description" validators={{ onDynamic: ({ value }) => tooLong("description", value) }}>
             {(field) => (
               <field.TextAreaField
                 label={t("form.description")}
                 mark={markOf("description", field.state.meta.isDirty)}
                 rows={4}
-                maxLength={limits.description}
+                limit={textLimits.description}
               />
             )}
           </form.AppField>
         </Section>
         <Section title={t("form.tasting")}>
           {(["nose", "palate", "finish"] as const).map((note) => (
-            <form.AppField key={note} name={note}>
+            <form.AppField key={note} name={note} validators={{ onDynamic: ({ value }) => tooLong(note, value) }}>
               {(field) => (
                 <field.TextAreaField
                   label={t(`form.${note}`)}
                   mark={markOf(note, field.state.meta.isDirty)}
                   rows={2}
-                  maxLength={limits.tastingNote}
+                  limit={textLimits[note]}
                 />
               )}
             </form.AppField>
           ))}
         </Section>
         <Section title={t("form.privateSection")}>
-          <form.AppField name="privateNote">
+          <form.AppField name="privateNote" validators={{ onDynamic: ({ value }) => tooLong("privateNote", value) }}>
             {(field) => (
               <field.TextAreaField
                 label={t("form.privateNote")}
                 hint={t("form.privateNoteHint")}
                 placeholder={t("form.privateNotePlaceholder")}
                 rows={3}
-                maxLength={limits.privateNote}
+                limit={textLimits.privateNote}
               />
             )}
           </form.AppField>

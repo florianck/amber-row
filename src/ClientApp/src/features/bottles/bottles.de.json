@@ -84,11 +84,9 @@
   "validation": {
     "nameRequired": "Gib der Flasche einen Namen.",
     "nameTooLong": "Der Name hat höchstens 100 Zeichen.",
+    "tooLong": "Höchstens {{limit}} Zeichen.",
     "spiritCategoryRequired": "Bitte wähle eine Spirituosenart.",
-    "producerTooLong": "Höchstens 100 Zeichen.",
-    "styleTooLong": "Höchstens 60 Zeichen.",
     "countryUnknown": "Wähle das Land aus der Liste.",
-    "regionTooLong": "Höchstens 60 Zeichen.",
     "ageInvalid": "Ganze Jahre von 1 bis 100.",
     "alcoholInvalid": "Von 0 bis 100, höchstens eine Nachkommastelle.",
     "volumeInvalid": "Ganze Milliliter von 1 bis 10.000.",

@@ -5,6 +5,7 @@ import { bottleMutations } from "../bottleMutations";
 import { storedNewBottlePhoto } from "../newBottlePhoto";
 import { bottleFormDefaults, toNewBottle } from "./bottleForm";
 import { fillUntouchedFields, type SuggestionsFor } from "./suggestion";
+import { useFieldProblems } from "./useFieldProblems";
 
 export function useNewBottleForm(
   cabinetId: string,
@@ -13,6 +14,7 @@ export function useNewBottleForm(
 ) {
   const navigate = useNavigate();
   const add = useMutation(bottleMutations.add(useQueryClient()));
+  const { showAtField } = useFieldProblems();
   const form = useAppForm({
     defaultValues: bottleFormDefaults,
     validationLogic: revalidateLogic(),
@@ -23,17 +25,26 @@ export function useNewBottleForm(
         });
       },
     },
-    onSubmit: ({ value }) => {
-      add.mutate(
-        { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },
-        {
-          onSuccess: (bottle) => {
-            announceSaved(bottle.id);
-            void navigate({ to: "/bottles/$bottleId", params: { bottleId: bottle.id } });
+    onSubmit: ({ value, formApi }) =>
+      new Promise<void>((settled) => {
+        add.mutate(
+          { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },
+          {
+            onSuccess: (bottle) => {
+              announceSaved(bottle.id);
+              void navigate({ to: "/bottles/$bottleId", params: { bottleId: bottle.id } });
+            },
+            onError: (error) => {
+              if (showAtField(formApi, error)) {
+                add.reset();
+              }
+            },
+            onSettled: () => {
+              settled();
+            },
           },
-        },
-      );
-    },
+        );
+      }),
   });
   return { form, add };
 }
