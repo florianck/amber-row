@@ -49,7 +49,7 @@ export function MenuSharing({ cabinetId }: { cabinetId: string }) {
       </figure>
       <ul className="mx-5 mt-2.5 overflow-hidden rounded-card border border-line bg-surface">
         <li className="border-line not-first:border-t">
-          <Link to="/menu/$cabinetId" params={{ cabinetId }} className={option}>
+          <Link to="/menu/$cabinetId" params={{ cabinetId }} search={{ preview: true }} className={option}>
             <OptionIcon>◉</OptionIcon>
             <OptionText label={t("sharing.asGuest")} hint={t("sharing.asGuestHint")} />
           </Link>
