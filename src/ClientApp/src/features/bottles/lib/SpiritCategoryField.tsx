@@ -53,7 +53,7 @@ export function SpiritCategoryField({ value, mark, onChoose }: SpiritCategoryFie
           aria-labelledby={`${labelId} ${valueId}`}
           aria-describedby={mark === undefined ? undefined : markId}
           className={cn(
-            "flex h-13 w-full cursor-pointer items-center justify-between gap-2 rounded-field border bg-surface px-4 text-left text-base focus-visible:border-amber focus-visible:shadow-focus",
+            "flex h-[3.25rem] w-full cursor-pointer items-center justify-between gap-2 rounded-field border bg-surface px-4 text-left text-base focus-visible:border-amber focus-visible:shadow-focus",
             value === null ? "border-amber/40 text-muted" : "border-line text-text",
           )}
         >

@@ -5,9 +5,6 @@ import { Camera, type CameraHandle } from "./lib/Camera";
 import { PhotoPicker } from "./lib/PhotoPicker";
 import { takeNewBottlePhoto } from "./newBottlePhoto";
 
-const side =
-  "flex min-h-11 w-20 items-center justify-center text-center text-sm text-[#ddd] focus-visible:shadow-focus";
-
 function Viewfinder({ camera }: { camera: RefObject<CameraHandle | null> }) {
   const { t } = useTranslation("bottles");
   return (
@@ -49,7 +46,11 @@ export function PhotoCamera({ cabinetId }: { cabinetId: string }) {
       <h1 className="sr-only">{t("camera.heading")}</h1>
       <Viewfinder camera={camera} />
       <div className="flex h-[calc(10rem+env(safe-area-inset-bottom))] items-center justify-around pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <Link to="/cabinets/$cabinetId" params={{ cabinetId }} className={side}>
+        <Link
+          to="/cabinets/$cabinetId"
+          params={{ cabinetId }}
+          className="flex min-h-11 w-20 items-center justify-center text-center text-sm text-[#ddd] focus-visible:shadow-focus"
+        >
           {t("camera.cancel")}
         </Link>
         <button
@@ -62,7 +63,11 @@ export function PhotoCamera({ cabinetId }: { cabinetId: string }) {
         >
           <span aria-hidden="true" className="size-15.5 rounded-full bg-white" />
         </button>
-        <PhotoPicker label={t("camera.libraryLabel")} onPicked={openTheForm} className={side}>
+        <PhotoPicker
+          label={t("camera.libraryLabel")}
+          onPicked={openTheForm}
+          className="flex min-h-11 w-20 items-center justify-center text-center text-sm text-[#ddd] focus-visible:shadow-focus"
+        >
           <span className="sr-only">{t("camera.libraryLabel")}</span>
           <span aria-hidden="true">{t("camera.library")}</span>
         </PhotoPicker>

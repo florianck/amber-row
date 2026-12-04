@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-const tab =
-  "flex min-h-11 flex-col items-center justify-center gap-0.75 text-[11.5px] font-semibold text-muted focus-visible:shadow-focus";
 const activeTab = { className: "text-amber-hi" };
 
 export function BottomBar({ cabinetId, addBottle }: { cabinetId: string; addBottle: ReactNode }) {
@@ -18,7 +16,7 @@ export function BottomBar({ cabinetId, addBottle }: { cabinetId: string; addBott
         params={{ cabinetId }}
         activeOptions={{ exact: true }}
         activeProps={activeTab}
-        className={tab}
+        className="flex min-h-11 flex-col items-center justify-center gap-0.75 text-[11.5px] font-semibold text-muted focus-visible:shadow-focus"
       >
         <span aria-hidden="true" className="text-xl/none">
           ▤
@@ -26,7 +24,12 @@ export function BottomBar({ cabinetId, addBottle }: { cabinetId: string; addBott
         {t("shell.bottles")}
       </Link>
       {addBottle}
-      <Link to="/cabinets/$cabinetId/menu" params={{ cabinetId }} activeProps={activeTab} className={tab}>
+      <Link
+        to="/cabinets/$cabinetId/menu"
+        params={{ cabinetId }}
+        activeProps={activeTab}
+        className="flex min-h-11 flex-col items-center justify-center gap-0.75 text-[11.5px] font-semibold text-muted focus-visible:shadow-focus"
+      >
         <span aria-hidden="true" className="text-xl/none">
           ▦
         </span>
