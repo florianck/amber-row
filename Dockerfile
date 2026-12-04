@@ -5,10 +5,15 @@ WORKDIR /repo/src/ClientApp
 COPY src/ClientApp/package.json src/ClientApp/package-lock.json ./
 RUN npm ci
 COPY src/ClientApp/ ./
+# A build arg wins; otherwise the version comes from build-version, which a deploy overwrites with the commit
+# because Vercel builds the image without build args.
 ARG BUILD_VERSION=local
 # renovate: datasource=npm depName=@sentry/cli
 ARG SENTRY_CLI_VERSION=3.8.2
-RUN npm run build -- --sourcemap hidden \
+COPY build-version /build-version
+RUN if [ "$BUILD_VERSION" = local ]; then BUILD_VERSION=$(cat /build-version); fi \
+ && export BUILD_VERSION \
+ && npm run build -- --sourcemap hidden \
  && npx --yes "@sentry/cli@${SENTRY_CLI_VERSION}" sourcemaps inject dist/assets \
  && cp -R dist /source-maps \
  && find dist -name "*.map" -delete
@@ -42,7 +47,9 @@ RUN dotnet ef migrations bundle \
 
 FROM backend AS publish
 ARG BUILD_VERSION=local
-RUN dotnet publish src/AmberRow.Api \
+COPY build-version /build-version
+RUN if [ "$BUILD_VERSION" = local ]; then BUILD_VERSION=$(cat /build-version); fi \
+ && dotnet publish src/AmberRow.Api \
       --configuration Release \
       --no-restore \
       -a $TARGETARCH \

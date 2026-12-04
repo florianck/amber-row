@@ -45,12 +45,10 @@ export const findDeployment = (urlOrId: string): Deployment => {
 export const deployPreview = ({
   source,
   env,
-  buildEnv,
   meta,
 }: {
   source: string;
   env: Readonly<Record<string, string>>;
-  buildEnv: Readonly<Record<string, string>>;
   meta: Readonly<Record<string, string>>;
 }): string => {
   const pairs = (flag: string, values: Readonly<Record<string, string>>) =>
@@ -58,7 +56,7 @@ export const deployPreview = ({
   const namesReadFromTheEnvironment = Object.keys(env).flatMap((name) => ["--env", name]);
   return run(
     "vercel",
-    ["deploy", source, "--yes", ...namesReadFromTheEnvironment, ...pairs("--build-env", buildEnv), ...pairs("--meta", meta)],
+    ["deploy", source, "--yes", ...namesReadFromTheEnvironment, ...pairs("--meta", meta)],
     { env: { ...process.env, ...env } },
   ).trim();
 };

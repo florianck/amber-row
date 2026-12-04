@@ -463,8 +463,9 @@ jobs:
         id: deploy
         if: steps.configuration.outputs.configured == 'true'
         run: |
+          # Vercel builds the image without build args, so the Dockerfile reads the version from this file.
+          printf '%s\n' "$GITHUB_SHA" > build-version
           url=$(vercel deploy --prod --skip-domain --yes \
-            --build-env "BUILD_VERSION=$GITHUB_SHA" \
             --meta "commitSha=$GITHUB_SHA")
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Migrate the database through Neon's direct endpoint

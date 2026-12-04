@@ -60,6 +60,18 @@ describe("the production deploy job", () => {
     assert.doesNotMatch(upload, /vite build/u);
   });
 
+  test("hands the commit to Vercel's image build through build-version, since that build takes no build args", () => {
+    const run = steps[stepIndex("deploy")]?.run ?? "";
+    const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
+    const readsTheFile = /COPY build-version \/build-version\nRUN if \[ "\$BUILD_VERSION" = local \]; then BUILD_VERSION=\$\(cat \/build-version\); fi/gu;
+
+    assert.ok(run.indexOf(`printf '%s\\n' "$GITHUB_SHA" > build-version`) >= 0, run);
+    assert.ok(run.indexOf("> build-version") < run.indexOf("vercel deploy"));
+    assert.doesNotMatch(run, /--build-env/u);
+    assert.equal(dockerfile.match(readsTheFile)?.length, 2, "the client build and dotnet publish both read it");
+    assert.equal(readFileSync(new URL("../../../build-version", import.meta.url), "utf8"), "local\n");
+  });
+
   test("migrates through the deploy tool, which keeps the database password out of every command line", () => {
     const migrate = steps[stepIndex("migrate")];
 

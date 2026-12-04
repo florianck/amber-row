@@ -1,4 +1,5 @@
-import { basename, dirname } from "node:path";
+import { writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { pullRequestCommits, writeComment } from "./github.ts";
 import { planPullRequestImagePruning } from "./imagePruning.ts";
 import {
@@ -107,6 +108,8 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
   maskInGitHubLog(photos.secretKey);
   console.log(`Migrating the Neon branch ${name} (${branch.id}).`);
   migrate(source, npgsqlConnectionString(withPassword(direct, "")), password);
+  // Vercel builds the image without build args, so the Dockerfile reads the version from this file.
+  writeFileSync(join(source.checkout, "build-version"), `${commit}\n`);
   const deploymentUrl = deployToVercel({
     source: source.checkout,
     env: {
@@ -120,7 +123,6 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
       PhotoStore__PublicBaseUrl: `${storage.replace(/\/+$/u, "")}/${settings.photoBucket}`,
       Sentry__Environment: "preview",
     },
-    buildEnv: { BUILD_VERSION: commit },
     meta: { commitSha: commit, pullRequest: String(pullRequest) },
   });
   setAlias(deploymentUrl, host);
