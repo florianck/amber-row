@@ -144,6 +144,12 @@ test("a Guest's Menu and the signed-out screens never scroll sideways", async ({
   await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
   await page.getByRole("navigation", { name: "Barschrank" }).getByRole("link", { name: "Karte" }).click();
   const address = new URL((await page.getByText(/\/menu\//u).textContent()) ?? "");
+  await page.getByRole("link", { name: /Als Gast ansehen/u }).click();
+  await expect(page.getByRole("navigation", { name: "Gastansicht" })).toBeVisible();
+  await expectNoSidewaysScrolling(page, "the Owner's preview of the Menu");
+  await page.getByRole("link", { name: new RegExp(longBottleName, "u") }).click();
+  await expect(page.getByRole("heading", { level: 1, name: longBottleName })).toBeVisible();
+  await expectNoSidewaysScrolling(page, "the Owner's preview of a Bottle");
 
   const guest = await browser.newPage({ baseURL: baseURL ?? address.origin, viewport: phone });
   await guest.goto(address.pathname);
