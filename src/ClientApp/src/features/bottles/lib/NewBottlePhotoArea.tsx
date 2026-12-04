@@ -51,7 +51,7 @@ export function NewBottlePhotoArea() {
             onPicked={pick}
             disabled={connection.offline}
             describedBy={connection.describedBy}
-            className="absolute top-2.5 right-4.5 rounded-pill bg-black/55 px-3 py-1.75 text-[12.5px] font-semibold focus-visible:shadow-focus"
+            className="absolute top-2.5 right-4.5 touch-target rounded-pill bg-black/55 px-3 py-1.75 text-[12.5px] font-semibold focus-visible:shadow-focus"
           >
             {t("photo.replace")}
           </PhotoPicker>

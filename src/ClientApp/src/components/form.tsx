@@ -40,7 +40,7 @@ function CharacterCount({ typed, limit }: { typed: string; limit: number | undef
     <span
       aria-hidden="true"
       data-over={length > limit ? "" : undefined}
-      className="self-end text-[12.5px] tabular-nums text-muted data-over:text-danger"
+      className="self-end justify-self-end text-[12.5px] tabular-nums text-muted data-over:text-danger"
     >
       {formatNumber(length)}/{formatNumber(limit)}
     </span>
@@ -60,7 +60,7 @@ export function MarkBadge({ mark, ...badge }: { mark: { kind: FieldMark; label: 
     <span
       {...badge}
       data-mark={mark.kind}
-      className="whitespace-nowrap rounded-pill bg-raised px-2 py-px text-[10.5px] font-bold text-muted data-[mark=added]:bg-amber data-[mark=added]:text-on-amber data-[mark=suggested]:bg-amber/20 data-[mark=suggested]:text-amber-hi"
+      className="min-w-0 rounded-pill bg-raised px-2 py-px text-[10.5px]/[1.5] font-bold text-muted data-[mark=added]:bg-amber data-[mark=added]:text-on-amber data-[mark=suggested]:bg-amber/20 data-[mark=suggested]:text-amber-hi"
     >
       {mark.label}
     </span>
@@ -73,7 +73,7 @@ function Labelled({
   required,
 }: Pick<LabelledProps, "label" | "mark"> & { required?: boolean | undefined }) {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
       <FieldLabel>
         {label}
         <RequiredMark required={required} />
@@ -132,7 +132,7 @@ function TextAreaField({
       <Input
         {...input}
         render={<textarea rows={rows} />}
-        className={`resize-y leading-normal ${markedInput}`}
+        className={`h-auto resize-y py-3.5 leading-normal ${markedInput}`}
         value={field.state.value}
         onValueChange={(value) => {
           field.handleChange(value);
@@ -153,7 +153,7 @@ function SelectField({ label, hint, mark, children }: LabelledProps & { children
       <Labelled label={label} mark={mark} />
       <Input
         render={<select>{children}</select>}
-        className={`h-[3.25rem] appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10 ${markedInput}`}
+        className={`appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10 ${markedInput}`}
         value={field.state.value}
         onValueChange={(value) => {
           field.handleChange(value);

@@ -6,7 +6,7 @@ export function Avatar({ username, large = false }: { username: string; large?: 
       aria-hidden="true"
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full border border-brass bg-raised font-classic font-semibold text-amber-hi",
-        large ? "size-16 text-[26px]" : "size-10 text-base",
+        large ? "size-16 text-[26px]" : "size-11 text-base",
       )}
     >
       {username.slice(0, 1).toLocaleUpperCase("de")}

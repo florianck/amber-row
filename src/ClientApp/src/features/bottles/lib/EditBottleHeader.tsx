@@ -13,7 +13,7 @@ export function EditBottleHeader({ bottleId, bottleName }: { bottleId: string; b
           to="/bottles/$bottleId"
           params={{ bottleId }}
           aria-label={t("edit.close")}
-          className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-[17px] focus-visible:shadow-focus"
+          className="flex size-11 items-center justify-center rounded-full border border-line bg-surface text-[17px] focus-visible:shadow-focus"
         >
           <span aria-hidden="true">✕</span>
         </Link>

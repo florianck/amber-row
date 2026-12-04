@@ -38,8 +38,8 @@ export function SpiritCategoryField({ value, mark, onChoose }: SpiritCategoryFie
   const valueId = useId();
   const markId = useId();
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
+    <div data-slot="field" className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span id={labelId} className="text-[12.5px] font-medium text-muted">
           {t("form.spiritCategory")}
           <span aria-hidden="true" className="text-amber">
@@ -53,7 +53,7 @@ export function SpiritCategoryField({ value, mark, onChoose }: SpiritCategoryFie
           aria-labelledby={`${labelId} ${valueId}`}
           aria-describedby={mark === undefined ? undefined : markId}
           className={cn(
-            "flex h-[3.25rem] w-full cursor-pointer items-center justify-between gap-2 rounded-field border bg-surface px-4 text-left text-base focus-visible:border-amber focus-visible:shadow-focus",
+            "flex h-13 w-full cursor-pointer items-center justify-between gap-2 rounded-field border bg-surface px-4 text-left text-base focus-visible:border-amber focus-visible:shadow-focus",
             value === null ? "border-amber/40 text-muted" : "border-line text-text",
           )}
         >

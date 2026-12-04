@@ -13,7 +13,7 @@ export function AuthScreen({ title, children }: AuthScreenProps) {
   const { t } = useTranslation("auth");
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="grid min-h-12 grid-cols-[40px_1fr_40px] items-center px-5 pt-3">
+      <header className="grid min-h-12 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center px-5 pt-3">
         <Link to="/" aria-label={t("back")} className={cn(buttonVariants({ variant: "secondary", size: "icon" }))}>
           <span aria-hidden="true">‹</span>
         </Link>
@@ -67,7 +67,7 @@ export function SwitchLink({ question, to, children }: SwitchLinkProps) {
   return (
     <p className="mt-5 text-center text-sm text-muted">
       {question}{" "}
-      <Link to={to} className="font-semibold text-amber-hi underline-offset-4 hover:underline">
+      <Link to={to} className="relative touch-target font-semibold text-amber-hi underline-offset-4 hover:underline">
         {children}
       </Link>
     </p>

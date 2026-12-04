@@ -13,7 +13,7 @@ export function AccountPage({ owner }: { owner: Owner }) {
     <AuthScreen title={t("account.title")}>
       <div className="flex flex-col items-center text-center">
         <Avatar username={owner.username} large />
-        <h2 className="mt-2.5 font-display text-[22px] font-bold">{owner.username}</h2>
+        <h2 className="mt-2.5 max-w-full font-display text-[22px] font-bold">{owner.username}</h2>
         <InvitedBy />
       </div>
       <InvitationList />

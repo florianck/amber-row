@@ -5,7 +5,8 @@ import { Camera, type CameraHandle } from "./lib/Camera";
 import { PhotoPicker } from "./lib/PhotoPicker";
 import { takeNewBottlePhoto } from "./newBottlePhoto";
 
-const side = "w-20 text-center text-sm text-[#ddd] focus-visible:shadow-focus";
+const side =
+  "flex min-h-11 w-20 items-center justify-center text-center text-sm text-[#ddd] focus-visible:shadow-focus";
 
 function Viewfinder({ camera }: { camera: RefObject<CameraHandle | null> }) {
   const { t } = useTranslation("bottles");
@@ -47,7 +48,7 @@ export function PhotoCamera({ cabinetId }: { cabinetId: string }) {
     <main className="fixed inset-0 flex flex-col bg-[#050505]">
       <h1 className="sr-only">{t("camera.heading")}</h1>
       <Viewfinder camera={camera} />
-      <div className="flex h-40 items-center justify-around pb-6">
+      <div className="flex h-[calc(10rem+env(safe-area-inset-bottom))] items-center justify-around pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <Link to="/cabinets/$cabinetId" params={{ cabinetId }} className={side}>
           {t("camera.cancel")}
         </Link>
