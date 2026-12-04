@@ -30,7 +30,8 @@ internal sealed partial class ClaudeLabelReader(
             using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                LogRefused(logger, (int)response.StatusCode);
+                var (type, reason) = await Refusal(response, cancellationToken);
+                LogRefused(logger, (int)response.StatusCode, type, reason);
                 return AutofillErrors.ReadingFailed;
             }
 
@@ -60,7 +61,34 @@ internal sealed partial class ClaudeLabelReader(
         }
     }
 
-    // The Messages API of https://docs.anthropic.com/en/api/messages; a forced tool call makes Claude answer in the schema.
+    // Claude's error body names why it refused, e.g. an unsupported request; it never holds the key or the photo.
+    private static async Task<(string Type, string Reason)> Refusal(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+            return
+                body.ValueKind == JsonValueKind.Object
+                && body.TryGetProperty("error", out var error)
+                ? (Text(error, "type"), Text(error, "message"))
+                : ("unknown", "no error in the body");
+        }
+        catch (JsonException)
+        {
+            return ("unknown", "the body is no JSON");
+        }
+
+        static string Text(JsonElement error, string name) =>
+            error.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString() ?? ""
+                : "";
+    }
+
+    // The Messages API of https://docs.anthropic.com/en/api/messages. Current models refuse a forced tool call
+    // (tool_choice "tool" or "any"), so the prompt asks for the tool and a reply without it counts as unreadable.
     private HttpRequestMessage Request(Photo photo, string apiKey)
     {
         var body = new JsonObject
@@ -76,7 +104,7 @@ internal sealed partial class ClaudeLabelReader(
                     ["input_schema"] = LabelPrompt.InputSchema(),
                 }
             ),
-            ["tool_choice"] = new JsonObject { ["type"] = "tool", ["name"] = LabelPrompt.Tool },
+            ["tool_choice"] = new JsonObject { ["type"] = "auto" },
             ["messages"] = new JsonArray(
                 new JsonObject
                 {
@@ -112,8 +140,16 @@ internal sealed partial class ClaudeLabelReader(
     )]
     private static partial void LogNoApiKey(ILogger logger);
 
-    [LoggerMessage(LogLevel.Warning, "Claude refused to read the label with status {StatusCode}.")]
-    private static partial void LogRefused(ILogger logger, int statusCode);
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Claude refused to read the label with status {StatusCode}: {ErrorType}, {Reason}"
+    )]
+    private static partial void LogRefused(
+        ILogger logger,
+        int statusCode,
+        string errorType,
+        string reason
+    );
 
     [LoggerMessage(LogLevel.Warning, "Claude gave no answer in the label's schema.")]
     private static partial void LogUnreadableAnswer(ILogger logger);
