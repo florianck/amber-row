@@ -4,6 +4,7 @@ import type { MenuBottle } from "../../../apiClient/generated/data-contracts";
 import { BottleGlyph } from "../../../components/bottle-glyph";
 import { countryName } from "../../../i18n/countries";
 import { formatNumber } from "../../../i18n/numbers";
+import { previewSearch } from "../ownerPreview";
 
 function useLeaderValue(bottle: MenuBottle): string | null {
   const { t } = useTranslation("menus");
@@ -17,7 +18,7 @@ function origin(bottle: MenuBottle): string | null {
   return bottle.region ?? (bottle.country === null ? null : countryName(bottle.country));
 }
 
-export function MenuRow({ cabinetId, bottle }: { cabinetId: string; bottle: MenuBottle }) {
+export function MenuRow({ cabinetId, preview, bottle }: { cabinetId: string; preview: boolean; bottle: MenuBottle }) {
   const value = useLeaderValue(bottle);
   const details = [bottle.style, origin(bottle)].filter((detail) => detail !== null);
   return (
@@ -25,6 +26,7 @@ export function MenuRow({ cabinetId, bottle }: { cabinetId: string; bottle: Menu
       <Link
         to="/menu/$cabinetId/$bottleId"
         params={{ cabinetId, bottleId: bottle.id }}
+        search={previewSearch(preview)}
         className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus"
       >
         <span className="flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)]">
