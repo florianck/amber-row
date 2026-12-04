@@ -79,9 +79,13 @@ export interface BottleChanges {
 
 export interface BottleTexts {
   language: string;
+  /** @maxLength 2000 */
   description?: null | string;
+  /** @maxLength 500 */
   nose?: null | string;
+  /** @maxLength 500 */
   palate?: null | string;
+  /** @maxLength 500 */
   finish?: null | string;
 }
 
@@ -187,11 +191,15 @@ export interface MenuSection {
 }
 
 export interface NewBottle {
+  /** @maxLength 100 */
   name: string;
+  /** @maxLength 100 */
   producer?: null | string;
   spiritCategory?: null | SpiritCategory;
+  /** @maxLength 60 */
   style?: null | string;
   country?: null | string;
+  /** @maxLength 60 */
   region?: null | string;
   /** @format int32 */
   ageInYears?: null | number;
@@ -199,6 +207,7 @@ export interface NewBottle {
   alcoholByVolume?: null | number;
   /** @format int32 */
   volumeInMillilitres?: null | number;
+  /** @maxLength 1000 */
   privateNote?: null | string;
   photo?: null | string;
   texts?: BottleTexts[];

@@ -7,6 +7,9 @@ import { resetEveryReducerStore } from "../state/createReducerStore";
 import { offlineCache } from "../state/offlineCache";
 import { server } from "./server";
 
+// jsdom does no layout and has no scrollIntoView.
+Element.prototype.scrollIntoView = function scrollIntoView() {};
+
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
 });

@@ -203,3 +203,19 @@ test("a refused edit is explained and the page stays open", async () => {
   expect(router.state.location.pathname).toBe("/bottles/b1/edit");
   expect(save()).toHaveTextContent("Speichern");
 });
+
+test("a refusal of one field is marked at that field on the edit page too", async () => {
+  const { person } = renderEdit();
+  server.use(bottleHandlers.refusesEditing("b1", "bottles.region-too-long"));
+
+  await person.click(await screen.findByRole("switch", { name: "Ausgetrunken" }));
+  await person.click(save());
+
+  const region = screen.getByRole("textbox", { name: "Region" });
+  await waitFor(() => {
+    expect(region).toHaveAttribute("aria-invalid", "true");
+  });
+  expect(region).toHaveAccessibleDescription("Höchstens 60 Zeichen.");
+  expect(region).toHaveFocus();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
