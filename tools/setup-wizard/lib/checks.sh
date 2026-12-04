@@ -16,16 +16,31 @@ region_of_vercel_id() {
   printf '%s\n' "${id##*::}"
 }
 
+# status_answer URL WRITE_OUT asks production's status endpoint and prints what curl's --write-out names, but only when
+# the app itself answered: a proxy, a firewall or a login page in between answers fast and without Vercel's headers.
+status_answer() {
+  local url="${1%/}/api/status" body answer
+  body=$(mktemp)
+  if ! answer=$(curl --silent --show-error --output "$body" --write-out "%{http_code} $2" "$url"); then
+    rm -f "$body"
+    return 1
+  fi
+  if [[ "${answer%% *}" != "200" ]]; then
+    printf '%s answered %s: %s\n' "$url" "${answer%% *}" "$(head -c 200 "$body" | tr -s '\n' ' ')" >&2
+    rm -f "$body"
+    return 1
+  fi
+  rm -f "$body"
+  printf '%s\n' "${answer#* }"
+}
+
 function_region() {
   local id
-  id=$(curl --silent --show-error --output /dev/null --dump-header - "${1%/}/api/status" | tr -d '\r' |
-    awk -F': ' 'tolower($1) == "x-vercel-id" { print $2 }')
+  id=$(status_answer "$1" '%header{x-vercel-id}') || return 1
   region_of_vercel_id "$id"
 }
 
-seconds_to_answer() {
-  curl --silent --show-error --output /dev/null --write-out '%{time_total}' "${1%/}/api/status"
-}
+seconds_to_answer() { status_answer "$1" '%{time_total}'; }
 
 within_seconds() { awk -v seconds="$1" -v limit="$2" 'BEGIN { exit !(seconds <= limit) }'; }
 
