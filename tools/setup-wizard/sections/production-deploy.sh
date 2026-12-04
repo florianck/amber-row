@@ -61,7 +61,10 @@ _production_first_deploy() {
 
 _production_function_region() {
   local region
-  region=$(function_region "$(recall PUBLIC_BASE_URL)")
+  if ! region=$(function_region "$(recall PUBLIC_BASE_URL)"); then
+    record_check production "fra1 for container functions (ADR-0021)" fail "production's status endpoint did not answer; see above"
+    return 0
+  fi
   if [[ "$region" == "fra1" ]]; then
     record_check production "fra1 for container functions (ADR-0021)" pass "x-vercel-id names fra1"
   else
@@ -122,7 +125,10 @@ superseded_deployment_check() {
 _production_cold_start() {
   local seconds
   wait_until $(($(recall LAST_DEPLOY_AT) + COLD_START_IDLE_SECONDS)) "five idle minutes are over"
-  seconds=$(seconds_to_answer "$(recall PUBLIC_BASE_URL)")
+  if ! seconds=$(seconds_to_answer "$(recall PUBLIC_BASE_URL)"); then
+    record_check production "Cold start after 5 idle minutes (ADR-0021)" fail "production's status endpoint did not answer; see above"
+    return 0
+  fi
   remember COLD_START_CHECKED_AT "$(date +%s)"
   if within_seconds "$seconds" "$COLD_START_LIMIT_SECONDS"; then
     record_check production "Cold start after 5 idle minutes (ADR-0021)" pass "${seconds} s"
