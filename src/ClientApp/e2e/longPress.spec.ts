@@ -1,11 +1,8 @@
-import { type Locator, devices } from "@playwright/test";
-import { addABottleByHand } from "./bottles";
+import type { Locator } from "@playwright/test";
+import { addABottleThroughTheApi } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
-
-const { defaultBrowserType: _, ...pixel7 } = devices["Pixel 7"];
-test.use(pixel7);
 
 test.beforeEach(async () => {
   await removeEveryOwner();
@@ -19,7 +16,9 @@ const browserMenuOpensOn = (target: Locator) =>
 test("a long press on a Bottle or a button opens no browser menu, but text fields keep theirs", async ({ page }) => {
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
-  await addABottleByHand(page, "Talisker 10", "Whisky");
+  const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  await addABottleThroughTheApi(page, cabinetId, { name: "Talisker 10", spiritCategory: "whisky" });
+  await page.reload();
 
   expect(await browserMenuOpensOn(page.getByRole("link", { name: /Talisker 10/u }))).toBe(false);
   expect(

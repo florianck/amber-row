@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const inCi = process.env.CI !== undefined;
 const oneWorkerForTheAppsOneDatabase = 1;
+const phoneOnly = ["**/wayBack.spec.ts", "**/longPress.spec.ts"];
 
 export default defineConfig({
   testDir: "./e2e",
@@ -17,7 +18,7 @@ export default defineConfig({
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: phoneOnly },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
 });
