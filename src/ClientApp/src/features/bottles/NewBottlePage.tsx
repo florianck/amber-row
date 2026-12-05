@@ -23,7 +23,7 @@ export function NewBottlePage({ cabinetId, autofill, announceSaved }: NewBottleP
       {autofill.panel}
       <BottleForm
         form={form}
-        pending={add.isPending}
+        pending={add.isPending || add.isSuccess}
         photoUploading={photoUploading}
         failure={add.error}
         withMenuSwitches={false}

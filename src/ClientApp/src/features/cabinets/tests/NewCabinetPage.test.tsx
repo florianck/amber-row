@@ -22,7 +22,7 @@ test("a new Owner is asked to name their first Cabinet", async () => {
   expect(screen.getByRole("link", { name: "Konto" })).toBeVisible();
 });
 
-test("the Owner names the Cabinet and lands in it", async () => {
+test("the Owner names the Cabinet and lands in it, the button busy until then", async () => {
   let sent: unknown = null;
   server.use(
     http.post("*/api/cabinets", async ({ request }) => {
@@ -44,6 +44,7 @@ test("the Owner names the Cabinet and lands in it", async () => {
   expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(
     aCabinet({ id: "c1", name: "Zuhause" }),
   );
+  expect(screen.getByRole("button", { name: "Wird angelegt …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("a Cabinet without a name or with a too long one is not sent", async () => {

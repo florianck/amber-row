@@ -117,7 +117,7 @@ test("the texts are read in the Source Language", async () => {
   expect(await screen.findByRole("textbox", { name: "Beschreibung" })).toHaveValue("Griechischer Brandy.");
 });
 
-test("taking a Bottle off the Menu is saved with every field, then the Bottle's page opens with a toast", async () => {
+test("taking a Bottle off the Menu is saved with every field, then the Bottle's page opens with a toast, the button busy until then", async () => {
   const { person, router, received } = renderEdit();
 
   await person.click(await screen.findByRole("switch", { name: "Auf der Karte zeigen" }));
@@ -128,6 +128,7 @@ test("taking a Bottle off the Menu is saved with every field, then the Bottle's 
   });
   expect(received).toEqual([{ details: metaxaDetails, offMenu: true, finished: false, cabinetId: "c1" }]);
   expect(await screen.findByText("Gespeichert")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Wird gespeichert …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("marking a Bottle Finished keeps it on the Menu switch as it was", async () => {

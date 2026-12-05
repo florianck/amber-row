@@ -60,6 +60,23 @@ test("while signing in, the button says so and cannot be pressed again", async (
   expect(await screen.findByRole("button", { name: "Wird angemeldet …" })).toHaveAttribute("aria-disabled", "true");
 });
 
+test("once signed in, the button stays busy until the next screen takes over", async () => {
+  server.use(
+    http.post("*/api/auth/sign-in", () => new HttpResponse(null, { status: 204 })),
+    authHandlers.signedIn(anOwner({ username: "niko" })),
+  );
+  const { person, router } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
+
+  await person.type(await screen.findByRole("textbox", { name: "Benutzername" }), "niko");
+  await person.type(screen.getByLabelText("Passwort", { selector: "input" }), "correct horse battery");
+  await person.click(screen.getByRole("button", { name: "Anmelden" }));
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/");
+  });
+  expect(screen.getByRole("button", { name: "Wird angemeldet …" })).toHaveAttribute("aria-disabled", "true");
+});
+
 test("wrong credentials are refused without saying which one was wrong", async () => {
   server.use(authHandlers.refusesSignIn());
   const { person, router } = renderWithProviders(<SignInPage />, { path: "/sign-in" });

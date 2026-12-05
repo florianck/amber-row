@@ -29,6 +29,7 @@ export function NewCabinetPage({ occasion, account }: NewCabinetPageProps) {
       });
     },
   });
+  const leaving = create.isPending || create.isSuccess;
   return (
     <CabinetScreen back={occasion === "another" ? <BackToCabinet to="/" /> : <span />} end={account}>
       <div className="pt-4 text-center">
@@ -47,8 +48,8 @@ export function NewCabinetPage({ occasion, account }: NewCabinetPageProps) {
         <CabinetNameField form={form} />
         {create.isError ? <FormProblem>{t(problemMessage(create.error))}</FormProblem> : null}
         <form.AppForm>
-          <form.SubmitButton pending={create.isPending}>
-            {create.isPending ? t("newCabinet.submitting") : t(`newCabinet.${occasion}.submit`)}
+          <form.SubmitButton pending={leaving}>
+            {leaving ? t("newCabinet.submitting") : t(`newCabinet.${occasion}.submit`)}
           </form.SubmitButton>
         </form.AppForm>
       </form>
