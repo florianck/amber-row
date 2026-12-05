@@ -94,7 +94,7 @@ export function CabinetSwitcher({ current }: { current: Cabinet }) {
   return (
     <Sheet actionsRef={sheet}>
       <h1 className="min-w-0">
-        <SheetTrigger className="flex max-w-full items-center gap-2 rounded-field text-left font-display text-[27px]/[1.1] font-bold focus-visible:shadow-focus">
+        <SheetTrigger className="flex min-h-11 max-w-full items-center gap-2 rounded-field text-left font-display text-[27px]/[1.1] font-bold focus-visible:shadow-focus">
           <span className="truncate">{current.name}</span>
           <span aria-hidden="true" className="font-sans text-sm font-normal text-amber">
             ▾

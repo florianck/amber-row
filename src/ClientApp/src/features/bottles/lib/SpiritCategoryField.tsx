@@ -38,8 +38,8 @@ export function SpiritCategoryField({ value, mark, onChoose }: SpiritCategoryFie
   const valueId = useId();
   const markId = useId();
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
+    <div data-slot="field" className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span id={labelId} className="text-[12.5px] font-medium text-muted">
           {t("form.spiritCategory")}
           <span aria-hidden="true" className="text-amber">

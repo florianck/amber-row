@@ -28,7 +28,7 @@ export function SheetContent({ title, description, children }: SheetContentProps
       <Dialog.Backdrop className="fixed inset-0 bg-black/60" />
       <Dialog.Popup
         data-slot="sheet"
-        className="fixed inset-x-0 bottom-0 mx-auto max-w-md rounded-t-[26px] border-t border-brass bg-surface px-5 pt-2.5 pb-8.5 text-text"
+        className="fixed inset-x-0 bottom-0 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] max-w-md overflow-y-auto overscroll-contain rounded-t-[26px] border-t border-brass bg-surface px-5 pt-2.5 pb-[max(2.125rem,calc(env(safe-area-inset-bottom)+1rem))] text-text"
       >
         <div aria-hidden="true" className="mx-auto mb-3.5 h-1.25 w-10 rounded-sm bg-line" />
         <Dialog.Title className="mb-1 font-display text-[21px] font-bold">{title}</Dialog.Title>

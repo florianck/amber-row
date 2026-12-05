@@ -10,7 +10,7 @@ export function BackToMenu({ cabinetId, preview }: { cabinetId: string; preview:
       params={{ cabinetId }}
       search={previewSearch(preview)}
       aria-label={t("guest.back")}
-      className="flex size-10 items-center justify-center rounded-full bg-black/45 text-[17px] focus-visible:shadow-focus"
+      className="flex size-11 items-center justify-center rounded-full bg-black/45 text-[17px] focus-visible:shadow-focus"
     >
       <span aria-hidden="true">‹</span>
     </Link>

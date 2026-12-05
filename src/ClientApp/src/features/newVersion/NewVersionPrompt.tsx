@@ -8,7 +8,7 @@ export function NewVersionPrompt() {
   return (
     <output
       aria-label={t("prompt.region")}
-      className="pointer-events-none fixed inset-x-0 top-4 z-50 mx-auto w-full max-w-md px-4"
+      className="pointer-events-none fixed inset-x-0 top-[calc(1rem+env(safe-area-inset-top))] z-50 mx-auto w-full max-w-md px-4"
     >
       {version.status === "waiting" ? (
         <div className="pointer-events-auto flex items-center gap-2.5 rounded-field border border-brass bg-raised px-3.5 py-2 text-[13.5px] text-text shadow-[0_10px_30px_rgb(0_0_0/0.5)]">

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
+import { FieldRow } from "../../../components/field";
 import { withForm } from "../../../components/form";
 import { ageProblem, alcoholProblem, bottleFormDefaults, nameProblem, textLimits, volumeProblem } from "./bottleForm";
 import { allCountries, frequentCountries } from "../../../i18n/countries";
@@ -31,7 +32,7 @@ const Kind = withForm({
     const { tooLong } = useFieldProblems();
     const markOf = useFieldMarks();
     return (
-      <div className="grid grid-cols-2 gap-2.5">
+      <FieldRow columns={2}>
         <form.AppField name="spiritCategory">
           {(field) => (
             <SpiritCategoryField
@@ -50,11 +51,13 @@ const Kind = withForm({
               mark={markOf("style", field.state.meta.isDirty)}
               placeholder={t("form.stylePlaceholder")}
               autoComplete="off"
+              autoCapitalize="words"
+              enterKeyHint="next"
               limit={textLimits.style}
             />
           )}
         </form.AppField>
-      </div>
+      </FieldRow>
     );
   },
 });
@@ -76,6 +79,8 @@ export const Identity = withForm({
               required
               autoComplete="off"
               autoCapitalize="words"
+              autoCorrect="off"
+              enterKeyHint="next"
             />
           )}
         </form.AppField>
@@ -86,6 +91,8 @@ export const Identity = withForm({
               mark={markOf("producer", field.state.meta.isDirty)}
               autoComplete="off"
               autoCapitalize="words"
+              autoCorrect="off"
+              enterKeyHint="next"
               limit={textLimits.producer}
             />
           )}
@@ -103,7 +110,7 @@ export const Origin = withForm({
     const { tooLong } = useFieldProblems();
     const markOf = useFieldMarks();
     return (
-      <div className="grid grid-cols-2 gap-2.5">
+      <FieldRow columns={2}>
         <form.AppField name="country">
           {(field) => (
             <field.SelectField label={t("form.country")} mark={markOf("country", field.state.meta.isDirty)}>
@@ -132,11 +139,14 @@ export const Origin = withForm({
               mark={markOf("region", field.state.meta.isDirty)}
               placeholder={t("form.regionPlaceholder")}
               autoComplete="off"
+              autoCapitalize="words"
+              autoCorrect="off"
+              enterKeyHint="next"
               limit={textLimits.region}
             />
           )}
         </form.AppField>
-      </div>
+      </FieldRow>
     );
   },
 });
@@ -148,7 +158,7 @@ export const Numbers = withForm({
     const problem = useProblem();
     const markOf = useFieldMarks();
     return (
-      <div className="grid grid-cols-3 gap-2.5">
+      <FieldRow columns={3}>
         <form.AppField name="ageInYears" validators={{ onDynamic: ({ value }) => problem(ageProblem(value)) }}>
           {(field) => (
             <field.TextField
@@ -156,6 +166,7 @@ export const Numbers = withForm({
               mark={markOf("ageInYears", field.state.meta.isDirty)}
               inputMode="numeric"
               autoComplete="off"
+              enterKeyHint="next"
             />
           )}
         </form.AppField>
@@ -166,6 +177,7 @@ export const Numbers = withForm({
               mark={markOf("alcoholByVolume", field.state.meta.isDirty)}
               inputMode="decimal"
               autoComplete="off"
+              enterKeyHint="next"
             />
           )}
         </form.AppField>
@@ -179,10 +191,11 @@ export const Numbers = withForm({
               mark={markOf("volumeInMillilitres", field.state.meta.isDirty)}
               inputMode="numeric"
               autoComplete="off"
+              enterKeyHint="next"
             />
           )}
         </form.AppField>
-      </div>
+      </FieldRow>
     );
   },
 });

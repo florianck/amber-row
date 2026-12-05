@@ -14,7 +14,7 @@ export const SaveBar = withForm({
     const blockedId = useId();
     const connection = useConnection();
     return (
-      <div className="sticky bottom-0 mt-auto bg-linear-to-b from-bg/0 to-bg to-20% px-5 pt-4 pb-7.5">
+      <div className="sticky bottom-0 mt-auto bg-linear-to-b from-bg/0 to-bg to-20% px-5 pt-4 pb-[max(1.875rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
         {failure === null ? null : <FormProblem>{t(problemMessage(failure))}</FormProblem>}
         <form.Subscribe
           selector={(state) =>

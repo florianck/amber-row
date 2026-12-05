@@ -19,7 +19,7 @@ export function BottleShelf() {
   return (
     <div
       aria-hidden="true"
-      className="relative flex items-end gap-1 px-2.5 after:absolute after:inset-x-[10%] after:bottom-0 after:h-0.75 after:rounded-sm after:bg-linear-to-r after:from-transparent after:via-[#c48a3d] after:to-transparent after:shadow-[0_0_22px_var(--color-glow)]"
+      className="relative flex max-w-full items-end gap-1 px-2.5 after:absolute after:inset-x-[10%] after:bottom-0 after:h-0.75 after:rounded-sm after:bg-linear-to-r after:from-transparent after:via-[#c48a3d] after:to-transparent after:shadow-[0_0_22px_var(--color-glow)]"
     >
       {bottles.map((bottle) => (
         <svg
@@ -27,7 +27,7 @@ export function BottleShelf() {
           viewBox="0 0 100 200"
           width={Math.round(bottleHeight * 0.42)}
           height={bottleHeight}
-          className="block drop-shadow-[0_6px_12px_rgb(0_0_0/0.4)]"
+          className="block h-auto min-w-0 drop-shadow-[0_6px_12px_rgb(0_0_0/0.4)]"
         >
           <clipPath id={`landing-bottle-${bottle.id}`}>
             <path d={outlines[bottle.shape]} />

@@ -22,9 +22,11 @@ function Chip({ cabinetId, spiritCategory, preview, children }: Chosen & { child
       params={{ cabinetId }}
       search={{ spiritCategory, ...previewSearch(preview) }}
       activeOptions={{ explicitUndefined: true }}
-      className="block rounded-pill border border-line bg-surface px-3.25 py-1.75 text-[13px] font-medium whitespace-nowrap text-muted focus-visible:shadow-focus aria-[current=page]:border-transparent aria-[current=page]:bg-amber aria-[current=page]:text-on-amber"
+      className="group flex min-h-11 items-center"
     >
-      {children}
+      <span className="rounded-pill border border-line bg-surface px-3.25 py-1.75 text-[13px] font-medium whitespace-nowrap text-muted group-aria-[current=page]:border-transparent group-aria-[current=page]:bg-amber group-aria-[current=page]:text-on-amber">
+        {children}
+      </span>
     </Link>
   );
 }
@@ -42,7 +44,7 @@ function SpiritCategoryChips({
   const { t: names } = useTranslation("bottles");
   return (
     <nav aria-label={t("guest.categories")}>
-      <ul className="flex gap-2 overflow-x-auto px-5 pt-4">
+      <ul className="flex gap-2 overflow-x-auto overscroll-x-contain px-5 pt-2.5">
         <li>
           <Chip cabinetId={cabinetId} spiritCategory={undefined} preview={preview}>
             {t("guest.all")}
@@ -89,9 +91,11 @@ export function GuestMenu({ cabinetId, spiritCategory, preview }: Chosen) {
   return (
     <article className="pb-10">
       {preview ? <OwnerPreviewBar cabinetId={cabinetId} /> : null}
-      <header className="flex h-60 flex-col items-center justify-end bg-[radial-gradient(90%_80%_at_50%_100%,#4a2e10_0%,#1a120a_48%,var(--color-bg)_100%)] px-5 pb-4.5 text-center">
+      <header className="flex min-h-60 flex-col items-center justify-end bg-[radial-gradient(90%_80%_at_50%_100%,#4a2e10_0%,#1a120a_48%,var(--color-bg)_100%)] px-5 pb-4.5 text-center">
         <Kicker>{t("guest.kicker")}</Kicker>
-        <h1 className="mt-1.5 font-classic text-[44px]/none font-medium text-amber-hi italic">{menu.cabinetName}</h1>
+        <h1 className="mt-1.5 max-w-full font-classic text-[44px]/none font-medium text-amber-hi italic">
+          {menu.cabinetName}
+        </h1>
       </header>
       {menu.sections.length === 0 ? (
         <p className="px-7.5 pt-10 text-center text-[15px]/normal text-muted">{t("guest.empty")}</p>

@@ -7,7 +7,7 @@ export function Toasts() {
   return (
     <Toast.Provider toastManager={toasts} limit={1}>
       <Toast.Portal>
-        <Toast.Viewport className="pointer-events-none fixed inset-x-0 top-3.5 z-20 mx-auto w-[calc(100%-2rem)] max-w-[calc(28rem-2rem)]">
+        <Toast.Viewport className="pointer-events-none fixed inset-x-0 top-[calc(0.875rem+env(safe-area-inset-top))] z-20 mx-auto w-[calc(100%-2rem)] max-w-[calc(28rem-2rem)]">
           <ToastList />
         </Toast.Viewport>
       </Toast.Portal>
@@ -16,7 +16,7 @@ export function Toasts() {
 }
 
 const actionLook =
-  "pointer-events-auto flex-none cursor-pointer font-semibold text-amber-hi underline-offset-4 hover:underline focus-visible:shadow-focus";
+  "pointer-events-auto relative touch-target flex-none cursor-pointer font-semibold text-amber-hi underline-offset-4 hover:underline focus-visible:shadow-focus";
 
 function ToastList() {
   const { toasts: shown } = Toast.useToastManager();

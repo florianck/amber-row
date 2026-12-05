@@ -16,7 +16,7 @@ export function CabinetShell({ cabinetId, account, addBottle, children }: Cabine
   const { t } = useTranslation("cabinets");
   const { data: cabinet } = useSuspenseQuery(cabinetQueries.detail(cabinetId));
   return (
-    <div className="flex min-h-dvh flex-col pb-28">
+    <div className="flex min-h-dvh flex-col pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <header className="flex min-h-12 items-center justify-between gap-4 px-5 pt-3">
         <div className="min-w-0">
           <p className="font-sc text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
