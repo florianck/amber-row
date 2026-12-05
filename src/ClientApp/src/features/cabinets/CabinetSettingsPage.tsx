@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FormProblem, revalidateLogic, useAppForm } from "../../components/form";
 import { cabinetMutations } from "./cabinetMutations";
 import { cabinetQueries } from "./cabinetQueries";
-import { BackToCabinet } from "./lib/BackToCabinet";
+import { BackToCabinet, CabinetScreen } from "./lib/BackToCabinet";
 import { CabinetDeletion } from "./lib/CabinetDeletion";
 import { CabinetNameField } from "./lib/CabinetNameField";
 import { problemMessage } from "./lib/messages";
@@ -34,13 +34,10 @@ export function CabinetSettingsPage({ cabinetId, bottleCount }: CabinetSettingsP
     },
   });
   return (
-    <div className="flex min-h-dvh flex-col px-5 pt-3 pb-10">
-      <header className="grid min-h-12 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
-        <BackToCabinet to="/cabinets/$cabinetId" params={{ cabinetId }} />
-        <h1 className="truncate text-center font-display text-lg font-bold">
-          {t("settings.heading", { name: cabinet.name })}
-        </h1>
-      </header>
+    <CabinetScreen
+      back={<BackToCabinet to="/cabinets/$cabinetId" params={{ cabinetId }} />}
+      title={t("settings.heading", { name: cabinet.name })}
+    >
       <form
         noValidate
         className="mt-6 flex flex-col gap-5"
@@ -58,6 +55,6 @@ export function CabinetSettingsPage({ cabinetId, bottleCount }: CabinetSettingsP
         </form.AppForm>
       </form>
       <CabinetDeletion cabinetId={cabinetId} name={cabinet.name} bottleCount={bottleCount} />
-    </div>
+    </CabinetScreen>
   );
 }

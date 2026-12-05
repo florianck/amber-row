@@ -15,7 +15,7 @@ function Viewfinder({ camera }: { camera: RefObject<CameraHandle | null> }) {
         className="absolute inset-0 size-full"
         unavailable={<p className="mx-8 text-center text-[15px] text-[#f0e4d0]">{t("camera.unavailable")}</p>}
       />
-      <p className="absolute inset-x-0 top-6 text-center text-sm text-[#f0e4d0]">
+      <p className="absolute inset-x-0 top-[calc(1.5rem+env(safe-area-inset-top))] text-center text-sm text-[#f0e4d0]">
         {t("camera.hint")}
         <small className="block text-[12.5px] text-[#a99c8a]">{t("camera.oneBottle")}</small>
       </p>

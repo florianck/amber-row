@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { buttonVariants } from "../../../components/button";
-import { cn } from "../../../components/cn";
+import { IconLink } from "../../../components/icon-link";
+import { Screen } from "../../../components/screen";
 
 interface AuthScreenProps {
   title: string;
@@ -12,15 +12,9 @@ interface AuthScreenProps {
 export function AuthScreen({ title, children }: AuthScreenProps) {
   const { t } = useTranslation("auth");
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="grid min-h-12 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center px-5 pt-3">
-        <Link to="/" aria-label={t("back")} className={cn(buttonVariants({ variant: "secondary", size: "icon" }))}>
-          <span aria-hidden="true">‹</span>
-        </Link>
-        <h1 className="text-center text-base font-semibold">{title}</h1>
-      </header>
-      <div className="px-5.5 pt-4 pb-10">{children}</div>
-    </div>
+    <Screen start={<IconLink render={<Link to="/" aria-label={t("back")} />}>‹</IconLink>} title={title}>
+      {children}
+    </Screen>
   );
 }
 
