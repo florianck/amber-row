@@ -4,7 +4,17 @@ import { Button } from "./button";
 import { Checkbox } from "./checkbox";
 import { useConnection } from "./connection";
 import { formatNumber } from "../i18n/numbers";
-import { Field, FieldDescription, FieldError, FieldLabel } from "./field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  type FieldMarkProps,
+  MarkBadge,
+  MarkedControl,
+  markedControl,
+  markedFieldStyle,
+} from "./field";
 import { Input, type InputProps } from "./input";
 import { PasswordInput } from "./password-input";
 import { Switch } from "./switch";
@@ -47,24 +57,10 @@ function CharacterCount({ typed, limit }: { typed: string; limit: number | undef
   );
 }
 
-export type FieldMark = "suggested" | "added" | "unknown";
-
 interface LabelledProps {
   label: string;
   hint?: string;
-  mark?: { kind: FieldMark; label: string } | undefined;
-}
-
-export function MarkBadge({ mark, ...badge }: { mark: { kind: FieldMark; label: string }; id?: string }) {
-  return (
-    <span
-      {...badge}
-      data-mark={mark.kind}
-      className="min-w-0 rounded-pill bg-raised px-2 py-px text-[10.5px]/[1.5] font-bold text-muted data-[mark=added]:bg-amber data-[mark=added]:text-on-amber data-[mark=suggested]:bg-amber/20 data-[mark=suggested]:text-amber-hi"
-    >
-      {mark.label}
-    </span>
-  );
+  mark?: FieldMarkProps | undefined;
 }
 
 function Labelled({
@@ -73,18 +69,19 @@ function Labelled({
   required,
 }: Pick<LabelledProps, "label" | "mark"> & { required?: boolean | undefined }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+    <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1">
       <FieldLabel>
         {label}
         <RequiredMark required={required} />
       </FieldLabel>
-      {mark === undefined ? null : <FieldDescription render={<MarkBadge mark={mark} />} />}
+      {mark === undefined ? null : mark.kind === "awaiting" ? (
+        <MarkBadge mark={mark} />
+      ) : (
+        <FieldDescription render={<MarkBadge mark={mark} />} />
+      )}
     </div>
   );
 }
-
-const markedInput =
-  "group-data-[mark=added]:border-dashed group-data-[mark=added]:border-amber group-data-[mark=suggested]:border-amber/40 group-data-[mark=suggested]:bg-amber/10";
 
 function RequiredMark({ required }: { required: boolean | undefined }) {
   return required === true ? (
@@ -98,17 +95,25 @@ function TextField({ label, hint, mark, limit, ...input }: LabelledProps & TextI
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
-    <Field name={field.name} invalid={error !== undefined} data-mark={mark?.kind} className="group">
+    <Field
+      name={field.name}
+      invalid={error !== undefined}
+      data-mark={mark?.kind}
+      style={markedFieldStyle(mark)}
+      className="group"
+    >
       <Labelled label={label} mark={mark} required={input.required} />
-      <Input
-        {...input}
-        className={markedInput}
-        value={field.state.value}
-        onValueChange={(value) => {
-          field.handleChange(value);
-        }}
-        onBlur={field.handleBlur}
-      />
+      <MarkedControl>
+        <Input
+          {...input}
+          className={markedControl}
+          value={field.state.value}
+          onValueChange={(value) => {
+            field.handleChange(value);
+          }}
+          onBlur={field.handleBlur}
+        />
+      </MarkedControl>
       {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
       {error === undefined ? null : <FieldError>{error}</FieldError>}
       <CharacterCount typed={field.state.value} limit={limit} />
@@ -127,18 +132,26 @@ function TextAreaField({
   const field = useFieldContext<string>();
   const error = firstError(field.state.meta.errors);
   return (
-    <Field name={field.name} invalid={error !== undefined} data-mark={mark?.kind} className="group">
+    <Field
+      name={field.name}
+      invalid={error !== undefined}
+      data-mark={mark?.kind}
+      style={markedFieldStyle(mark)}
+      className="group"
+    >
       <Labelled label={label} mark={mark} />
-      <Input
-        {...input}
-        render={<textarea rows={rows} />}
-        className={`h-auto resize-y py-3.5 leading-normal ${markedInput}`}
-        value={field.state.value}
-        onValueChange={(value) => {
-          field.handleChange(value);
-        }}
-        onBlur={field.handleBlur}
-      />
+      <MarkedControl lines={2}>
+        <Input
+          {...input}
+          render={<textarea rows={rows} />}
+          className={`block h-auto resize-y py-3.5 leading-normal ${markedControl}`}
+          value={field.state.value}
+          onValueChange={(value) => {
+            field.handleChange(value);
+          }}
+          onBlur={field.handleBlur}
+        />
+      </MarkedControl>
       {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
       {error === undefined ? null : <FieldError>{error}</FieldError>}
       <CharacterCount typed={field.state.value} limit={limit} />
@@ -149,17 +162,19 @@ function TextAreaField({
 function SelectField({ label, hint, mark, children }: LabelledProps & { children: ReactNode }) {
   const field = useFieldContext<string>();
   return (
-    <Field name={field.name} data-mark={mark?.kind} className="group">
+    <Field name={field.name} data-mark={mark?.kind} style={markedFieldStyle(mark)} className="group">
       <Labelled label={label} mark={mark} />
-      <Input
-        render={<select>{children}</select>}
-        className={`appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10 ${markedInput}`}
-        value={field.state.value}
-        onValueChange={(value) => {
-          field.handleChange(value);
-        }}
-        onBlur={field.handleBlur}
-      />
+      <MarkedControl>
+        <Input
+          render={<select>{children}</select>}
+          className={`appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 8%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%23e2a24c%22 stroke-width=%221.6%22/></svg>')] bg-[length:12px_8px] bg-[position:right_1rem_center] bg-no-repeat pr-10 ${markedControl}`}
+          value={field.state.value}
+          onValueChange={(value) => {
+            field.handleChange(value);
+          }}
+          onBlur={field.handleBlur}
+        />
+      </MarkedControl>
       {hint === undefined ? null : <FieldDescription>{hint}</FieldDescription>}
     </Field>
   );

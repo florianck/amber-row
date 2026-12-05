@@ -13,15 +13,19 @@ const suggestions = createReducerStore(
   null as SuggestedFields | null,
 );
 
+const reading = createReducerStore((_: boolean, next: boolean) => next, false);
+
 let fill: ((fields: SuggestedFields) => void) | null = null;
 
 function AutofilledEditPage() {
   const suggested = suggestions.useSelector((fields) => fields);
+  const isReading = reading.useSelector((state) => state);
   return (
     <EditBottlePage
       bottleId="b1"
       autofill={{
         control: <p>Autofill-Knopf</p>,
+        reading: isReading,
         suggested,
         suggestionsFor: (filler) => {
           fill = filler;
@@ -35,6 +39,7 @@ export function renderEdit(overrides: Parameters<typeof aBottle>[0] = {}) {
   const bottle = aBottle({ id: "b1", cabinetId: "c1", ...overrides });
   const received: unknown[] = [];
   fill = null;
+  reading.reset();
   suggestions.reset();
   server.use(
     bottleHandlers.detail(bottle),
@@ -53,8 +58,16 @@ export function renderEdit(overrides: Parameters<typeof aBottle>[0] = {}) {
   };
 }
 
+export function startReading() {
+  act(() => {
+    suggestions.dispatch(null);
+    reading.dispatch(true);
+  });
+}
+
 export function suggest(fields: SuggestedFields) {
   act(() => {
+    reading.dispatch(false);
     suggestions.dispatch(fields);
     fill?.(fields);
   });

@@ -45,6 +45,7 @@ test("Autofill fills the form from the photo, marks every field, and the Owner s
   await addAPhotoFromTheLibrary(page);
 
   await expect(panel(page).getByText("Automatisch ausgefüllt")).toBeVisible();
+  await expect(panel(page).getByText("11 Angaben erkannt – prüfe die markierten Felder.")).toBeVisible();
   await expect(panel(page).getByText(`Noch 29 von 30 im ${month()}`)).toBeVisible();
   await expect(field(page, "Name")).toHaveValue("Lagavulin 16");
   await expect(field(page, "Name")).toHaveAccessibleDescription("Vorschlag");
@@ -102,10 +103,14 @@ test("Claude not answering in time costs nothing, and trying again fills the for
   await addAPhotoFromTheLibrary(page);
 
   await expect(panel(page).getByText("Wird automatisch ausgefüllt …")).toBeVisible();
-  await expect(field(page, "Name")).toBeEditable();
+  await expect(field(page, "Name")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Speichern" })).toHaveAccessibleDescription(
+    "Speichern geht, sobald alles ausgefüllt ist.",
+  );
   await expect(panel(page).getByText("Automatisch ausfüllen hat gerade nicht geklappt.")).toBeVisible({
     timeout: 15_000,
   });
+  await expect(field(page, "Name")).toBeEditable();
   await expect(panel(page).getByText(`Noch 30 von 30 im ${month()}`)).toBeVisible();
   await claudeAnswers("bottle-recognised");
   await panel(page).getByRole("button", { name: "Erneut versuchen" }).click();

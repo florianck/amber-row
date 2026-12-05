@@ -4,7 +4,7 @@ import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { followNewBottlePhoto, forgetAutofill } from "../autofill";
-import { aSuggestion, anAllowance, autofillHandlers } from "../autofillHandlers";
+import { aSuggestion, anAllowance, autofillHandlers, suggestedFields } from "../autofillHandlers";
 import { AutofillPanel } from "../AutofillPanel";
 import { aPhotoWatch } from "./photoWatch";
 
@@ -29,7 +29,7 @@ test("without a photo there is no panel", async () => {
   expect(screen.queryByRole("region")).not.toBeInTheDocument();
 });
 
-test("while the photo uploads the Owner can already type", async () => {
+test("while the photo uploads the panel is busy", async () => {
   server.use(autofillHandlers.allowance());
   renderPanel(aPhotoWatch({ status: "uploading" }));
 
@@ -39,19 +39,20 @@ test("while the photo uploads the Owner can already type", async () => {
   expect(await screen.findByText("Noch 27 von 30 im November")).toBeVisible();
 });
 
-test("while Claude reads the label the panel says the form is already open", async () => {
+test("while Claude reads the label the panel says what it is reading and that the form waits", async () => {
   server.use(autofillHandlers.allowance(), autofillHandlers.suggests());
   renderPanel();
 
-  expect(await screen.findByText("Du kannst schon tippen.")).toBeVisible();
+  expect(await screen.findByText("Etikett wird gelesen …")).toBeInTheDocument();
+  expect(screen.getByText("Die Felder sind gesperrt, bis alles ausgefüllt ist.")).toBeInTheDocument();
 });
 
-test("a suggestion asks the Owner to check the marked fields and shows what is left", async () => {
+test("a suggestion counts what Claude recognised, asks the Owner to check it and shows what is left", async () => {
   server.use(autofillHandlers.allowance(), autofillHandlers.suggests(aSuggestion()));
   renderPanel();
 
   expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
-  expect(screen.getByText("Prüfe die markierten Felder.")).toBeVisible();
+  expect(screen.getByText("6 Angaben erkannt – prüfe die markierten Felder.")).toBeVisible();
   expect(await screen.findByText("Noch 26 von 30 im November")).toBeVisible();
   expect(await panel()).toHaveAttribute("aria-busy", "false");
 });
@@ -90,6 +91,18 @@ test("a failure costs nothing and can be tried again", async () => {
 
   expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Erneut versuchen" })).not.toBeInTheDocument();
+});
+
+test("a single recognised detail is counted in the singular", async () => {
+  server.use(
+    autofillHandlers.allowance(),
+    autofillHandlers.suggests(
+      aSuggestion({ fields: suggestedFields({ name: { value: "Metaxa 12 Stars", source: "label" } }) }),
+    ),
+  );
+  renderPanel();
+
+  expect(await screen.findByText("1 Angabe erkannt – prüfe die markierten Felder.")).toBeVisible();
 });
 
 test("a used-up Allowance names the month and when it comes back", async () => {

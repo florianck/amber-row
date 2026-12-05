@@ -1,19 +1,24 @@
 import { createContext, type ReactNode, use } from "react";
 import { useTranslation } from "react-i18next";
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
-import { markOf, type SuggestibleField } from "./suggestion";
+import { markOf, revealOrderOf, type SuggestibleField } from "./suggestion";
 
-const Suggestion = createContext<SuggestedFields | null>(null);
+interface Autofill {
+  reading: boolean;
+  suggested: SuggestedFields | null;
+}
 
-export function FieldMarks({ suggested, children }: { suggested: SuggestedFields | null; children: ReactNode }) {
-  return <Suggestion value={suggested}>{children}</Suggestion>;
+const Suggestion = createContext<Autofill>({ reading: false, suggested: null });
+
+export function FieldMarks({ children, ...autofill }: Autofill & { children: ReactNode }) {
+  return <Suggestion value={autofill}>{children}</Suggestion>;
 }
 
 export function useFieldMarks() {
   const { t } = useTranslation("bottles");
-  const suggested = use(Suggestion);
-  return (field: SuggestibleField, isDirty: boolean) => {
-    const kind = markOf(suggested, field, isDirty);
-    return kind === null ? undefined : { kind, label: t(`suggestion.${kind}`) };
+  const autofill = use(Suggestion);
+  return (field: SuggestibleField, { value, meta }: { value: string | null; meta: { isDirty: boolean } }) => {
+    const kind = markOf(autofill, field, { value, isDirty: meta.isDirty });
+    return kind === null ? undefined : { kind, label: t(`suggestion.${kind}`), order: revealOrderOf(field) };
   };
 }

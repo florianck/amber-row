@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { suggestedFields } from "../../autofill/autofillHandlers";
-import { renderEdit, save, suggest } from "./editBottlePage";
+import { renderEdit, save, startReading, suggest } from "./editBottlePage";
 
 const lagavulin = suggestedFields({
   name: { value: "Lagavulin 16", source: "label" },
@@ -108,4 +108,22 @@ test("the filled fields are saved with the Owner's own values", async () => {
       ],
     },
   });
+});
+
+test("while Autofill reads the label, the Owner can neither change the Bottle nor save it", async () => {
+  renderEdit(olderBottle);
+  await screen.findByRole("textbox", { name: "Name" });
+
+  startReading();
+
+  expect(textbox("Beschreibung")).toBeDisabled();
+  expect(screen.getByRole("switch", { name: "Auf der Karte zeigen" })).toHaveAttribute("aria-disabled", "true");
+  expect(save()).toHaveAttribute("aria-disabled", "true");
+  expect(save()).toHaveAccessibleDescription("Speichern geht, sobald alles ausgefüllt ist.");
+  expect(await screen.findByText("Autofill-Knopf")).toBeVisible();
+
+  suggest(lagavulin);
+
+  expect(textbox("Beschreibung")).toBeEnabled();
+  expect(save()).toHaveAttribute("aria-disabled", "false");
 });

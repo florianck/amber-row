@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { AutofillAllowance } from "../../apiClient/generated/data-contracts";
+import type { AutofillAllowance, SuggestedFields } from "../../apiClient/generated/data-contracts";
 import { Button } from "../../components/button";
 import { useConnection } from "../../components/connection";
-import { retryAutofill, useAutofill } from "./autofill";
+import { isReading, retryAutofill, useAutofill } from "./autofill";
 import type { AutofillFlow } from "./autofillFlow";
 import { autofillQueries } from "./autofillQueries";
 import { monthsOf } from "./lib/months";
@@ -11,6 +12,10 @@ import { monthsOf } from "./lib/months";
 const fewLeft = 3;
 
 const usedUp = new Set<AutofillFlow["status"]>(["allowanceUsedUp", "budgetUsedUp"]);
+
+const stages = ["panel.stages.label", "panel.stages.origin", "panel.stages.notes"] as const;
+
+const recognisedIn = (fields: SuggestedFields) => Object.values(fields).filter((field) => field !== null).length;
 
 function Remaining({ allowance }: { allowance: AutofillAllowance | undefined }) {
   const { t } = useTranslation("autofill");
@@ -28,6 +33,32 @@ function Remaining({ allowance }: { allowance: AutofillAllowance | undefined }) 
   );
 }
 
+function Stages() {
+  const { t } = useTranslation("autofill");
+  return (
+    <>
+      <small aria-hidden="true" style={{ "--autofill-stage-length": "3.2s" }} className="grid text-xs text-muted">
+        {stages.map((stage, index) => (
+          <span
+            key={stage}
+            style={{ "--autofill-stage": index }}
+            className="opacity-0 [grid-area:1/1] motion-safe:autofill-stage-timing motion-reduce:first:opacity-100"
+          >
+            {t(stage)}
+          </span>
+        ))}
+        <span
+          style={{ "--autofill-stage": stages.length }}
+          className="opacity-0 [grid-area:1/1] motion-safe:autofill-last-stage-timing"
+        >
+          {t("panel.stages.almostDone")}
+        </span>
+      </small>
+      <small className="sr-only">{t("panel.locked")}</small>
+    </>
+  );
+}
+
 function Message({
   flow,
   allowance,
@@ -38,13 +69,13 @@ function Message({
   const { t } = useTranslation("autofill");
   switch (flow.status) {
     case "uploading": {
-      return <Lines title={t("panel.reading")} hint={t("panel.uploading")} />;
+      return <Busy hint={<small className="block text-xs text-muted">{t("panel.uploading")}</small>} />;
     }
     case "reading": {
-      return <Lines title={t("panel.reading")} hint={t("panel.keepTyping")} />;
+      return <Busy hint={<Stages />} />;
     }
     case "suggested": {
-      return <Lines title={t("panel.suggested")} hint={t("panel.checkMarked")} />;
+      return <Lines title={t("panel.suggested")} hint={t("panel.recognised", { count: recognisedIn(flow.fields) })} />;
     }
     case "notRecognised": {
       return <Lines title={t("panel.notRecognised")} hint={t("panel.notRecognisedHint")} />;
@@ -59,6 +90,18 @@ function Message({
       return allowance === undefined ? null : <Lines title={t("panel.budgetUsedUp", monthsOf(allowance.month))} />;
     }
   }
+}
+
+function Busy({ hint }: { hint: ReactNode }) {
+  const { t } = useTranslation("autofill");
+  return (
+    <>
+      <span className="block font-medium autofill-sheen-text motion-safe:animate-autofill-sheen">
+        {t("panel.reading")}
+      </span>
+      {hint}
+    </>
+  );
 }
 
 function Retry() {
@@ -90,6 +133,22 @@ function Lines({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
+function Glyph({ busy, filled }: { busy: boolean; filled: boolean }) {
+  return (
+    <span aria-hidden="true" className="relative flex size-7 flex-none items-center justify-center">
+      {busy ? (
+        <span className="absolute -inset-1 rounded-full bg-amber/55 blur-md motion-safe:animate-autofill-breathe" />
+      ) : null}
+      {filled ? (
+        <span className="absolute inset-0 rounded-full border border-amber-hi opacity-0 motion-safe:animate-autofill-bloom" />
+      ) : null}
+      <span className="relative flex size-7 items-center justify-center rounded-full bg-linear-to-br from-amber-hi to-amber font-bold text-on-amber">
+        ✦
+      </span>
+    </span>
+  );
+}
+
 export function AutofillPanel() {
   const { t } = useTranslation("autofill");
   const flow = useAutofill();
@@ -97,27 +156,41 @@ export function AutofillPanel() {
   if (flow.status === "idle") {
     return null;
   }
-  const busy = flow.status === "uploading" || flow.status === "reading";
+  const busy = isReading(flow);
   return (
-    <section
-      aria-label={t("panel.label")}
-      aria-busy={busy}
-      className="mx-5 mt-3 flex items-center gap-2.5 rounded-field border border-amber/45 bg-surface px-3 py-2.5 text-[13.5px]"
-    >
-      <span
-        aria-hidden="true"
+    <div className="relative isolate mx-5 mt-3">
+      {busy ? (
+        <span
+          aria-hidden="true"
+          className="absolute -inset-0.5 -z-10 overflow-hidden rounded-[calc(var(--radius-field)+2px)] opacity-60 blur-[10px]"
+        >
+          <span className="absolute top-1/2 left-1/2 aspect-square w-[160%] -translate-1/2 autofill-orbit-gradient motion-safe:animate-autofill-orbit" />
+        </span>
+      ) : null}
+      <section
+        aria-label={t("panel.label")}
+        aria-busy={busy}
         data-busy={busy}
-        className="flex size-7 flex-none items-center justify-center rounded-full bg-amber font-bold text-on-amber data-[busy=true]:animate-pulse"
+        data-filled={flow.status === "suggested"}
+        className="relative isolate overflow-hidden rounded-field bg-amber/45 p-px text-[13.5px] data-[busy=true]:bg-amber/15 data-[busy=true]:p-[1.5px] data-[filled=true]:motion-safe:animate-autofill-settle"
       >
-        ✦
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <output>
-          <Message flow={flow} allowance={allowance} />
-        </output>
-        {usedUp.has(flow.status) ? null : <Remaining allowance={allowance} />}
-      </div>
-      {flow.status === "failed" ? <Retry /> : null}
-    </section>
+        {busy ? (
+          <span
+            aria-hidden="true"
+            className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[160%] -translate-1/2 autofill-orbit-gradient motion-safe:animate-autofill-orbit"
+          />
+        ) : null}
+        <div className="flex items-center gap-2.5 rounded-[calc(var(--radius-field)-1.5px)] bg-surface px-3 py-2.5">
+          <Glyph busy={busy} filled={flow.status === "suggested"} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <output>
+              <Message flow={flow} allowance={allowance} />
+            </output>
+            {usedUp.has(flow.status) ? null : <Remaining allowance={allowance} />}
+          </div>
+          {flow.status === "failed" ? <Retry /> : null}
+        </div>
+      </section>
+    </div>
   );
 }

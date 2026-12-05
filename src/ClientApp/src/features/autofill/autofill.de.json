@@ -3,9 +3,16 @@
     "label": "Automatisch ausfüllen",
     "uploading": "Foto wird hochgeladen …",
     "reading": "Wird automatisch ausgefüllt …",
-    "keepTyping": "Du kannst schon tippen.",
+    "locked": "Die Felder sind gesperrt, bis alles ausgefüllt ist.",
+    "stages": {
+      "label": "Etikett wird gelesen …",
+      "origin": "Brennerei und Herkunft werden bestimmt …",
+      "notes": "Verkostungsnotizen werden formuliert …",
+      "almostDone": "Gleich fertig …"
+    },
     "suggested": "Automatisch ausgefüllt",
-    "checkMarked": "Prüfe die markierten Felder.",
+    "recognised_one": "{{count}} Angabe erkannt – prüfe die markierten Felder.",
+    "recognised_other": "{{count}} Angaben erkannt – prüfe die markierten Felder.",
     "notRecognised": "Auf dem Foto wurde keine Spirituose erkannt.",
     "notRecognisedHint": "Nimm ein neues Foto auf oder trage die Flasche von Hand ein.",
     "failed": "Automatisch ausfüllen hat gerade nicht geklappt.",

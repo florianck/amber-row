@@ -1,11 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { Bottle, SuggestedFields } from "../../../apiClient/generated/data-contracts";
 import { submitAndFocusFirstInvalidField, withForm } from "../../../components/form";
-import { Details } from "./BottleFields";
 import { BottleDeletion } from "./BottleDeletion";
 import { bottleFormDefaults } from "./bottleForm";
-import { CabinetField } from "./CabinetField";
-import { MenuSwitches } from "./MenuSwitches";
+import { EditableFields } from "./EditableFields";
 import { type AutofillControl, PhotoTools } from "./PhotoTools";
 import { SaveBar } from "./SaveBar";
 
@@ -18,6 +16,7 @@ export const BottleForm = withForm({
     withMenuSwitches: false,
     saved: null as Bottle | null,
     autofill: null as AutofillControl,
+    reading: false,
     suggested: null as SuggestedFields | null,
   },
   render: function BottleFormRender({
@@ -28,6 +27,7 @@ export const BottleForm = withForm({
     withMenuSwitches,
     saved,
     autofill,
+    reading,
     suggested,
   }) {
     const { t } = useTranslation("bottles");
@@ -41,14 +41,24 @@ export const BottleForm = withForm({
         }}
       >
         <div className="flex flex-col gap-3 px-5">
-          {withMenuSwitches ? <MenuSwitches form={form} /> : null}
-          {saved === null ? null : <CabinetField form={form} />}
-          <Details form={form} suggested={suggested} />
+          <EditableFields
+            form={form}
+            withMenuSwitches={withMenuSwitches}
+            withCabinet={saved !== null}
+            reading={reading}
+            suggested={suggested}
+          />
           {saved === null ? null : <PhotoTools bottle={saved} autofill={autofill} />}
           <p className="pt-3 text-[12.5px] text-muted">{t("form.required")}</p>
           {saved === null ? null : <BottleDeletion bottle={saved} />}
         </div>
-        <SaveBar form={form} pending={pending} photoUploading={photoUploading} failure={failure} />
+        <SaveBar
+          form={form}
+          pending={pending}
+          photoUploading={photoUploading}
+          autofillReading={reading}
+          failure={failure}
+        />
       </form>
     );
   },

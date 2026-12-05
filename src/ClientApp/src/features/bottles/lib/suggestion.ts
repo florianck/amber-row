@@ -1,5 +1,5 @@
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
-import type { FieldMark } from "../../../components/form";
+import type { FieldMark } from "../../../components/field";
 import { allCountries } from "../../../i18n/countries";
 import { formatNumber } from "../../../i18n/numbers";
 
@@ -61,7 +61,24 @@ export function fillUntouchedFields(form: FillableForm, fields: SuggestedFields)
   }
 }
 
-export function markOf(fields: SuggestedFields | null, field: SuggestibleField, isDirty: boolean): FieldMark | null {
+export const revealOrderOf = (field: SuggestibleField) => suggestible.indexOf(field);
+
+export interface FieldState {
+  value: string | null;
+  isDirty: boolean;
+}
+
+const isEmpty = (value: string | null) => (value ?? "").trim() === "";
+
+export function markOf(
+  autofill: { reading: boolean; suggested: SuggestedFields | null },
+  field: SuggestibleField,
+  { value, isDirty }: FieldState,
+): FieldMark | null {
+  if (autofill.reading) {
+    return isEmpty(value) ? "awaiting" : null;
+  }
+  const fields = autofill.suggested;
   if (fields === null || isDirty) {
     return null;
   }
@@ -77,8 +94,8 @@ export function fillEmptyFields<Meta extends { isDirty: boolean }>(
   fields: SuggestedFields,
 ): void {
   for (const field of suggestible) {
-    const isEmpty = (form.getFieldValue(field) ?? "").trim() === "";
-    form.setFieldMeta(field, (meta) => ({ ...meta, isDirty: !isEmpty }));
+    const empty = isEmpty(form.getFieldValue(field));
+    form.setFieldMeta(field, (meta) => ({ ...meta, isDirty: !empty }));
   }
   fillUntouchedFields(form, fields);
 }
