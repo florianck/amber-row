@@ -14,7 +14,7 @@ Owners open Amber Row at the bar, sometimes in a cellar with poor reception. The
 - The Guest Menu has no offline mode.
 - A new version waits until the Owner confirms a toast "Neue Version verfügbar · Neu laden" (`registerType: 'prompt'`). A silent `skipWaiting` could reload a Bottle form being filled in.
 - The persisted cache is removed on logout, account deletion, and when another Owner signs in (ADR-0006).
-- "Installable" means a manifest (`lang: de`, `display: standalone`, dark `background_color`, amber `theme_color`, 192/512 and maskable icons, `apple-touch-icon`) and a passing Lighthouse installability check. There is no custom install button.
+- "Installable" means a manifest (`lang: de`, `display: standalone`, `background_color` and `theme_color` both the dark page background so the system bars blend into the app, 192/512 and maskable icons, `apple-touch-icon`) and a passing Lighthouse installability check. There is no custom install button.
 
 ## Considered options
 

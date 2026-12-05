@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
 const apiDuringDevelopment = process.env.API_URL ?? "http://localhost:8080";
 const buildVersion = process.env.BUILD_VERSION ?? "local";
 
-const colors = { background: "#0f0d0b", amber: "#e2a24c" };
+const background = "#0f0d0b";
 
 function stampBuildVersion(): Plugin {
   return {
@@ -35,8 +35,8 @@ const installableApp = VitePWA({
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: colors.background,
-    theme_color: colors.amber,
+    background_color: background,
+    theme_color: background,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
