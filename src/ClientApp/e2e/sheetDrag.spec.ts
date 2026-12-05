@@ -3,7 +3,12 @@ import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
 
-test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+test.use({
+  viewport: { width: 390, height: 780 },
+  hasTouch: true,
+  isMobile: true,
+  contextOptions: { reducedMotion: "no-preference" },
+});
 
 test.beforeEach(async () => {
   await removeEveryOwner();
