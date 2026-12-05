@@ -1,17 +1,14 @@
 import { AppError, type ProblemMessageOf, problemMessageFrom } from "../../../apiClient/appError";
+import type { BottleFormValues } from "./bottleForm";
 
 const problemMessages = {
   "bottles.name-required": "validation.nameRequired",
   "bottles.name-too-long": "validation.nameTooLong",
   "bottles.spirit-category-required": "validation.spiritCategoryRequired",
-  "bottles.producer-too-long": "validation.producerTooLong",
-  "bottles.style-too-long": "validation.styleTooLong",
   "bottles.country-unknown": "validation.countryUnknown",
-  "bottles.region-too-long": "validation.regionTooLong",
   "bottles.age-invalid": "validation.ageInvalid",
   "bottles.alcohol-invalid": "validation.alcoholInvalid",
   "bottles.volume-invalid": "validation.volumeInvalid",
-  "bottles.note-too-long": "validation.textTooLong",
   "bottles.text-too-long": "validation.textTooLong",
   "bottles.cabinet-not-found": "validation.cabinetNotFound",
   "bottles.not-found": "validation.bottleNotFound",
@@ -32,4 +29,23 @@ export function problemMessage(error: unknown): ProblemMessage {
     return problemMessages["photos.too-large"];
   }
   return problemMessageFrom(problemMessages, error);
+}
+
+const problemFields = {
+  "bottles.name-required": "name",
+  "bottles.name-too-long": "name",
+  "bottles.producer-too-long": "producer",
+  "bottles.style-too-long": "style",
+  "bottles.region-too-long": "region",
+  "bottles.age-invalid": "ageInYears",
+  "bottles.alcohol-invalid": "alcoholByVolume",
+  "bottles.volume-invalid": "volumeInMillilitres",
+  "bottles.note-too-long": "privateNote",
+} as const satisfies Readonly<Record<string, keyof BottleFormValues>>;
+
+export type ProblemField = (typeof problemFields)[keyof typeof problemFields];
+
+export function problemField(error: unknown): ProblemField | undefined {
+  const code = error instanceof AppError ? error.code : undefined;
+  return Object.entries(problemFields).find(([known]) => known === code)?.[1];
 }

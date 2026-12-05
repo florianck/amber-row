@@ -76,7 +76,7 @@ export function InvitationList() {
       {invitations.length === 0 ? (
         <p className="mt-4 text-[15px] text-muted">{t("account.invitations.empty")}</p>
       ) : (
-        <ul className="mt-3 grid gap-2">
+        <ul className="mt-3 grid grid-cols-1 gap-2">
           {invitations.map((invitation) => (
             <InvitationRow
               key={invitation.id}

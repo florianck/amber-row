@@ -35,7 +35,7 @@ test("the Owner opens the Menu as a Guest sees it", async () => {
 
   expect(
     await screen.findByRole("link", { name: /Als Gast ansehen\s?Genau das, was der QR-Code zeigt/u }),
-  ).toHaveAttribute("href", "/menu/c1");
+  ).toHaveAttribute("href", "/menu/c1?preview=true");
 });
 
 test("the Owner copies the Menu link to send it", async () => {

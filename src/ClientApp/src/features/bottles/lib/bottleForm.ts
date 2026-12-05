@@ -36,6 +36,27 @@ export const bottleFormDefaults = {
 
 export type BottleFormValues = typeof bottleFormDefaults;
 
+export const textLimits = {
+  producer: limits.producer,
+  style: limits.style,
+  region: limits.region,
+  description: limits.description,
+  nose: limits.tastingNote,
+  palate: limits.tastingNote,
+  finish: limits.tastingNote,
+  privateNote: limits.privateNote,
+} as const satisfies Partial<Record<keyof BottleFormValues, number>>;
+
+export type LimitedTextField = keyof typeof textLimits;
+
+export function isLimitedText(field: string): field is LimitedTextField {
+  return Object.hasOwn(textLimits, field);
+}
+
+export function isTooLong(field: LimitedTextField, typed: string) {
+  return typed.trim().length > textLimits[field];
+}
+
 export function nameProblem(name: string) {
   const trimmed = name.trim();
   if (trimmed === "") {

@@ -35,7 +35,7 @@ export function CabinetSettingsPage({ cabinetId, bottleCount }: CabinetSettingsP
   });
   return (
     <div className="flex min-h-dvh flex-col px-5 pt-3 pb-10">
-      <header className="grid min-h-12 grid-cols-[40px_1fr_40px] items-center gap-2">
+      <header className="grid min-h-12 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
         <BackToCabinet to="/cabinets/$cabinetId" params={{ cabinetId }} />
         <h1 className="truncate text-center font-display text-lg font-bold">
           {t("settings.heading", { name: cabinet.name })}

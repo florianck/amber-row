@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Bottle, SuggestedFields } from "../../../apiClient/generated/data-contracts";
-import { withForm } from "../../../components/form";
+import { submitAndFocusFirstInvalidField, withForm } from "../../../components/form";
 import { Details } from "./BottleFields";
 import { BottleDeletion } from "./BottleDeletion";
 import { bottleFormDefaults } from "./bottleForm";
@@ -37,7 +37,7 @@ export const BottleForm = withForm({
         className="flex flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          void form.handleSubmit();
+          void submitAndFocusFirstInvalidField(form, event.currentTarget);
         }}
       >
         <div className="flex flex-col gap-3 px-5">

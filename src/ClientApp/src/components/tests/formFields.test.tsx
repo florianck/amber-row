@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { useAppForm } from "../form";
+import { revalidateLogic, submitAndFocusFirstInvalidField, useAppForm } from "../form";
 
 interface Entry {
   name: string;
@@ -111,4 +111,70 @@ test("a switch is named by its label, described by its hint and flipped by a tap
   await person.click(screen.getByText("Auf der Karte zeigen"));
   await person.click(screen.getByRole("button", { name: "Speichern" }));
   expect(submitted).toHaveBeenLastCalledWith({ shown: true });
+});
+
+const longerThan = (limit: number) => ({
+  onDynamic: ({ value }: { value: string }) =>
+    value.length > limit ? `Höchstens ${String(limit)} Zeichen.` : undefined,
+});
+
+function LimitedForm() {
+  const form = useAppForm({
+    defaultValues: { title: "", note: "" },
+    validationLogic: revalidateLogic(),
+    onSubmit: vi.fn<() => void>(),
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submitAndFocusFirstInvalidField(form, event.currentTarget);
+      }}
+    >
+      <form.AppField name="title" validators={longerThan(10)}>
+        {(field) => <field.TextField label="Titel" limit={10} />}
+      </form.AppField>
+      <form.AppField name="note" validators={longerThan(2000)}>
+        {(field) => <field.TextAreaField label="Notiz" rows={3} limit={2000} />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton pending={false}>Speichern</form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
+
+test("a count appears once a text nears its limit and turns to a warning past it", async () => {
+  const person = userEvent.setup();
+  render(<LimitedForm />);
+  const title = screen.getByRole("textbox", { name: "Titel" });
+
+  await person.type(title, "x".repeat(8));
+  expect(screen.queryByText("8/10")).toBeNull();
+  await person.type(title, "x");
+  expect(screen.getByText("9/10")).not.toHaveAttribute("data-over");
+  await person.type(title, "xx");
+  expect(screen.getByText("11/10")).toHaveAttribute("data-over");
+  expect(title).not.toHaveAccessibleDescription(/11\/10/u);
+  await person.click(screen.getByRole("textbox", { name: "Notiz" }));
+  await person.paste("x".repeat(1800));
+  expect(screen.getByText("1.800/2.000")).toBeVisible();
+});
+
+test("saving focuses the first invalid field on the page, marked and explained", async () => {
+  const person = userEvent.setup();
+  render(<LimitedForm />);
+  const title = screen.getByRole("textbox", { name: "Titel" });
+  const note = screen.getByRole("textbox", { name: "Notiz" });
+  await person.click(note);
+  await person.paste("x".repeat(2001));
+  await person.type(title, "x".repeat(11));
+
+  await person.click(screen.getByRole("button", { name: "Speichern" }));
+
+  expect(title).toHaveAttribute("aria-invalid", "true");
+  expect(title).toHaveAccessibleDescription("Höchstens 10 Zeichen.");
+  expect(note).toHaveAttribute("aria-invalid", "true");
+  expect(title).toHaveFocus();
 });

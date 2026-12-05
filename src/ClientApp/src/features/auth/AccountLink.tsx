@@ -6,7 +6,11 @@ import { Avatar } from "./lib/Avatar";
 export function AccountLink({ owner }: { owner: Owner }) {
   const { t } = useTranslation("auth");
   return (
-    <Link to="/account" aria-label={t("accountLink")} className="shrink-0 rounded-full focus-visible:shadow-focus">
+    <Link
+      to="/account"
+      aria-label={t("accountLink")}
+      className="flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:shadow-focus"
+    >
       <Avatar username={owner.username} />
     </Link>
   );

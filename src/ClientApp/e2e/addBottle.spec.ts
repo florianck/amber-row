@@ -80,3 +80,34 @@ test("an unknown Bottle is not found", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Diese Flasche gibt es nicht" })).toBeVisible();
 });
+
+test("a text over its limit is marked at its field when the Owner saves, and the Bottle waits for the fix", async ({
+  page,
+}) => {
+  await openANewCabinet(page);
+  await page
+    .getByRole("navigation", { name: "Barschrank" })
+    .getByRole("button", { name: "Flasche hinzufügen" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Flasche hinzufügen" })
+    .getByRole("link", { name: /Ohne Foto/u })
+    .click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Metaxa 12 Stars");
+  await chooseSpiritCategory(page, "Brandy & Cognac");
+  const producer = page.getByRole("textbox", { name: "Hersteller oder Brennerei" });
+  await producer.fill("M".repeat(101));
+  await expect(page.getByText("101/100")).toBeVisible();
+
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  await expect(producer).toHaveAttribute("aria-invalid", "true");
+  await expect(producer).toHaveAccessibleDescription("Höchstens 100 Zeichen.");
+  await expect(producer).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Flasche hinzufügen" })).toBeVisible();
+
+  await producer.fill("Metaxa");
+  await expect(producer).not.toHaveAttribute("aria-invalid");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metaxa 12 Stars" })).toBeVisible();
+});

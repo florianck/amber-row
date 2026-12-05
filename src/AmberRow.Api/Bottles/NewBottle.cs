@@ -1,20 +1,26 @@
 namespace AmberRow.Api.Bottles;
 
+using System.ComponentModel.DataAnnotations;
 using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
+using DomainBottle = AmberRow.Domain.Bottles.Bottle;
 
 internal sealed record NewBottle
 {
+    [MaxLength(DomainBottle.NameMaximumLength)]
     public required string Name { get; init; }
 
+    [MaxLength(DomainBottle.ProducerMaximumLength)]
     public string? Producer { get; init; }
 
     public SpiritCategory? SpiritCategory { get; init; }
 
+    [MaxLength(DomainBottle.StyleMaximumLength)]
     public string? Style { get; init; }
 
     public string? Country { get; init; }
 
+    [MaxLength(DomainBottle.RegionMaximumLength)]
     public string? Region { get; init; }
 
     public int? AgeInYears { get; init; }
@@ -23,6 +29,7 @@ internal sealed record NewBottle
 
     public int? VolumeInMillilitres { get; init; }
 
+    [MaxLength(DomainBottle.PrivateNoteMaximumLength)]
     public string? PrivateNote { get; init; }
 
     public string? Photo { get; init; }

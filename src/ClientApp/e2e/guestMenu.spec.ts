@@ -57,6 +57,41 @@ test("an Owner shows the Menu: a Guest sees exactly the Bottles on it and opens 
   await guest.close();
 });
 
+test("an Owner previewing the Menu as a Guest goes back to the Cabinet, even after a reload", async ({
+  page,
+  browser,
+}) => {
+  await registerTheFirstOwner(page);
+  await createTheFirstCabinet(page, "Zuhause");
+  await addABottleByHand(page, "Talisker 10", "Whisky");
+  await openTheKarteTab(page);
+  const address = (await page.getByText(/\/menu\//u).textContent()) ?? "";
+
+  await page.getByRole("link", { name: /Als Gast ansehen/u }).click();
+  const back = page
+    .getByRole("navigation", { name: "Gastansicht" })
+    .getByRole("link", { name: "Zurück zum Barschrank" });
+  await expect(back).toBeVisible();
+  const box = await back.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole("link", { name: "Whisky", exact: true }).click();
+  await page.getByRole("link", { name: /Talisker 10/u }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Talisker 10" })).toBeVisible();
+  await page.reload();
+  await back.click();
+
+  await expect(page.getByText("So sehen deine Gäste Zuhause.")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Barschrank" })).toBeVisible();
+
+  const guest = await browser.newPage({ baseURL: new URL(address).origin });
+  await guest.goto(new URL(address).pathname);
+  await expect(guest.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
+  await expect(guest.getByRole("navigation", { name: "Gastansicht" })).toHaveCount(0);
+  await expect(guest.getByRole("link", { name: "Zurück zum Barschrank" })).toHaveCount(0);
+  await guest.close();
+});
+
 test("an unknown Menu is plainly not found", async ({ page }) => {
   await page.goto("/menu/3f6c1d2e-8b4a-4c9e-9e44-1a2b3c4d5e6f");
 

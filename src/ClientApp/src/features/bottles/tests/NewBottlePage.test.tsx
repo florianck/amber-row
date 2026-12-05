@@ -53,9 +53,6 @@ test("each field has the input it needs on a phone", async () => {
   expect(screen.getByRole("textbox", { name: "Stil" })).toHaveAttribute("placeholder", "z. B. Single Malt");
   expect(screen.getByRole("textbox", { name: "Region" })).toHaveAttribute("placeholder", "z. B. Islay");
   expect(screen.getByRole("textbox", { name: "Beschreibung" }).tagName).toBe("TEXTAREA");
-  expect(screen.getByRole("textbox", { name: "Hersteller oder Brennerei" })).toHaveAttribute("maxlength", "100");
-  expect(screen.getByRole("textbox", { name: "Beschreibung" })).toHaveAttribute("maxlength", "2000");
-  expect(screen.getByRole("textbox", { name: "Nase" })).toHaveAttribute("maxlength", "500");
   const note = screen.getByRole("textbox", { name: "Notiz" });
   expect(note).toHaveAccessibleDescription("Gäste sehen die Notiz nie, weder auf der Karte noch gedruckt.");
   expect(note).toHaveAttribute("placeholder", "z. B. Geschenk von …");

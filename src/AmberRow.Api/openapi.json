@@ -1649,24 +1649,28 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": [
               "null",
               "string"
             ]
           },
           "nose": {
+            "maxLength": 500,
             "type": [
               "null",
               "string"
             ]
           },
           "palate": {
+            "maxLength": 500,
             "type": [
               "null",
               "string"
             ]
           },
           "finish": {
+            "maxLength": 500,
             "type": [
               "null",
               "string"
@@ -2049,9 +2053,11 @@
         "type": "object",
         "properties": {
           "name": {
+            "maxLength": 100,
             "type": "string"
           },
           "producer": {
+            "maxLength": 100,
             "type": [
               "null",
               "string"
@@ -2068,6 +2074,7 @@
             ]
           },
           "style": {
+            "maxLength": 60,
             "type": [
               "null",
               "string"
@@ -2080,6 +2087,7 @@
             ]
           },
           "region": {
+            "maxLength": 60,
             "type": [
               "null",
               "string"
@@ -2107,6 +2115,7 @@
             "format": "int32"
           },
           "privateNote": {
+            "maxLength": 1000,
             "type": [
               "null",
               "string"
