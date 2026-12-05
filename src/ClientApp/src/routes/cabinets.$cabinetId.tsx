@@ -4,8 +4,7 @@ import { onlyWhenSignedIn, ownerToShow } from "../features/auth/authGuards";
 import { AddBottleButton } from "../features/bottles/AddBottleButton";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { CabinetShell } from "../features/cabinets/CabinetShell";
-import { cabinetQueries } from "../features/cabinets/cabinetQueries";
-import { openCabinet } from "../features/cabinets/openCabinet";
+import { loadCabinets, openCabinet } from "../features/cabinets/openCabinet";
 
 export const Route = createFileRoute("/cabinets/$cabinetId")({
   beforeLoad: ({ context }) => onlyWhenSignedIn(context.queryClient),
@@ -13,7 +12,7 @@ export const Route = createFileRoute("/cabinets/$cabinetId")({
     const [owner] = await Promise.all([
       ownerToShow(context.queryClient),
       openCabinet(context.queryClient, params.cabinetId),
-      context.queryClient.query(cabinetQueries.list()),
+      loadCabinets(context.queryClient),
     ]);
     return { owner };
   },
