@@ -12,4 +12,3 @@ export const readWorkingTree = (paths: readonly string[]): RepoFile[] =>
   paths
     .filter((path) => existsSync(path) && lstatSync(path).isFile())
     .map((path) => ({ path, content: readFileSync(path) }));
-
