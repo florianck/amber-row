@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
 import { Kicker } from "../../components/ornament";
+import { TopBar } from "../../components/top-bar";
 import { countryName } from "../../i18n/countries";
 import { formatNumber } from "../../i18n/numbers";
 import { BottleHero } from "./lib/BottleHero";
@@ -111,7 +112,12 @@ export function BottleDescription({ bottle, back }: { bottle: DescribedBottle; b
   const { t } = useTranslation("bottles");
   return (
     <>
-      <BottleHero bottle={bottle} back={back} />
+      <TopBar start={back} overHero>
+        <p aria-hidden="true" className="truncate font-display text-[17px] font-bold">
+          {bottle.name}
+        </p>
+      </TopBar>
+      <BottleHero bottle={bottle} />
       <div className="relative -mt-10 px-5.5 text-center">
         <Kicker>
           {[t(`spiritCategory.${bottle.spiritCategory}`), bottle.style].filter((part) => part !== null).join(" · ")}

@@ -2,6 +2,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
+import { buttonVariants } from "../../components/button";
+import { cn } from "../../components/cn";
 import { BottleDescription, type DescribedBottle } from "./BottleDescription";
 import { bottleQueries } from "./bottleQueries";
 import { type MenuPageSlot, OwnerTools } from "./lib/OwnerTools";
@@ -24,7 +26,7 @@ function BackToCabinet({ cabinetId }: { cabinetId: string }) {
       to="/cabinets/$cabinetId"
       params={{ cabinetId }}
       aria-label={t("page.back")}
-      className="flex size-11 items-center justify-center rounded-full bg-black/45 text-[17px] focus-visible:shadow-focus"
+      className={cn(buttonVariants({ variant: "overlay", size: "icon" }), "focus-visible:shadow-focus")}
     >
       <span aria-hidden="true">‹</span>
     </Link>

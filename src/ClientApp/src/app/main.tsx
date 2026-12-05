@@ -12,6 +12,12 @@ if (root === null) {
 }
 
 void startErrorReporting();
+const touchScreen = globalThis.matchMedia("(hover: none)");
+document.addEventListener("contextmenu", (event) => {
+  if (touchScreen.matches && event.target instanceof Element && event.target.closest("a[href], button, img") !== null) {
+    event.preventDefault();
+  }
+});
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   watchForNewVersion(new Workbox("/sw.js"), () => {
     globalThis.location.reload();

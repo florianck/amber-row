@@ -11,7 +11,7 @@ export function AddBottleButton({ cabinetId }: { cabinetId: string }) {
       aria-label={t("addSheet.open")}
       aria-disabled={connection.offline}
       aria-describedby={connection.describedBy}
-      className="-mt-4.5 flex size-15.5 cursor-pointer items-center justify-center justify-self-center rounded-full bg-linear-to-b from-amber-hi to-amber text-[34px]/none text-on-amber shadow-glow focus-visible:shadow-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      className="-mt-4.5 flex size-15.5 cursor-pointer items-center justify-center justify-self-center rounded-full bg-linear-to-b from-amber-hi to-amber text-[34px]/none text-on-amber shadow-glow transition-[scale,opacity] duration-250 ease-settle focus-visible:shadow-focus active:duration-0 motion-safe:active:not-aria-disabled:scale-92 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
     >
       <span aria-hidden="true">＋</span>
     </button>

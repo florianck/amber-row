@@ -24,7 +24,7 @@ function Chip({ cabinetId, spiritCategory, preview, children }: Chosen & { child
       activeOptions={{ explicitUndefined: true }}
       className="group flex min-h-11 items-center"
     >
-      <span className="rounded-pill border border-line bg-surface px-3.25 py-1.75 text-[13px] font-medium whitespace-nowrap text-muted group-aria-[current=page]:border-transparent group-aria-[current=page]:bg-amber group-aria-[current=page]:text-on-amber">
+      <span className="rounded-pill border border-line bg-surface px-3.25 py-1.75 text-[13px] font-medium whitespace-nowrap text-muted transition-[scale,background-color] duration-250 ease-settle group-active:duration-0 motion-safe:group-active:scale-95 group-aria-[current=page]:border-transparent group-aria-[current=page]:bg-amber group-aria-[current=page]:text-on-amber">
         {children}
       </span>
     </Link>

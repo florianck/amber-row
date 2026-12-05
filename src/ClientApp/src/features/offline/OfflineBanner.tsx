@@ -19,7 +19,10 @@ export function OfflineBanner() {
   const online = useOnline();
   const loadedAt = useLoadedAt();
   return (
-    <output aria-label={t("region")} className="sticky top-0 z-40 block">
+    <output
+      aria-label={t("region")}
+      className="sticky top-[env(safe-area-inset-top)] z-40 block [main:has([data-slot=top-bar])>&]:static"
+    >
       {online || loadedAt === undefined ? null : (
         <span className="block border-b border-brass bg-raised px-5 py-2 text-center text-[13px] text-muted">
           {t("banner", { date: dateAndTime.format(loadedAt) })}

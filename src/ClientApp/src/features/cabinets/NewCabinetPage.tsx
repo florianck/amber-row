@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FormProblem, revalidateLogic, useAppForm } from "../../components/form";
 import { Ornament } from "../../components/ornament";
 import { cabinetMutations } from "./cabinetMutations";
-import { BackToCabinet } from "./lib/BackToCabinet";
+import { CabinetTopBar } from "./lib/CabinetTopBar";
 import { CabinetNameField, cabinetNameDefaults } from "./lib/CabinetNameField";
 import { problemMessage } from "./lib/messages";
 
@@ -30,19 +30,16 @@ export function NewCabinetPage({ occasion, account }: NewCabinetPageProps) {
     },
   });
   return (
-    <div className="flex min-h-dvh flex-col px-5.5 pt-3 pb-10">
-      <header className="flex min-h-12 items-center justify-between">
-        {occasion === "another" ? <BackToCabinet to="/" /> : <span />}
-        {account}
-      </header>
-      <div className="pt-4 text-center">
+    <div className="flex min-h-dvh flex-col pb-10">
+      <CabinetTopBar back={occasion === "another" ? { to: "/" } : null} end={account} />
+      <div className="px-5.5 pt-4 text-center">
         <Ornament />
         <h1 className="mt-4 mb-2 font-display text-[30px]/[1.15] font-bold">{t(`newCabinet.${occasion}.heading`)}</h1>
         <p className="text-[15px]/normal text-muted">{t(`newCabinet.${occasion}.explanation`)}</p>
       </div>
       <form
         noValidate
-        className="mt-6.5 flex flex-col gap-5"
+        className="mt-6.5 flex flex-col gap-5 px-5.5"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();

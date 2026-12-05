@@ -11,7 +11,11 @@ export const test = base.extend<{ accessibility: void }>({
         Promise.all(
           document
             .getAnimations()
-            .filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+            .filter(
+              (animation) =>
+                animation.timeline === document.timeline &&
+                animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
+            )
             .map((animation) => animation.finished.catch(() => animation)),
         ),
       );
