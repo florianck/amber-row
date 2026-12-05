@@ -51,6 +51,8 @@ React Compiler 1.0: "For new code, we recommend relying on the compiler for memo
 
 - A feature importing another feature's components or private files; folder-level import cycles.
 - Server data copied into a client store; `useEffect` that fetches and sets state.
+- API calls outside the query layer: components or stores calling the HTTP client or `fetch` directly, bypassing cache, invalidation and error mapping.
+- Module-level mutable state (`let` at module scope, singletons holding data): shared across tests and users of the tab, invisible to React, never reset.
 - Filters or selections in a store instead of the URL (not shareable, lost on reload).
 - A global store with many unrelated slices; object selectors without `useShallow`.
 - Barrels (`index.ts`) defeating tree-shaking and hiding the dependency graph.

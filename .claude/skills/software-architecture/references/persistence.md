@@ -65,7 +65,20 @@ Justified extra commits _(judgement)_: an external call mid-use-case (never hold
 
 ## Concurrency
 
-Optimistic concurrency: a concurrency token in the `UPDATE`'s `WHERE`; zero rows → `DbUpdateConcurrencyException`. [EF Core concurrency](https://raw.githubusercontent.com/dotnet/EntityFramework.Docs/main/entity-framework/core/saving/concurrency.md). SQL Server: `rowversion`. PostgreSQL/Npgsql: a `uint` property with `IsRowVersion()` maps to the system column `xmin` ([Npgsql](https://www.npgsql.org/efcore/modeling/concurrency.html)); `UseXminAsConcurrencyToken` is obsolete since 7.0. **Trigger:** two users can edit the same aggregate; without a token the last write silently wins.
+Optimistic concurrency: a concurrency token in the `UPDATE`'s `WHERE`; zero rows → `DbUpdateConcurrencyException`. [EF Core concurrency](https://raw.githubusercontent.com/dotnet/EntityFramework.Docs/main/entity-framework/core/saving/concurrency.md). SQL Server: `rowversion`. PostgreSQL/Npgsql: a `uint` property with `IsRowVersion()` maps to the system column `xmin` ([Npgsql](https://www.npgsql.org/efcore/modeling/concurrency.html)); `UseXminAsConcurrencyToken` is obsolete since 7.0. **Trigger:** the same aggregate can be edited by two writers at once: two users, or one user on two devices or tabs, or an offline client syncing late. Without a token the last write silently wins. Weigh likelihood: one user, one device and a few records make it rare; a PWA on phone and laptop does not.
+
+## Owner scoping and authorization
+
+Who may touch which aggregate is a building block of its own: forget it once and one user reads another's data.
+
+| Option | Serves | Costs |
+| --- | --- | --- |
+| **Endpoint policy only** (`[Authorize]`, policies) | coarse roles in one place | says nothing about _which_ record; ownership checks scatter into handlers |
+| **Global or named query filter** (EF Core 10 named filters can be switched off one at a time) | no query can forget the owner | invisible at the call site; admin and cross-owner paths must disable it deliberately |
+| **Owner as a repository parameter** (`Find(id, ownerId)`) | visible in every signature; the adapter enforces it with a join | each method repeats it |
+| **Ownership passed into the aggregate** (the service fetches the target's owner, the aggregate decides, see [domain-logic.md](domain-logic.md)) | cross-aggregate ownership rules testable without a database | only for rules, not for "may this user read this row" |
+
+_(judgement)_ Combine: endpoint policy for authentication, a filter or repository parameter for row ownership, the aggregate for ownership rules between aggregates. Return "not found" for another owner's id, so ids leak nothing. **Review:** every read port and repository method is scoped; raw SQL and `ExecuteUpdate` paths bypass query filters and need their own scoping.
 
 ## Review signals
 
@@ -75,5 +88,6 @@ Optimistic concurrency: a concurrency token in the `UPDATE`'s `WHERE`; zero rows
 - `Microsoft.EntityFrameworkCore` referenced from Domain or Application (choose (b) deliberately or not at all).
 - A generic repository per table; a repository returning DTOs.
 - Lists built by loading full aggregates; N+1 loops in read endpoints.
-- Aggregates edited concurrently with no concurrency token.
+- Aggregates edited concurrently (users, devices, offline sync) with no concurrency token.
+- A read or write path without owner scoping; raw SQL that bypasses the query filter.
 - Uniqueness checked in code only, with no unique index.

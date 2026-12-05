@@ -2,6 +2,8 @@
 
 Calibration, not a template. One real project's drivers and how they tipped each decision. Its answers are right for its drivers only.
 
+The project is Amber Row (`florianck/amber-row`), the repo whose research these references distil. When reviewing Amber Row itself, this file is the system's own answer: comparing the code with it is circular. Judge against the drivers and the references instead.
+
 ## Context
 
 A private app for about 10 invited users managing a personal collection: items in containers, a public read-only page per container reached by QR code, a printable PDF, and AI-assisted data entry calling an external LLM API. ASP.NET Core + EF Core + PostgreSQL in one container that also serves a React PWA. Code written by agents, reviewed by one owner.

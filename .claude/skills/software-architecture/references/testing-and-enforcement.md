@@ -20,6 +20,7 @@ The name does not matter; the trade-off does:
 
 - Rules living on aggregates are tested **without a database**, through the aggregate's public methods (including the events it records).
 - Orchestration and persistence are tested **through the feature's public interface against the real database** (Testcontainers, production migrations). Fake only true externals (third-party APIs, the clock).
+- Both bullets are "test through the interface": an aggregate's public methods are the domain module's interface, the feature class is the feature module's. Pick by what changes: when the aggregate's methods speak stable domain language, test rule variants there; when the aggregate is still being reshaped, or is internal to the feature, test through the feature class and keep only the expensive variants on the aggregate. The deciding driver is refactor survival against the cost of many variants.
 - Watch the ratio: if almost every test needs the database, the rules probably live in the services.
 - Isolation: one rolled-back transaction per test fails when the use case commits itself or dispatches after commit; use a database per test class cloned from a migrated template, or reset between tests (e.g. Respawn).
 - With an outbox, the fixture calls the same public drain entry point the scheduler uses before asserting; add tests for duplicate delivery, poison after N failures, and a handler failure not rolling back the use case.
