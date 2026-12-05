@@ -22,15 +22,14 @@ interface SheetContentProps {
   children: ReactNode;
 }
 
-const motion =
-  "duration-450 ease-sheet data-swiping:duration-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] motion-reduce:transition-none";
+const motion = "duration-300 ease-sheet data-swiping:duration-0 motion-reduce:transition-none";
 
 export function SheetContent({ title, description, children }: SheetContentProps) {
   return (
     <Drawer.Portal>
       <Drawer.Backdrop
         className={cn(
-          "fixed inset-0 min-h-dvh bg-black opacity-[calc(0.6*(1-var(--drawer-swipe-progress)))] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0",
+          "fixed inset-0 min-h-dvh bg-black opacity-[calc(0.6*(1-var(--drawer-swipe-progress)))] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-250",
           motion,
         )}
       />
@@ -38,7 +37,7 @@ export function SheetContent({ title, description, children }: SheetContentProps
         <Drawer.Popup
           data-slot="sheet"
           className={cn(
-            "max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[26px] border-t border-brass bg-surface px-5 pt-2.5 pb-[max(2.125rem,calc(env(safe-area-inset-bottom)+1rem))] text-text outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform data-starting-style:[transform:translateY(100%)] data-ending-style:[transform:translateY(100%)] data-swiping:select-none",
+            "max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[26px] border-t border-brass bg-surface px-5 pt-2.5 pb-[max(2.125rem,calc(env(safe-area-inset-bottom)+1rem))] text-text outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform data-starting-style:[transform:translateY(100%)] data-ending-style:[transform:translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*250ms)] data-swiping:select-none",
             motion,
           )}
         >
