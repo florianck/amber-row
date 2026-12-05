@@ -28,9 +28,7 @@ const labelBeingRead = (
     className="pointer-events-none absolute inset-0 hidden overflow-hidden group-data-[reading=true]:block"
   >
     <span className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_50%,transparent,rgb(15_13_11/0.55))] motion-safe:animate-autofill-breathe" />
-    <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-transparent via-amber-hi/22 to-transparent mix-blend-screen motion-safe:animate-autofill-scan">
-      <span className="absolute inset-x-[18%] top-1/2 h-px bg-linear-to-r from-transparent via-amber-hi to-transparent shadow-[0_0_12px_2px_rgb(246_196_122/0.55)]" />
-    </span>
+    <span className="absolute inset-0 shadow-[inset_28px_0_36px_-22px_rgb(246_196_122/0.55),inset_-28px_0_36px_-22px_rgb(246_196_122/0.55),inset_0_0_0_1px_rgb(246_196_122/0.18)] motion-safe:animate-autofill-glow" />
     <span className="absolute inset-y-[14%] left-1/2 aspect-[3/4] -translate-x-1/2">
       <span className="absolute top-0 left-0 size-5 rounded-tl-md border-t-2 border-l-2 border-amber-hi/80" />
       <span className="absolute top-0 right-0 size-5 rounded-tr-md border-t-2 border-r-2 border-amber-hi/80" />
