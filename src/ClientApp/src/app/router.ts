@@ -8,7 +8,9 @@ import { routeTree } from "./routeTree.gen";
 export const router = createRouter({
   routeTree,
   context: { queryClient },
+  defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
+  scrollRestoration: true,
   defaultErrorComponent: NotLoadedOffline,
   defaultOnCatch: (error) => {
     if (onlineManager.isOnline()) {

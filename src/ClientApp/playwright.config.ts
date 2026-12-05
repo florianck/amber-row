@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const inCi = process.env.CI !== undefined;
 const oneWorkerForTheAppsOneDatabase = 1;
 const noAnimationsToWaitFor = { reducedMotion: "reduce" } as const;
-const phoneOnly = ["**/wayBack.spec.ts", "**/longPress.spec.ts"];
+const phoneOnly = ["**/wayBack.spec.ts", "**/longPress.spec.ts", "**/slowConnection.spec.ts"];
 
 export default defineConfig({
   testDir: "./e2e",
