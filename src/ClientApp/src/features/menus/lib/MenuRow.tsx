@@ -27,7 +27,7 @@ export function MenuRow({ cabinetId, preview, bottle }: { cabinetId: string; pre
         to="/menu/$cabinetId/$bottleId"
         params={{ cabinetId, bottleId: bottle.id }}
         search={previewSearch(preview)}
-        className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus active:bg-surface"
+        className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus"
       >
         <span className="flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)]">
           {bottle.photoUrl === null ? (

@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { buttonVariants } from "../../../components/button";
-import { cn } from "../../../components/cn";
+import { IconLink } from "../../../components/icon-link";
 import { FormHeader } from "./FormHeader";
 
 export function EditBottleHeader({ bottleId, bottleName }: { bottleId: string; bottleName: string }) {
@@ -11,14 +10,9 @@ export function EditBottleHeader({ bottleId, bottleName }: { bottleId: string; b
       heading={t("edit.heading")}
       subheading={bottleName}
       close={
-        <Link
-          to="/bottles/$bottleId"
-          params={{ bottleId }}
-          aria-label={t("edit.close")}
-          className={cn(buttonVariants({ variant: "secondary", size: "icon" }), "focus-visible:shadow-focus")}
-        >
-          <span aria-hidden="true">✕</span>
-        </Link>
+        <IconLink render={<Link to="/bottles/$bottleId" params={{ bottleId }} aria-label={t("edit.close")} />}>
+          ✕
+        </IconLink>
       }
     />
   );

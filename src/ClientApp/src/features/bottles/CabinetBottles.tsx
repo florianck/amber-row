@@ -31,7 +31,7 @@ function BottleRow({ bottle }: { bottle: ListedBottle }) {
       <Link
         to="/bottles/$bottleId"
         params={{ bottleId: bottle.id }}
-        className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus active:bg-surface"
+        className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus"
       >
         <span className="flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)] group-data-[on-menu=false]:brightness-60 group-data-[on-menu=false]:grayscale-85">
           {bottle.photoUrl === null ? (
@@ -76,15 +76,12 @@ function Finished({ bottles }: { bottles: ListedBottle[] }) {
     <details aria-labelledby="finished-bottles" className="group mx-5 mt-7.5">
       <summary
         id="finished-bottles"
-        className="flex cursor-pointer list-none justify-between rounded-field border border-line bg-surface px-4 py-3.25 text-sm text-muted focus-visible:shadow-focus active:bg-raised [&::-webkit-details-marker]:hidden"
+        className="flex cursor-pointer list-none justify-between rounded-field border border-line bg-surface px-4 py-3.25 text-sm text-muted focus-visible:shadow-focus [&::-webkit-details-marker]:hidden"
       >
         <span>{t("list.finished")} </span>
         <b className="font-semibold text-text">
           {bottles.length}
-          <span
-            aria-hidden="true"
-            className="ml-1 inline-block transition-transform duration-250 ease-settle group-open:rotate-90"
-          >
+          <span aria-hidden="true" className="ml-1 inline-block transition-transform group-open:rotate-90">
             ›
           </span>
         </b>

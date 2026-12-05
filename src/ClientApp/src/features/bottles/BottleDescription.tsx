@@ -112,11 +112,7 @@ export function BottleDescription({ bottle, back }: { bottle: DescribedBottle; b
   const { t } = useTranslation("bottles");
   return (
     <>
-      <TopBar start={back} overHero>
-        <p aria-hidden="true" className="truncate font-display text-[17px] font-bold">
-          {bottle.name}
-        </p>
-      </TopBar>
+      <TopBar start={back} title={bottle.name} overHero />
       <BottleHero bottle={bottle} />
       <div className="relative -mt-10 px-5.5 text-center">
         <Kicker>

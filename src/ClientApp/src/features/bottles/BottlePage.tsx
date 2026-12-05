@@ -2,8 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
-import { buttonVariants } from "../../components/button";
-import { cn } from "../../components/cn";
+import { IconLink } from "../../components/icon-link";
 import { BottleDescription, type DescribedBottle } from "./BottleDescription";
 import { bottleQueries } from "./bottleQueries";
 import { type MenuPageSlot, OwnerTools } from "./lib/OwnerTools";
@@ -22,14 +21,9 @@ function described(bottle: Bottle): DescribedBottle {
 function BackToCabinet({ cabinetId }: { cabinetId: string }) {
   const { t } = useTranslation("bottles");
   return (
-    <Link
-      to="/cabinets/$cabinetId"
-      params={{ cabinetId }}
-      aria-label={t("page.back")}
-      className={cn(buttonVariants({ variant: "overlay", size: "icon" }), "focus-visible:shadow-focus")}
-    >
-      <span aria-hidden="true">‹</span>
-    </Link>
+    <IconLink overImage render={<Link to="/cabinets/$cabinetId" params={{ cabinetId }} aria-label={t("page.back")} />}>
+      ‹
+    </IconLink>
   );
 }
 
