@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { addABottleThroughTheApi } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
@@ -24,13 +24,17 @@ async function aCabinetFullOfBottles(page: Page): Promise<void> {
 }
 
 async function aServerThatHoldsItsAnswers(page: Page): Promise<() => Promise<void>> {
-  const held: Route[] = [];
-  await page.route("**/api/**", (route) => {
-    held.push(route);
+  let answer: (() => void) | undefined;
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/**", async (route) => {
+    await answered;
+    await route.continue();
   });
   return async () => {
-    await page.unrouteAll();
-    await Promise.all(held.map((route) => route.continue()));
+    answer?.();
+    await page.unrouteAll({ behavior: "wait" });
   };
 }
 

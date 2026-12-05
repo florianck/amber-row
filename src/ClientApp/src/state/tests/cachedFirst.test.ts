@@ -59,6 +59,25 @@ test("data a change made outdated is fetched before it is shown", async () => {
   ).resolves.toEqual(["Laphroaig", "Metaxa"]);
 });
 
+test("online, data kept on the device from an earlier visit is fetched before it is shown", async () => {
+  const queryClient = aClientReadableOffline();
+  queryClient.setQueryData(bottles, ["Laphroaig"], { updatedAt: 0 });
+
+  await expect(
+    cachedFirst(queryClient, { queryKey: bottles, queryFn: () => Promise.resolve(["Metaxa"]) }),
+  ).resolves.toEqual(["Metaxa"]);
+});
+
+test("offline, data kept on the device from an earlier visit is read", async () => {
+  const queryClient = aClientReadableOffline();
+  queryClient.setQueryData(bottles, ["Laphroaig"], { updatedAt: 0 });
+  onlineManager.setOnline(false);
+
+  await expect(cachedFirst(queryClient, { queryKey: bottles, queryFn: aServerThatNeverAnswers() })).resolves.toEqual([
+    "Laphroaig",
+  ]);
+});
+
 test("a refresh that fails keeps the loaded data and is not left unhandled", async () => {
   const queryClient = aClientReadableOffline();
   queryClient.setQueryData(bottles, ["Laphroaig"]);
