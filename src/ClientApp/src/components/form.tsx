@@ -74,11 +74,7 @@ function Labelled({
         {label}
         <RequiredMark required={required} />
       </FieldLabel>
-      {mark === undefined ? null : mark.kind === "awaiting" ? (
-        <MarkBadge mark={mark} />
-      ) : (
-        <FieldDescription render={<MarkBadge mark={mark} />} />
-      )}
+      {mark === undefined ? null : <FieldDescription render={<MarkBadge mark={mark} />} />}
     </div>
   );
 }

@@ -127,3 +127,14 @@ test("while Autofill reads the label, the Owner can neither change the Bottle no
   expect(textbox("Beschreibung")).toBeEnabled();
   expect(save()).toHaveAttribute("aria-disabled", "false");
 });
+
+test("while Autofill reads the label, only the empty fields say they will be filled", async () => {
+  renderEdit(olderBottle);
+  await screen.findByRole("textbox", { name: "Name" });
+
+  startReading();
+
+  expect(textbox("Hersteller oder Brennerei")).toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(textbox("Name")).not.toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(textbox("Beschreibung")).not.toHaveAccessibleDescription("Wird ausgefüllt …");
+});

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, use } from "react";
 import { useTranslation } from "react-i18next";
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
-import { markOf, revealOrderOf, type SuggestibleField } from "./suggestion";
+import { markOf, type SuggestibleField, suggestible } from "./suggestion";
 
 interface Autofill {
   reading: boolean;
@@ -19,6 +19,6 @@ export function useFieldMarks() {
   const autofill = use(Suggestion);
   return (field: SuggestibleField, { value, meta }: { value: string | null; meta: { isDirty: boolean } }) => {
     const kind = markOf(autofill, field, { value, isDirty: meta.isDirty });
-    return kind === null ? undefined : { kind, label: t(`suggestion.${kind}`), order: revealOrderOf(field) };
+    return kind === null ? undefined : { kind, label: t(`suggestion.${kind}`), order: suggestible.indexOf(field) };
   };
 }

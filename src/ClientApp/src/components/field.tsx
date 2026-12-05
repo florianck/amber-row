@@ -76,8 +76,12 @@ export const markedControl = `group-data-[mark=awaiting]:border-amber/30 group-d
 export function MarkBadge({ mark, ...badge }: { mark: FieldMarkProps; id?: string }) {
   if (mark.kind === "awaiting") {
     return (
-      <span aria-hidden="true" className="relative h-4 w-16 overflow-hidden rounded-pill bg-raised">
-        <span className="absolute inset-0 autofill-light-band autofill-delay-by-order motion-safe:animate-autofill-shimmer" />
+      <span {...badge} className="relative h-4 w-16 overflow-hidden rounded-pill bg-raised">
+        <span className="sr-only">{mark.label}</span>
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 autofill-light-band autofill-delay-by-order motion-safe:animate-autofill-shimmer"
+        />
       </span>
     );
   }
@@ -96,22 +100,28 @@ export function MarkedControl({ lines = 1, children }: { lines?: 1 | 2; children
   return (
     <div className="relative min-w-0">
       {children}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-field autofill-delay-by-order group-data-[mark=added]:motion-safe:animate-autofill-settle group-data-[mark=suggested]:motion-safe:animate-autofill-settle"
-      >
-        <span className="absolute inset-0 overflow-hidden rounded-field">
-          <span className="absolute inset-0 hidden autofill-light-band autofill-delay-by-order group-data-[mark=added]:block group-data-[mark=suggested]:block motion-safe:group-data-[mark=added]:animate-autofill-sweep motion-safe:group-data-[mark=suggested]:animate-autofill-sweep group-data-[mark=added]:opacity-0 group-data-[mark=suggested]:opacity-0" />
-          <span className="absolute inset-0 hidden autofill-light-band autofill-delay-by-order group-data-[mark=awaiting]:block motion-safe:animate-autofill-shimmer" />
-          <span
-            data-lines={lines}
-            className="absolute top-1/2 left-4 hidden w-[42%] -translate-y-1/2 flex-col gap-2 group-data-[mark=awaiting]:flex data-[lines=2]:top-4 data-[lines=2]:translate-y-0"
-          >
-            <span className="h-2 rounded-pill bg-amber/12" />
-            {lines === 2 ? <span className="h-2 w-[70%] rounded-pill bg-amber/8" /> : null}
-          </span>
+      <MarkedOverlay lines={lines} />
+    </div>
+  );
+}
+
+export function MarkedOverlay({ lines = 1 }: { lines?: 1 | 2 }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 rounded-field autofill-delay-by-order group-data-[mark=added]:motion-safe:animate-autofill-settle group-data-[mark=suggested]:motion-safe:animate-autofill-settle"
+    >
+      <span className="absolute inset-0 overflow-hidden rounded-field">
+        <span className="absolute inset-0 hidden autofill-light-band autofill-delay-by-order group-data-[mark=added]:block group-data-[mark=suggested]:block motion-safe:group-data-[mark=added]:animate-autofill-sweep motion-safe:group-data-[mark=suggested]:animate-autofill-sweep group-data-[mark=added]:opacity-0 group-data-[mark=suggested]:opacity-0" />
+        <span className="absolute inset-0 hidden autofill-light-band autofill-delay-by-order group-data-[mark=awaiting]:block motion-safe:animate-autofill-shimmer" />
+        <span
+          data-lines={lines}
+          className="absolute top-1/2 left-4 hidden w-[42%] -translate-y-1/2 flex-col gap-2 group-data-[mark=awaiting]:flex data-[lines=2]:top-4 data-[lines=2]:translate-y-0"
+        >
+          <span className="h-2 rounded-pill bg-amber/12" />
+          {lines === 2 ? <span className="h-2 w-[70%] rounded-pill bg-amber/8" /> : null}
         </span>
       </span>
-    </div>
+    </span>
   );
 }

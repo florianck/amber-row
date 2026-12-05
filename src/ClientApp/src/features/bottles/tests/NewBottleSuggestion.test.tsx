@@ -142,3 +142,17 @@ test("the private note, which Autofill never fills, is locked while it reads lik
 
   expect(textbox("Notiz")).toBeDisabled();
 });
+
+test("while Autofill reads the label, every field it will fill says so, and the ones the Owner filled do not", async () => {
+  const { person } = renderPage();
+  await person.type(await screen.findByRole("textbox", { name: "Name" }), "Metaxa Private Reserve");
+
+  startReading();
+
+  expect(textbox("Hersteller oder Brennerei")).toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(textbox("Gaumen")).toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(screen.getByRole("combobox", { name: "Land" })).toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(screen.getByRole("button", { name: /^Spirituosenart/u })).toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(textbox("Name")).not.toHaveAccessibleDescription("Wird ausgefüllt …");
+  expect(textbox("Notiz")).not.toHaveAccessibleDescription(/Wird ausgefüllt/u);
+});

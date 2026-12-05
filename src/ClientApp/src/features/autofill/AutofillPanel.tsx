@@ -133,22 +133,6 @@ function Lines({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-function Glyph({ busy, filled }: { busy: boolean; filled: boolean }) {
-  return (
-    <span aria-hidden="true" className="relative flex size-7 flex-none items-center justify-center">
-      {busy ? (
-        <span className="absolute -inset-1 rounded-full bg-amber/55 blur-md motion-safe:animate-autofill-breathe" />
-      ) : null}
-      {filled ? (
-        <span className="absolute inset-0 rounded-full border border-amber-hi opacity-0 motion-safe:animate-autofill-bloom" />
-      ) : null}
-      <span className="relative flex size-7 items-center justify-center rounded-full bg-linear-to-br from-amber-hi to-amber font-bold text-on-amber">
-        ✦
-      </span>
-    </span>
-  );
-}
-
 export function AutofillPanel() {
   const { t } = useTranslation("autofill");
   const flow = useAutofill();
@@ -158,30 +142,30 @@ export function AutofillPanel() {
   }
   const busy = isReading(flow);
   return (
-    <div className="relative isolate mx-5 mt-3">
-      {busy ? (
-        <span
-          aria-hidden="true"
-          className="absolute -inset-0.5 -z-10 overflow-hidden rounded-[calc(var(--radius-field)+2px)] opacity-60 blur-[10px]"
-        >
-          <span className="absolute top-1/2 left-1/2 aspect-square w-[160%] -translate-1/2 autofill-orbit-gradient motion-safe:animate-autofill-orbit" />
-        </span>
-      ) : null}
+    <div data-busy={busy} data-status={flow.status} className="group relative isolate mx-5 mt-3">
+      <span
+        aria-hidden="true"
+        className="absolute -inset-0.5 -z-10 hidden overflow-hidden rounded-[calc(var(--radius-field)+2px)] opacity-60 blur-[10px] group-data-[busy=true]:block"
+      >
+        <span className="absolute top-1/2 left-1/2 aspect-square w-[160%] -translate-1/2 autofill-orbit-gradient motion-safe:animate-autofill-orbit" />
+      </span>
       <section
         aria-label={t("panel.label")}
         aria-busy={busy}
-        data-busy={busy}
-        data-filled={flow.status === "suggested"}
-        className="relative isolate overflow-hidden rounded-field bg-amber/45 p-px text-[13.5px] data-[busy=true]:bg-amber/15 data-[busy=true]:p-[1.5px] data-[filled=true]:motion-safe:animate-autofill-settle"
+        className="relative isolate overflow-hidden rounded-field bg-amber/45 p-px text-[13.5px] group-data-[busy=true]:bg-amber/15 group-data-[busy=true]:p-[1.5px] group-data-[status=suggested]:motion-safe:animate-autofill-settle"
       >
-        {busy ? (
-          <span
-            aria-hidden="true"
-            className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[160%] -translate-1/2 autofill-orbit-gradient motion-safe:animate-autofill-orbit"
-          />
-        ) : null}
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 -z-10 hidden aspect-square w-[160%] -translate-1/2 autofill-orbit-gradient group-data-[busy=true]:block motion-safe:animate-autofill-orbit"
+        />
         <div className="flex items-center gap-2.5 rounded-[calc(var(--radius-field)-1.5px)] bg-surface px-3 py-2.5">
-          <Glyph busy={busy} filled={flow.status === "suggested"} />
+          <span aria-hidden="true" className="relative flex size-7 flex-none items-center justify-center">
+            <span className="absolute -inset-1 hidden rounded-full bg-amber/55 blur-md group-data-[busy=true]:block motion-safe:animate-autofill-breathe" />
+            <span className="absolute inset-0 hidden rounded-full border border-amber-hi opacity-0 group-data-[status=suggested]:block motion-safe:animate-autofill-bloom" />
+            <span className="relative flex size-7 items-center justify-center rounded-full bg-linear-to-br from-amber-hi to-amber font-bold text-on-amber">
+              ✦
+            </span>
+          </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <output>
               <Message flow={flow} allowance={allowance} />
