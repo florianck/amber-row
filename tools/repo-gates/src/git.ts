@@ -13,7 +13,3 @@ export const readWorkingTree = (paths: readonly string[]): RepoFile[] =>
     .filter((path) => existsSync(path) && lstatSync(path).isFile())
     .map((path) => ({ path, content: readFileSync(path) }));
 
-export const readAtRevision = (revision: string, include: (path: string) => boolean): RepoFile[] =>
-  lines(git("ls-tree", "-r", "-z", "--name-only", revision))
-    .filter(include)
-    .map((path) => ({ path, content: git("show", `${revision}:${path}`) }));
