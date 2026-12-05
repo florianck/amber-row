@@ -107,7 +107,7 @@ test("saving waits for a Spirit Category, chosen from a grid sheet", async () =>
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a complete Bottle is saved with German numbers read right, then the Bottle's page opens with a toast", async () => {
+test("a complete Bottle is saved with German numbers read right, then the Bottle's page opens with a toast, the button busy until then", async () => {
   const received: unknown[] = [];
   server.use(bottleHandlers.adds(aBottle({ id: "b1", cabinetId: "c1" }), received));
   const { person, router } = renderPage();
@@ -152,6 +152,7 @@ test("a complete Bottle is saved with German numbers read right, then the Bottle
   await waitFor(() => {
     expect(announcedAsSaved()).toEqual(["b1"]);
   });
+  expect(screen.getByRole("button", { name: "Wird gespeichert …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("a name and a Spirit Category are enough; empty fields are sent as nothing", async () => {

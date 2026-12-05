@@ -117,7 +117,7 @@ test.each([
   );
 });
 
-test("the Cabinet is deleted only after its exact name is typed, and the Owner is sent on", async () => {
+test("the Cabinet is deleted only after its exact name is typed, and the Owner is sent on with the button busy", async () => {
   let deletions = 0;
   server.use(
     http.delete("*/api/cabinets/c2", () => {
@@ -144,6 +144,7 @@ test("the Cabinet is deleted only after its exact name is typed, and the Owner i
     expect(router.state.location.pathname).toBe("/");
   });
   expect(deletions).toBe(1);
+  expect(screen.getByRole("button", { name: "Wird gelöscht …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("while the Cabinet is deleted the button says so", async () => {

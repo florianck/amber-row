@@ -24,6 +24,7 @@ export function BottleDeletionSheet({ bottle }: { bottle: Bottle }) {
       },
     );
   };
+  const leaving = deletion.isPending || deletion.isSuccess;
   return (
     <Sheet>
       <SheetTrigger render={<Button type="button" variant="danger" size="sm" className="mt-6 w-full" />}>
@@ -36,11 +37,11 @@ export function BottleDeletionSheet({ bottle }: { bottle: Bottle }) {
             type="button"
             variant="danger"
             className="w-full bg-danger text-bg hover:bg-danger/90"
-            disabled={deletion.isPending}
+            disabled={leaving}
             focusableWhenDisabled
             onClick={remove}
           >
-            {deletion.isPending ? t("deletion.deleting") : t("deletion.confirm")}
+            {leaving ? t("deletion.deleting") : t("deletion.confirm")}
           </Button>
           <SheetClose render={<Button type="button" variant="secondary" className="w-full" />}>
             {t("deletion.cancel")}

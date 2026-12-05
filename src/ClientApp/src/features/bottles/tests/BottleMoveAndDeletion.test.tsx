@@ -71,7 +71,7 @@ test("deleting a Bottle asks first, and cancelling keeps it", async () => {
   expect(router.state.location.pathname).toBe("/bottles/b1/edit");
 });
 
-test("a confirmed deletion removes the Bottle and opens its Cabinet with a toast", async () => {
+test("a confirmed deletion removes the Bottle and opens its Cabinet with a toast, the button busy until then", async () => {
   const deleted: string[] = [];
   const { person, router } = renderEdit();
   server.use(bottleHandlers.deletes("b1", deleted));
@@ -88,6 +88,7 @@ test("a confirmed deletion removes the Bottle and opens its Cabinet with a toast
   });
   expect(deleted).toEqual(["b1"]);
   expect(await screen.findByText("Flasche gelöscht")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Wird gelöscht …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("a refused deletion is explained in the confirmation", async () => {
