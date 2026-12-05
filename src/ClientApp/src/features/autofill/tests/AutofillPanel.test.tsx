@@ -47,7 +47,7 @@ test("while Claude reads the label the panel says what it is reading and that th
   expect(screen.getByText("Die Felder sind gesperrt, bis alles ausgefüllt ist.")).toBeInTheDocument();
 });
 
-test("a suggestion counts what Claude recognised, asks the Owner to check it and shows what is left", async () => {
+test("a suggestion asks the Owner to check the marked fields and shows what is left", async () => {
   server.use(autofillHandlers.allowance(), autofillHandlers.suggests(aSuggestion()));
   renderPanel();
 
