@@ -34,8 +34,9 @@ test("Amber Row installs as a German, dark, standalone app with its icons", asyn
     lang: "de",
     display: "standalone",
     background_color: "#0f0d0b",
-    theme_color: "#e2a24c",
+    theme_color: "#0f0d0b",
   });
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0f0d0b");
   expect(manifest.icons.map(({ sizes, purpose }) => `${sizes} ${purpose}`)).toEqual([
     "192x192 any",
     "512x512 any",
