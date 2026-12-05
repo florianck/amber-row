@@ -213,7 +213,7 @@ test("deleting the account explains what goes and waits for the typed username",
   expect(deleteButton).toHaveAttribute("aria-disabled", "false");
 });
 
-test("a deleted account forgets everything cached and returns to the Landing page", async () => {
+test("a deleted account forgets everything cached and returns to the Landing page, the button busy until then", async () => {
   let deletedAs: unknown = null;
   server.use(
     authHandlers.receivedInvitations(),
@@ -234,6 +234,7 @@ test("a deleted account forgets everything cached and returns to the Landing pag
   });
   expect(deletedAs).toEqual({ username: "niko" });
   expect(queryClient.getQueryData(authQueries.invitations().queryKey)).toBeUndefined();
+  expect(screen.getByRole("button", { name: "Wird gelöscht …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("while the account is deleted, the button says so", async () => {

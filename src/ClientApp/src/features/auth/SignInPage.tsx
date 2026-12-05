@@ -25,6 +25,7 @@ export function SignInPage() {
       );
     },
   });
+  const leaving = signIn.isPending || signIn.isSuccess;
   return (
     <AuthScreen title={t("signIn.title")}>
       <DisplayHeading>{t("signIn.heading")}</DisplayHeading>
@@ -32,8 +33,8 @@ export function SignInPage() {
         <SignInFields form={form} />
         {signIn.isError ? <FormProblem>{t(problemMessage(signIn.error))}</FormProblem> : null}
         <form.AppForm>
-          <form.SubmitButton pending={signIn.isPending}>
-            {signIn.isPending ? t("signIn.submitting") : t("signIn.submit")}
+          <form.SubmitButton pending={leaving}>
+            {leaving ? t("signIn.submitting") : t("signIn.submit")}
           </form.SubmitButton>
         </form.AppForm>
       </AuthForm>

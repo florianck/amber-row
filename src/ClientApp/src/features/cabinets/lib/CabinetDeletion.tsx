@@ -45,6 +45,7 @@ function ConfirmedDeletion({ cabinetId, name }: Omit<CabinetDeletionProps, "bott
       });
     },
   });
+  const leaving = deletion.isPending || deletion.isSuccess;
   return (
     <form
       noValidate
@@ -64,11 +65,11 @@ function ConfirmedDeletion({ cabinetId, name }: Omit<CabinetDeletionProps, "bott
             type="submit"
             variant="danger"
             className="w-full"
-            disabled={!confirmed || deletion.isPending || connection.offline}
+            disabled={!confirmed || leaving || connection.offline}
             focusableWhenDisabled
             aria-describedby={connection.describedBy}
           >
-            {deletion.isPending ? t("settings.deletion.submitting") : t("settings.deletion.submit")}
+            {leaving ? t("settings.deletion.submitting") : t("settings.deletion.submit")}
           </Button>
         )}
       </form.Subscribe>
