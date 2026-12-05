@@ -263,6 +263,16 @@
 }
 
 @layer base {
+  :root {
+    --owner-preview-bar-height: 2.8125rem;
+    --top-chrome: env(safe-area-inset-top);
+    --toasts-top: calc(env(safe-area-inset-top) + 0.875rem);
+  }
+
+  :root:has([data-slot="top-bar"]) {
+    --toasts-top: calc(env(safe-area-inset-top) + 4rem);
+  }
+
   html {
     color-scheme: dark;
     background-color: var(--color-bg);
@@ -273,18 +283,65 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overflow-wrap: break-word;
+    overscroll-behavior-y: none;
   }
 
   body {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    overscroll-behavior-y: none;
   }
 
-  :where(a[href], button, summary, label, select, input, textarea, [role="button"], [role="switch"]) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 10;
+    height: env(safe-area-inset-top);
+    background-color: var(--color-bg);
+  }
+
+  main:has([data-slot="owner-preview-bar"]) {
+    --top-chrome: calc(env(safe-area-inset-top) + var(--owner-preview-bar-height));
+  }
+
+  :where(
+    a[href],
+    button,
+    summary,
+    label,
+    select,
+    input,
+    textarea,
+    [role="button"],
+    [role="switch"],
+    [role="checkbox"]
+  ) {
     touch-action: manipulation;
   }
 
-  :where(a[href], button, summary, [role="button"], [role="switch"]):active:not(:disabled, [aria-disabled="true"]) {
-    opacity: 0.75;
+  :where(a[href], button, summary, label, nav, img, [role="button"], [role="switch"], [role="checkbox"]) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :where(a[href], img) {
+    -webkit-user-drag: none;
+  }
+
+  :where(a[href], button, summary, [role="button"], [role="switch"], [role="checkbox"]) {
+    transition-property: opacity, scale, background-color;
+    transition-duration: 0.25s;
+    transition-timing-function: var(--ease-settle);
+  }
+
+  :where(a[href], button, summary, [role="button"], [role="switch"], [role="checkbox"]):active:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled]
+  ) {
+    opacity: 0.72;
+    transition-duration: 0s;
   }
 
   ::selection {
@@ -294,5 +351,62 @@
   :focus-visible {
     outline: 2px solid var(--color-amber-hi);
     outline-offset: 2px;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.22s;
+    animation-timing-function: var(--ease-settle);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+}
+
+@layer components {
+  [data-slot="top-bar"] {
+    border-bottom: 1px solid var(--color-line);
+    background-color: rgb(15 13 11 / 0.88);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    [data-slot="top-bar"] {
+      animation: top-bar-settle linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 1.5rem;
+    }
+
+    [data-slot="top-bar"][data-over-hero] {
+      animation-range: 9rem 14rem;
+    }
+
+    [data-slot="top-bar"][data-over-hero] [data-slot="top-bar-title"] {
+      animation: top-bar-title-appear linear both;
+      animation-timeline: scroll(root);
+      animation-range: 12rem 16rem;
+    }
+  }
+
+  @keyframes top-bar-settle {
+    from {
+      border-bottom-color: transparent;
+      background-color: rgb(15 13 11 / 0);
+      -webkit-backdrop-filter: blur(0);
+      backdrop-filter: blur(0);
+    }
+  }
+
+  @keyframes top-bar-title-appear {
+    from {
+      opacity: 0;
+      translate: 0 0.375rem;
+    }
   }
 }

@@ -9,6 +9,7 @@ export const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreloadStaleTime: 0,
+  defaultViewTransition: true,
   defaultErrorComponent: NotLoadedOffline,
   defaultOnCatch: (error) => {
     if (onlineManager.isOnline()) {
