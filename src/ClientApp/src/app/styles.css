@@ -61,6 +61,8 @@
   --ease-settle: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
+  --animate-navigation-pending-appear: navigation-pending-appear 0.2s ease-out 0.12s both;
+  --animate-navigation-pending: navigation-pending 1.1s var(--ease-settle) infinite;
   --animate-autofill-orbit: autofill-orbit 3.6s linear infinite;
   --animate-autofill-breathe: autofill-breathe 2.4s ease-in-out infinite;
   --animate-autofill-sheen: autofill-sheen 2.6s linear infinite;
@@ -71,6 +73,21 @@
   --animate-autofill-sweep: autofill-sweep 1.1s ease-out both;
   --animate-autofill-badge: autofill-badge 0.5s var(--ease-settle) both;
   --animate-autofill-settle: autofill-settle 1.6s ease-out both;
+
+  @keyframes navigation-pending-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes navigation-pending {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
 
   @keyframes autofill-orbit {
     to {

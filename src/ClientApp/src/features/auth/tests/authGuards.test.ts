@@ -1,10 +1,12 @@
 import { onlineManager } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
+import { delay, http } from "msw";
 import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
 import { onlyWhenSignedIn, onlyWhenSignedOut, ownerToShow } from "../authGuards";
 import { anOwner, authHandlers } from "../authHandlers";
+import { authQueries } from "../authQueries";
 
 test("a signed-out visitor may open the page", async () => {
   server.use(authHandlers.signedOut());
@@ -58,4 +60,13 @@ test("offline, no Owner is shown, as the server cannot be asked", async () => {
   onlineManager.setOnline(false);
 
   await expect(ownerToShow(createTestQueryClient())).resolves.toBeNull();
+});
+
+test("a page for Owners lets an Owner already known to be signed in through at once, while the server is asked again", async () => {
+  server.use(http.get("*/api/auth/me", () => delay("infinite")));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.me().queryKey, anOwner());
+
+  await expect(onlyWhenSignedIn(queryClient)).resolves.toBeUndefined();
+  expect(queryClient.getQueryState(authQueries.me().queryKey)?.fetchStatus).toBe("fetching");
 });

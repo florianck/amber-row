@@ -4,12 +4,13 @@ import { bottleQueries } from "../features/bottles/bottleQueries";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { CabinetSettingsPage } from "../features/cabinets/CabinetSettingsPage";
 import { openCabinet } from "../features/cabinets/openCabinet";
+import { cachedFirst } from "../state/cachedFirst";
 
 export const Route = createFileRoute("/cabinets/$cabinetId_/settings")({
   beforeLoad: ({ context }) => onlyWhenSignedIn(context.queryClient),
   loader: async ({ context, params }) => {
     await openCabinet(context.queryClient, params.cabinetId);
-    const bottles = await context.queryClient.query(bottleQueries.list(params.cabinetId));
+    const bottles = await cachedFirst(context.queryClient, bottleQueries.list(params.cabinetId));
     return { bottleCount: bottles.length };
   },
   notFoundComponent: CabinetNotFound,
