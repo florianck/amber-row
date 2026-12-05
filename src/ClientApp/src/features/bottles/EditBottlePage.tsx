@@ -9,6 +9,7 @@ import { useEditBottleForm } from "./lib/useEditBottleForm";
 
 export interface BottleAutofill {
   control: AutofillControl;
+  reading: boolean;
   suggested: SuggestedFields | null;
   suggestionsFor: SuggestionsFor;
 }
@@ -27,6 +28,7 @@ export function EditBottlePage({ bottleId, autofill }: { bottleId: string; autof
         photoUploading={false}
         saved={bottle}
         autofill={autofill.control}
+        reading={autofill.reading}
         suggested={autofill.suggested}
       />
     </div>

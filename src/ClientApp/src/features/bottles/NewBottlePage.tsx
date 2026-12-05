@@ -9,7 +9,7 @@ import { useNewBottlePhoto } from "./newBottlePhoto";
 
 interface NewBottlePageProps {
   cabinetId: string;
-  autofill: { panel: ReactNode; suggested: SuggestedFields | null; suggestionsFor: SuggestionsFor };
+  autofill: { panel: ReactNode; reading: boolean; suggested: SuggestedFields | null; suggestionsFor: SuggestionsFor };
   announceSaved: (bottleId: string) => void;
 }
 
@@ -19,7 +19,7 @@ export function NewBottlePage({ cabinetId, autofill, announceSaved }: NewBottleP
   return (
     <div className="flex min-h-dvh flex-col">
       <NewBottleHeader cabinetId={cabinetId} />
-      <NewBottlePhotoArea />
+      <NewBottlePhotoArea beingRead={autofill.reading} />
       {autofill.panel}
       <BottleForm
         form={form}
@@ -29,6 +29,7 @@ export function NewBottlePage({ cabinetId, autofill, announceSaved }: NewBottleP
         withMenuSwitches={false}
         saved={null}
         autofill={null}
+        reading={autofill.reading}
         suggested={autofill.suggested}
       />
     </div>

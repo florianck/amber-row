@@ -1,7 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { onlyWhenSignedIn } from "../features/auth/authGuards";
-import { fillWithAutofill, forgetAutofill, useAutofillSuggestion } from "../features/autofill/autofill";
+import {
+  fillWithAutofill,
+  forgetAutofill,
+  useAutofillReading,
+  useAutofillSuggestion,
+} from "../features/autofill/autofill";
 import { EmptyFieldsAutofill } from "../features/autofill/EmptyFieldsAutofill";
 import { BottleNotFound } from "../features/bottles/BottleNotFound";
 import { bottleQueries } from "../features/bottles/bottleQueries";
@@ -22,10 +27,16 @@ function EditBottle() {
   const { bottleId } = Route.useParams();
   const { data: bottle } = useSuspenseQuery(bottleQueries.detail(bottleId));
   const suggested = useAutofillSuggestion();
+  const reading = useAutofillReading();
   return (
     <EditBottlePage
       bottleId={bottleId}
-      autofill={{ control: <EmptyFieldsAutofill photo={bottle.photo} />, suggested, suggestionsFor: fillWithAutofill }}
+      autofill={{
+        control: <EmptyFieldsAutofill photo={bottle.photo} />,
+        reading,
+        suggested,
+        suggestionsFor: fillWithAutofill,
+      }}
     />
   );
 }

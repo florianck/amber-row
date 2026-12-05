@@ -8,8 +8,8 @@ import { problemMessage } from "./messages";
 
 export const SaveBar = withForm({
   defaultValues: bottleFormDefaults,
-  props: { pending: false, photoUploading: false, failure: null as Error | null },
-  render: function SaveBarRender({ form, pending, photoUploading, failure }) {
+  props: { pending: false, photoUploading: false, autofillReading: false, failure: null as Error | null },
+  render: function SaveBarRender({ form, pending, photoUploading, autofillReading, failure }) {
     const { t } = useTranslation("bottles");
     const blockedId = useId();
     const connection = useConnection();
@@ -18,7 +18,10 @@ export const SaveBar = withForm({
         {failure === null ? null : <FormProblem>{t(problemMessage(failure))}</FormProblem>}
         <form.Subscribe
           selector={(state) =>
-            spiritCategoryProblem(state.values.spiritCategory) ?? (photoUploading ? "photo.waitForUpload" : undefined)
+            autofillReading
+              ? "form.waitForAutofill"
+              : (spiritCategoryProblem(state.values.spiritCategory) ??
+                (photoUploading ? "photo.waitForUpload" : undefined))
           }
         >
           {(blocked) => (
@@ -35,7 +38,11 @@ export const SaveBar = withForm({
                 {pending ? t("form.saving") : t("form.save")}
               </Button>
               {blocked === undefined ? null : (
-                <p id={blockedId} className="mt-1.75 text-center text-[12.5px] text-danger">
+                <p
+                  id={blockedId}
+                  data-waiting={autofillReading}
+                  className="mt-1.75 text-center text-[12.5px] text-danger data-[waiting=true]:text-muted"
+                >
                   {t(blocked)}
                 </p>
               )}

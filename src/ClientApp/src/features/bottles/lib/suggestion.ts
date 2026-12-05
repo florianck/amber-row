@@ -1,5 +1,5 @@
 import type { SuggestedFields } from "../../../apiClient/generated/data-contracts";
-import type { FieldMark } from "../../../components/form";
+import type { FieldMark } from "../../../components/field";
 import { allCountries } from "../../../i18n/countries";
 import { formatNumber } from "../../../i18n/numbers";
 
@@ -19,7 +19,7 @@ interface SavedForm<Meta extends { isDirty: boolean }> extends FillableForm {
   setFieldMeta: (field: SuggestibleField, update: (meta: Meta) => Meta) => void;
 }
 
-const suggestible = [
+export const suggestible = [
   "name",
   "producer",
   "spiritCategory",
@@ -61,7 +61,22 @@ export function fillUntouchedFields(form: FillableForm, fields: SuggestedFields)
   }
 }
 
-export function markOf(fields: SuggestedFields | null, field: SuggestibleField, isDirty: boolean): FieldMark | null {
+export interface FieldState {
+  value: string | null;
+  isDirty: boolean;
+}
+
+const isBlank = (value: string | null) => (value ?? "").trim() === "";
+
+export function markOf(
+  autofill: { reading: boolean; suggested: SuggestedFields | null },
+  field: SuggestibleField,
+  { value, isDirty }: FieldState,
+): FieldMark | null {
+  if (autofill.reading) {
+    return isBlank(value) ? "awaiting" : null;
+  }
+  const fields = autofill.suggested;
   if (fields === null || isDirty) {
     return null;
   }

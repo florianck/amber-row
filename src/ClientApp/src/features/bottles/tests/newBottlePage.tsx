@@ -12,16 +12,20 @@ const suggestions = createReducerStore(
   null as SuggestedFields | null,
 );
 
+const reading = createReducerStore((_: boolean, next: boolean) => next, false);
+
 let fill: ((fields: SuggestedFields) => void) | null = null;
 let announced: string[] = [];
 
 function AutofilledPage() {
   const suggested = suggestions.useSelector((fields) => fields);
+  const isReading = reading.useSelector((state) => state);
   return (
     <NewBottlePage
       cabinetId="c1"
       autofill={{
         panel: <p>Autofill-Panel</p>,
+        reading: isReading,
         suggested,
         suggestionsFor: (filler) => {
           fill = filler;
@@ -36,6 +40,7 @@ function AutofilledPage() {
 
 export function renderPage() {
   fill = null;
+  reading.reset();
   announced = [];
   server.use(cabinetHandlers.detail(aCabinet({ id: "c1", name: "Zuhause" })));
   return renderWithProviders(
@@ -47,8 +52,16 @@ export function renderPage() {
   );
 }
 
+export function startReading() {
+  act(() => {
+    suggestions.dispatch(null);
+    reading.dispatch(true);
+  });
+}
+
 export function suggest(fields: SuggestedFields) {
   act(() => {
+    reading.dispatch(false);
     suggestions.dispatch(fields);
     fill?.(fields);
   });

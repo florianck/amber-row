@@ -6,6 +6,7 @@ import {
   fillWithAutofill,
   followNewBottlePhoto,
   forgetAutofill,
+  useAutofillReading,
   useAutofillSuggestion,
 } from "../features/autofill/autofill";
 import { NewBottlePage } from "../features/bottles/NewBottlePage";
@@ -40,11 +41,12 @@ export const Route = createFileRoute("/bottles/new")({
 function NewBottle() {
   const { cabinet = "" } = Route.useSearch();
   const suggested = useAutofillSuggestion();
+  const reading = useAutofillReading();
   const { t } = useTranslation("menus");
   return (
     <NewBottlePage
       cabinetId={cabinet}
-      autofill={{ panel: <AutofillPanel />, suggested, suggestionsFor: fillWithAutofill }}
+      autofill={{ panel: <AutofillPanel />, reading, suggested, suggestionsFor: fillWithAutofill }}
       announceSaved={(bottleId) => {
         announceSavedOnMenu(bottleId, t);
       }}
