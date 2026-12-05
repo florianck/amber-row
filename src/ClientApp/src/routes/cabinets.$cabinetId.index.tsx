@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CabinetBottles } from "../features/bottles/CabinetBottles";
 import { bottleQueries } from "../features/bottles/bottleQueries";
+import { cachedFirst } from "../state/cachedFirst";
 
 export const Route = createFileRoute("/cabinets/$cabinetId/")({
-  loader: ({ context, params }) => context.queryClient.query(bottleQueries.list(params.cabinetId)),
+  loader: ({ context, params }) => cachedFirst(context.queryClient, bottleQueries.list(params.cabinetId)),
   component: Bottles,
 });
 
