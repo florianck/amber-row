@@ -3,7 +3,7 @@ import { autofillApi } from "../../apiClient/apiClient";
 import { AppError, callApi } from "../../apiClient/appError";
 import type { SuggestedFields } from "../../apiClient/generated/data-contracts";
 import { createReducerStore } from "../../state/createReducerStore";
-import { autofillFlow, nothingToRead } from "./autofillFlow";
+import { type AutofillFlow, autofillFlow, nothingToRead } from "./autofillFlow";
 import { autofillQueries } from "./autofillQueries";
 
 export type WatchedPhoto = { status: "none" | "uploading" | "refused" } | { status: "stored"; key: string };
@@ -17,6 +17,10 @@ let client: QueryClient | null = null;
 let fill: Fill | null = null;
 
 export const useAutofill = () => store.useSelector((flow) => flow);
+
+export const isReading = (flow: AutofillFlow) => flow.status === "uploading" || flow.status === "reading";
+
+export const useAutofillReading = () => store.useSelector(isReading);
 
 export const useAutofillSuggestion = () =>
   store.useSelector((flow) => (flow.status === "suggested" ? flow.fields : null));

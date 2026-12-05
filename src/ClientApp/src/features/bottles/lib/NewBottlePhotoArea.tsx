@@ -22,11 +22,27 @@ function PhotoStatus({ photo }: { photo: NewBottlePhoto }) {
   );
 }
 
+const labelBeingRead = (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 hidden overflow-hidden group-data-[reading=true]:block"
+  >
+    <span className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_50%,transparent,rgb(15_13_11/0.55))] motion-safe:animate-autofill-breathe" />
+    <span className="absolute inset-0 shadow-[inset_28px_0_36px_-22px_rgb(246_196_122/0.55),inset_-28px_0_36px_-22px_rgb(246_196_122/0.55),inset_0_0_0_1px_rgb(246_196_122/0.18)] motion-safe:animate-autofill-glow" />
+    <span className="absolute inset-y-[14%] left-1/2 aspect-[3/4] -translate-x-1/2">
+      <span className="absolute top-0 left-0 size-5 rounded-tl-md border-t-2 border-l-2 border-amber-hi/80" />
+      <span className="absolute top-0 right-0 size-5 rounded-tr-md border-t-2 border-r-2 border-amber-hi/80" />
+      <span className="absolute bottom-0 left-0 size-5 rounded-bl-md border-b-2 border-l-2 border-amber-hi/80" />
+      <span className="absolute right-0 bottom-0 size-5 rounded-br-md border-r-2 border-b-2 border-amber-hi/80" />
+    </span>
+  </span>
+);
+
 function pick(photo: File) {
   void takeNewBottlePhoto(photo);
 }
 
-export function NewBottlePhotoArea() {
+export function NewBottlePhotoArea({ beingRead }: { beingRead: boolean }) {
   const { t } = useTranslation("bottles");
   const photo = useNewBottlePhoto();
   const connection = useConnection();
@@ -44,8 +60,9 @@ export function NewBottlePhotoArea() {
           {t("photo.add")}
         </PhotoPicker>
       ) : (
-        <div className={stage}>
+        <div data-reading={beingRead} className={`group ${stage}`}>
           <img src={photo.preview} alt={t("photo.preview")} className="h-full w-full object-contain" />
+          {labelBeingRead}
           <PhotoPicker
             label={t("photo.replace")}
             onPicked={pick}

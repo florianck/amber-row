@@ -10,6 +10,7 @@ import {
   readStoredPhoto,
   retryAutofill,
   useAutofill,
+  useAutofillReading,
 } from "../autofill";
 import { aSuggestion, anAllowance, autofillHandlers } from "../autofillHandlers";
 import { autofillQueries } from "../autofillQueries";
@@ -234,4 +235,24 @@ test("a stored photo is not read twice at the same time", async () => {
     expect(flow.current.status).toBe("suggested");
   });
   expect(received).toHaveLength(1);
+});
+
+test("Autofill counts as reading from the upload of the photo until Claude answers", async () => {
+  server.use(autofillHandlers.suggests());
+  const { photos } = follow();
+  const { result: reading } = renderHook(() => useAutofillReading());
+  expect(reading.current).toBe(false);
+
+  act(() => {
+    photos.show({ status: "uploading" });
+  });
+  expect(reading.current).toBe(true);
+  act(() => {
+    photos.show({ status: "stored", key });
+  });
+  expect(reading.current).toBe(true);
+
+  await waitFor(() => {
+    expect(reading.current).toBe(false);
+  });
 });

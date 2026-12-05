@@ -37,7 +37,7 @@ const Kind = withForm({
           {(field) => (
             <SpiritCategoryField
               value={field.state.value}
-              mark={markOf("spiritCategory", field.state.meta.isDirty)}
+              mark={markOf("spiritCategory", field.state)}
               onChoose={(category) => {
                 field.handleChange(category);
               }}
@@ -48,7 +48,7 @@ const Kind = withForm({
           {(field) => (
             <field.TextField
               label={t("form.style")}
-              mark={markOf("style", field.state.meta.isDirty)}
+              mark={markOf("style", field.state)}
               placeholder={t("form.stylePlaceholder")}
               autoComplete="off"
               autoCapitalize="words"
@@ -75,7 +75,7 @@ export const Identity = withForm({
           {(field) => (
             <field.TextField
               label={t("form.name")}
-              mark={markOf("name", field.state.meta.isDirty)}
+              mark={markOf("name", field.state)}
               required
               autoComplete="off"
               autoCapitalize="words"
@@ -88,7 +88,7 @@ export const Identity = withForm({
           {(field) => (
             <field.TextField
               label={t("form.producer")}
-              mark={markOf("producer", field.state.meta.isDirty)}
+              mark={markOf("producer", field.state)}
               autoComplete="off"
               autoCapitalize="words"
               autoCorrect="off"
@@ -113,7 +113,7 @@ export const Origin = withForm({
       <FieldRow columns={2}>
         <form.AppField name="country">
           {(field) => (
-            <field.SelectField label={t("form.country")} mark={markOf("country", field.state.meta.isDirty)}>
+            <field.SelectField label={t("form.country")} mark={markOf("country", field.state)}>
               <option value="">{t("form.noCountry")}</option>
               <optgroup label={t("form.frequentCountries")}>
                 {frequentCountries.map((country) => (
@@ -136,7 +136,7 @@ export const Origin = withForm({
           {(field) => (
             <field.TextField
               label={t("form.region")}
-              mark={markOf("region", field.state.meta.isDirty)}
+              mark={markOf("region", field.state)}
               placeholder={t("form.regionPlaceholder")}
               autoComplete="off"
               autoCapitalize="words"
@@ -163,7 +163,7 @@ export const Numbers = withForm({
           {(field) => (
             <field.TextField
               label={t("form.age")}
-              mark={markOf("ageInYears", field.state.meta.isDirty)}
+              mark={markOf("ageInYears", field.state)}
               inputMode="numeric"
               autoComplete="off"
               enterKeyHint="next"
@@ -174,7 +174,7 @@ export const Numbers = withForm({
           {(field) => (
             <field.TextField
               label={t("form.alcohol")}
-              mark={markOf("alcoholByVolume", field.state.meta.isDirty)}
+              mark={markOf("alcoholByVolume", field.state)}
               inputMode="decimal"
               autoComplete="off"
               enterKeyHint="next"
@@ -188,7 +188,7 @@ export const Numbers = withForm({
           {(field) => (
             <field.TextField
               label={t("form.volume")}
-              mark={markOf("volumeInMillilitres", field.state.meta.isDirty)}
+              mark={markOf("volumeInMillilitres", field.state)}
               inputMode="numeric"
               autoComplete="off"
               enterKeyHint="next"
@@ -213,7 +213,7 @@ export const Texts = withForm({
             {(field) => (
               <field.TextAreaField
                 label={t("form.description")}
-                mark={markOf("description", field.state.meta.isDirty)}
+                mark={markOf("description", field.state)}
                 rows={4}
                 limit={textLimits.description}
               />
@@ -226,7 +226,7 @@ export const Texts = withForm({
               {(field) => (
                 <field.TextAreaField
                   label={t(`form.${note}`)}
-                  mark={markOf(note, field.state.meta.isDirty)}
+                  mark={markOf(note, field.state)}
                   rows={2}
                   limit={textLimits[note]}
                 />
@@ -254,11 +254,11 @@ export const Texts = withForm({
 
 export const Details = withForm({
   defaultValues: bottleFormDefaults,
-  props: { suggested: null as SuggestedFields | null },
-  render: function DetailsRender({ form, suggested }) {
+  props: { reading: false, suggested: null as SuggestedFields | null },
+  render: function DetailsRender({ form, reading, suggested }) {
     const { t } = useTranslation("bottles");
     return (
-      <FieldMarks suggested={suggested}>
+      <FieldMarks reading={reading} suggested={suggested}>
         <Section title={t("form.details")}>
           <Identity form={form} />
           <Origin form={form} />
