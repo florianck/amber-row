@@ -360,7 +360,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    main > :where(:not(output)) {
+    main > :where(:not(output)),
+    :where(a[href], button, summary, [role="button"], [role="switch"], [role="checkbox"]) {
+      transition: none;
       animation: none;
     }
   }
@@ -380,21 +382,23 @@
     backdrop-filter: blur(14px);
   }
 
-  @supports (animation-timeline: scroll()) {
-    [data-slot="top-bar"] {
-      animation: top-bar-settle linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 1.5rem;
-    }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      [data-slot="top-bar"] {
+        animation: top-bar-settle linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 1.5rem;
+      }
 
-    [data-slot="top-bar"][data-over-hero] {
-      animation-range: 9rem 14rem;
-    }
+      [data-slot="top-bar"][data-over-hero] {
+        animation-range: 9rem 14rem;
+      }
 
-    [data-slot="top-bar"][data-over-hero] [data-slot="top-bar-title"] {
-      animation: top-bar-title-appear linear both;
-      animation-timeline: scroll(root);
-      animation-range: 12rem 16rem;
+      [data-slot="top-bar"][data-over-hero] [data-slot="top-bar-title"] {
+        animation: top-bar-title-appear linear both;
+        animation-timeline: scroll(root);
+        animation-range: 12rem 16rem;
+      }
     }
   }
 
