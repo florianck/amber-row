@@ -7,6 +7,7 @@ import { BottleGlyph } from "../../components/bottle-glyph";
 import { EmptyCabinet } from "./lib/EmptyCabinet";
 import { formatNumber } from "../../i18n/numbers";
 import { spiritCategories } from "../../apiClient/spiritCategories";
+import { Photo } from "../../components/photo";
 
 function RuleHeading({ id, children }: { id: string; children: string }) {
   return (
@@ -37,9 +38,9 @@ function BottleRow({ bottle }: { bottle: ListedBottle }) {
           {bottle.photoUrl === null ? (
             <BottleGlyph height={54} />
           ) : (
-            <img
+            <Photo
+              key={bottle.photoUrl}
               src={bottle.photoUrl}
-              crossOrigin="anonymous"
               alt=""
               loading="lazy"
               className="size-full object-cover"

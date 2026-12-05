@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { aBottlePhoto, untilAutofillHasFilledTheForm } from "./autofill";
 import { resetClaude } from "./anthropicStub";
-import { chooseSpiritCategory } from "./bottles";
+import { addABottleThroughTheApi, chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner, resetTheBudget } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
@@ -67,6 +67,50 @@ async function saveTheLongNamedBottle(page: Page) {
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("heading", { level: 1, name: longBottleName })).toBeVisible();
 }
+
+function wordsBrokenAcrossLines(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((within) => {
+    const texts = [...document.querySelectorAll(within)].flatMap((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const found: Text[] = [];
+      for (let text = walker.nextNode(); text instanceof Text; text = walker.nextNode()) {
+        found.push(text);
+      }
+      return found;
+    });
+    return texts.flatMap((text) =>
+      [...(text.textContent ?? "").matchAll(/\S+/gu)]
+        .filter((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+        })
+        .map((word) => word[0]),
+    );
+  }, selector);
+}
+
+test("a Bottle's facts wrap between words on the narrowest phones, never in the middle of one", async ({ page }) => {
+  await registerTheFirstOwner(page);
+  await createTheFirstCabinet(page, "Zuhause");
+  const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  const bottleId = await addABottleThroughTheApi(page, cabinetId, {
+    name: "Glenfarclas 25",
+    spiritCategory: "whisky",
+    country: "GB",
+    ageInYears: 25,
+    alcoholByVolume: 43,
+    volumeInMillilitres: 700,
+  });
+  await page.goto(`/bottles/${bottleId}`);
+  await expect(page.getByText("Vereinigtes Königreich")).toBeVisible();
+
+  for (const width of phoneWidths) {
+    await page.setViewportSize({ width, height: phone.height });
+    expect.soft(await wordsBrokenAcrossLines(page, "dl dd, dl dt"), `facts at ${width.toString()} px`).toEqual([]);
+  }
+});
 
 test("the Bottle form with long values and a Bottle with a very long name never scroll sideways", async ({ page }) => {
   await openTheNewBottleFormWithLongValues(page);
