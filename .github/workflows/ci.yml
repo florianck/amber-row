@@ -298,12 +298,18 @@ jobs:
         run: docker compose run --rm --no-deps app sweep-photos
       - name: Show the service logs
         if: failure()
-        run: docker compose logs
+        run: docker compose --profile app logs
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
           path: src/ClientApp/playwright-report
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: lighthouse-report
+          path: ${{ runner.temp }}/lighthouse.json
+          if-no-files-found: ignore
 
   image-scan:
     name: Image scan
