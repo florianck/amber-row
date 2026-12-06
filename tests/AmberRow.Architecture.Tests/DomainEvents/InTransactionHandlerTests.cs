@@ -12,13 +12,9 @@ public sealed class InTransactionHandlerTests
     private static readonly string HandlerInterface = typeof(IInTransactionHandler<>).FullName
         ?? "";
 
-    // The ports of ADR-0009 and the spec that leave the process: Claude, the photo store and the PDF renderer.
-    private static readonly string[] ExternalPorts =
-    [
-        "ILabelReader",
-        "IPhotoStore",
-        "IPrintedMenuRenderer",
-    ];
+    private static readonly string UnitOfWork = typeof(Domain.IUnitOfWork).FullName ?? "";
+
+    private static readonly string[] OutOfProcessNamespaces = ["System.Net", "System.IO"];
 
     [Fact]
     public void Handlers_are_internal_sealed_classes_of_the_reacting_feature_in_Application()
@@ -65,28 +61,25 @@ public sealed class InTransactionHandlerTests
     }
 
     [Fact]
-    public void In_transaction_handlers_make_no_external_calls()
+    public void In_transaction_handlers_use_only_Domain_ports_and_never_commit()
     {
         var handlers = AmberRowArchitecture
             .OwnTypes(AmberRowArchitecture.Application)
             .Where(IsHandler)
             .Select(handler => handler.FullName)
             .ToHashSet(StringComparer.Ordinal);
-        var external = AmberRowArchitecture
+        var outsideTheTransaction = AmberRowArchitecture
             .Dependencies()
             .Where(dependency =>
-                handlers.Contains(dependency.Origin)
-                && (
-                    dependency.TargetNamespace.StartsWith("System.Net", StringComparison.Ordinal)
-                    || ExternalPorts.Contains(dependency.TargetName)
-                )
+                handlers.Contains(dependency.Origin) && !MayBeUsedInTheTransaction(dependency)
             );
 
         Assert.True(
-            !external.Any(),
-            "An in-transaction handler does database work only; an external or slow reaction needs the outbox first (ADR-0008):"
+            !outsideTheTransaction.Any(),
+            "An in-transaction handler does database work through Domain repository ports only. Application ports such as ILabelReader or IPhotoStore leave the process, "
+                + "and IUnitOfWork belongs to the use case, which saves once after every handler ran. An external or slow reaction needs the outbox first (ADR-0008, ADR-0022):"
                 + Environment.NewLine
-                + string.Join(Environment.NewLine, external)
+                + string.Join(Environment.NewLine, outsideTheTransaction)
         );
     }
 
@@ -122,6 +115,19 @@ public sealed class InTransactionHandlerTests
                 + string.Join(Environment.NewLine, dispatching)
         );
     }
+
+    private static bool MayBeUsedInTheTransaction(Dependency dependency) =>
+        dependency.TargetNamespace.StartsWith(AmberRowArchitecture.Root, StringComparison.Ordinal)
+            ? (
+                dependency.TargetNamespace.StartsWith(
+                    $"{AmberRowArchitecture.Root}.Domain",
+                    StringComparison.Ordinal
+                )
+                && dependency.Target != UnitOfWork
+            ) || dependency.Target.StartsWith(HandlerInterface, StringComparison.Ordinal)
+            : !OutOfProcessNamespaces.Any(outOfProcess =>
+                dependency.TargetNamespace.StartsWith(outOfProcess, StringComparison.Ordinal)
+            );
 
     private static bool IsHandler(Type type) =>
         type is { IsClass: true, IsAbstract: false }
