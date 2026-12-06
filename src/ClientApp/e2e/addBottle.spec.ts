@@ -61,6 +61,38 @@ test("an Owner adds a Bottle by hand, lands on its page and finds it under its S
   await expect(page.getByText("1 Flasche auf der Karte")).toBeVisible();
 });
 
+function transitionsOnTheNextToast(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const transitions: string[] = [];
+        document.addEventListener("transitionrun", ({ target, propertyName }) => {
+          if (target instanceof Element && target.closest('[aria-label="Notifications"]') !== null) {
+            transitions.push(propertyName);
+          }
+        });
+        let shown = false;
+        new MutationObserver(() => {
+          const showing = document.querySelector('[aria-label="Notifications"] [role="dialog"]') !== null;
+          if (shown && !showing) {
+            resolve(transitions);
+          }
+          shown ||= showing;
+        }).observe(document.body, { childList: true, subtree: true });
+      }),
+  );
+}
+
+test("with reduced motion, the toast after saving appears and leaves without fading", async ({ page }) => {
+  await openANewCabinet(page);
+  const transitions = transitionsOnTheNextToast(page);
+
+  await addABottleByHand(page, "Monkey 47", "Gin");
+
+  await expect(page.getByRole("dialog", { name: "Gespeichert und auf der Karte" })).toBeHidden({ timeout: 10_000 });
+  expect(await transitions).toEqual([]);
+});
+
 test("two identical Bottles are two Bottles, each under its Spirit Category", async ({ page }) => {
   await openANewCabinet(page);
 
