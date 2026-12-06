@@ -12,12 +12,12 @@ import { BottleNotFound } from "../features/bottles/BottleNotFound";
 import { bottleQueries } from "../features/bottles/bottleQueries";
 import { EditBottlePage } from "../features/bottles/EditBottlePage";
 import { openBottle } from "../features/bottles/openBottle";
-import { cabinetQueries } from "../features/cabinets/cabinetQueries";
+import { loadCabinets } from "../features/cabinets/openCabinet";
 
 export const Route = createFileRoute("/bottles/$bottleId_/edit")({
   beforeLoad: ({ context }) => onlyWhenSignedIn(context.queryClient),
   loader: ({ context, params }) =>
-    Promise.all([openBottle(context.queryClient, params.bottleId), context.queryClient.query(cabinetQueries.list())]),
+    Promise.all([openBottle(context.queryClient, params.bottleId), loadCabinets(context.queryClient)]),
   onLeave: forgetAutofill,
   notFoundComponent: BottleNotFound,
   component: EditBottle,

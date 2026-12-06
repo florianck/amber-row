@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const inCi = process.env.CI !== undefined;
 const oneWorkerForTheAppsOneDatabase = 1;
+const noAnimationsToWaitFor = { reducedMotion: "reduce" } as const;
+const phoneOnly = ["**/wayBack.spec.ts", "**/longPress.spec.ts", "**/slowConnection.spec.ts"];
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,10 +16,11 @@ export default defineConfig({
     trace: "retain-on-failure",
     // Chromium's fake camera stands in for the phone's back camera, already allowed.
     permissions: ["camera"],
+    contextOptions: noAnimationsToWaitFor,
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: phoneOnly },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
 });

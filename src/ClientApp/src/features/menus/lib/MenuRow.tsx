@@ -5,6 +5,7 @@ import { BottleGlyph } from "../../../components/bottle-glyph";
 import { countryName } from "../../../i18n/countries";
 import { formatNumber } from "../../../i18n/numbers";
 import { previewSearch } from "../ownerPreview";
+import { Photo } from "../../../components/photo";
 
 function useLeaderValue(bottle: MenuBottle): string | null {
   const { t } = useTranslation("menus");
@@ -33,9 +34,9 @@ export function MenuRow({ cabinetId, preview, bottle }: { cabinetId: string; pre
           {bottle.photoUrl === null ? (
             <BottleGlyph height={54} />
           ) : (
-            <img
+            <Photo
+              key={bottle.photoUrl}
               src={bottle.photoUrl}
-              crossOrigin="anonymous"
               alt=""
               loading="lazy"
               className="size-full object-cover"

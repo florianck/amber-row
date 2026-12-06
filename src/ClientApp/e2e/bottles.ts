@@ -25,3 +25,19 @@ export async function addABottleByHand(page: Page, name: string, category: strin
   await expect(page.getByRole("link", { name: new RegExp(name, "u") }).first()).toBeVisible();
   return id;
 }
+
+export async function addABottleThroughTheApi(page: Page, cabinetId: string, bottle: object): Promise<string> {
+  const location = await page.evaluate(
+    async ({ cabinet, body }) => {
+      const response = await fetch(`/api/cabinets/${cabinet}/bottles`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      return response.ok ? response.headers.get("Location") : null;
+    },
+    { cabinet: cabinetId, body: JSON.stringify(bottle) },
+  );
+  expect(location).not.toBeNull();
+  return location?.split("/").at(-1) ?? "";
+}

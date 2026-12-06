@@ -1,19 +1,19 @@
-import { Dialog } from "@base-ui/react/dialog";
+import { Drawer } from "@base-ui/react/drawer";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
 type WithClassName<Props> = Omit<Props, "className"> & { className?: string };
 
-export const Sheet = Dialog.Root;
+export const Sheet = Drawer.Root;
 
-export type SheetActions = Dialog.Root.Actions;
+export type SheetActions = Drawer.Root.Actions;
 
-export function SheetTrigger({ className, ...props }: WithClassName<Dialog.Trigger.Props>) {
-  return <Dialog.Trigger data-slot="sheet-trigger" className={cn("cursor-pointer", className)} {...props} />;
+export function SheetTrigger({ className, ...props }: WithClassName<Drawer.Trigger.Props>) {
+  return <Drawer.Trigger data-slot="sheet-trigger" className={cn("cursor-pointer", className)} {...props} />;
 }
 
-export function SheetClose({ className, ...props }: WithClassName<Dialog.Close.Props>) {
-  return <Dialog.Close data-slot="sheet-close" className={cn("cursor-pointer", className)} {...props} />;
+export function SheetClose({ className, ...props }: WithClassName<Drawer.Close.Props>) {
+  return <Drawer.Close data-slot="sheet-close" className={cn("cursor-pointer", className)} {...props} />;
 }
 
 interface SheetContentProps {
@@ -22,19 +22,33 @@ interface SheetContentProps {
   children: ReactNode;
 }
 
+const motion = "duration-300 ease-sheet data-swiping:duration-0 motion-reduce:transition-none";
+
 export function SheetContent({ title, description, children }: SheetContentProps) {
   return (
-    <Dialog.Portal>
-      <Dialog.Backdrop className="fixed inset-0 bg-black/60" />
-      <Dialog.Popup
-        data-slot="sheet"
-        className="fixed inset-x-0 bottom-0 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] max-w-md overflow-y-auto overscroll-contain rounded-t-[26px] border-t border-brass bg-surface px-5 pt-2.5 pb-[max(2.125rem,calc(env(safe-area-inset-bottom)+1rem))] text-text"
-      >
-        <div aria-hidden="true" className="mx-auto mb-3.5 h-1.25 w-10 rounded-sm bg-line" />
-        <Dialog.Title className="mb-1 font-display text-[21px] font-bold">{title}</Dialog.Title>
-        <Dialog.Description className="mb-3.5 text-[13.5px] text-muted">{description}</Dialog.Description>
-        {children}
-      </Dialog.Popup>
-    </Dialog.Portal>
+    <Drawer.Portal>
+      <Drawer.Backdrop
+        className={cn(
+          "fixed inset-0 min-h-dvh bg-black opacity-[calc(0.6*(1-var(--drawer-swipe-progress)))] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-250",
+          motion,
+        )}
+      />
+      <Drawer.Viewport className="fixed inset-0 flex items-end justify-center">
+        <Drawer.Popup
+          data-slot="sheet"
+          className={cn(
+            "max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[26px] border-t border-brass bg-surface px-5 pt-2.5 pb-[max(2.125rem,calc(env(safe-area-inset-bottom)+1rem))] text-text outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform data-starting-style:[transform:translateY(100%)] data-ending-style:[transform:translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*250ms)] data-swiping:select-none",
+            motion,
+          )}
+        >
+          <div aria-hidden="true" className="mx-auto mb-3.5 h-1.25 w-10 rounded-sm bg-line" />
+          <Drawer.Content>
+            <Drawer.Title className="mb-1 font-display text-[21px] font-bold">{title}</Drawer.Title>
+            <Drawer.Description className="mb-3.5 text-[13.5px] text-muted">{description}</Drawer.Description>
+            {children}
+          </Drawer.Content>
+        </Drawer.Popup>
+      </Drawer.Viewport>
+    </Drawer.Portal>
   );
 }

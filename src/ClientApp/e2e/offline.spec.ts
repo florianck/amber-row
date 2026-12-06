@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { untilAutofillHasFilledTheForm } from "./autofill";
-import { chooseSpiritCategory } from "./bottles";
+import { addABottleThroughTheApi, chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
@@ -182,6 +182,24 @@ test("a page never loaded online says it is not available offline", async ({ pag
   await page.goto("/account");
 
   await expect(page.getByRole("heading", { name: "Offline nicht verfügbar" })).toBeVisible();
+});
+
+test("online, a page whose data does not arrive says so in German and loads on a second try", async ({ page }) => {
+  await registerTheFirstOwner(page);
+  await createTheFirstCabinet(page, "Zuhause");
+  const cabinetId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  const bottleId = await addABottleThroughTheApi(page, cabinetId, {
+    name: "Metaxa 12 Stars",
+    spiritCategory: "whisky",
+  });
+  await page.route(`**/api/bottles/${bottleId}`, (route) => route.abort("internetdisconnected"));
+
+  await page.goto(`/bottles/${bottleId}`);
+
+  await expect(page.getByRole("heading", { level: 1, name: "Das hat nicht geklappt" })).toBeVisible();
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metaxa 12 Stars" })).toBeVisible();
 });
 
 test("after signing out, nothing of the Owner can be read offline", async ({ page, context }) => {

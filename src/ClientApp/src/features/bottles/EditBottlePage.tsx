@@ -22,7 +22,7 @@ export function EditBottlePage({ bottleId, autofill }: { bottleId: string; autof
       <EditBottleHeader bottleId={bottleId} bottleName={bottle.name} />
       <BottleForm
         form={form}
-        pending={edit.isPending}
+        pending={edit.isPending || edit.isSuccess}
         failure={edit.error}
         withMenuSwitches
         photoUploading={false}

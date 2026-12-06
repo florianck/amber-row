@@ -6,7 +6,8 @@ export function OwnerPreviewBar({ cabinetId }: { cabinetId: string }) {
   return (
     <nav
       aria-label={t("preview.label")}
-      className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bg/95 pr-5 pl-2 backdrop-blur"
+      data-slot="owner-preview-bar"
+      className="sticky top-[env(safe-area-inset-top)] z-20 flex h-(--owner-preview-bar-height) items-center justify-between gap-3 border-b border-line bg-bg/95 pr-5 pl-2 backdrop-blur"
     >
       <Link
         to="/cabinets/$cabinetId/menu"

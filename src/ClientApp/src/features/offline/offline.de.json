@@ -3,7 +3,11 @@
   "banner": "Offline – Stand vom {{date}}",
   "notLoaded": {
     "heading": "Offline nicht verfügbar",
-    "explanation": "Diese Seite war noch nicht geladen, als du zuletzt online warst. Sobald du wieder Verbindung hast, geht es weiter.",
-    "retry": "Erneut versuchen"
-  }
+    "explanation": "Diese Seite war noch nicht geladen, als du zuletzt online warst. Sobald du wieder Verbindung hast, geht es weiter."
+  },
+  "failed": {
+    "heading": "Das hat nicht geklappt",
+    "explanation": "Die Seite ließ sich gerade nicht laden. Bei schwacher Verbindung hilft es oft, es noch einmal zu versuchen."
+  },
+  "retry": "Erneut versuchen"
 }

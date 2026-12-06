@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FormProblem, revalidateLogic, useAppForm } from "../../components/form";
 import { Ornament } from "../../components/ornament";
 import { cabinetMutations } from "./cabinetMutations";
-import { BackToCabinet } from "./lib/BackToCabinet";
+import { BackToCabinet, CabinetScreen } from "./lib/BackToCabinet";
 import { CabinetNameField, cabinetNameDefaults } from "./lib/CabinetNameField";
 import { problemMessage } from "./lib/messages";
 
@@ -29,12 +29,9 @@ export function NewCabinetPage({ occasion, account }: NewCabinetPageProps) {
       });
     },
   });
+  const leaving = create.isPending || create.isSuccess;
   return (
-    <div className="flex min-h-dvh flex-col px-5.5 pt-3 pb-10">
-      <header className="flex min-h-12 items-center justify-between">
-        {occasion === "another" ? <BackToCabinet to="/" /> : <span />}
-        {account}
-      </header>
+    <CabinetScreen back={occasion === "another" ? <BackToCabinet to="/" /> : <span />} end={account}>
       <div className="pt-4 text-center">
         <Ornament />
         <h1 className="mt-4 mb-2 font-display text-[30px]/[1.15] font-bold">{t(`newCabinet.${occasion}.heading`)}</h1>
@@ -51,11 +48,11 @@ export function NewCabinetPage({ occasion, account }: NewCabinetPageProps) {
         <CabinetNameField form={form} />
         {create.isError ? <FormProblem>{t(problemMessage(create.error))}</FormProblem> : null}
         <form.AppForm>
-          <form.SubmitButton pending={create.isPending}>
-            {create.isPending ? t("newCabinet.submitting") : t(`newCabinet.${occasion}.submit`)}
+          <form.SubmitButton pending={leaving}>
+            {leaving ? t("newCabinet.submitting") : t(`newCabinet.${occasion}.submit`)}
           </form.SubmitButton>
         </form.AppForm>
       </form>
-    </div>
+    </CabinetScreen>
   );
 }

@@ -4,9 +4,10 @@ import { orNotFound } from "../../apiClient/appError";
 import type { Menu } from "../../apiClient/generated/data-contracts";
 import { menuQueries } from "./menuQueries";
 import { bottleOnMenu } from "./lib/bottleOnMenu";
+import { cachedFirst } from "../../state/cachedFirst";
 
 export function openMenu(queryClient: QueryClient, cabinetId: string): Promise<Menu> {
-  return orNotFound(queryClient.query(menuQueries.detail(cabinetId)));
+  return orNotFound(cachedFirst(queryClient, menuQueries.detail(cabinetId)));
 }
 
 export async function openMenuBottle(queryClient: QueryClient, cabinetId: string, bottleId: string): Promise<void> {

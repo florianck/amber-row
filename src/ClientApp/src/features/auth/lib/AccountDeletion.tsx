@@ -23,6 +23,7 @@ export function AccountDeletion({ username }: { username: string }) {
       });
     },
   });
+  const leaving = deletion.isPending || deletion.isSuccess;
   return (
     <section aria-labelledby="deletion-heading" className="mt-10 rounded-card border border-danger/40 p-4">
       <h2 id="deletion-heading" className="font-display text-lg font-bold text-danger">
@@ -40,11 +41,11 @@ export function AccountDeletion({ username }: { username: string }) {
               type="submit"
               variant="danger"
               className="w-full"
-              disabled={!confirmed || deletion.isPending || connection.offline}
+              disabled={!confirmed || leaving || connection.offline}
               focusableWhenDisabled
               aria-describedby={connection.describedBy}
             >
-              {deletion.isPending ? t("account.deletion.submitting") : t("account.deletion.submit")}
+              {leaving ? t("account.deletion.submitting") : t("account.deletion.submit")}
             </Button>
           )}
         </form.Subscribe>

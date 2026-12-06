@@ -6,6 +6,7 @@ import { useConnection } from "../../../components/connection";
 import { bottleMutations } from "../bottleMutations";
 import { problemMessage } from "./messages";
 import { PhotoPicker } from "./PhotoPicker";
+import { Photo } from "../../../components/photo";
 
 export function ReplacePhoto({ bottle }: { bottle: Bottle }) {
   const { t } = useTranslation("bottles");
@@ -15,9 +16,9 @@ export function ReplacePhoto({ bottle }: { bottle: Bottle }) {
   return (
     <section aria-label={t("photo.section")} className="mt-2.5 flex flex-col gap-2.5">
       {bottle.photoUrl === null ? null : (
-        <img
+        <Photo
+          key={bottle.photoUrl}
           src={bottle.photoUrl}
-          crossOrigin="anonymous"
           alt={t("photo.ofBottle", { name: bottle.name })}
           className="h-40 w-full rounded-card bg-surface object-contain"
         />

@@ -4,12 +4,10 @@ import { expect, test, vi } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { NotLoadedOffline } from "../NotLoadedOffline";
 
-const unreachable = new TypeError("Failed to fetch");
-
 test("offline, a page that was never loaded says so instead of failing", async () => {
   onlineManager.setOnline(false);
 
-  renderWithProviders(<NotLoadedOffline error={unreachable} reset={vi.fn<() => void>()} />);
+  renderWithProviders(<NotLoadedOffline />);
 
   expect(await screen.findByRole("heading", { name: "Offline nicht verfügbar" })).toBeVisible();
   expect(
@@ -21,7 +19,7 @@ test("offline, a page that was never loaded says so instead of failing", async (
 
 test("trying again loads the page anew", async () => {
   onlineManager.setOnline(false);
-  const { person, router } = renderWithProviders(<NotLoadedOffline error={unreachable} reset={vi.fn<() => void>()} />);
+  const { person, router } = renderWithProviders(<NotLoadedOffline />);
   const invalidate = vi.spyOn(router, "invalidate");
 
   await person.click(await screen.findByRole("button", { name: "Erneut versuchen" }));
@@ -29,9 +27,18 @@ test("trying again loads the page anew", async () => {
   expect(invalidate).toHaveBeenCalledOnce();
 });
 
-test("online, a failure is shown as the error it is", async () => {
-  renderWithProviders(<NotLoadedOffline error={new Error("Kaputt")} reset={vi.fn<() => void>()} />);
+test("online, a page that failed to load says so in German and offers to try again", async () => {
+  const { person, router } = renderWithProviders(<NotLoadedOffline />);
+  const invalidate = vi.spyOn(router, "invalidate");
 
-  expect(await screen.findByText("Something went wrong!")).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Das hat nicht geklappt" })).toBeVisible();
+  expect(
+    screen.getByText(
+      "Die Seite ließ sich gerade nicht laden. Bei schwacher Verbindung hilft es oft, es noch einmal zu versuchen.",
+    ),
+  ).toBeVisible();
   expect(screen.queryByText("Offline nicht verfügbar")).not.toBeInTheDocument();
+  await person.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+
+  expect(invalidate).toHaveBeenCalledOnce();
 });

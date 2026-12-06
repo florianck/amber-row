@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
 import { Kicker } from "../../components/ornament";
+import { TopBar } from "../../components/top-bar";
 import { countryName } from "../../i18n/countries";
 import { formatNumber } from "../../i18n/numbers";
 import { BottleHero } from "./lib/BottleHero";
@@ -59,11 +60,11 @@ function useFacts(bottle: DescribedBottle): Fact[] {
 function Facts({ bottle }: { bottle: DescribedBottle }) {
   const facts = useFacts(bottle);
   return facts.length === 0 ? null : (
-    <dl className="mt-4.5 flex border-y border-line">
+    <dl className="mt-4.5 grid auto-cols-auto grid-flow-col border-y border-line">
       {facts.map((fact) => (
         <div
           key={fact.key}
-          className="flex min-w-0 flex-1 flex-col-reverse px-1 py-2.75 not-first:border-l not-first:border-line"
+          className="flex flex-col-reverse px-1 py-2.75 [overflow-wrap:anywhere] not-first:border-l not-first:border-line"
         >
           <dt className="font-sc text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{fact.label}</dt>
           <dd className="text-base font-semibold text-amber-hi">{fact.value}</dd>
@@ -111,7 +112,8 @@ export function BottleDescription({ bottle, back }: { bottle: DescribedBottle; b
   const { t } = useTranslation("bottles");
   return (
     <>
-      <BottleHero bottle={bottle} back={back} />
+      <TopBar start={back} title={bottle.name} overHero />
+      <BottleHero bottle={bottle} />
       <div className="relative -mt-10 px-5.5 text-center">
         <Kicker>
           {[t(`spiritCategory.${bottle.spiritCategory}`), bottle.style].filter((part) => part !== null).join(" · ")}
