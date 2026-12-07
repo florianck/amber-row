@@ -34,6 +34,8 @@ internal sealed record NewBottle
 
     public string? Photo { get; init; }
 
+    public int? Stock { get; init; }
+
     public BottleTexts[] Texts { get; init; } = [];
 
     public Result<BottleDraft> ToDraft()
@@ -54,6 +56,7 @@ internal sealed record NewBottle
                 VolumeInMillilitres = VolumeInMillilitres,
                 PrivateNote = PrivateNote,
                 Photo = photo,
+                Stock = Stock,
                 Texts = [.. Texts.Select(texts => texts.ToDomain())],
             };
     }

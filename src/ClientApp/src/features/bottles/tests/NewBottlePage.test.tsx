@@ -143,6 +143,7 @@ test("a complete Bottle is saved with German numbers read right, then the Bottle
       alcoholByVolume: 40.5,
       volumeInMillilitres: 1000,
       privateNote: "Geschenk von Niko",
+      stock: 1,
       photo: null,
       texts: [
         { language: "de", description: "Griechischer Brandy.", nose: "Honig", palate: "Karamell", finish: "Warm" },
@@ -181,6 +182,7 @@ test("a name and a Spirit Category are enough; empty fields are sent as nothing"
       alcoholByVolume: 47,
       volumeInMillilitres: null,
       privateNote: null,
+      stock: 1,
       photo: null,
       texts: [{ language: "de", description: null, nose: null, palate: null, finish: null }],
     },

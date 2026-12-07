@@ -26,6 +26,32 @@ public sealed class MenuEndpointTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task A_Guest_never_learns_a_Bottles_Stock()
+    {
+        await using var app = await postgres.StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var cabinet = await CreateCabinet(florian);
+        await Add(
+            florian,
+            cabinet,
+            new
+            {
+                name = "Monkey 47",
+                spiritCategory = "gin",
+                stock = 4,
+            }
+        );
+        using var guest = app.CreateBrowser();
+
+        using var response = await guest.GetAsync(Uri($"/api/menus/{cabinet}"), Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var menu = await response.Content.ReadAsStringAsync(Cancellation);
+        Assert.Contains("Monkey 47", menu, StringComparison.Ordinal);
+        Assert.DoesNotContain("stock", menu, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task An_unknown_Cabinet_has_no_Menu()
     {
         await using var app = await postgres.StartApp();

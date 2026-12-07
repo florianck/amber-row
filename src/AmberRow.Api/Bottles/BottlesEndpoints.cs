@@ -38,7 +38,8 @@ internal static class BottlesEndpoints
             .MapPatch("/bottles/{id:guid}", Edit)
             .WithName("EditBottle")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         bottles
             .MapDelete("/bottles/{id:guid}", Delete)
             .WithName("DeleteBottle")

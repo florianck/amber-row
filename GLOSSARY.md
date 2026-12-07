@@ -49,8 +49,12 @@ A free-text refinement of the Spirit Category, such as Single Malt or Bourbon. S
 _Avoid_: Subcategory, subtype
 
 **Finished** (Ausgetrunken):
-The state of a Bottle that has been emptied. It stays in the Cabinet's history but is never on the Menu.
+The state of a Bottle that has been emptied with no **Stock** left behind it. It stays in the Cabinet's history but is never on the Menu. Emptying a Bottle whose Stock is above 1 opens the next one instead (Nächste öffnen), which lowers the Stock by 1.
 _Avoid_: Deleted, archived, empty
+
+**Stock** (Bestand):
+How many identical bottles of a **Bottle**'s spirit the **Owner** has, the open one included: 4 means the open bottle plus 3 sealed spares. It is at least 1, and **Guests** never see it.
+_Avoid_: Count, quantity, inventory, Anzahl, Vorrat
 
 **Off-menu** (Nicht auf der Karte):
 A Bottle the Owner keeps out of the Menu without it being Finished.
