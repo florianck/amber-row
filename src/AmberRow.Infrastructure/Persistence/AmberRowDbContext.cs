@@ -75,8 +75,15 @@ internal sealed class AmberRowDbContext(
         base.OnModelCreating(builder);
         builder.MapOwnerAccounts();
         builder.MapInvitations();
-        builder.MapCabinets(cabinet => cabinet.Owner == SignedInOwner);
-        builder.MapBottles(bottle => bottle.Owner == SignedInOwner);
+        builder.MapCabinets(cabinet =>
+            cabinet.Members.Any(member => member.Owner == SignedInOwner)
+        );
+        builder.MapBottles(bottle =>
+            Cabinets.Any(cabinet =>
+                cabinet.Id == bottle.Cabinet
+                && cabinet.Members.Any(member => member.Owner == SignedInOwner)
+            )
+        );
         builder.MapAutofillAllowances();
         builder.MapAutofillBudgets();
     }

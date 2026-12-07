@@ -1,5 +1,7 @@
 namespace AmberRow.Domain.Auth;
 
+using AmberRow.Domain.Cabinets;
+
 public sealed class SentInvitations
 {
     public const int OpenLimit = 3;
@@ -24,7 +26,7 @@ public sealed class SentInvitations
 
     public IReadOnlyList<Invitation> Invitations => invitations;
 
-    public Result<IssuedInvitation> Send(DateTimeOffset now)
+    public Result<IssuedInvitation> Send(DateTimeOffset now, CabinetId? cabinet = null)
     {
         if (
             invitations.Count(invitation => invitation.StatusAt(now) == InvitationStatus.Open)
@@ -35,7 +37,7 @@ public sealed class SentInvitations
         }
 
         var token = InvitationToken.Generate();
-        var invitation = new Invitation(Sender, token.Hash(), now);
+        var invitation = new Invitation(Sender, token.Hash(), now, cabinet);
         invitations.Add(invitation);
         return new IssuedInvitation(invitation, token);
     }

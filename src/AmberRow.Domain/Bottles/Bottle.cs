@@ -1,6 +1,5 @@
 namespace AmberRow.Domain.Bottles;
 
-using AmberRow.Domain.Auth;
 using AmberRow.Domain.Cabinets;
 
 public sealed class Bottle
@@ -18,7 +17,6 @@ public sealed class Bottle
 
     private Bottle(
         BottleId id,
-        OwnerId owner,
         CabinetId cabinet,
         string name,
         SpiritCategory spiritCategory,
@@ -26,7 +24,6 @@ public sealed class Bottle
     )
     {
         Id = id;
-        Owner = owner;
         Cabinet = cabinet;
         Name = name;
         SpiritCategory = spiritCategory;
@@ -34,8 +31,6 @@ public sealed class Bottle
     }
 
     public BottleId Id { get; private set; }
-
-    public OwnerId Owner { get; private set; }
 
     public CabinetId Cabinet { get; private set; }
 
@@ -72,16 +67,15 @@ public sealed class Bottle
     public IReadOnlyList<BottleTexts> Texts => texts;
 
     public static Result<Bottle> Add(
-        OwnerId owner,
         CabinetId cabinet,
-        OwnerId? ownerOfCabinet,
+        bool addedByAMember,
         BottleDraft draft,
         bool photoIsStored
     )
     {
-        if (CabinetBelongsTo(owner, ownerOfCabinet).IsFailure(out var notTheOwners))
+        if (OpenedByAMember(addedByAMember).IsFailure(out var notAMember))
         {
-            return notTheOwners;
+            return notAMember;
         }
 
         if (Validated(draft).IsFailure(out var invalid, out var valid))
@@ -96,7 +90,6 @@ public sealed class Bottle
 
         var bottle = new Bottle(
             BottleId.NewRandom(),
-            owner,
             cabinet,
             valid.Name,
             valid.SpiritCategory,
@@ -116,7 +109,7 @@ public sealed class Bottle
         return bottle;
     }
 
-    public Result Change(BottleChanges changes, OwnerId? ownerOfCabinet)
+    public Result Change(BottleChanges changes, bool movedByAMemberOfTheTarget)
     {
         CheckedDraft? correction = null;
         if (changes.Draft is { } draft)
@@ -131,7 +124,7 @@ public sealed class Bottle
 
         if (
             changes.Cabinet is { } cabinet
-            && MoveTo(cabinet, ownerOfCabinet).IsFailure(out var refusedMove)
+            && MoveTo(cabinet, movedByAMemberOfTheTarget).IsFailure(out var refusedMove)
         )
         {
             return refusedMove;
@@ -149,16 +142,14 @@ public sealed class Bottle
         return Result.Success;
     }
 
-    public static Result CabinetBelongsTo(OwnerId? owner, OwnerId? ownerOfCabinet) =>
-        owner is not null && ownerOfCabinet == owner
-            ? Result.Success
-            : BottlesErrors.CabinetNotFound;
+    public static Result OpenedByAMember(bool isMember) =>
+        isMember ? Result.Success : BottlesErrors.CabinetNotFound;
 
-    public Result MoveTo(CabinetId cabinet, OwnerId? ownerOfCabinet)
+    public Result MoveTo(CabinetId cabinet, bool movedByAMemberOfTheTarget)
     {
-        if (CabinetBelongsTo(Owner, ownerOfCabinet).IsFailure(out var notTheOwners))
+        if (OpenedByAMember(movedByAMemberOfTheTarget).IsFailure(out var notAMember))
         {
-            return notTheOwners;
+            return notAMember;
         }
 
         Cabinet = cabinet;

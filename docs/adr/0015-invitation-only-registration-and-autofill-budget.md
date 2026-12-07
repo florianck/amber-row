@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, Invitation extended by Cabinet Invitations in ADR-0022
 amends: the open registration of ADR-0004 and the spend bound of ADR-0003
 ---
 

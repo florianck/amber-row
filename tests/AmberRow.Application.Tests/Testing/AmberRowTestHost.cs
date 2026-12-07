@@ -101,6 +101,11 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
             .AddScoped<IInTransactionHandler<CabinetDeleted>, RecordingHandler<CabinetDeleted>>()
+            .AddScoped<IInTransactionHandler<MembershipEnded>, RecordingHandler<MembershipEnded>>()
+            .AddScoped<
+                IInTransactionHandler<InvitationAccepted>,
+                RecordingHandler<InvitationAccepted>
+            >()
             .BuildServiceProvider(
                 new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
             );

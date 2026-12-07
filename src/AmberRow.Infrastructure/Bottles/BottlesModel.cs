@@ -19,7 +19,7 @@ internal static class BottlesModel
 
     public static void MapBottles(
         this ModelBuilder model,
-        Expression<Func<Bottle, bool>> ownedBySignedInOwner
+        Expression<Func<Bottle, bool>> inACabinetSharedWithSignedInOwner
     ) =>
         model.Entity<Bottle>(bottle =>
         {
@@ -29,11 +29,6 @@ internal static class BottlesModel
                 .Property(stored => stored.Id)
                 .HasConversion(id => id.Value, value => new BottleId(value))
                 .ValueGeneratedNever();
-            bottle
-                .Property(stored => stored.Owner)
-                .HasConversion(OwnerColumns.OwnerIdConverter)
-                .HasColumnName("owner_id");
-            bottle.HasIndex(stored => stored.Owner);
             bottle
                 .Property(stored => stored.Cabinet)
                 .HasConversion(id => id.Value, value => new CabinetId(value))
@@ -65,7 +60,7 @@ internal static class BottlesModel
                 .HasConversion(LanguageConverter())
                 .HasMaxLength(LanguageTagMaximumLength);
             bottle.OwnsMany(stored => stored.Texts, MapTexts);
-            bottle.HasQueryFilter(OwnerColumns.OwnershipFilter, ownedBySignedInOwner);
+            bottle.HasQueryFilter(OwnerColumns.MembershipFilter, inACabinetSharedWithSignedInOwner);
         });
 
     private static void MapTexts(OwnedNavigationBuilder<Bottle, BottleTexts> texts)

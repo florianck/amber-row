@@ -123,9 +123,12 @@ internal sealed class OwnerAccounts(AmberRowDbContext db, UserManager<OwnerAccou
         }
 
         await InvitationsModel.RemoveThoseLeftWithoutAnOwner(db, owner, cancellationToken);
-        db.Users.Remove(account);
         db.EnlistUntracked(deleted);
         await db.SaveChangesAsync(cancellationToken);
+        // Deleted only after the reactions to OwnerDeleted are saved, so the Owner's memberships end before their row goes.
+        await db
+            .Users.Where(stored => stored.Id == owner.Value)
+            .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Success;
     }

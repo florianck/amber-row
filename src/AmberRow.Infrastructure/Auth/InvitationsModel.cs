@@ -1,12 +1,19 @@
 namespace AmberRow.Infrastructure.Auth;
 
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 internal static class InvitationsModel
 {
     public const string Table = "invitations";
+
+    private static readonly ValueConverter<CabinetId, Guid> CabinetIdConverter = new(
+        id => id.Value,
+        value => new CabinetId(value)
+    );
 
     public static void MapInvitations(this ModelBuilder model) =>
         model.Entity<Invitation>(invitation =>
@@ -29,8 +36,14 @@ internal static class InvitationsModel
                 .Property(sent => sent.TokenHash)
                 .HasConversion(hash => hash.Value, value => new InvitationTokenHash(value))
                 .HasMaxLength(64);
+            invitation
+                .Property(sent => sent.Cabinet)
+                .HasConversion(CabinetIdConverter)
+                .HasColumnName("cabinet_id");
             invitation.HasIndex(sent => sent.TokenHash).IsUnique();
             invitation.HasIndex(sent => sent.Sender);
+            invitation.HasIndex(sent => sent.Cabinet);
+            invitation.Ignore(sent => sent.DomainEvents);
         });
 
     // The foreign keys set a deleted Owner's side of an Invitation to null, so this removes the rows that would then link nobody.

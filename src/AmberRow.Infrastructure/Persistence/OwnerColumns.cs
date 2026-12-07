@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 internal static class OwnerColumns
 {
-    public const string OwnershipFilter = "ownership";
+    public const string MembershipFilter = "membership";
 
     public static readonly ValueConverter<OwnerId, Guid> OwnerIdConverter = new(
         id => id.Value,

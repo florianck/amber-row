@@ -61,14 +61,14 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
         );
     }
 
-    public async Task<bool> IsOwnedBy(
+    public Task<bool> HasMember(
         CabinetId cabinet,
         OwnerId owner,
         CancellationToken cancellationToken
     ) =>
-        await db
-            .Database.SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM cabinets WHERE id = {cabinet.Value} AND owner_id = {owner.Value}"
+        db
+            .Database.SqlQuery<int>(
+                $"SELECT 1 AS \"Value\" FROM cabinet_members WHERE cabinet_id = {cabinet.Value} AND owner_id = {owner.Value}"
             )
             .AnyAsync(cancellationToken);
 

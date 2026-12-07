@@ -1,3 +1,7 @@
+---
+status: accepted, ownership as authorization and the membership path amended by ADR-0022
+---
+
 # Shallow resource URLs; the Menu URL carries only the Cabinet id
 
 Ownership is authorization, not addressing. So the Owner-facing API does not put the Owner in the path. `GET /api/cabinets` lists the signed-in Owner's Cabinets. Collections nest one level only, to list or create: `/api/cabinets/{id}/bottles`. Single resources live under their own globally unique id: `/api/bottles/{id}`, so moving a Bottle between Cabinets is a field change.

@@ -65,6 +65,16 @@ public static class AuthErrors
         ErrorKind.Conflict
     );
 
+    public static readonly Error InvitationWithoutCabinet = new(
+        "auth.invitation-without-cabinet",
+        ErrorKind.Invalid
+    );
+
+    public static readonly Error CabinetNotFound = new(
+        "auth.cabinet-not-found",
+        ErrorKind.NotFound
+    );
+
     public static readonly Error DeletionNotConfirmed = new(
         "auth.deletion-not-confirmed",
         ErrorKind.Invalid
