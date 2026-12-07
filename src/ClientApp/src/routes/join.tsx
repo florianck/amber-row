@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { invitationSearch } from "../features/auth/invitationSearch";
 import { JoinPage } from "../features/auth/JoinPage";
 
 export const Route = createFileRoute("/join")({
-  validateSearch: (search: Record<string, unknown>): { invitation?: string } =>
-    typeof search["invitation"] === "string" && search["invitation"] !== "" ? { invitation: search["invitation"] } : {},
+  validateSearch: invitationSearch,
   component: Join,
 });
 

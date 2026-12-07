@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { invitationSearch } from "../features/auth/invitationSearch";
 import { SignInPage } from "../features/auth/SignInPage";
 import { onlyWhenSignedOut } from "../features/auth/authGuards";
 
 export const Route = createFileRoute("/sign-in")({
-  validateSearch: (search: Record<string, unknown>): { invitation?: string } =>
-    typeof search["invitation"] === "string" && search["invitation"] !== "" ? { invitation: search["invitation"] } : {},
+  validateSearch: invitationSearch,
   beforeLoad: ({ context }) => onlyWhenSignedOut(context.queryClient),
   component: SignIn,
 });

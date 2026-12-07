@@ -40,7 +40,7 @@ test("a signed-in Owner sees who invites them into which Cabinet, joins and land
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
 });
 
-test("a signed-out visitor is offered to sign in or to create an account, both keeping the Invitation", async () => {
+test("someone signed out is offered to sign in or to create an account, both keeping the Invitation", async () => {
   server.use(authHandlers.signedOut(), authHandlers.looksUpInvitation());
   renderJoin();
 

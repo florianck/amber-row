@@ -52,7 +52,6 @@ internal sealed class Invitations(AmberRowDbContext db) : IInvitations
         where T : notnull
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        // Locking the presented Invitation lets only one of two concurrent acceptances use it.
         var presented = await db
             .Invitations.FromSql(
                 $"SELECT * FROM invitations WHERE token_hash = {token.Value} FOR UPDATE"

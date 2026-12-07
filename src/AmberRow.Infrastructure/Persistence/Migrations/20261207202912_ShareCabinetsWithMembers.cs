@@ -76,7 +76,6 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                 column: "cabinet_id"
             );
 
-            // Auth withdraws a deleted Cabinet's open Cabinet Invitations first; the used ones keep their row without the Cabinet.
             migrationBuilder.AddForeignKey(
                 name: "fk_invitations_cabinets_cabinet_id",
                 table: "invitations",
@@ -113,7 +112,6 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                 nullable: true
             );
 
-            // A shared Cabinet goes back to a single Owner: the Member whose id sorts first.
             migrationBuilder.Sql(
                 """
                 UPDATE cabinets SET owner_id = (

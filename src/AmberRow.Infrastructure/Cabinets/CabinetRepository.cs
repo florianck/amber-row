@@ -49,7 +49,6 @@ internal sealed class CabinetRepository(AmberRowDbContext db) : ICabinetReposito
         CancellationToken cancellationToken
     )
     {
-        // Locking in id order lets concurrent account deletions wait for each other instead of deadlocking.
         await db.Database.ExecuteSqlAsync(
             $"""
             SELECT 1 FROM cabinets
@@ -65,7 +64,6 @@ internal sealed class CabinetRepository(AmberRowDbContext db) : ICabinetReposito
             .ToListAsync(cancellationToken);
     }
 
-    // Membership changes lock the Cabinet's row, so concurrent ones see each other's result and the last Member is never removed.
     private Task<int> Lock(CabinetId id, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM cabinets WHERE id = {id.Value} FOR UPDATE",
