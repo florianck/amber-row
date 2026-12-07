@@ -13,6 +13,7 @@ public sealed class Bottle
     public const int MaximumAgeInYears = 100;
     public const decimal MaximumAlcoholByVolume = 100;
     public const int MaximumVolumeInMillilitres = 10_000;
+    public const int MaximumStock = 99;
 
     private readonly List<BottleTexts> texts = [];
 
@@ -60,6 +61,8 @@ public sealed class Bottle
     public string? PrivateNote { get; private set; }
 
     public PhotoKey? Photo { get; private set; }
+
+    public int Stock { get; private set; } = 1;
 
     public bool IsOffMenu { get; private set; }
 
@@ -129,6 +132,23 @@ public sealed class Bottle
             correction = valid;
         }
 
+        var stock = correction is null ? Stock : correction.Stock;
+        if (changes.OpenNext)
+        {
+            if (stock == 1)
+            {
+                return BottlesErrors.NoNextBottle;
+            }
+
+            stock--;
+        }
+
+        var finished = changes.Finished ?? IsFinished;
+        if (finished && stock > 1)
+        {
+            return BottlesErrors.NextBottleLeft;
+        }
+
         if (
             changes.Cabinet is { } cabinet
             && MoveTo(cabinet, ownerOfCabinet).IsFailure(out var refusedMove)
@@ -144,8 +164,9 @@ public sealed class Bottle
             Take(correction);
         }
 
+        Stock = stock;
         IsOffMenu = changes.OffMenu ?? IsOffMenu;
-        IsFinished = changes.Finished ?? IsFinished;
+        IsFinished = finished;
         return Result.Success;
     }
 
@@ -194,6 +215,7 @@ public sealed class Bottle
         AlcoholByVolume = valid.Draft.AlcoholByVolume;
         VolumeInMillilitres = valid.Draft.VolumeInMillilitres;
         PrivateNote = Typed.Text(valid.Draft.PrivateNote);
+        Stock = valid.Stock;
         foreach (var entry in valid.Texts)
         {
             if (texts.Find(existing => existing.Language == entry.Language) is { } existing)
@@ -237,6 +259,8 @@ public sealed class Bottle
         public string Name => Draft.Name.Trim();
 
         public SpiritCategory SpiritCategory => Draft.SpiritCategory.GetValueOrDefault();
+
+        public int Stock => Draft.Stock ?? 1;
     }
 
     private static Error? Problem(BottleDraft draft) =>
@@ -257,6 +281,7 @@ public sealed class Bottle
                 BottlesErrors.VolumeInvalid
             ),
             TooLong(draft.PrivateNote, PrivateNoteMaximumLength, BottlesErrors.NoteTooLong),
+            OutOfRange(draft.Stock, MaximumStock, BottlesErrors.StockInvalid),
         }.FirstOrDefault(problem => problem is not null);
 
     private static Error? NameProblem(string? name) =>

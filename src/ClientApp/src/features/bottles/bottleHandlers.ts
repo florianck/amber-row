@@ -15,6 +15,7 @@ export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
     alcoholByVolume: 40,
     volumeInMillilitres: 700,
     privateNote: "Geschenk von Niko, Athen 2025.",
+    stock: 1,
     offMenu: false,
     finished: false,
     onMenu: true,

@@ -30,6 +30,8 @@ public sealed record BottleDetails
 
     public string? PrivateNote { get; init; }
 
+    public required int Stock { get; init; }
+
     public required bool OffMenu { get; init; }
 
     public required bool Finished { get; init; }
@@ -57,6 +59,7 @@ public sealed record BottleDetails
             AlcoholByVolume = bottle.AlcoholByVolume,
             VolumeInMillilitres = bottle.VolumeInMillilitres,
             PrivateNote = bottle.PrivateNote,
+            Stock = bottle.Stock,
             OffMenu = bottle.IsOffMenu,
             Finished = bottle.IsFinished,
             Photo = bottle.Photo,

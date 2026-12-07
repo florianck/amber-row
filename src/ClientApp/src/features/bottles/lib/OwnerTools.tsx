@@ -41,6 +41,7 @@ export function OwnerTools({ bottle, menuPage }: { bottle: Bottle; menuPage: Men
           {t("page.privateNote")}
         </h2>
         <p className="text-[14.5px] whitespace-pre-line">{bottle.privateNote ?? t("page.noPrivateNote")}</p>
+        <p className="mt-1.5 text-[14.5px]">{t("page.stock", { count: bottle.stock })}</p>
       </section>
       <div className="mx-5 mt-3.5 grid grid-cols-2 gap-2.5">
         <menuPage.Button connection={connection} />

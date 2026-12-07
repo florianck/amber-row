@@ -132,6 +132,25 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_Menu_Page_is_the_same_whatever_the_Stock()
+    {
+        var single = await Add(Metaxa);
+        var stocked = await Add(Metaxa with { Stock = 47 });
+
+        var printedSingle = (
+            await Print(menus => menus.PrintMenuPage(single, Cancellation))
+        ).Succeeded();
+        var printedStocked = (
+            await Print(menus => menus.PrintMenuPage(stocked, Cancellation))
+        ).Succeeded();
+
+        Assert.Equal(
+            Pages(printedSingle).Select(page => (page.Heading, page.Text, page.Photos)),
+            Pages(printedStocked).Select(page => (page.Heading, page.Text, page.Photos))
+        );
+    }
+
+    [Fact]
     public async Task A_photo_that_cannot_be_drawn_leaves_the_Menu_Page_without_a_photo()
     {
         var bottle = await Add(
