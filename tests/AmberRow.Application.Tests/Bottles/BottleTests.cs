@@ -166,6 +166,25 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
         );
     }
 
+    [Fact]
+    public async Task Texts_come_in_the_Source_Language_first_then_the_others_by_language()
+    {
+        var added = (
+            await Add(
+                Home,
+                Metaxa with
+                {
+                    Texts = [Texts("fr", nose: "Miel"), Texts("de"), Texts("en", nose: "Honey")],
+                }
+            )
+        ).Succeeded();
+
+        Assert.Equal(
+            [Texts("de"), Texts("en", nose: "Honey"), Texts("fr", nose: "Miel")],
+            (await Find(added.Id)).Succeeded().Texts
+        );
+    }
+
     public static TheoryData<BottleDraft, Error> Refusals =>
         new()
         {
