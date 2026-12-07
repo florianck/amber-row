@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Worked on only in Claude Code cloud sessions: `gh` is search-only; every other GitHub operation uses the GitHub MCP tools (`mcp__github__*`).
+Worked on only in Claude Code cloud sessions: every GitHub operation (issues, PRs, checks, merge) is a `gh api` REST call, see `docs/agents/issue-tracker.md`.
 
 ## Read first
 
