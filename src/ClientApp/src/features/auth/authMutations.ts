@@ -4,6 +4,7 @@ import { callApi } from "../../apiClient/appError";
 import type { Credentials, OwnerRegistration, PasswordReset } from "../../apiClient/generated/data-contracts";
 import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
 import { offlineCache } from "../../state/offlineCache";
+import { cabinetQueries } from "../cabinets/cabinetQueries";
 import { authQueries } from "./authQueries";
 
 async function forgetThePreviousOwner(): Promise<void> {
@@ -41,6 +42,21 @@ export const authMutations = {
       mutationFn: () => callApi(authApi.createInvitation()),
       onSuccess: () => queryClient.invalidateQueries(authQueries.invitations()),
       gcTime: forgetTheSecretOnceItsScreenIsGone,
+    }),
+  createCabinetInvitation: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: (cabinetId: string) => callApi(authApi.createInvitation({ cabinetId })),
+      onSuccess: () => queryClient.invalidateQueries(authQueries.invitations()),
+      gcTime: forgetTheSecretOnceItsScreenIsGone,
+    }),
+  acceptInvitation: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: (invitationToken: string) => callApi(authApi.acceptInvitation({ invitationToken })),
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() }),
+          queryClient.invalidateQueries(authQueries.receivedInvitations()),
+        ]),
     }),
   withdrawInvitation: (queryClient: QueryClient) =>
     mutationOptions({

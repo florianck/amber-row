@@ -11,6 +11,8 @@ export function cabinetToOpen(cabinets: readonly Cabinet[]): Cabinet | undefined
   return cabinets.find((cabinet) => cabinet.id === lastOpened) ?? cabinets[0];
 }
 
-export function forgetOpenedCabinet(): void {
-  localStorage.removeItem(storageKey);
+export function forgetOpenedCabinet(id?: string): void {
+  if (id === undefined || localStorage.getItem(storageKey) === id) {
+    localStorage.removeItem(storageKey);
+  }
 }

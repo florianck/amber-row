@@ -1,7 +1,8 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { cabinetsApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
-import type { Bottle } from "../../apiClient/generated/data-contracts";
+import type { Bottle, Member } from "../../apiClient/generated/data-contracts";
+import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
 import { bottleQueries } from "../bottles/bottleQueries";
 import { menuQueries } from "../menus/menuQueries";
 import { cabinetQueries } from "./cabinetQueries";
@@ -9,6 +10,11 @@ import { cabinetQueries } from "./cabinetQueries";
 interface Renaming {
   id: string;
   name: string;
+}
+
+interface EndingMembership {
+  cabinetId: string;
+  member: Member;
 }
 
 export const cabinetMutations = {
@@ -37,6 +43,23 @@ export const cabinetMutations = {
       onSuccess: async (_deleted, id) => {
         forgetCabinet(queryClient, id);
         await queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() });
+      },
+    }),
+  endMembership: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: ({ cabinetId, member }: EndingMembership) =>
+        callApi(cabinetsApi.endCabinetMembership(cabinetId, member.ownerId)),
+      onSuccess: async (_ended, { cabinetId, member }) => {
+        if (!member.isYou) {
+          await queryClient.invalidateQueries({ queryKey: cabinetQueries.members(cabinetId).queryKey });
+          return;
+        }
+        forgetCabinet(queryClient, cabinetId);
+        forgetOpenedCabinet(cabinetId);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: cabinetQueries.all }),
+          queryClient.invalidateQueries({ queryKey: bottleQueries.all }),
+        ]);
       },
     }),
 };

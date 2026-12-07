@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 import type {
   CreatedInvitation,
   Invitation,
+  InvitationLookup,
   NewRecoveryCode,
   Owner,
   ReceivedInvitation,
@@ -22,8 +23,14 @@ export function anInvitation(overrides: Partial<Invitation> = {}): Invitation {
     status: "open",
     expiresAt: "2026-12-06T19:00:00Z",
     accepter: null,
+    cabinetId: null,
+    cabinetName: null,
     ...overrides,
   };
+}
+
+export function anInvitationLookup(overrides: Partial<InvitationLookup> = {}): InvitationLookup {
+  return { sender: "anna", cabinetName: "Büro", status: "open", ...overrides };
 }
 
 export function aReceivedInvitation(overrides: Partial<ReceivedInvitation> = {}): ReceivedInvitation {
@@ -62,6 +69,13 @@ export const authHandlers = {
     http.post("*/api/auth/invitations", () => HttpResponse.json(invitation, { status: 201 })),
   refusesInvitation: (code = "auth.invitation-limit-reached") =>
     http.post("*/api/auth/invitations", () => problem(409, code)),
+  looksUpInvitation: (lookup: InvitationLookup = anInvitationLookup()) =>
+    http.post("*/api/auth/invitations/lookup", () => HttpResponse.json(lookup)),
+  refusesLookup: (code = "auth.invitation-unknown") =>
+    http.post("*/api/auth/invitations/lookup", () => problem(403, code)),
+  acceptsInvitation: (cabinetId: string) =>
+    http.post("*/api/auth/invitations/acceptance", () => HttpResponse.json({ cabinetId })),
+  refusesAcceptance: (code: string) => http.post("*/api/auth/invitations/acceptance", () => problem(403, code)),
   withdrawsInvitation: () => http.delete("*/api/auth/invitations/:id", () => new HttpResponse(null, { status: 204 })),
   refusesWithdrawal: (code = "auth.invitation-not-open") =>
     http.delete("*/api/auth/invitations/:id", () => problem(409, code)),

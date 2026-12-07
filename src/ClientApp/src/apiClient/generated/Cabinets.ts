@@ -13,6 +13,7 @@
 import type {
   Cabinet,
   CabinetRename,
+  Member,
   NewCabinet,
   ProblemDetails,
 } from "./data-contracts";
@@ -99,6 +100,37 @@ export class Cabinets<SecurityDataType = unknown> {
   deleteCabinet = (id: string, params: RequestParams = {}) =>
     this.http.request<void, ProblemDetails>({
       path: `/api/cabinets/${id}`,
+      method: "DELETE",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Cabinets
+   * @name ListCabinetMembers
+   * @request GET:/api/cabinets/{id}/members
+   */
+  listCabinetMembers = (id: string, params: RequestParams = {}) =>
+    this.http.request<Member[], ProblemDetails>({
+      path: `/api/cabinets/${id}/members`,
+      method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Cabinets
+   * @name EndCabinetMembership
+   * @request DELETE:/api/cabinets/{id}/members/{ownerId}
+   */
+  endCabinetMembership = (
+    id: string,
+    ownerId: string,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/cabinets/${id}/members/${ownerId}`,
       method: "DELETE",
       ...params,
     });

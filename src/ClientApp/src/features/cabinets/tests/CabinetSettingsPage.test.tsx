@@ -1,19 +1,25 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, delay, http } from "msw";
 import { expect, test } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { CabinetSettingsPage } from "../CabinetSettingsPage";
-import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
+import type { Member } from "../../../apiClient/generated/data-contracts";
+import { aCabinet, aMember, cabinetHandlers } from "../cabinetHandlers";
 import { cabinetQueries } from "../cabinetQueries";
 
 const office = aCabinet({ id: "c2", name: "Büro" });
 
-function renderSettings(bottleCount = 3) {
-  server.use(cabinetHandlers.detail(office));
-  return renderWithProviders(<CabinetSettingsPage cabinetId="c2" bottleCount={bottleCount} />, {
-    path: "/cabinets/c2/settings",
-  });
+const florian = aMember({ ownerId: "o1", username: "florian", isYou: true });
+const anna = aMember({ ownerId: "o2", username: "anna", isYou: false });
+const ben = aMember({ ownerId: "o3", username: "ben", isYou: false });
+
+function renderSettings(bottleCount = 3, members: Member[] = [florian]) {
+  server.use(cabinetHandlers.detail(office), cabinetHandlers.members("c2", members));
+  return renderWithProviders(
+    <CabinetSettingsPage cabinetId="c2" bottleCount={bottleCount} invitations={<p>Einladungen</p>} />,
+    { path: "/cabinets/c2/settings" },
+  );
 }
 
 test("the settings show the Cabinet's name ready to change, and lead back to the Cabinet", async () => {
@@ -170,4 +176,79 @@ test("a deletion the server refuses is explained", async () => {
   await person.click(screen.getByRole("button", { name: "Endgültig löschen" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Diesen Barschrank gibt es nicht mehr.");
+});
+
+test("a Cabinet nobody shares lists the Owner as its only Member, marked as them, with no way to leave", async () => {
+  renderSettings();
+
+  const members = await screen.findByRole("region", { name: "Mitglieder" });
+  expect(await within(members).findByRole("listitem")).toHaveTextContent("florian du");
+  expect(within(members).getByText("Einladungen")).toBeVisible();
+  expect(within(members).queryByRole("button", { name: "Barschrank verlassen" })).not.toBeInTheDocument();
+  expect(within(members).queryByRole("button", { name: /entfernen/iu })).not.toBeInTheDocument();
+});
+
+test("a shared Cabinet lists every Member, and its deletion names the others", async () => {
+  renderSettings(2, [anna, florian, ben]);
+
+  const members = await screen.findByRole("region", { name: "Mitglieder" });
+  await waitFor(() => {
+    expect(
+      within(members)
+        .getAllByRole("listitem")
+        .map((member) => member.textContent),
+    ).toEqual(["annaEntfernen", "florian du", "benEntfernen"]);
+  });
+  expect(screen.getByRole("region", { name: "Barschrank löschen" })).toHaveTextContent(
+    "Löscht „Büro“ mit allen 2 Flaschen, auch für anna und ben.",
+  );
+});
+
+test("a Member removes another after confirming", async () => {
+  let ended = 0;
+  server.use(
+    http.delete("*/api/cabinets/c2/members/o2", () => {
+      ended += 1;
+      server.use(cabinetHandlers.members("c2", [florian]));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const { person } = renderSettings(3, [anna, florian]);
+
+  await person.click(await screen.findByRole("button", { name: "anna entfernen" }));
+  const sheet = await screen.findByRole("dialog", { name: "anna entfernen?" });
+  expect(sheet).toHaveTextContent("anna sieht „Büro“ danach nicht mehr. Alle Flaschen bleiben im Barschrank.");
+  await person.click(within(sheet).getByRole("button", { name: "Entfernen" }));
+
+  await waitFor(() => {
+    expect(screen.queryByText("anna")).not.toBeInTheDocument();
+  });
+  expect(ended).toBe(1);
+});
+
+test("a Member leaves a shared Cabinet after confirming and is sent on", async () => {
+  server.use(cabinetHandlers.endsMembership("c2", "o1"));
+  const { person, router } = renderSettings(3, [anna, florian]);
+
+  await person.click(await screen.findByRole("button", { name: "Barschrank verlassen" }));
+  const sheet = await screen.findByRole("dialog", { name: "Barschrank verlassen?" });
+  expect(sheet).toHaveTextContent("„Büro“ bleibt mit allen Flaschen bei anna.");
+  await person.click(within(sheet).getByRole("button", { name: "Verlassen" }));
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/");
+  });
+});
+
+test("ending a membership the server refuses is explained", async () => {
+  server.use(cabinetHandlers.refusesEndingMembership("c2", "o1", "cabinets.last-member"));
+  const { person } = renderSettings(3, [anna, florian]);
+
+  await person.click(await screen.findByRole("button", { name: "Barschrank verlassen" }));
+  const sheet = await screen.findByRole("dialog", { name: "Barschrank verlassen?" });
+  await person.click(within(sheet).getByRole("button", { name: "Verlassen" }));
+
+  expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+    "Du bist das letzte Mitglied. Lösch den Barschrank stattdessen.",
+  );
 });

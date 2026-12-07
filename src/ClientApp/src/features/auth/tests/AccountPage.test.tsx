@@ -198,7 +198,7 @@ test("deleting the account explains what goes and waits for the typed username",
   expect(await screen.findByRole("heading", { name: "Konto löschen" })).toBeVisible();
   expect(
     screen.getByText(
-      "Löscht dein Konto mit allen Barschränken, Flaschen und offenen Einladungen, sofort und endgültig. Tippe zur Bestätigung deinen Benutzernamen ein.",
+      "Löscht dein Konto mit deinen offenen Einladungen und den Barschränken, in denen sonst niemand Mitglied ist, samt Flaschen, sofort und endgültig. Geteilte Barschränke bleiben mit allen Flaschen bei ihren anderen Mitgliedern. Tippe zur Bestätigung deinen Benutzernamen ein.",
     ),
   ).toBeVisible();
   const confirm = screen.getByLabelText("Benutzername zur Bestätigung");
