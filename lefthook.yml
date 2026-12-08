@@ -30,7 +30,7 @@ pre-commit:
       run: npx biome format --no-errors-on-unmatched {staged_files}
 
     - name: markdown format
-      glob: "**/*.md"
+      glob: "*.md"
       run: src/ClientApp/node_modules/.bin/prettier --check {staged_files}
 
     - name: frontend lint
