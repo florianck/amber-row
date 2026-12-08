@@ -36,18 +36,29 @@ export async function openTheAccountPage(page: Page) {
   await expect(page.getByRole("heading", { name: "Konto löschen" })).toBeVisible();
 }
 
+function createAnInvitation(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const response = await fetch("/api/auth/invitations", { method: "POST" });
+    const created: unknown = await response.json();
+    return typeof created === "object" && created !== null && "token" in created ? String(created.token) : "";
+  });
+}
+
 export async function newOwnerInvitedBy(page: Page, browser: Browser, username: string): Promise<Page> {
-  const back = page.url();
-  await openTheAccountPage(page);
-  await page.getByRole("button", { name: "Einladung erstellen" }).click();
-  const link = (await page.getByText(/\/sign-up\?invitation=/u).textContent()) ?? "";
-  await page.goto(back);
+  const invitationToken = await createAnInvitation(page);
   const friend = await (await browser.newContext()).newPage();
-  await friend.goto(link);
-  await friend.getByLabel("Benutzername").fill(username);
-  await friend.getByLabel("Passwort", { exact: true }).fill(password);
-  await friend.getByRole("button", { name: "Konto erstellen" }).click();
-  await keepTheRecoveryCode(friend);
+  await friend.goto("/");
+  await friend.evaluate(
+    async (registration) => {
+      await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(registration),
+      });
+    },
+    { invitationToken, username, password },
+  );
+  await friend.goto("/");
   await expect(friend.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
   return friend;
 }

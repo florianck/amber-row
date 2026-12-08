@@ -16,17 +16,7 @@ test.beforeEach(async () => {
   await removeEveryOwner();
 });
 
-test("an Owner sees themselves as the only Member of a Cabinet nobody shares", async ({ page }) => {
-  await registerTheFirstOwner(page);
-  await createTheFirstCabinet(page, "Zuhause");
-
-  await openSettingsOf(page, "Zuhause");
-
-  await expect(membersOn(page)).toHaveText(["florian du"]);
-  await expect(page.getByRole("button", { name: "Barschrank verlassen" })).toHaveCount(0);
-});
-
-test("a signed-in Owner joins through a Cabinet Invitation, and both Members share the Cabinet", async ({
+test("an Owner alone in a Cabinet invites a signed-in Owner, who joins once and shares the Cabinet; a withdrawn link says so", async ({
   page,
   browser,
 }) => {
@@ -34,6 +24,8 @@ test("a signed-in Owner joins through a Cabinet Invitation, and both Members sha
   await createTheFirstCabinet(page, "Zuhause");
   const anna = await newOwnerInvitedBy(page, browser, "anna");
   await openSettingsOf(page, "Zuhause");
+  await expect(membersOn(page)).toHaveText(["florian du"]);
+  await expect(page.getByRole("button", { name: "Barschrank verlassen" })).toHaveCount(0);
 
   const link = await createACabinetInvitation(page);
   await expect(page.getByRole("region", { name: "Einladungslinks" }).getByRole("listitem")).toHaveCount(1);
@@ -55,6 +47,14 @@ test("a signed-in Owner joins through a Cabinet Invitation, and both Members sha
 
   await anna.goto(link);
   await expect(anna.getByText("Diese Einladung wurde schon benutzt. Bitte frag nach einer neuen.")).toBeVisible();
+
+  await page.goto("/");
+  await openSettingsOf(page, "Zuhause");
+  const withdrawn = await createACabinetInvitation(page);
+  await page.getByRole("region", { name: "Einladungslinks" }).getByRole("button", { name: "Zurückziehen" }).click();
+  await expect(page.getByRole("region", { name: "Einladungslinks" }).getByRole("listitem")).toHaveCount(0);
+  await anna.goto(withdrawn);
+  await expect(anna.getByText("Diese Einladung wurde zurückgezogen. Bitte frag nach einer neuen.")).toBeVisible();
 });
 
 test("a signed-out Owner signs in from the join page and joins", async ({ page, browser }) => {
@@ -74,20 +74,6 @@ test("a signed-out Owner signs in from the join page and joins", async ({ page, 
   await anna.getByRole("button", { name: "Beitreten" }).click();
 
   await expect(anna.getByRole("heading", { level: 1, name: "Zuhause", exact: true })).toBeVisible();
-});
-
-test("a withdrawn Cabinet Invitation says so", async ({ page, browser }) => {
-  await registerTheFirstOwner(page);
-  await createTheFirstCabinet(page, "Zuhause");
-  await openSettingsOf(page, "Zuhause");
-  const link = await createACabinetInvitation(page);
-
-  await page.getByRole("region", { name: "Einladungslinks" }).getByRole("button", { name: "Zurückziehen" }).click();
-  await expect(page.getByRole("region", { name: "Einladungslinks" }).getByRole("listitem")).toHaveCount(0);
-
-  const friend = await (await browser.newContext()).newPage();
-  await friend.goto(link);
-  await expect(friend.getByText("Diese Einladung wurde zurückgezogen. Bitte frag nach einer neuen.")).toBeVisible();
 });
 
 test("someone without an account registers through a Cabinet Invitation and lands in the shared Cabinet", async ({
