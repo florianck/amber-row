@@ -1,6 +1,7 @@
 namespace AmberRow.Application.Cabinets;
 
 using AmberRow.Domain;
+using AmberRow.Domain.Auth;
 using AmberRow.Domain.Cabinets;
 
 public sealed class Cabinets(
@@ -15,9 +16,11 @@ public sealed class Cabinets(
         CancellationToken cancellationToken
     )
     {
-        var owner = currentOwner.Id
-            ?? throw new InvalidOperationException("Only a signed-in Owner creates a Cabinet.");
-        if (Cabinet.Create(owner, cabinet.Name).IsFailure(out var invalid, out var created))
+        if (
+            Cabinet
+                .Create(SignedInOwner(), cabinet.Name)
+                .IsFailure(out var invalid, out var created)
+        )
         {
             return invalid;
         }
@@ -54,7 +57,11 @@ public sealed class Cabinets(
             return CabinetsErrors.NotFound;
         }
 
-        cabinet.Delete();
+        if (cabinet.Delete(SignedInOwner()).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
         cabinets.Remove(cabinet);
         await unitOfWork.SaveChanges(cancellationToken);
         return Result.Success;
@@ -67,4 +74,44 @@ public sealed class Cabinets(
         CabinetId id,
         CancellationToken cancellationToken
     ) => await reader.Find(id, cancellationToken) is { } found ? found : CabinetsErrors.NotFound;
+
+    public async Task<Result<MemberSummary[]>> Members(
+        CabinetId id,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await reader.Members(id, cancellationToken) is not { } members)
+        {
+            return CabinetsErrors.NotFound;
+        }
+
+        var you = SignedInOwner();
+        MemberSummary[] listed =
+        [
+            .. members.Select(member => new MemberSummary(
+                member.Owner,
+                member.Username,
+                member.Owner == you
+            )),
+        ];
+        return listed;
+    }
+
+    public Task<Result> EndMembership(
+        CabinetId id,
+        OwnerId member,
+        CancellationToken cancellationToken
+    )
+    {
+        var endedBy = SignedInOwner();
+        return cabinets.ChangeMembership(
+            id,
+            cabinet => cabinet?.EndMembership(endedBy, member) ?? CabinetsErrors.NotFound,
+            cancellationToken
+        );
+    }
+
+    private OwnerId SignedInOwner() =>
+        currentOwner.Id
+        ?? throw new InvalidOperationException("Only a signed-in Owner works with Cabinets.");
 }

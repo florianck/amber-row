@@ -24,6 +24,11 @@ export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
 export type FieldSource = "label" | "model-knowledge";
 
+export interface AcceptedInvitation {
+  /** @format uuid */
+  cabinetId: string;
+}
+
 export interface AccountDeletion {
   username: string;
 }
@@ -132,6 +137,23 @@ export interface Invitation {
   /** @format date-time */
   expiresAt: string;
   accepter: null | string;
+  /** @format uuid */
+  cabinetId: null | string;
+  cabinetName: null | string;
+}
+
+export interface InvitationAcceptance {
+  invitationToken: string;
+}
+
+export interface InvitationLookup {
+  sender: null | string;
+  cabinetName: null | string;
+  status: InvitationStatus;
+}
+
+export interface InvitationPresentation {
+  invitationToken: string;
 }
 
 export interface ListedBottle {
@@ -148,6 +170,13 @@ export interface ListedBottle {
   finished: boolean;
   onMenu: boolean;
   photoUrl: null | string;
+}
+
+export interface Member {
+  /** @format uuid */
+  ownerId: string;
+  username: string;
+  isYou: boolean;
 }
 
 export interface Menu {

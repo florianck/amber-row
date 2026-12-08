@@ -1,13 +1,22 @@
 namespace AmberRow.Domain.Auth;
 
-public sealed class Invitation
+using AmberRow.Domain.Auth.Events;
+using AmberRow.Domain.Cabinets;
+
+public sealed class Invitation : IHasDomainEvents
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
-    internal Invitation(OwnerId sender, InvitationTokenHash tokenHash, DateTimeOffset sentAt)
+    internal Invitation(
+        OwnerId sender,
+        InvitationTokenHash tokenHash,
+        DateTimeOffset sentAt,
+        CabinetId? cabinet
+    )
     {
         Id = new InvitationId(Guid.NewGuid());
         Sender = sender;
+        Cabinet = cabinet;
         TokenHash = tokenHash;
         SentAt = sentAt;
         ExpiresAt = sentAt + Lifetime;
@@ -18,6 +27,8 @@ public sealed class Invitation
     public InvitationId Id { get; private set; }
 
     public OwnerId? Sender { get; private set; }
+
+    public CabinetId? Cabinet { get; private set; }
 
     public InvitationTokenHash TokenHash { get; private set; } = new("");
 
@@ -30,6 +41,8 @@ public sealed class Invitation
     public DateTimeOffset? AcceptedAt { get; private set; }
 
     public OwnerId? Accepter { get; private set; }
+
+    public DomainEvents DomainEvents { get; } = new();
 
     public InvitationStatus StatusAt(DateTimeOffset now) =>
         (AcceptedAt, WithdrawnAt) switch
@@ -50,9 +63,32 @@ public sealed class Invitation
             return refused;
         }
 
-        Accepter = accepter;
-        AcceptedAt = now;
+        MarkAccepted(accepter, now);
         return Result.Success;
+    }
+
+    public Result<CabinetId> AcceptIntoCabinet(OwnerId accepter, DateTimeOffset now)
+    {
+        if (Refusal(StatusAt(now)) is { } refused)
+        {
+            return refused;
+        }
+
+        if (Cabinet is not { } cabinet)
+        {
+            return AuthErrors.InvitationWithoutCabinet;
+        }
+
+        MarkAccepted(accepter, now);
+        return cabinet;
+    }
+
+    public void WithdrawIfInto(CabinetId cabinet, DateTimeOffset now)
+    {
+        if (Cabinet == cabinet && StatusAt(now) == InvitationStatus.Open)
+        {
+            WithdrawnAt = now;
+        }
     }
 
     internal Result Withdraw(DateTimeOffset now)
@@ -64,6 +100,13 @@ public sealed class Invitation
 
         WithdrawnAt = now;
         return Result.Success;
+    }
+
+    private void MarkAccepted(OwnerId accepter, DateTimeOffset now)
+    {
+        Accepter = accepter;
+        AcceptedAt = now;
+        DomainEvents.Raise(new InvitationAccepted(Id, Sender, accepter, Cabinet));
     }
 
     private static Error? Refusal(InvitationStatus status) =>

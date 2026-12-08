@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="PdfPig" />
     <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AmberRow.Infrastructure/AmberRow.Infrastructure.csproj" />

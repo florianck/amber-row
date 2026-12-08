@@ -7,7 +7,7 @@ Amber Row lets people manage the spirits in their home bar and show them to gues
 ### People
 
 **Owner** (Besitzer):
-A person with an account who manages one or more Cabinets.
+A person with an account.
 _Avoid_: User, admin, host
 
 **Operator** (Betreiber):
@@ -15,8 +15,12 @@ The person who runs Amber Row and pays for Claude. Inside the app the Operator i
 _Avoid_: Admin, host
 
 **Invitation** (Einladung):
-A single-use, time-limited link with which an **Owner** lets one person become an **Owner**. Nobody can become an Owner without one.
+A single-use, time-limited link with which an **Owner** lets one person become an **Owner**. Nobody can become an Owner without one. A **Cabinet Invitation** is one kind of Invitation.
 _Avoid_: Invite code, referral, sign-up code
+
+**Cabinet Invitation** (Barschrank-Einladung):
+An **Invitation** that also makes whoever accepts it a **Member** of one **Cabinet**. An existing Owner can accept one too.
+_Avoid_: Share link, join code
 
 **Bootstrap Code** (Einrichtungscode):
 A secret from the configuration with which the **Operator** registers the first **Owner**. It works only while no Owner exists.
@@ -27,14 +31,18 @@ A code shown to an **Owner** exactly once, at registration, with which they rese
 _Avoid_: Backup code, reset token
 
 **Guest** (Gast):
-Someone browsing an Owner's Menu without an account. Guests only look; they never act.
+Someone browsing a Cabinet's Menu without an account. Guests only look; they never act.
 _Avoid_: Visitor, customer
 
 ### Collection
 
 **Cabinet** (Barschrank):
-A collection of Bottles kept in one place, belonging to one Owner, such as the bar at home or in the office.
+A collection of Bottles kept in one place, shared by one or more **Members**, such as the bar at home, in the office or of a whisky club.
 _Avoid_: Bar, collection, inventory, Schrank
+
+**Member** (Mitglied):
+An **Owner** who shares a **Cabinet**. Every Member of a Cabinet has the same rights in it, and a Cabinet always has at least one.
+_Avoid_: Co-owner, collaborator, participant, user
 
 **Bottle** (Flasche):
 One bottle in a Cabinet, together with everything that describes the spirit inside it. Further unopened bottles of the same spirit are counted by its **Stock**.

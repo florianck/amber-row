@@ -5,14 +5,14 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 ## Product
 
 - Amber Row lets people manage their private home bar. The owner starts with about 20 bottles of spirits (whisky, but also brandies such as Metaxa).
-- Anyone with an Invitation from an existing Owner can create an account; there is no open registration (ADR-0015). Expect around 10 accounts. An account can manage **several cabinets** (e.g. home and office); each account sees and edits only its own cabinets (decided 2026-11-29).
+- Anyone with an Invitation from an existing Owner can create an account; there is no open registration (ADR-0015). Expect around 10 accounts. An account can manage **several cabinets** (e.g. home and office); each account sees and edits only its own cabinets (decided 2026-11-29). _Superseded 2026-12-07: a Cabinet is shared by its Members, who all see and edit it ([ADR-0022](adr/0022-cabinets-shared-by-members.md))._
 - Spirits only. No wine for now; wine may come later, so don't paint the domain into a whisky-only corner, but don't build for wine either.
 - Every bottle gets its own beautiful page: what it is, and a photo of the bottle.
 - When guests come, the owner lets them browse a **digital menu** of a cabinet, e.g. via a QR code on their own phone. It is purely for showing off ("look what I've got"): no ordering, no guest interaction (decided 2026-11-29).
 - The owner can generate a **printed menu** (PDF) with one simple action: A5 portrait, one bottle per page with photo, plus a cover page with the cabinet's name and QR code. When a bottle is added, the owner can print **just that one page** and insert it into the folder, so pages carry no page numbers (decided 2026-11-29).
 - Adding a bottle is AI-assisted from day one: Claude Sonnet fills in the details from a photo of the whole bottle with its label readable, from model knowledge only (no web search), using the operator's Claude API key, with a monthly limit per account and a monthly budget for all accounts together (ADR-0015) (decided 2026-11-29).
 - UI in German, built on i18n keys; code and docs in English.
-- Amber Row is a private hobby app for the owner and invited friends, not an advertised product: v1 has no Impressum and no privacy page, but an Owner can delete their account with everything in it (decided 2026-11-29, ADR-0017).
+- Amber Row is a private hobby app for the owner and invited friends, not an advertised product: v1 has no Impressum and no privacy page, but an Owner can delete their account with everything in it (decided 2026-11-29, ADR-0017). _Note 2026-12-07: Cabinets they share stay with their other Members; only Cabinets they alone belong to are deleted (ADR-0022)._
 - Menus in several languages come later, not in v1, but the data is prepared for them: a Bottle's texts are stored per language, with German as the Source Language in v1 (decided 2026-11-29, ADR-0012).
 - Look and feel: amber, classic, refined. A drink in a warm living room, or in Harvey Specter's office after a successful day. App and digital menu dark only; printed menu light for printing. The visual design reference is the HTML prototype on the never-merged branch `prototype/visual-design` (decided 2026-11-29); every UI ticket links to it.
 

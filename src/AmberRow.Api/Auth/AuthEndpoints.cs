@@ -41,12 +41,28 @@ internal static class AuthEndpoints
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+        MapInvitationEndpoints(auth);
+        return endpoints;
+    }
+
+    private static void MapInvitationEndpoints(RouteGroupBuilder auth)
+    {
+        auth.MapPost("/invitations/lookup", LookUpInvitation)
+            .WithName("LookUpInvitation")
+            .ProducesProblem(StatusCodes.Status403Forbidden);
         var invitations = auth.MapGroup("/invitations").RequireAuthorization();
         invitations
             .MapPost("", Invite)
             .WithName("CreateInvitation")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+        invitations
+            .MapPost("/acceptance", AcceptInvitation)
+            .WithName("AcceptInvitation")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
         invitations
             .MapGet("", ListInvitations)
             .WithName("ListInvitations")
@@ -61,7 +77,6 @@ internal static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
-        return endpoints;
     }
 
     private static async Task<Results<Ok<Registration>, ProblemHttpResult>> Register(
@@ -169,13 +184,22 @@ internal static class AuthEndpoints
     }
 
     private static async Task<Results<Created<CreatedInvitation>, ProblemHttpResult>> Invite(
+        Guid? cabinetId,
         ClaimsPrincipal principal,
         Auth auth,
         CancellationToken cancellationToken
     ) =>
-        (await auth.Invite(principal.SignedInOwner(), cancellationToken)).Match<
-            Results<Created<CreatedInvitation>, ProblemHttpResult>
-        >(
+        (
+            await (
+                cabinetId is { } cabinet
+                    ? auth.InviteIntoCabinet(
+                        principal.SignedInOwner(),
+                        new Domain.Cabinets.CabinetId(cabinet),
+                        cancellationToken
+                    )
+                    : auth.Invite(principal.SignedInOwner(), cancellationToken)
+            )
+        ).Match<Results<Created<CreatedInvitation>, ProblemHttpResult>>(
             invitation => TypedResults.Created((Uri?)null, CreatedInvitation.From(invitation)),
             error => error.ToProblem()
         );
@@ -216,6 +240,32 @@ internal static class AuthEndpoints
             )
         ).Match<Results<NoContent, ProblemHttpResult>>(
             _ => TypedResults.NoContent(),
+            error => error.ToProblem()
+        );
+
+    private static async Task<Results<Ok<InvitationLookup>, ProblemHttpResult>> LookUpInvitation(
+        InvitationPresentation presentation,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        (await auth.LookUpInvitation(presentation, cancellationToken)).Match<
+            Results<Ok<InvitationLookup>, ProblemHttpResult>
+        >(lookup => TypedResults.Ok(InvitationLookup.From(lookup)), error => error.ToProblem());
+
+    private static async Task<Results<Ok<AcceptedInvitation>, ProblemHttpResult>> AcceptInvitation(
+        InvitationAcceptance acceptance,
+        ClaimsPrincipal principal,
+        Auth auth,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await auth.AcceptCabinetInvitation(
+                principal.SignedInOwner(),
+                acceptance,
+                cancellationToken
+            )
+        ).Match<Results<Ok<AcceptedInvitation>, ProblemHttpResult>>(
+            cabinet => TypedResults.Ok(new AcceptedInvitation(cabinet.Value)),
             error => error.ToProblem()
         );
 }

@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { SignUpPage } from "../SignUpPage";
-import { aRegistration, anOwner, authHandlers } from "../authHandlers";
+import { aRegistration, anInvitationLookup, anOwner, authHandlers } from "../authHandlers";
 
 const recoveryCode = "7KQ2M-X9D4P-HT3VW-R8N6B";
 
@@ -152,6 +152,24 @@ test("with an Invitation the page welcomes the invited friend and asks for no bo
   expect(await screen.findByText("Du bist eingeladen")).toBeVisible();
   expect(screen.getByText("Deine Bar, schön sortiert.")).toBeVisible();
   expect(screen.queryByLabelText("Einrichtungscode", { selector: "input" })).toBeNull();
+});
+
+test("with a Cabinet Invitation the page names who invites into which Cabinet", async () => {
+  server.use(authHandlers.looksUpInvitation(anInvitationLookup({ sender: "anna", cabinetName: "Büro" })));
+  renderWithProviders(<SignUpPage invitation="the-token" />);
+
+  expect(await screen.findByText("anna lädt dich in den Barschrank „Büro“ ein")).toBeVisible();
+  expect(screen.getByText("Du bist eingeladen")).toBeVisible();
+  expect(screen.queryByLabelText("Einrichtungscode", { selector: "input" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Anmelden" })).toHaveAttribute("href", "/sign-in?invitation=the-token");
+});
+
+test("with a plain Invitation the page names no Cabinet", async () => {
+  server.use(authHandlers.looksUpInvitation(anInvitationLookup({ cabinetName: null })));
+  renderWithProviders(<SignUpPage invitation="the-token" />);
+
+  expect(await screen.findByText("Du bist eingeladen")).toBeVisible();
+  await expect(screen.findByText(/lädt dich/u)).rejects.toThrow("Unable to find an element");
 });
 
 test("with an Invitation the registration sends its token", async () => {

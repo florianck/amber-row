@@ -102,3 +102,22 @@ test("an Owner who forgot their password is led to resetting it", async () => {
   expect(await screen.findByText("Passwort vergessen?")).toBeVisible();
   expect(screen.getByRole("link", { name: "Zurücksetzen" })).toHaveAttribute("href", "/password-reset");
 });
+
+test("an Owner signing in from a Cabinet Invitation returns to it, and may create an account with it instead", async () => {
+  server.use(authHandlers.signsIn(), authHandlers.signedIn(anOwner({ username: "ben" })));
+  const { person, router } = renderWithProviders(<SignInPage invitation="the-token" />, {
+    path: "/sign-in?invitation=the-token",
+  });
+
+  expect(await screen.findByRole("link", { name: "Konto erstellen" })).toHaveAttribute(
+    "href",
+    "/sign-up?invitation=the-token",
+  );
+  await person.type(screen.getByRole("textbox", { name: "Benutzername" }), "ben");
+  await person.type(screen.getByLabelText("Passwort", { selector: "input" }), "correct horse battery");
+  await person.click(screen.getByRole("button", { name: "Anmelden" }));
+
+  await waitFor(() => {
+    expect(router.state.location.href).toBe("/join?invitation=the-token");
+  });
+});

@@ -10,5 +10,16 @@ public interface ICabinetRepository
 
     Task<Cabinet?> Find(CabinetId id, CancellationToken cancellationToken);
 
-    Task RemoveEveryCabinetOf(OwnerId owner, CancellationToken cancellationToken);
+    Task<Result> ChangeMembership(
+        CabinetId id,
+        Func<Cabinet?, Result> change,
+        CancellationToken cancellationToken
+    );
+
+    Task<Cabinet?> LockForMembershipChange(CabinetId id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Cabinet>> LockEveryCabinetOf(
+        OwnerId member,
+        CancellationToken cancellationToken
+    );
 }

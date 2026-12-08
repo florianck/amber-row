@@ -109,11 +109,12 @@ public sealed class CabinetDeletionTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_Owner_cannot_delete_another_Owners_Cabinet()
+    public async Task An_Owner_cannot_delete_a_Cabinet_they_are_not_a_Member_of()
     {
         var home = await CreateCabinet("Zuhause");
         var metaxa = await AddBottle(home, "Metaxa 12 Stars", palate: "Karamell");
         var niko = await RegisterNiko();
+        host.DomainEvents.Reset();
 
         host.SignIn(niko);
         Assert.Equal(CabinetsErrors.NotFound, (await Delete(home)).Failed());

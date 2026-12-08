@@ -1,6 +1,7 @@
 namespace AmberRow.Application.Bottles;
 
 using AmberRow.Domain;
+using AmberRow.Domain.Auth;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 
@@ -19,14 +20,12 @@ public sealed class Bottles(
         CancellationToken cancellationToken
     )
     {
-        var owner = currentOwner.Id
-            ?? throw new InvalidOperationException("Only a signed-in Owner adds a Bottle.");
-        var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
+        var addedByAMember = await bottles.HasMember(cabinet, SignedInOwner(), cancellationToken);
         var photoIsStored =
             draft.Photo is { } photo && await photos.Exists(photo, cancellationToken);
         if (
             Bottle
-                .Add(owner, cabinet, ownerOfCabinet, draft, photoIsStored)
+                .Add(cabinet, addedByAMember, draft, photoIsStored)
                 .IsFailure(out var refused, out var added)
         )
         {
@@ -49,10 +48,10 @@ public sealed class Bottles(
             return BottlesErrors.NotFound;
         }
 
-        var ownerOfCabinet = changes.Cabinet is { } cabinet
-            ? await bottles.OwnerOfCabinet(cabinet, cancellationToken)
-            : null;
-        if (bottle.Change(changes, ownerOfCabinet).IsFailure(out var refused))
+        var movedByAMemberOfTheTarget =
+            changes.Cabinet is { } cabinet
+            && await bottles.HasMember(cabinet, SignedInOwner(), cancellationToken);
+        if (bottle.Change(changes, movedByAMemberOfTheTarget).IsFailure(out var refused))
         {
             return refused;
         }
@@ -78,12 +77,12 @@ public sealed class Bottles(
         CancellationToken cancellationToken
     )
     {
-        var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
-        if (
-            Bottle.CabinetBelongsTo(currentOwner.Id, ownerOfCabinet).IsFailure(out var notTheOwners)
-        )
+        var isMember =
+            currentOwner.Id is { } owner
+            && await bottles.HasMember(cabinet, owner, cancellationToken);
+        if (Bottle.OpenedByAMember(isMember).IsFailure(out var notAMember))
         {
-            return notTheOwners;
+            return notAMember;
         }
 
         BottleSummary[] listed = [.. await reader.InCabinet(cabinet, cancellationToken)];
@@ -149,4 +148,8 @@ public sealed class Bottles(
 
         return new PhotoSweepReport(sweep.Kept, sweep.Unreferenced.Count);
     }
+
+    private OwnerId SignedInOwner() =>
+        currentOwner.Id
+        ?? throw new InvalidOperationException("Only a signed-in Owner works with Bottles.");
 }

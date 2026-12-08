@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, account deletion amended by ADR-0022
 ---
 
 # Owners can delete their account; v1 has no Impressum or privacy page

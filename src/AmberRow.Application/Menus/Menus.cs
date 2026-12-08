@@ -19,14 +19,14 @@ public sealed class Menus(
     public async Task<Result<MenuLink>> LinkTo(
         CabinetId cabinet,
         CancellationToken cancellationToken
-    ) => await IsOwned(cabinet, cancellationToken) ? links.To(cabinet) : MenusErrors.NotFound;
+    ) => await IsMember(cabinet, cancellationToken) ? links.To(cabinet) : MenusErrors.NotFound;
 
     public async Task<Result<PrintedMenuFile>> PrintWholeMenu(
         CabinetId cabinet,
         CancellationToken cancellationToken
     )
     {
-        if (await OwnedMenu(cabinet, cancellationToken) is not { } menu)
+        if (await MenuOfAMember(cabinet, cancellationToken) is not { } menu)
         {
             return MenusErrors.NotFound;
         }
@@ -44,7 +44,7 @@ public sealed class Menus(
         CabinetId cabinet,
         CancellationToken cancellationToken
     ) =>
-        await OwnedMenu(cabinet, cancellationToken) is { } menu
+        await MenuOfAMember(cabinet, cancellationToken) is { } menu
             ? Printed(menu.CabinetName, PrintedMenu.CoverPageOnly(CoverOf(cabinet, menu)))
             : MenusErrors.NotFound;
 
@@ -54,7 +54,7 @@ public sealed class Menus(
     )
     {
         var shown = await reader.CabinetOf(bottle, cancellationToken) is { } cabinet
-            ? (await OwnedMenu(cabinet, cancellationToken))
+            ? (await MenuOfAMember(cabinet, cancellationToken))
                 ?.Sections.SelectMany(section => section.Bottles)
                 .SingleOrDefault(onMenu => onMenu.Id == bottle)
             : null;
@@ -63,17 +63,20 @@ public sealed class Menus(
             : Printed(shown.Name, PrintedMenu.MenuPageOnly(await PageOf(shown, cancellationToken)));
     }
 
-    private async Task<bool> IsOwned(CabinetId cabinet, CancellationToken cancellationToken)
+    private async Task<bool> IsMember(CabinetId cabinet, CancellationToken cancellationToken)
     {
         var owner = currentOwner.Id
             ?? throw new InvalidOperationException(
                 "Only a signed-in Owner shares or prints a Menu."
             );
-        return await reader.IsOwnedBy(cabinet, owner, cancellationToken);
+        return await reader.HasMember(cabinet, owner, cancellationToken);
     }
 
-    private async Task<Menu?> OwnedMenu(CabinetId cabinet, CancellationToken cancellationToken) =>
-        await IsOwned(cabinet, cancellationToken)
+    private async Task<Menu?> MenuOfAMember(
+        CabinetId cabinet,
+        CancellationToken cancellationToken
+    ) =>
+        await IsMember(cabinet, cancellationToken)
             ? await reader.Of(cabinet, cancellationToken)
             : null;
 

@@ -39,7 +39,7 @@ internal sealed class BottleReader(AmberRowDbContext db) : IBottleReader
         (
             await db
                 .Bottles.AsNoTracking()
-                .IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
+                .IgnoreQueryFilters([OwnerColumns.MembershipFilter])
                 .Select(bottle => bottle.Photo)
                 .Where(photo => photo != null)
                 .ToListAsync(cancellationToken)

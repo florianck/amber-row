@@ -1,14 +1,11 @@
 namespace AmberRow.Domain.Tests.Bottles;
 
 using AmberRow.Domain;
-using AmberRow.Domain.Auth;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 
 public sealed class BottleTextsTests
 {
-    private static readonly OwnerId Florian = new(Guid.NewGuid());
-
     [Fact]
     public void Texts_in_the_Source_Language_are_found_in_it() =>
         Assert.Equal(German, TextsIn(Translated(), "de"));
@@ -98,7 +95,12 @@ public sealed class BottleTextsTests
 
     private static Bottle Added(BottleDraft draft) =>
         Created(
-            Bottle.Add(Florian, new CabinetId(Guid.NewGuid()), Florian, draft, photoIsStored: false)
+            Bottle.Add(
+                new CabinetId(Guid.NewGuid()),
+                addedByAMember: true,
+                draft,
+                photoIsStored: false
+            )
         );
 
     private static LanguageTexts TextsIn(Bottle bottle, string language) =>

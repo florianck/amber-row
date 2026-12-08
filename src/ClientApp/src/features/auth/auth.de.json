@@ -65,6 +65,16 @@
     "remembered": "Passwort wieder eingefallen?",
     "signIn": "Anmelden"
   },
+  "join": {
+    "title": "Barschrank beitreten",
+    "invited": "{{sender}} lädt dich in den Barschrank „{{name}}“ ein",
+    "invitedAnonymously": "Du bist in den Barschrank „{{name}}“ eingeladen",
+    "explanation": "Als Mitglied siehst und pflegst du seine Flaschen und seine Karte, genau wie alle anderen Mitglieder.",
+    "submit": "Beitreten",
+    "joining": "Wird beigetreten …",
+    "signIn": "Anmelden",
+    "signUp": "Konto erstellen"
+  },
   "validation": {
     "usernameRequired": "Gib einen Benutzernamen ein.",
     "usernameInvalid": "Nur 3 bis 32 Zeichen: Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich.",
@@ -88,7 +98,9 @@
     "invitationNotOpen": "Diese Einladung ist nicht mehr offen.",
     "recoveryCodeWrong": "Benutzername oder Wiederherstellungscode stimmt nicht.",
     "deletionNotConfirmed": "Der Benutzername stimmt nicht. Tippe ihn genau so ein, wie er oben steht.",
-    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal."
+    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal.",
+    "invitationWithoutCabinet": "Diese Einladung gilt für ein neues Konto, nicht für einen Barschrank.",
+    "cabinetNotFound": "Diesen Barschrank gibt es nicht mehr."
   },
   "account": {
     "title": "Konto",
@@ -97,8 +109,10 @@
       "explanation": "Mit einer Einladung legt sich ein Freund ein eigenes Konto an. Du kannst bis zu 3 offene Einladungen haben, jede gilt 7 Tage.",
       "empty": "Noch keine Einladungen.",
       "open": "Offene Einladung",
+      "openInto": "Offene Einladung in „{{name}}“",
       "validUntil": "Gültig bis {{date}}",
       "acceptedBy": "hat die Einladung angenommen",
+      "acceptedInto": "hat die Einladung in „{{name}}“ angenommen",
       "deletedAccount": "Gelöschtes Konto",
       "withdraw": "Zurückziehen",
       "withdrawing": "Wird zurückgezogen …",
@@ -112,13 +126,18 @@
     "invitedBy": "Eingeladen von {{sender}}",
     "deletion": {
       "heading": "Konto löschen",
-      "explanation": "Löscht dein Konto mit allen Barschränken, Flaschen und offenen Einladungen, sofort und endgültig. Tippe zur Bestätigung deinen Benutzernamen ein.",
+      "explanation": "Löscht dein Konto mit deinen offenen Einladungen und den Barschränken, in denen sonst niemand Mitglied ist, samt Flaschen, sofort und endgültig. Geteilte Barschränke bleiben mit allen Flaschen bei ihren anderen Mitgliedern. Tippe zur Bestätigung deinen Benutzernamen ein.",
       "confirmation": "Benutzername zur Bestätigung",
       "submit": "Endgültig löschen",
       "submitting": "Wird gelöscht …"
     },
     "signOut": "Abmelden",
     "signingOut": "Wird abgemeldet …"
+  },
+  "cabinetInvitations": {
+    "heading": "Einladungslinks",
+    "explanation": "Mit einem Einladungslink tritt ein Freund diesem Barschrank bei. Jeder Link gilt 7 Tage, einmal, und zählt zu deinen 3 offenen Einladungen.",
+    "create": "Einladungslink erstellen"
   },
   "accountLink": "Konto"
 }
