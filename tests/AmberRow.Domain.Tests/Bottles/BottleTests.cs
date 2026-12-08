@@ -59,9 +59,8 @@ public sealed class BottleTests
             BottlesErrors.StockInvalid,
             Bottle
                 .Add(
-                    Florian,
                     new CabinetId(Guid.NewGuid()),
-                    Florian,
+                    addedByAMember: true,
                     Cointreau with
                     {
                         Stock = stock,
@@ -78,7 +77,9 @@ public sealed class BottleTests
         var bottle = Added(Cointreau with { Stock = 4 });
 
         Assert.True(
-            bottle.Change(new BottleChanges { OpenNext = true }, ownerOfCabinet: null).IsSuccess
+            bottle
+                .Change(new BottleChanges { OpenNext = true }, movedByAMemberOfTheTarget: false)
+                .IsSuccess
         );
 
         Assert.Equal(3, bottle.Stock);
@@ -93,7 +94,7 @@ public sealed class BottleTests
 
         Assert.True(
             bottle
-                .Change(new BottleChanges { OpenNext = true }, ownerOfCabinet: null)
+                .Change(new BottleChanges { OpenNext = true }, movedByAMemberOfTheTarget: false)
                 .IsFailure(out var refused)
         );
         Assert.Equal(BottlesErrors.NoNextBottle, refused);
@@ -107,23 +108,27 @@ public sealed class BottleTests
 
         Assert.True(
             bottle
-                .Change(new BottleChanges { Finished = true }, ownerOfCabinet: null)
+                .Change(new BottleChanges { Finished = true }, movedByAMemberOfTheTarget: false)
                 .IsFailure(out var refused)
         );
         Assert.Equal(BottlesErrors.NextBottleLeft, refused);
         Assert.False(bottle.IsFinished);
 
         Assert.True(
-            bottle.Change(new BottleChanges { OpenNext = true }, ownerOfCabinet: null).IsSuccess
+            bottle
+                .Change(new BottleChanges { OpenNext = true }, movedByAMemberOfTheTarget: false)
+                .IsSuccess
         );
         Assert.True(
-            bottle.Change(new BottleChanges { Finished = true }, ownerOfCabinet: null).IsSuccess
+            bottle
+                .Change(new BottleChanges { Finished = true }, movedByAMemberOfTheTarget: false)
+                .IsSuccess
         );
         Assert.True(bottle.IsFinished);
     }
 
     private static Bottle Added(BottleDraft draft) =>
         Bottle
-            .Add(Florian, new CabinetId(Guid.NewGuid()), Florian, draft, photoIsStored: false)
+            .Add(new CabinetId(Guid.NewGuid()), addedByAMember: true, draft, photoIsStored: false)
             .Match(added => added, error => throw new InvalidOperationException(error.Code));
 }
