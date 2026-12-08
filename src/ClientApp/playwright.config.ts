@@ -4,6 +4,7 @@ const inCi = process.env.CI !== undefined;
 const oneWorkerForTheAppsOneDatabase = 1;
 const noAnimationsToWaitFor = { reducedMotion: "reduce" } as const;
 const phoneOnly = ["**/wayBack.spec.ts", "**/longPress.spec.ts", "**/slowConnection.spec.ts"];
+const twoOwnersAtOnce = ["**/cabinetInvitations.spec.ts", "**/cabinetMembers.spec.ts"];
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,6 +22,6 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: phoneOnly },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: twoOwnersAtOnce },
   ],
 });
