@@ -12,6 +12,7 @@ export const limits = {
   age: 100,
   alcohol: 100,
   volume: 10_000,
+  stock: 99,
 } as const;
 
 export const bottleFormDefaults = {
@@ -29,6 +30,7 @@ export const bottleFormDefaults = {
   palate: "",
   finish: "",
   privateNote: "",
+  stock: "1",
   shownOnMenu: true,
   finished: false,
   cabinetId: "",
@@ -81,6 +83,10 @@ export function volumeProblem(typed: string) {
   return isWithin(parseWholeNumber(typed), 1, limits.volume) ? undefined : "validation.volumeInvalid";
 }
 
+export function stockProblem(typed: string) {
+  return isWithin(parseWholeNumber(typed), 1, limits.stock) ? undefined : "validation.stockInvalid";
+}
+
 const oneDecimalAtMost = /^\d+(?:[.,]\d)?$/u;
 
 export function alcoholProblem(typed: string) {
@@ -107,6 +113,7 @@ export function toNewBottle(values: BottleFormValues): NewBottle {
     alcoholByVolume: parseDecimalNumber(values.alcoholByVolume),
     volumeInMillilitres: parseWholeNumber(values.volumeInMillilitres),
     privateNote: text(values.privateNote),
+    stock: parseWholeNumber(values.stock),
     texts: [
       {
         language: "de",
@@ -140,6 +147,7 @@ export function bottleFormValues(bottle: Bottle): BottleFormValues {
     palate: texts?.palate ?? "",
     finish: texts?.finish ?? "",
     privateNote: bottle.privateNote ?? "",
+    stock: formatNumber(bottle.stock),
     shownOnMenu: !bottle.offMenu,
     finished: bottle.finished,
     cabinetId: bottle.cabinetId,

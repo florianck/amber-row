@@ -45,6 +45,7 @@ export const BottleForm = withForm({
             form={form}
             withMenuSwitches={withMenuSwitches}
             withCabinet={saved !== null}
+            saved={saved}
             reading={reading}
             suggested={suggested}
           />

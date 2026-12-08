@@ -184,6 +184,10 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("spirit_category");
 
+                    b.Property<int>("Stock")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock");
+
                     b.Property<string>("Style")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")

@@ -41,4 +41,89 @@ public sealed class BottleTests
                 )
                 .Match(added => throw new InvalidOperationException(added.Name), error => error)
         );
+
+    [Fact]
+    public void A_Bottle_has_the_Stock_the_Owner_gives_it_and_1_without_one()
+    {
+        Assert.Equal(4, Added(Cointreau with { Stock = 4 }).Stock);
+        Assert.Equal(1, Added(Cointreau).Stock);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void A_Stock_from_1_to_99_is_kept_and_any_other_refused(int stock)
+    {
+        Assert.Equal(99, Added(Cointreau with { Stock = 99 }).Stock);
+        Assert.Equal(
+            BottlesErrors.StockInvalid,
+            Bottle
+                .Add(
+                    Florian,
+                    new CabinetId(Guid.NewGuid()),
+                    Florian,
+                    Cointreau with
+                    {
+                        Stock = stock,
+                    },
+                    photoIsStored: false
+                )
+                .Match(added => throw new InvalidOperationException(added.Name), error => error)
+        );
+    }
+
+    [Fact]
+    public void Opening_the_next_bottle_lowers_the_Stock_and_keeps_the_Bottle_on_the_Menu()
+    {
+        var bottle = Added(Cointreau with { Stock = 4 });
+
+        Assert.True(
+            bottle.Change(new BottleChanges { OpenNext = true }, ownerOfCabinet: null).IsSuccess
+        );
+
+        Assert.Equal(3, bottle.Stock);
+        Assert.False(bottle.IsFinished);
+        Assert.True(bottle.IsOnMenu);
+    }
+
+    [Fact]
+    public void A_Bottle_with_a_Stock_of_1_has_no_next_bottle_to_open()
+    {
+        var bottle = Added(Cointreau);
+
+        Assert.True(
+            bottle
+                .Change(new BottleChanges { OpenNext = true }, ownerOfCabinet: null)
+                .IsFailure(out var refused)
+        );
+        Assert.Equal(BottlesErrors.NoNextBottle, refused);
+        Assert.Equal(1, bottle.Stock);
+    }
+
+    [Fact]
+    public void A_Bottle_is_Finished_only_once_its_Stock_is_down_to_1()
+    {
+        var bottle = Added(Cointreau with { Stock = 2 });
+
+        Assert.True(
+            bottle
+                .Change(new BottleChanges { Finished = true }, ownerOfCabinet: null)
+                .IsFailure(out var refused)
+        );
+        Assert.Equal(BottlesErrors.NextBottleLeft, refused);
+        Assert.False(bottle.IsFinished);
+
+        Assert.True(
+            bottle.Change(new BottleChanges { OpenNext = true }, ownerOfCabinet: null).IsSuccess
+        );
+        Assert.True(
+            bottle.Change(new BottleChanges { Finished = true }, ownerOfCabinet: null).IsSuccess
+        );
+        Assert.True(bottle.IsFinished);
+    }
+
+    private static Bottle Added(BottleDraft draft) =>
+        Bottle
+            .Add(Florian, new CabinetId(Guid.NewGuid()), Florian, draft, photoIsStored: false)
+            .Match(added => added, error => throw new InvalidOperationException(error.Code));
 }

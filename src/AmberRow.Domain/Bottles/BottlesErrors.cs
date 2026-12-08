@@ -25,6 +25,12 @@ public static class BottlesErrors
 
     public static Error NoteTooLong => new("bottles.note-too-long", ErrorKind.Invalid);
 
+    public static Error StockInvalid => new("bottles.stock-invalid", ErrorKind.Invalid);
+
+    public static Error NoNextBottle => new("bottles.no-next-bottle", ErrorKind.Conflict);
+
+    public static Error NextBottleLeft => new("bottles.next-bottle-left", ErrorKind.Conflict);
+
     public static Error TextTooLong => new("bottles.text-too-long", ErrorKind.Invalid);
 
     public static Error LanguageRepeated => new("bottles.language-repeated", ErrorKind.Invalid);

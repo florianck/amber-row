@@ -16,6 +16,7 @@ const metaxaDetails = {
   alcoholByVolume: 40,
   volumeInMillilitres: 700,
   privateNote: "Geschenk von Niko, Athen 2025.",
+  stock: 1,
   texts: [
     {
       language: "de",

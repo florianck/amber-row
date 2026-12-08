@@ -24,5 +24,7 @@ public sealed record BottleDraft
 
     public PhotoKey? Photo { get; init; }
 
+    public int? Stock { get; init; }
+
     public IReadOnlyList<LanguageTexts> Texts { get; init; } = [];
 }

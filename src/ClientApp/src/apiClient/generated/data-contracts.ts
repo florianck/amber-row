@@ -65,6 +65,8 @@ export interface Bottle {
   /** @format int32 */
   volumeInMillilitres: null | number;
   privateNote: null | string;
+  /** @format int32 */
+  stock: number;
   offMenu: boolean;
   finished: boolean;
   photo: null | string;
@@ -80,6 +82,8 @@ export interface BottleChanges {
   finished?: null | boolean;
   /** @format uuid */
   cabinetId?: null | string;
+  /** @default false */
+  openNext?: boolean;
 }
 
 export interface BottleTexts {
@@ -239,6 +243,8 @@ export interface NewBottle {
   /** @maxLength 1000 */
   privateNote?: null | string;
   photo?: null | string;
+  /** @format int32 */
+  stock?: null | number;
   texts?: BottleTexts[];
 }
 

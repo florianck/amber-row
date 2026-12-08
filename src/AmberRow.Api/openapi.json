@@ -1155,6 +1155,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -1747,6 +1757,7 @@
           "alcoholByVolume",
           "volumeInMillilitres",
           "privateNote",
+          "stock",
           "offMenu",
           "finished",
           "photo",
@@ -1822,6 +1833,10 @@
               "string"
             ]
           },
+          "stock": {
+            "type": "integer",
+            "format": "int32"
+          },
           "offMenu": {
             "type": "boolean"
           },
@@ -1885,6 +1900,10 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "openNext": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -2457,6 +2476,13 @@
               "null",
               "string"
             ]
+          },
+          "stock": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "texts": {
             "type": "array",
