@@ -240,9 +240,13 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    name: End-to-end
+    name: End-to-end (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       BUILD_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -272,11 +276,13 @@ jobs:
           cache-dependency-path: src/ClientApp/package-lock.json
       - run: npm ci
         working-directory: src/ClientApp
-      - run: npx playwright install --with-deps chromium
+      # The runner image has Chromium's libraries; --with-deps only added fonts, from an apt mirror that took up to 12 minutes.
+      - run: npx playwright install chromium
         working-directory: src/ClientApp
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/3
         working-directory: src/ClientApp
       - name: Check with Lighthouse that the production image is installable
+        if: matrix.shard == 1
         working-directory: src/ClientApp
         env:
           # renovate: datasource=npm depName=lighthouse
@@ -293,6 +299,7 @@ jobs:
             exit 1
           fi
       - name: Sweep the photos with the one-off command of the production image
+        if: matrix.shard == 1
         run: docker compose run --rm --no-deps app sweep-photos
       - name: Show the service logs
         if: failure()
@@ -300,7 +307,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: src/ClientApp/playwright-report
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -308,6 +315,18 @@ jobs:
           name: lighthouse-report
           path: ${{ runner.temp }}/lighthouse.json
           if-no-files-found: ignore
+
+  e2e-result:
+    name: End-to-end
+    if: always()
+    needs: [e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require every shard's end-to-end run to pass
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.e2e.result }}
 
   image-scan:
     name: Image scan
@@ -405,7 +424,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle, backup-rehearsal]
+    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, e2e-result, image-scan, migration-bundle, backup-rehearsal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production

@@ -18,6 +18,7 @@ using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -97,6 +98,9 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton<ICurrentOwner>(CurrentOwner)
             .AddApplication()
             .AddInfrastructure(configuration)
+            // Identity hashes a password with 100,000 PBKDF2 iterations, about 80 ms each time, which
+            // made hashing most of these tests' time; one iteration stores and checks passwords the same way.
+            .Configure<PasswordHasherOptions>(options => options.IterationCount = 1)
             .AddSingleton<ILabelReader>(LabelReader)
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
