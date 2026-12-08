@@ -166,7 +166,7 @@ jobs:
       - name: Mutate the AmberRow.${{ matrix.project }} code this change touched
         run: MUTATION_CONCURRENCY="$(nproc)" tools/mutation/mutate-diff.sh "$MUTATION_BASE" "$PROJECT"
         env:
-          MUTATION_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          MUTATION_BASE: f04076e8c6e9621c10c74397dd0cde7e7db48ce8
           PROJECT: ${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: always()
