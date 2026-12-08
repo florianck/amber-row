@@ -37,7 +37,7 @@ A collection of Bottles kept in one place, belonging to one Owner, such as the b
 _Avoid_: Bar, collection, inventory, Schrank
 
 **Bottle** (Flasche):
-One physical bottle in a Cabinet, together with everything that describes the spirit inside it. Two identical bottles are two Bottles.
+One bottle in a Cabinet, together with everything that describes the spirit inside it. Further unopened bottles of the same spirit are counted by its **Stock**.
 _Avoid_: Drink, product, item, whisky (as a generic term)
 
 **Spirit Category** (Spirituosenart):
