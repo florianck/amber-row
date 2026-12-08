@@ -1,11 +1,12 @@
 import { screen, waitFor } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { expect, test } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { cabinetQueries } from "../../cabinets/cabinetQueries";
 import { JoinPage } from "../JoinPage";
 import { anInvitationLookup, anOwner, authHandlers } from "../authHandlers";
+import { authQueries } from "../authQueries";
 
 function renderJoin() {
   return renderWithProviders(<JoinPage invitation="the-token" />, { path: "/join?invitation=the-token" });
@@ -28,7 +29,14 @@ test("a signed-in Owner sees who invites them into which Cabinet, joins and land
   const { person, router, queryClient } = renderJoin();
   queryClient.setQueryData(cabinetQueries.list().queryKey, []);
 
+  expect(await screen.findByRole("heading", { level: 1, name: "Barschrank beitreten" })).toBeVisible();
   expect(await screen.findByText("anna lädt dich in den Barschrank „Büro“ ein")).toBeVisible();
+  expect(screen.getByText("Du bist eingeladen")).toBeVisible();
+  expect(
+    screen.getByText(
+      "Als Mitglied siehst und pflegst du seine Flaschen und seine Karte, genau wie alle anderen Mitglieder.",
+    ),
+  ).toBeVisible();
   expect(presented).toEqual({ invitationToken: "the-token" });
   expect(screen.queryByRole("link", { name: "Anmelden" })).toBeNull();
   await person.click(await screen.findByRole("button", { name: "Beitreten" }));
@@ -38,6 +46,27 @@ test("a signed-in Owner sees who invites them into which Cabinet, joins and land
   });
   expect(sent).toEqual({ invitationToken: "the-token" });
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(authQueries.me().queryKey)?.isInvalidated).toBe(false);
+});
+
+test("an Invitation from an account deleted since names only the Cabinet", async () => {
+  server.use(authHandlers.signedIn(), authHandlers.looksUpInvitation(anInvitationLookup({ sender: null })));
+  renderJoin();
+
+  expect(await screen.findByText("Du bist in den Barschrank „Büro“ eingeladen")).toBeVisible();
+});
+
+test("while joining, the button says so", async () => {
+  server.use(
+    authHandlers.signedIn(),
+    authHandlers.looksUpInvitation(),
+    http.post("*/api/auth/invitations/acceptance", () => delay("infinite")),
+  );
+  const { person } = renderJoin();
+
+  await person.click(await screen.findByRole("button", { name: "Beitreten" }));
+
+  expect(await screen.findByRole("button", { name: "Wird beigetreten …" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("someone signed out is offered to sign in or to create an account, both keeping the Invitation", async () => {

@@ -32,7 +32,7 @@ export const authQueries = {
     queryOptions({
       queryKey: [...all, "invitationLookup", invitationToken] as const,
       queryFn: () => callApi(authApi.lookUpInvitation({ invitationToken })),
-      retry: (failures, error) => !(error instanceof AppError && error.status < 500) && failures < 3,
+      retry: false,
     }),
   receivedInvitations: () =>
     queryOptions({

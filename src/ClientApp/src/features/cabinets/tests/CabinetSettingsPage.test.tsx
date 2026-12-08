@@ -213,7 +213,7 @@ test("a Member removes another after confirming", async () => {
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  const { person } = renderSettings(3, [anna, florian]);
+  const { person, router } = renderSettings(3, [anna, florian]);
 
   await person.click(await screen.findByRole("button", { name: "anna entfernen" }));
   const sheet = await screen.findByRole("dialog", { name: "anna entfernen?" });
@@ -224,6 +224,7 @@ test("a Member removes another after confirming", async () => {
     expect(screen.queryByText("anna")).not.toBeInTheDocument();
   });
   expect(ended).toBe(1);
+  expect(router.state.location.pathname).toBe("/cabinets/c2/settings");
 });
 
 test("a Member leaves a shared Cabinet after confirming and is sent on", async () => {
@@ -251,4 +252,21 @@ test("ending a membership the server refuses is explained", async () => {
   expect(await within(sheet).findByRole("alert")).toHaveTextContent(
     "Du bist das letzte Mitglied. Lösch den Barschrank stattdessen.",
   );
+});
+
+test("while a membership ends the confirmation says so, and the sheet can be closed instead", async () => {
+  server.use(
+    http.delete("*/api/cabinets/c2/members/o2", async () => {
+      await delay("infinite");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const { person } = renderSettings(3, [anna, florian]);
+
+  await person.click(await screen.findByRole("button", { name: "anna entfernen" }));
+  const sheet = await screen.findByRole("dialog", { name: "anna entfernen?" });
+  expect(within(sheet).getByRole("button", { name: "Abbrechen" })).toBeVisible();
+  await person.click(within(sheet).getByRole("button", { name: "Entfernen" }));
+
+  expect(await within(sheet).findByRole("button", { name: "Einen Moment …" })).toHaveAttribute("aria-disabled", "true");
 });

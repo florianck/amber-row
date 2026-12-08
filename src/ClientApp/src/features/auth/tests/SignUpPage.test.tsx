@@ -164,6 +164,14 @@ test("with a Cabinet Invitation the page names who invites into which Cabinet", 
   expect(screen.getByRole("link", { name: "Anmelden" })).toHaveAttribute("href", "/sign-in?invitation=the-token");
 });
 
+test("with a plain Invitation the page names no Cabinet", async () => {
+  server.use(authHandlers.looksUpInvitation(anInvitationLookup({ cabinetName: null })));
+  renderWithProviders(<SignUpPage invitation="the-token" />);
+
+  expect(await screen.findByText("Du bist eingeladen")).toBeVisible();
+  await expect(screen.findByText(/lädt dich/u)).rejects.toThrow("Unable to find an element");
+});
+
 test("with an Invitation the registration sends its token", async () => {
   let sent: unknown = null;
   server.use(

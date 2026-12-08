@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { expect, test } from "vitest";
 import { goOffline, needingConnection, offlineStateOf } from "../../../testing/connection";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
@@ -22,6 +22,9 @@ test("only the Owner's open Invitations into this Cabinet are listed, each ready
   renderWithProviders(<CabinetInvitations cabinetId="c2" />);
 
   const invitations = await screen.findByRole("region", { name: "Einladungslinks" });
+  expect(invitations).toHaveTextContent(
+    "Mit einem Einladungslink tritt ein Freund diesem Barschrank bei. Jeder Link gilt 7 Tage, einmal, und zählt zu deinen 3 offenen Einladungen.",
+  );
   const open = await within(invitations).findByRole("listitem");
   expect(open).toHaveTextContent("Offene Einladung");
   expect(open).toHaveTextContent("Gültig bis 7. Dezember 2026");
@@ -104,4 +107,46 @@ test("on the account page, a Cabinet Invitation names its Cabinet", async () => 
   const [accepted, open] = await screen.findAllByRole("listitem");
   expect(accepted).toHaveTextContent("annahat die Einladung in „Büro“ angenommen");
   expect(open).toHaveTextContent("Einladung in „Büro“");
+});
+
+test("without open Cabinet Invitations there is no list", async () => {
+  server.use(authHandlers.invitations([anInvitation({ ...intoOffice, status: "accepted", accepter: "ben" })]));
+  renderWithProviders(<CabinetInvitations cabinetId="c2" />);
+
+  await screen.findByRole("button", { name: "Einladungslink erstellen" });
+  await waitFor(() => {
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
+test("while a Cabinet Invitation is created, the button says so", async () => {
+  server.use(
+    authHandlers.invitations([]),
+    http.post("*/api/auth/invitations", () => delay("infinite")),
+  );
+  const { person } = renderWithProviders(<CabinetInvitations cabinetId="c2" />);
+
+  await person.click(await screen.findByRole("button", { name: "Einladungslink erstellen" }));
+
+  expect(await screen.findByRole("button", { name: "Einladung wird erstellt …" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+});
+
+test("while one Cabinet Invitation is withdrawn, only its button says so", async () => {
+  server.use(
+    authHandlers.invitations([anInvitation({ id: "a", ...intoOffice }), anInvitation({ id: "b", ...intoOffice })]),
+    http.delete("*/api/auth/invitations/:id", () => delay("infinite")),
+  );
+  const { person } = renderWithProviders(<CabinetInvitations cabinetId="c2" />);
+  await waitFor(() => {
+    expect(screen.getAllByRole("button", { name: "Zurückziehen" })).toHaveLength(2);
+  });
+
+  const [first = document.body, second] = screen.getAllByRole("button", { name: "Zurückziehen" });
+  await person.click(first);
+
+  expect(await screen.findByRole("button", { name: "Wird zurückgezogen …" })).toBeVisible();
+  expect(second).toHaveAccessibleName("Zurückziehen");
 });
