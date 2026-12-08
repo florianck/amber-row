@@ -276,7 +276,8 @@ jobs:
           cache-dependency-path: src/ClientApp/package-lock.json
       - run: npm ci
         working-directory: src/ClientApp
-      - run: npx playwright install --with-deps chromium
+      # The runner image has Chromium's libraries; --with-deps only added fonts, from an apt mirror that took up to 12 minutes.
+      - run: npx playwright install chromium
         working-directory: src/ClientApp
       - run: npm run e2e -- --shard=${{ matrix.shard }}/3
         working-directory: src/ClientApp
