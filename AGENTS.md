@@ -14,7 +14,7 @@ Worked on only in Claude Code cloud sessions: every GitHub operation (issues, PR
 - Required checks are never weakened, skipped or bypassed.
 - The owner's request to build something is their go-ahead to ship it: merge your own PR (squash) as soon as every required check passes and it does what they asked, in line with `docs/requirements.md`, the ADRs and the ticket. Bring the owner only what common sense cannot settle (a product trade-off, a contradicted ADR, lost data) and honour a hold they set ("wait until I've seen it") until they lift it; a routine merge needs no confirmation.
 - Test-first (`tdd` skill): a behaviour change starts with a failing test.
-- Run `npm ci` at the repo root once per clone: it installs the Lefthook pre-commit hook. Never commit with `--no-verify`. A new gate adds a job to `lefthook.yml`, and the whole hook stays within 5 s on staged files.
+- Run `npm ci` at the repo root once per clone: it installs the root tooling, `src/ClientApp` and the Lefthook pre-commit hook. Never commit with `--no-verify`. A new gate adds a job to `lefthook.yml`, and the whole hook stays within 5 s on staged files.
 - One ticket, one `feat/<slug>` or `fix/<slug>` branch, one PR. Commits and PR titles follow Conventional Commits.
 
 ## Cloud environment
