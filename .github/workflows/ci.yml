@@ -31,8 +31,6 @@ jobs:
             package-lock.json
             src/ClientApp/package-lock.json
       - run: npm ci
-      - run: npm ci
-        working-directory: src/ClientApp
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -397,7 +395,8 @@ jobs:
       - run: chmod +x "$RUNNER_TEMP/migration-bundle/efbundle"
       - name: Install age
         run: sudo apt-get update && sudo apt-get install --yes age
-      - run: npm ci
+      - name: Install the backup tooling without the frontend
+        run: npm ci --ignore-scripts
       - name: Dump, encrypt, decrypt and restore a migrated database with a throwaway age key pair
         run: npm run backup:test
         env:

@@ -45,7 +45,7 @@ An **Owner** who shares a **Cabinet**. Every Member of a Cabinet has the same ri
 _Avoid_: Co-owner, collaborator, participant, user
 
 **Bottle** (Flasche):
-One physical bottle in a Cabinet, together with everything that describes the spirit inside it. Two identical bottles are two Bottles.
+One bottle in a Cabinet, together with everything that describes the spirit inside it. Further unopened bottles of the same spirit are counted by its **Stock**.
 _Avoid_: Drink, product, item, whisky (as a generic term)
 
 **Spirit Category** (Spirituosenart):
