@@ -1,106 +1,44 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { Bottle, BottlePhoto } from "../../../apiClient/generated/data-contracts";
+import type { Bottle } from "../../../apiClient/generated/data-contracts";
 import { buttonVariants } from "../../../components/button";
-import { type Connection, useConnection } from "../../../components/connection";
-import { Photo } from "../../../components/photo";
-import { bottleMutations } from "../bottleMutations";
+import { useConnection } from "../../../components/connection";
+import { CropPhotoDialog, createCropDialogHandle } from "./CropPhotoDialog";
 import { problemMessage } from "./messages";
 import { PhotoPicker } from "./PhotoPicker";
+import { PhotoTile } from "./PhotoTile";
+import { usePhotoChanges } from "./usePhotoChanges";
 
 const maximumPhotos = 3;
 
-interface PhotoTileProps {
-  bottle: Bottle;
-  photo: BottlePhoto;
-  position: number;
+interface AddPhotoProps {
+  adding: boolean;
   disabled: boolean;
-  connection: Connection;
-  onStar: () => void;
-  onRemove: () => void;
+  describedBy: string | undefined;
+  onPicked: (photo: File) => void;
 }
 
-function PhotoTile({ bottle, photo, position, disabled, connection, onStar, onRemove }: PhotoTileProps) {
+function AddPhoto({ adding, disabled, describedBy, onPicked }: AddPhotoProps) {
   const { t } = useTranslation("bottles");
   return (
-    <li className="relative">
-      <Photo
-        src={photo.url}
-        alt={t("photo.numbered", { position, name: bottle.name })}
-        className="h-40 w-full rounded-card bg-surface object-contain"
-      />
-      <div className="absolute inset-x-1.5 top-1.5 flex justify-between">
-        <button
-          type="button"
-          aria-pressed={photo.main}
-          aria-disabled={disabled}
-          aria-describedby={connection.describedBy}
-          aria-label={t("photo.star", { position })}
-          className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50 aria-pressed:text-amber"
-          onClick={() => {
-            if (!disabled && !photo.main) {
-              onStar();
-            }
-          }}
-        >
-          ★
-        </button>
-        <button
-          type="button"
-          aria-disabled={disabled}
-          aria-describedby={connection.describedBy}
-          aria-label={t("photo.remove", { position })}
-          className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50"
-          onClick={() => {
-            if (!disabled) {
-              onRemove();
-            }
-          }}
-        >
-          ×
-        </button>
-      </div>
-    </li>
+    <PhotoPicker
+      label={t("photo.add")}
+      onPicked={onPicked}
+      disabled={disabled}
+      describedBy={describedBy}
+      className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full aria-disabled:opacity-50" })}
+    >
+      {adding ? t("photo.adding") : t("photo.add")}
+    </PhotoPicker>
   );
-}
-
-function usePhotoChanges() {
-  const queryClient = useQueryClient();
-  const add = useMutation(bottleMutations.addPhoto(queryClient));
-  const star = useMutation(bottleMutations.markAsMainPhoto(queryClient));
-  const remove = useMutation(bottleMutations.removePhoto(queryClient));
-  const changes = [add, star, remove];
-  const resetAllBut = (kept: (typeof changes)[number]) => {
-    for (const change of changes) {
-      if (change !== kept) {
-        change.reset();
-      }
-    }
-  };
-  return {
-    adding: add.isPending,
-    pending: changes.some((change) => change.isPending),
-    failure: add.error ?? star.error ?? remove.error,
-    add: (bottleId: string, photo: Blob) => {
-      resetAllBut(add);
-      add.mutate({ bottleId, photo });
-    },
-    star: (bottleId: string, key: string) => {
-      resetAllBut(star);
-      star.mutate({ bottleId, key });
-    },
-    remove: (bottleId: string, key: string) => {
-      resetAllBut(remove);
-      remove.mutate({ bottleId, key });
-    },
-  };
 }
 
 export function BottlePhotos({ bottle }: { bottle: Bottle }) {
   const { t } = useTranslation("bottles");
-  const changes = usePhotoChanges();
+  const changes = usePhotoChanges(bottle.id);
   const connection = useConnection();
   const disabled = changes.pending || connection.offline;
+  const cropDialog = useMemo(() => createCropDialogHandle(), []);
   return (
     <section aria-label={t("photo.photos")} className="mt-2.5 flex flex-col gap-2.5">
       <ul className="grid grid-cols-3 gap-2 empty:hidden">
@@ -111,29 +49,27 @@ export function BottlePhotos({ bottle }: { bottle: Bottle }) {
             photo={photo}
             position={index + 1}
             disabled={disabled}
+            cropping={changes.cropping === photo.key}
             connection={connection}
+            cropDialog={cropDialog}
             onStar={() => {
-              changes.star(bottle.id, photo.key);
+              changes.star(photo.key);
             }}
             onRemove={() => {
-              changes.remove(bottle.id, photo.key);
+              changes.remove(photo.key);
             }}
           />
         ))}
       </ul>
       {bottle.photos.length >= maximumPhotos ? null : (
-        <PhotoPicker
-          label={t("photo.add")}
-          onPicked={(photo) => {
-            changes.add(bottle.id, photo);
-          }}
+        <AddPhoto
+          adding={changes.adding}
           disabled={disabled}
           describedBy={connection.describedBy}
-          className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full aria-disabled:opacity-50" })}
-        >
-          {changes.adding ? t("photo.adding") : t("photo.add")}
-        </PhotoPicker>
+          onPicked={changes.add}
+        />
       )}
+      <CropPhotoDialog handle={cropDialog} bottleName={bottle.name} onCrop={changes.crop} />
       {connection.hint}
       {changes.failure === null ? null : (
         <p role="alert" className="text-center text-[13.5px] text-danger">

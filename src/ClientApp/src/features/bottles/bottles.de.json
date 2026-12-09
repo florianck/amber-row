@@ -181,6 +181,7 @@
     "deleted": "Flasche gelöscht"
   },
   "crop": {
+    "open": "Zuschneiden",
     "heading": "Foto zuschneiden",
     "area": "Ausschnitt",
     "arrowKeys": "Die Pfeiltasten verschieben das Foto.",
