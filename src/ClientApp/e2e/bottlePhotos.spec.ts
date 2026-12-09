@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { lastClaudeRequest, resetClaude } from "./anthropicStub";
 import { untilAutofillHasFilledTheForm } from "./autofill";
 import { chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner } from "./database";
@@ -10,6 +11,7 @@ const aboutOneMegabyte = 1_000_000;
 
 test.beforeEach(async () => {
   await removeEveryOwner();
+  await resetClaude();
 });
 
 async function openANewCabinet(page: Page) {
@@ -83,8 +85,9 @@ test("an Owner photographs a Bottle in the camera frame and finds the photo on i
   const camera = page.getByLabel("Foto aufnehmen");
   await expect.poll(() => camera.evaluate((video: HTMLVideoElement) => video.videoWidth)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Auslösen" }).click();
+  await page.getByRole("button", { name: "Fertig" }).click();
 
-  await expect(page.getByRole("img", { name: "Dein Foto der Flasche" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Dein Foto 1 der Flasche" })).toBeVisible();
   await expect(page.getByText("in Zuhause")).toBeVisible();
   await saveTheBottle(page, "Metaxa 12 Stars", "Brandy & Cognac");
 
@@ -100,6 +103,42 @@ test("an Owner photographs a Bottle in the camera frame and finds the photo on i
   await expect(row.locator("img")).toHaveAttribute("src", address);
 });
 
+test("an Owner photographs front and back, stars the back, and Autofill reads both in one call before the Bottle is saved with the back in the list", async ({
+  page,
+}) => {
+  await openANewCabinet(page);
+  await (await openTheAddSheet(page)).getByRole("link", { name: /Foto aufnehmen/u }).click();
+  const camera = page.getByLabel("Foto aufnehmen");
+  await expect.poll(() => camera.evaluate((video: HTMLVideoElement) => video.videoWidth)).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "Auslösen" }).click();
+  await expect(page.getByText("Foto 1 von 3 aufgenommen")).toBeVisible();
+  await page.getByRole("button", { name: "Auslösen" }).click();
+  await expect(page.getByText("Foto 2 von 3 aufgenommen")).toBeVisible();
+  await page.getByRole("button", { name: "Fertig" }).click();
+
+  await expect(page.getByRole("img", { name: "Dein Foto 1 der Flasche" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Dein Foto 2 der Flasche" })).toBeVisible();
+  await untilAutofillHasFilledTheForm(page);
+  expect(await lastClaudeRequest()).toMatchObject({
+    body: { messages: [{ content: [{ type: "image" }, { type: "image" }, { type: "text" }] }] },
+  });
+  await page.getByRole("button", { name: "Foto 2 als Hauptfoto" }).click();
+  await expect(page.getByRole("button", { name: "Foto 2 als Hauptfoto" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Lagavulin 16");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lagavulin 16" })).toBeVisible();
+
+  const back = (await (await photoOnThePage(page, "Lagavulin 16")).getAttribute("src")) ?? "";
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await expect(page.getByRole("img", { name: "Foto 1 von Lagavulin 16" })).toHaveAttribute("src", back);
+  await expect(page.getByRole("img", { name: "Foto 2 von Lagavulin 16" })).toBeVisible();
+  await page.getByRole("link", { name: "Abbrechen, zurück zur Flasche" }).click();
+  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
+  const row = page.getByRole("region", { name: "Whisky" }).getByRole("link", { name: /Lagavulin 16/u });
+  await expect(row.locator("img")).toHaveAttribute("src", back);
+});
+
 test("a large photo from the library is downscaled to at most 2,000 px and about 1 MB before upload", async ({
   page,
 }) => {
@@ -109,7 +148,7 @@ test("a large photo from the library is downscaled to at most 2,000 px and about
 
   const sheet = await openTheAddSheet(page);
   await chooseFromTheLibrary(page, () => sheet.getByRole("button", { name: /Aus Fotos wählen/u }).click(), fixture);
-  await expect(page.getByRole("img", { name: "Dein Foto der Flasche" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Dein Foto 1 der Flasche" })).toBeVisible();
   await saveTheBottle(page, "Lagavulin 16", "Whisky");
 
   const photo = await photoOnThePage(page, "Lagavulin 16");
@@ -132,7 +171,7 @@ test("a file that is no photo is refused with a clear German message", async ({ 
   await expect(page.getByRole("alert")).toHaveText(
     "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
   );
-  await expect(page.getByRole("button", { name: "Foto ersetzen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Foto 1 entfernen" })).toBeVisible();
 });
 
 test("an Owner adds a second photo on the edit page, stars it for the Cabinet list, and removing it gives the star back", async ({
