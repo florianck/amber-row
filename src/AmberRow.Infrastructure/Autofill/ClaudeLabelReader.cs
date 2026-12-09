@@ -16,7 +16,10 @@ internal sealed partial class ClaudeLabelReader(
 {
     private const int MaximumAnswerTokens = 2048;
 
-    public async Task<Result<LabelReading>> Read(Photo photo, CancellationToken cancellationToken)
+    public async Task<Result<LabelReading>> Read(
+        IReadOnlyList<Photo> photos,
+        CancellationToken cancellationToken
+    )
     {
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
@@ -26,7 +29,7 @@ internal sealed partial class ClaudeLabelReader(
 
         try
         {
-            using var request = Request(photo, options.ApiKey);
+            using var request = Request(photos, options.ApiKey);
             using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
@@ -89,7 +92,7 @@ internal sealed partial class ClaudeLabelReader(
 
     // The Messages API of https://docs.anthropic.com/en/api/messages. Current models refuse a forced tool call
     // (tool_choice "tool" or "any"), so the prompt asks for the tool and a reply without it counts as unreadable.
-    private HttpRequestMessage Request(Photo photo, string apiKey)
+    private HttpRequestMessage Request(IReadOnlyList<Photo> photos, string apiKey)
     {
         var body = new JsonObject
         {
@@ -100,7 +103,7 @@ internal sealed partial class ClaudeLabelReader(
                 new JsonObject
                 {
                     ["name"] = LabelPrompt.Tool,
-                    ["description"] = "Records what the photo shows about the bottle.",
+                    ["description"] = "Records what the photos show about the bottle.",
                     ["input_schema"] = LabelPrompt.InputSchema(),
                 }
             ),
@@ -109,8 +112,8 @@ internal sealed partial class ClaudeLabelReader(
                 new JsonObject
                 {
                     ["role"] = "user",
-                    ["content"] = new JsonArray(
-                        new JsonObject
+                    ["content"] = new JsonArray([
+                        .. photos.Select(photo => new JsonObject
                         {
                             ["type"] = "image",
                             ["source"] = new JsonObject
@@ -119,9 +122,9 @@ internal sealed partial class ClaudeLabelReader(
                                 ["media_type"] = photo.MediaType,
                                 ["data"] = Convert.ToBase64String(photo.Bytes.Span),
                             },
-                        },
-                        new JsonObject { ["type"] = "text", ["text"] = LabelPrompt.Request }
-                    ),
+                        }),
+                        new JsonObject { ["type"] = "text", ["text"] = LabelPrompt.Request },
+                    ]),
                 }
             ),
         };

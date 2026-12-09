@@ -140,7 +140,7 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         allowance.EnsureSuccessStatusCode();
         using var suggested = await client.PostAsJsonAsync(
             new Uri("/api/autofill", UriKind.Relative),
-            new { Photo = photo },
+            new { Photos = new[] { photo } },
             cancellationToken
         );
         suggested.EnsureSuccessStatusCode();
@@ -152,7 +152,7 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
         (claude ?? throw new InvalidOperationException("The fake Claude runs.")).Status = 529;
         using var failed = await client.PostAsJsonAsync(
             new Uri("/api/autofill", UriKind.Relative),
-            new { Photo = photo },
+            new { Photos = new[] { photo } },
             cancellationToken
         );
         Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, failed.StatusCode);

@@ -4,6 +4,8 @@ public sealed class Photo
 {
     public const int MaximumBytes = 4 * 1024 * 1024;
 
+    public const int MaximumPerBottle = 3;
+
     private Photo(ReadOnlyMemory<byte> bytes, string mediaType)
     {
         Bytes = bytes;

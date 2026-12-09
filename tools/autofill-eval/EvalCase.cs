@@ -1,10 +1,11 @@
 namespace AmberRow.AutofillEval;
 
 using System.Text.Json;
+using AmberRow.Domain;
 
 internal sealed record EvalCase(
     string Name,
-    FileInfo Photo,
+    IReadOnlyList<FileInfo> Photos,
     IReadOnlyDictionary<string, JsonElement> Expected
 )
 {
@@ -21,15 +22,31 @@ internal sealed record EvalCase(
     private static EvalCase Of(DirectoryInfo folder, FileInfo expected)
     {
         var name = Path.GetFileNameWithoutExtension(expected.Name);
-        var photo = PhotoExtensions
-            .Select(extension => new FileInfo(Path.Combine(folder.FullName, name + extension)))
-            .FirstOrDefault(candidate => candidate.Exists)
-            ?? throw new InvalidOperationException(
+        var photos = PhotoNames(name)
+            .Select(photo => PhotoNamed(folder, photo))
+            .OfType<FileInfo>()
+            .ToList();
+        if (photos.Count == 0)
+        {
+            throw new InvalidOperationException(
                 $"{expected.Name} has no photo named {name}.jpg, .png or .webp."
             );
+        }
+
         var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
             File.ReadAllText(expected.FullName)
         ) ?? throw new InvalidOperationException($"{expected.Name} holds no expected fields.");
-        return new EvalCase(name, photo, fields);
+        return new EvalCase(name, photos, fields);
     }
+
+    private static IEnumerable<string> PhotoNames(string name) =>
+        [
+            name,
+            .. Enumerable.Range(2, Photo.MaximumPerBottle - 1).Select(number => $"{name}.{number}"),
+        ];
+
+    private static FileInfo? PhotoNamed(DirectoryInfo folder, string photo) =>
+        PhotoExtensions
+            .Select(extension => new FileInfo(Path.Combine(folder.FullName, photo + extension)))
+            .FirstOrDefault(candidate => candidate.Exists);
 }

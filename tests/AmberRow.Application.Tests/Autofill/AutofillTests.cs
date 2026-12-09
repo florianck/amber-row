@@ -27,6 +27,10 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         AlcoholByVolume = new(43m, FieldSource.Label),
     };
 
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private static readonly byte[] Webp = "RIFF\0\0\0\0WEBP"u8.ToArray();
+
     private static readonly AutofillMonth November = AutofillMonth.Of(new DateOnly(2026, 11, 1));
 
     private OwnerId? florian;
@@ -64,9 +68,69 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 
         Assert.Equal(Lagavulin, suggestion.Reading);
         Assert.Equal(new RemainingAllowance(2, 3, November), suggestion.Allowance);
-        Assert.Equal(Jpeg, Assert.Single(host.LabelReader.Read).Bytes.ToArray());
-        Assert.Equal("image/jpeg", Assert.Single(host.LabelReader.Read).MediaType);
+        var read = Assert.Single(Assert.Single(host.LabelReader.Read));
+        Assert.Equal(Jpeg, read.Bytes.ToArray());
+        Assert.Equal("image/jpeg", read.MediaType);
         Assert.Equal(new RemainingAllowance(2, 3, November), await Allowance());
+    }
+
+    [Fact]
+    public async Task Autofill_reads_all_photos_in_one_reading_that_counts_once()
+    {
+        host.LabelReader.AnswersWith(Lagavulin);
+        var front = await StorePhoto(Jpeg);
+        var back = await StorePhoto(Png);
+        var detail = await StorePhoto(Webp);
+
+        var suggestion = (await Suggest(front, back, detail)).Succeeded();
+
+        Assert.Equal(Lagavulin, suggestion.Reading);
+        Assert.Equal(
+            "image/jpeg image/png image/webp",
+            string.Join(' ', Assert.Single(host.LabelReader.Read).Select(photo => photo.MediaType))
+        );
+        Assert.Equal(new RemainingAllowance(2, 3, November), await Allowance());
+    }
+
+    [Fact]
+    public async Task A_failed_reading_of_several_photos_gives_the_Allowance_back_once()
+    {
+        host.LabelReader.Fails();
+        var front = await StorePhoto();
+        var back = await StorePhoto();
+        var detail = await StorePhoto();
+
+        Assert.Equal(AutofillErrors.ReadingFailed, (await Suggest(front, back, detail)).Failed());
+
+        Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
+        host.LabelReader.AnswersWith(Lagavulin);
+        await UseUpTheAllowance(front);
+        Assert.Equal(AutofillErrors.AllowanceUsedUp, (await Suggest(front)).Failed());
+    }
+
+    [Fact]
+    public async Task One_photo_gone_from_storage_refuses_Autofill_without_spending()
+    {
+        var front = await StorePhoto();
+
+        Assert.Equal(PhotoErrors.NotFound, (await Suggest(front, PhotoKey.NewRandom())).Failed());
+
+        Assert.Empty(host.LabelReader.Read);
+        Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
+    }
+
+    [Fact]
+    public async Task Autofill_reads_one_to_three_different_photos()
+    {
+        var photo = await StorePhoto();
+        var photos = new[] { photo, await StorePhoto(), await StorePhoto(), await StorePhoto() };
+
+        Assert.Equal(AutofillErrors.PhotoRequired, (await Suggest()).Failed());
+        Assert.Equal(AutofillErrors.TooManyPhotos, (await Suggest(photos)).Failed());
+        Assert.Equal(AutofillErrors.PhotoRepeated, (await Suggest(photo, photo)).Failed());
+
+        Assert.Empty(host.LabelReader.Read);
+        Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
     }
 
     [Fact]
@@ -310,7 +374,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
             (
                 await services
                     .GetRequiredService<Application.Autofill.Autofill>()
-                    .Suggest(photo, Cancellation)
+                    .Suggest([photo], Cancellation)
             ).Succeeded();
         }
 
@@ -330,9 +394,9 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(AmberRowTestHost.Allowance, (await Allowance()).Remaining);
     }
 
-    private Task<Result<AutofillSuggestion>> Suggest(PhotoKey photo) =>
+    private Task<Result<AutofillSuggestion>> Suggest(params PhotoKey[] photos) =>
         host.Use<Application.Autofill.Autofill, Result<AutofillSuggestion>>(autofill =>
-            autofill.Suggest(photo, Cancellation)
+            autofill.Suggest(photos, Cancellation)
         );
 
     private async Task Suggest(PhotoKey photo, int times)
@@ -351,10 +415,12 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
             autofill.Allowance(Cancellation)
         );
 
-    private async Task<PhotoKey> StorePhoto() =>
+    private Task<PhotoKey> StorePhoto() => StorePhoto(Jpeg);
+
+    private async Task<PhotoKey> StorePhoto(byte[] bytes) =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>
-                bottles.StorePhoto(Jpeg, Cancellation)
+                bottles.StorePhoto(bytes, Cancellation)
             )
         ).Succeeded();
 

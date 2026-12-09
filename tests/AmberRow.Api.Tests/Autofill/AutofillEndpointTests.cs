@@ -68,6 +68,86 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
     }
 
     [Fact]
+    public async Task Autofill_reads_several_photos_in_one_call_that_costs_one_Autofill()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        using var answered = await Suggest(
+            florian,
+            [await Upload(florian), await Upload(florian), await Upload(florian)]
+        );
+
+        Assert.Equal(
+            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            (await Json(answered)).GetProperty("allowance").GetRawText()
+        );
+    }
+
+    [Fact]
+    public async Task One_photo_gone_from_storage_is_not_found_and_costs_nothing()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        await AssertProblem(
+            await Suggest(florian, [await Upload(florian), "0123456789abcdef0123456789abcdef"]),
+            HttpStatusCode.NotFound,
+            "photos.not-found"
+        );
+
+        using var allowance = await florian.GetAsync(Uri("/api/autofill/allowance"), Cancellation);
+        Assert.Equal(2, (await Json(allowance)).GetProperty("remaining").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(0, "autofill.photo-required")]
+    [InlineData(4, "autofill.too-many-photos")]
+    public async Task Autofill_reads_one_to_three_photos(int count, string code)
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var photos = new List<string>();
+        for (var uploaded = 0; uploaded < count; uploaded++)
+        {
+            photos.Add(await Upload(florian));
+        }
+
+        await AssertProblem(await Suggest(florian, [.. photos]), HttpStatusCode.BadRequest, code);
+    }
+
+    [Fact]
+    public async Task A_body_without_photos_is_refused()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        await AssertProblem(
+            await florian.PostAsJsonAsync(
+                Uri("/api/autofill"),
+                new { photo = await Upload(florian) },
+                Cancellation
+            ),
+            HttpStatusCode.BadRequest,
+            "autofill.photo-required"
+        );
+    }
+
+    [Fact]
+    public async Task The_same_photo_twice_is_refused()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        var photo = await Upload(florian);
+
+        await AssertProblem(
+            await Suggest(florian, [photo, photo]),
+            HttpStatusCode.BadRequest,
+            "autofill.photo-repeated"
+        );
+    }
+
+    [Fact]
     public async Task The_panel_reads_the_remaining_Allowance_of_the_month()
     {
         await using var app = await StartApp();
@@ -199,7 +279,10 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
     private static Uri Uri(string path) => new(path, UriKind.Relative);
 
     private static Task<HttpResponseMessage> Suggest(HttpClient browser, string photo) =>
-        browser.PostAsJsonAsync(Uri("/api/autofill"), new { photo }, Cancellation);
+        Suggest(browser, [photo]);
+
+    private static Task<HttpResponseMessage> Suggest(HttpClient browser, string[] photos) =>
+        browser.PostAsJsonAsync(Uri("/api/autofill"), new { photos }, Cancellation);
 
     private static async Task<string> Upload(HttpClient browser)
     {
