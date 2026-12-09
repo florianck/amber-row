@@ -99,14 +99,42 @@ public sealed class PhotoSweepTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_photos_of_deleted_Bottles_and_accounts_and_replaced_photos_are_swept()
+    public async Task Every_photo_of_a_Bottle_is_kept_however_old_not_only_its_Main_Photo()
     {
-        var replaced = await Store();
-        var kept = await AddABottle(replaced);
-        var replacement = await Store();
+        var front = await Store();
+        var bottle = await AddABottle(front);
+        var back = await Store();
+        var detail = await Store();
+        foreach (var further in (PhotoKey[])[back, detail])
+        {
+            (
+                await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                    bottles.AddPhoto(bottle, further, Cancellation)
+                )
+            ).Succeeded();
+        }
+
+        var swept = await SweepMoreThanADayLater();
+
+        Assert.Equal(new PhotoSweepReport(Kept: 3, Deleted: 0), swept);
+        Assert.True(await IsInTheStore(back));
+        Assert.True(await IsInTheStore(detail));
+    }
+
+    [Fact]
+    public async Task The_photos_of_deleted_Bottles_and_accounts_and_removed_photos_are_swept()
+    {
+        var removed = await Store();
+        var kept = await AddABottle(removed);
+        var stays = await Store();
         (
             await host.Use<Bottles, Result<BottleDetails>>(bottles =>
-                bottles.ReplacePhoto(kept, replacement, Cancellation)
+                bottles.AddPhoto(kept, stays, Cancellation)
+            )
+        ).Succeeded();
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.RemovePhoto(kept, removed, Cancellation)
             )
         ).Succeeded();
         var ofADeletedBottle = await Store();
@@ -127,8 +155,8 @@ public sealed class PhotoSweepTests(AmberRowTestHost host) : IAsyncLifetime
         var swept = await SweepMoreThanADayLater();
 
         Assert.Equal(new PhotoSweepReport(Kept: 1, Deleted: 3), swept);
-        Assert.True(await IsInTheStore(replacement));
-        Assert.False(await IsInTheStore(replaced));
+        Assert.True(await IsInTheStore(stays));
+        Assert.False(await IsInTheStore(removed));
         Assert.False(await IsInTheStore(ofADeletedBottle));
         Assert.False(await IsInTheStore(ofADeletedAccount));
     }

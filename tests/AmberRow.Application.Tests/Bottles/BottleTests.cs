@@ -382,7 +382,7 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
                     OffMenu: false,
                     Finished: false,
                     OnMenu: true,
-                    Photo: null
+                    MainPhoto: null
                 ),
             ],
             (await InCabinet(Home)).Succeeded()

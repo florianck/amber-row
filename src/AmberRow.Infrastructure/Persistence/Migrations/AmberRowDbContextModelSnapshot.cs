@@ -146,16 +146,16 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_off_menu");
 
+                    b.Property<string>("MainPhoto")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("photo_key");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
-
-                    b.Property<string>("Photo")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("photo_key");
 
                     b.Property<string>("PrivateNote")
                         .HasMaxLength(1000)
@@ -415,6 +415,33 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("bottle_id")
                                 .HasConstraintName("fk_bottle_texts_bottles_bottle_id");
                         });
+
+                    b.OwnsMany("AmberRow.Domain.Bottles.FurtherPhoto", "FurtherPhotos", b1 =>
+                        {
+                            b1.Property<Guid>("bottle_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("bottle_id");
+
+                            b1.Property<string>("Key")
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("photo_key");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.HasKey("bottle_id", "Key")
+                                .HasName("pk_bottle_photos");
+
+                            b1.ToTable("bottle_photos", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("bottle_id")
+                                .HasConstraintName("fk_bottle_photos_bottles_bottle_id");
+                        });
+
+                    b.Navigation("FurtherPhotos");
 
                     b.Navigation("Texts");
                 });

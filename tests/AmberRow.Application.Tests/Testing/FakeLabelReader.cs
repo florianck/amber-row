@@ -70,6 +70,7 @@ public sealed class FakeLabelReader : ILabelReader
 
     Task<Result<LabelReading>> ILabelReader.Read(Photo photo, CancellationToken cancellationToken)
     {
+        var answered = answer();
         lock (read)
         {
             read.Add(photo);
@@ -81,6 +82,6 @@ public sealed class FakeLabelReader : ILabelReader
             awaitedReads.RemoveAll(awaited => awaited.Count <= read.Count);
         }
 
-        return answer();
+        return answered;
     }
 }
