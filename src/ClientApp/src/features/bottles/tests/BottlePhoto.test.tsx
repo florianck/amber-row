@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
-import { delay, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { expect, test, vi } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
@@ -168,6 +168,50 @@ test("a fourth photo is refused in German", async () => {
   await person.upload(await screen.findByLabelText("Foto hinzufügen"), aPhoto());
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Eine Flasche hat höchstens drei Fotos.");
+});
+
+type Person = ReturnType<typeof renderEdit>["person"];
+
+const photoActions = {
+  adding: (person: Person) => person.upload(screen.getByLabelText("Foto hinzufügen"), aPhoto()),
+  starring: (person: Person) => person.click(screen.getByRole("button", { name: "Foto 2 als Hauptfoto" })),
+  removing: (person: Person) => person.click(screen.getByRole("button", { name: "Foto 2 entfernen" })),
+};
+
+const refusals = {
+  adding: bottleHandlers.refusesPhoto("photos.unsupported-format"),
+  starring: http.put("*/api/bottles/b1/main-photo", () =>
+    HttpResponse.json({ code: "photos.not-found" }, { status: 404 }),
+  ),
+  removing: http.delete("*/api/bottles/b1/photos/:key", () =>
+    HttpResponse.json({ code: "photos.not-found" }, { status: 404 }),
+  ),
+};
+
+test.each([
+  ["adding", "starring"],
+  ["starring", "removing"],
+  ["removing", "adding"],
+] as const)("after a refused %s, %s clears the message", async (refused, next) => {
+  fakeBrowserPhotos();
+  server.use(refusals[refused]);
+  const { person } = renderEdit({ photos: [photo(front, true), photo(back)] });
+  await screen.findByRole("button", { name: "Foto 2 als Hauptfoto" });
+  await photoActions[refused](person);
+  expect(await screen.findByRole("alert")).toBeVisible();
+  const changed = aBottle({ id: "b1", cabinetId: "c1", photos: [photo(front, true), photo(back)] });
+  server.use(
+    bottleHandlers.storesPhoto(detail),
+    bottleHandlers.addsPhoto(changed),
+    bottleHandlers.marksMainPhoto(changed),
+    bottleHandlers.removesPhoto(changed),
+  );
+
+  await photoActions[next](person);
+
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 test("Foto hinzufügen opens the photo library, but not again while a photo is being added", async () => {

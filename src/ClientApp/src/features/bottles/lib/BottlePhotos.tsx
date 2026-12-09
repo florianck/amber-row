@@ -22,7 +22,6 @@ interface PhotoTileProps {
 
 function PhotoTile({ bottle, photo, position, disabled, connection, onStar, onRemove }: PhotoTileProps) {
   const { t } = useTranslation("bottles");
-  const control = "flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg aria-disabled:opacity-50";
   return (
     <li className="relative">
       <Photo
@@ -37,21 +36,21 @@ function PhotoTile({ bottle, photo, position, disabled, connection, onStar, onRe
           aria-disabled={disabled}
           aria-describedby={connection.describedBy}
           aria-label={t("photo.star", { position })}
-          className={`${control} ${photo.main ? "text-amber" : "text-muted"}`}
+          className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50 aria-pressed:text-amber"
           onClick={() => {
             if (!disabled && !photo.main) {
               onStar();
             }
           }}
         >
-          {photo.main ? "★" : "☆"}
+          ★
         </button>
         <button
           type="button"
           aria-disabled={disabled}
           aria-describedby={connection.describedBy}
           aria-label={t("photo.remove", { position })}
-          className={`${control} text-muted`}
+          className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50"
           onClick={() => {
             if (!disabled) {
               onRemove();
@@ -104,26 +103,24 @@ export function BottlePhotos({ bottle }: { bottle: Bottle }) {
   const disabled = changes.pending || connection.offline;
   return (
     <section aria-label={t("photo.photos")} className="mt-2.5 flex flex-col gap-2.5">
-      {bottle.photos.length === 0 ? null : (
-        <ul className="grid grid-cols-3 gap-2">
-          {bottle.photos.map((photo, index) => (
-            <PhotoTile
-              key={photo.key}
-              bottle={bottle}
-              photo={photo}
-              position={index + 1}
-              disabled={disabled}
-              connection={connection}
-              onStar={() => {
-                changes.star(bottle.id, photo.key);
-              }}
-              onRemove={() => {
-                changes.remove(bottle.id, photo.key);
-              }}
-            />
-          ))}
-        </ul>
-      )}
+      <ul className="grid grid-cols-3 gap-2 empty:hidden">
+        {bottle.photos.map((photo, index) => (
+          <PhotoTile
+            key={photo.key}
+            bottle={bottle}
+            photo={photo}
+            position={index + 1}
+            disabled={disabled}
+            connection={connection}
+            onStar={() => {
+              changes.star(bottle.id, photo.key);
+            }}
+            onRemove={() => {
+              changes.remove(bottle.id, photo.key);
+            }}
+          />
+        ))}
+      </ul>
       {bottle.photos.length >= maximumPhotos ? null : (
         <PhotoPicker
           label={t("photo.add")}
