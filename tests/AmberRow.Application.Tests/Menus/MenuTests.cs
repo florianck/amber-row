@@ -93,7 +93,7 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(12, shown.AgeInYears);
         Assert.Equal(40.5m, shown.AlcoholByVolume);
         Assert.Equal(700, shown.VolumeInMillilitres);
-        Assert.NotNull(shown.Photo);
+        Assert.Single(shown.Photos);
         Assert.Equal("Griechischer Brandy, vermählt mit Muskatwein.", shown.Description);
         Assert.Equal("Rosinen", shown.Nose);
         Assert.Equal("Honig", shown.Palate);
@@ -101,6 +101,21 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.DoesNotContain(typeof(MenuBottle).GetProperties(), property =>
             property.Name.Contains("Note", StringComparison.Ordinal)
         );
+    }
+
+    [Fact]
+    public async Task A_Guest_sees_every_photo_of_a_Bottle_with_the_Main_Photo_first_and_the_others_in_their_stored_order()
+    {
+        var (front, back, detail) = (await StorePhoto(), await StorePhoto(), await StorePhoto());
+        var metaxa = await Add(Metaxa with { Photos = [front] });
+        await AddPhoto(metaxa, back);
+        await AddPhoto(metaxa, detail);
+        await MarkAsMainPhoto(metaxa, detail);
+        host.SignOut();
+
+        var shown = Assert.Single(Assert.Single((await MenuOf(Home)).Succeeded().Sections).Bottles);
+
+        Assert.Equal([detail, front, back], shown.Photos);
     }
 
     [Fact]
@@ -116,7 +131,7 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Null(shown.Country);
         Assert.Null(shown.AgeInYears);
         Assert.Null(shown.AlcoholByVolume);
-        Assert.Null(shown.Photo);
+        Assert.Empty(shown.Photos);
         Assert.Null(shown.Description);
         Assert.Null(shown.Finish);
     }
@@ -428,6 +443,20 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
         (
             await host.Use<Bottles, Result<BottleDetails>>(bottles =>
                 bottles.Edit(bottle, changes, Cancellation)
+            )
+        ).Succeeded();
+
+    private async Task AddPhoto(BottleId bottle, PhotoKey photo) =>
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.AddPhoto(bottle, photo, Cancellation)
+            )
+        ).Succeeded();
+
+    private async Task MarkAsMainPhoto(BottleId bottle, PhotoKey photo) =>
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.MarkAsMainPhoto(bottle, photo, Cancellation)
             )
         ).Succeeded();
 

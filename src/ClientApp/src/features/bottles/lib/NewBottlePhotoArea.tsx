@@ -63,7 +63,7 @@ function PhotoStatus({ photo }: { photo: NewBottlePhoto }) {
 function PhotoSlot({ photo, position, main }: { photo: NewBottlePhoto; position: number; main: boolean }) {
   const { t } = useTranslation("bottles");
   return (
-    <li aria-label={t("photo.position", { position })} className={stage}>
+    <li aria-label={t("photo.slot", { position })} className={stage}>
       <img src={photo.preview} alt={t("photo.preview", { position })} className="h-full w-full object-contain" />
       <PhotoTileControls
         position={position}

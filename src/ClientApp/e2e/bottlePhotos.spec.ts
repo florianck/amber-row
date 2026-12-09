@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { lastClaudeRequest, resetClaude } from "./anthropicStub";
 import { untilAutofillHasFilledTheForm } from "./autofill";
 import { chooseSpiritCategory } from "./bottles";
@@ -67,8 +67,8 @@ async function saveTheBottle(page: Page, name: string, category: string) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-async function photoOnThePage(page: Page, name: string) {
-  const photo = page.getByRole("img", { name: `Foto von ${name}` });
+async function photoOnThePage(page: Page, name: string, alt = `Foto von ${name}`) {
+  const photo = page.getByRole("img", { name: alt });
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   return photo;
@@ -129,7 +129,8 @@ test("an Owner photographs front and back, stars the back, and Autofill reads bo
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Lagavulin 16" })).toBeVisible();
 
-  const back = (await (await photoOnThePage(page, "Lagavulin 16")).getAttribute("src")) ?? "";
+  const back =
+    (await (await photoOnThePage(page, "Lagavulin 16", "Foto 1 von Lagavulin 16")).getAttribute("src")) ?? "";
   await page.getByRole("link", { name: "Bearbeiten" }).click();
   await expect(page.getByRole("img", { name: "Foto 1 von Lagavulin 16" })).toHaveAttribute("src", back);
   await expect(page.getByRole("img", { name: "Foto 2 von Lagavulin 16" })).toBeVisible();
@@ -202,7 +203,7 @@ test("an Owner adds a second photo on the edit page, stars it for the Cabinet li
   await expect(page.getByRole("img", { name: "Foto 1 von Monkey 47" })).toHaveAttribute("src", back);
 
   await page.getByRole("link", { name: "Abbrechen, zurück zur Flasche" }).click();
-  await expect(await photoOnThePage(page, "Monkey 47")).toHaveAttribute("src", back);
+  await expect(await photoOnThePage(page, "Monkey 47", "Foto 1 von Monkey 47")).toHaveAttribute("src", back);
   await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
   const row = page.getByRole("region", { name: "Gin" }).getByRole("link", { name: /Monkey 47/u });
   await expect(row.locator("img")).toHaveAttribute("src", back);
@@ -213,4 +214,69 @@ test("an Owner adds a second photo on the edit page, stars it for the Cabinet li
   await expect(page.getByRole("img", { name: "Foto 2 von Monkey 47" })).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Foto 1 von Monkey 47" })).toHaveAttribute("src", front);
   await expect(page.getByRole("button", { name: "Foto 1 als Hauptfoto" })).toHaveAttribute("aria-pressed", "true");
+});
+
+async function swipeToTheNextPhoto(page: Page, gallery: Locator) {
+  const box = await gallery.boundingBox();
+  if (box === null) {
+    throw new Error("The gallery is not on the screen.");
+  }
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Input.synthesizeScrollGesture", {
+    x: Math.round(box.x + box.width / 2),
+    y: Math.round(box.y + box.height / 2),
+    xDistance: -Math.round(box.width * 0.6),
+    yDistance: 0,
+  });
+  await browser.detach();
+}
+
+test("a Guest swipes from the Main Photo to the second photo, and a Bottle with one photo shows no gallery", async ({
+  page,
+}) => {
+  await openANewCabinet(page);
+  await chooseFromTheLibrary(
+    page,
+    () => openTheAddSheet(page).then((sheet) => sheet.getByRole("button", { name: /Aus Fotos wählen/u }).click()),
+    await aPhoneSizedPhoto(page),
+  );
+  await saveTheBottle(page, "Metaxa 12 Stars", "Brandy & Cognac");
+  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
+  await chooseFromTheLibrary(
+    page,
+    () => openTheAddSheet(page).then((sheet) => sheet.getByRole("button", { name: /Aus Fotos wählen/u }).click()),
+    await aPhoneSizedPhoto(page),
+  );
+  await saveTheBottle(page, "Monkey 47", "Gin");
+  const front = (await (await photoOnThePage(page, "Monkey 47")).getAttribute("src")) ?? "";
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await chooseFromTheLibrary(
+    page,
+    () => page.getByRole("button", { name: "Foto hinzufügen" }).click(),
+    await aPhoneSizedPhoto(page),
+  );
+  const back = (await page.getByRole("img", { name: "Foto 2 von Monkey 47" }).getAttribute("src")) ?? "";
+  await page.getByRole("link", { name: "Abbrechen, zurück zur Flasche" }).click();
+  await expect(page.getByRole("tab", { name: "Foto 1 von 2" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
+  await page.getByRole("navigation", { name: "Barschrank" }).getByRole("link", { name: "Karte" }).click();
+  await page.getByRole("link", { name: /Als Gast ansehen/u }).click();
+
+  await page.getByRole("link", { name: /Metaxa 12 Stars/u }).click();
+  await photoOnThePage(page, "Metaxa 12 Stars");
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await page.getByRole("link", { name: "Zurück zur Karte" }).click();
+  await page.getByRole("link", { name: /Monkey 47/u }).click();
+  const gallery = page.getByRole("region", { name: "Fotos von Monkey 47" });
+  await expect(gallery.getByRole("img", { name: "Foto 1 von Monkey 47" })).toHaveAttribute("src", front);
+  await expect(gallery.getByRole("img", { name: "Foto 1 von Monkey 47" })).toBeInViewport({ ratio: 0.9 });
+  await expect(gallery.getByRole("tab", { name: "Foto 1 von 2" })).toHaveAttribute("aria-selected", "true");
+
+  await swipeToTheNextPhoto(page, gallery);
+
+  await expect(gallery.getByRole("tab", { name: "Foto 2 von 2" })).toHaveAttribute("aria-selected", "true");
+  const second = gallery.getByRole("img", { name: "Foto 2 von Monkey 47" });
+  await expect(second).toHaveAttribute("src", back);
+  await expect(second).toBeInViewport({ ratio: 0.9 });
+  await expect(second).toHaveAttribute("crossorigin", "anonymous");
 });

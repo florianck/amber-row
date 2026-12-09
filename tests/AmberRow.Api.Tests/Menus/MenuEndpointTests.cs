@@ -1,11 +1,13 @@
 namespace AmberRow.Api.Tests.Menus;
 
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using AmberRow.Api.Tests.Testing;
 using static AmberRow.Api.Tests.Bottles.BottleBrowsing;
 
-public sealed class MenuEndpointTests(PostgresServer postgres)
+public sealed class MenuEndpointTests(PostgresServer postgres, PhotoStoreServer photoStore)
 {
     [Fact]
     public async Task A_Guest_reads_the_Menu_without_the_private_note_or_anything_about_the_Owner()
@@ -20,9 +22,74 @@ public sealed class MenuEndpointTests(PostgresServer postgres)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            $$"""{"cabinetName":"Zuhause","sections":[{"spiritCategory":"brandy-and-cognac","bottles":[{"id":"{{metaxa}}","name":"Metaxa 12 Stars","producer":"Metaxa","spiritCategory":"brandy-and-cognac","style":"Amber Spirit","country":"GR","region":"Attika","ageInYears":12,"alcoholByVolume":40.5,"volumeInMillilitres":700,"photoUrl":null,"description":"Griechischer Brandy","nose":"Honig","palate":"Karamell","finish":"Warm"}]}]}""",
+            $$"""{"cabinetName":"Zuhause","sections":[{"spiritCategory":"brandy-and-cognac","bottles":[{"id":"{{metaxa}}","name":"Metaxa 12 Stars","producer":"Metaxa","spiritCategory":"brandy-and-cognac","style":"Amber Spirit","country":"GR","region":"Attika","ageInYears":12,"alcoholByVolume":40.5,"volumeInMillilitres":700,"photoUrls":[],"description":"Griechischer Brandy","nose":"Honig","palate":"Karamell","finish":"Warm"}]}]}""",
             (await Json(response)).ToString()
         );
+    }
+
+    [Fact]
+    public async Task A_Guest_gets_the_addresses_of_every_photo_Main_Photo_first_and_never_their_keys()
+    {
+        await using var app = await postgres.StartApp(photoStore: photoStore);
+        using var florian = await SignedInFirstOwner(app);
+        var cabinet = await CreateCabinet(florian);
+        var (front, back) = (await UploadedKey(florian), await UploadedKey(florian));
+        var metaxa = (
+            await Json(
+                await Add(
+                    florian,
+                    cabinet,
+                    new
+                    {
+                        name = "Metaxa 12 Stars",
+                        spiritCategory = "brandy-and-cognac",
+                        photos = new[] { front },
+                    }
+                )
+            )
+        )
+            .GetProperty("id")
+            .GetGuid();
+        (
+            await florian.PostAsJsonAsync(
+                Uri($"/api/bottles/{metaxa}/photos"),
+                new { key = back },
+                Cancellation
+            )
+        ).EnsureSuccessStatusCode();
+        (
+            await florian.PutAsJsonAsync(
+                Uri($"/api/bottles/{metaxa}/main-photo"),
+                new { key = back },
+                Cancellation
+            )
+        ).EnsureSuccessStatusCode();
+        using var guest = app.CreateBrowser();
+
+        using var response = await guest.GetAsync(Uri($"/api/menus/{cabinet}"), Cancellation);
+
+        var menu = await response.Content.ReadAsStringAsync(Cancellation);
+        Assert.Equal(
+            $"[\"{photoStore.PublicBaseUrl}/{back}\",\"{photoStore.PublicBaseUrl}/{front}\"]",
+            JsonDocument
+                .Parse(menu)
+                .RootElement.GetProperty("sections")[0]
+                .GetProperty("bottles")[0]
+                .GetProperty("photoUrls")
+                .GetRawText()
+        );
+        Assert.DoesNotContain("\"key\"", menu, StringComparison.Ordinal);
+    }
+
+    private static async Task<string> UploadedKey(HttpClient browser)
+    {
+        using var file = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46]);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        using var form = new MultipartFormDataContent { { file, "photo", "bottle.jpg" } };
+        return (await Json(await browser.PostAsync(Uri("/api/photos"), form, Cancellation)))
+            .GetProperty("key")
+            .GetString()
+            ?? throw new InvalidOperationException("An upload answers with its key.");
     }
 
     [Fact]

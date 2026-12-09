@@ -22,6 +22,7 @@ function origin(bottle: MenuBottle): string | null {
 export function MenuRow({ cabinetId, preview, bottle }: { cabinetId: string; preview: boolean; bottle: MenuBottle }) {
   const value = useLeaderValue(bottle);
   const details = [bottle.style, origin(bottle)].filter((detail) => detail !== null);
+  const [mainPhotoUrl] = bottle.photoUrls;
   return (
     <li className="border-line/60 not-first:border-t">
       <Link
@@ -31,16 +32,10 @@ export function MenuRow({ cabinetId, preview, bottle }: { cabinetId: string; pre
         className="flex items-center gap-3.25 px-5 py-2.25 focus-visible:shadow-focus"
       >
         <span className="flex h-15.5 w-11.5 flex-none items-end justify-center overflow-hidden rounded-xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)]">
-          {bottle.photoUrl === null ? (
+          {mainPhotoUrl === undefined ? (
             <BottleGlyph height={54} />
           ) : (
-            <Photo
-              key={bottle.photoUrl}
-              src={bottle.photoUrl}
-              alt=""
-              loading="lazy"
-              className="size-full object-cover"
-            />
+            <Photo key={mainPhotoUrl} src={mainPhotoUrl} alt="" loading="lazy" className="size-full object-cover" />
           )}
         </span>
         <span className="min-w-0 flex-1">

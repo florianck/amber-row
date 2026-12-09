@@ -149,7 +149,7 @@
     "adding": "Foto wird hinzugefügt …",
     "tooMany": "Eine Flasche hat höchstens drei Fotos.",
     "preview": "Dein Foto {{position}} der Flasche",
-    "position": "Foto {{position}}",
+    "slot": "Foto {{position}}",
     "uploading": "Foto wird hochgeladen …",
     "waitForUpload": "Warte, bis das Foto hochgeladen ist.",
     "unsupportedFormat": "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
@@ -159,6 +159,8 @@
     "ofBottle": "Foto von {{name}}",
     "photos": "Fotos",
     "numbered": "Foto {{position}} von {{name}}",
+    "gallery": "Fotos von {{name}}",
+    "position": "Foto {{position}} von {{total}}",
     "star": "Foto {{position}} als Hauptfoto",
     "remove": "Foto {{position}} entfernen"
   },
