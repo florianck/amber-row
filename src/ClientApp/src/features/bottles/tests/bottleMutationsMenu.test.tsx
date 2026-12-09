@@ -16,7 +16,9 @@ test("every change to a Bottle refetches the Menu of its Cabinet and no other", 
     bottleHandlers.adds(bottle, []),
     bottleHandlers.edits(bottle, []),
     bottleHandlers.storesPhoto("k2"),
-    bottleHandlers.replacesPhoto(bottle, []),
+    bottleHandlers.addsPhoto(bottle, []),
+    bottleHandlers.marksMainPhoto(bottle, []),
+    bottleHandlers.removesPhoto(bottle, []),
   );
   const queryClient = createTestQueryClient();
   const changes = [
@@ -32,9 +34,19 @@ test("every change to a Bottle refetches the Menu of its Cabinet and no other", 
         changes: { offMenu: true },
       }),
     () =>
-      renderMutation(queryClient, bottleMutations.replacePhoto(queryClient)).result.current.mutateAsync({
+      renderMutation(queryClient, bottleMutations.addPhoto(queryClient)).result.current.mutateAsync({
         bottleId: "b1",
         photo: aPhoto(),
+      }),
+    () =>
+      renderMutation(queryClient, bottleMutations.markAsMainPhoto(queryClient)).result.current.mutateAsync({
+        bottleId: "b1",
+        key: "k2",
+      }),
+    () =>
+      renderMutation(queryClient, bottleMutations.removePhoto(queryClient)).result.current.mutateAsync({
+        bottleId: "b1",
+        key: "k2",
       }),
   ];
 

@@ -16,7 +16,7 @@ import type {
   IFormFile,
   ListedBottle,
   NewBottle,
-  PhotoReplacement,
+  PhotoChoice,
   ProblemDetails,
   StoredPhoto,
 } from "./data-contracts";
@@ -110,16 +110,50 @@ export class Bottles<SecurityDataType = unknown> {
    * No description
    *
    * @tags Bottles
-   * @name ReplaceBottlePhoto
-   * @request PUT:/api/bottles/{id}/photo
+   * @name AddBottlePhoto
+   * @request POST:/api/bottles/{id}/photos
    */
-  replaceBottlePhoto = (
+  addBottlePhoto = (
     id: string,
-    data: PhotoReplacement,
+    data: PhotoChoice,
     params: RequestParams = {},
   ) =>
     this.http.request<Bottle, ProblemDetails>({
-      path: `/api/bottles/${id}/photo`,
+      path: `/api/bottles/${id}/photos`,
+      method: "POST",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name RemoveBottlePhoto
+   * @request DELETE:/api/bottles/{id}/photos/{key}
+   */
+  removeBottlePhoto = (id: string, key: string, params: RequestParams = {}) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/bottles/${id}/photos/${key}`,
+      method: "DELETE",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
+   * @name MarkBottleMainPhoto
+   * @request PUT:/api/bottles/{id}/main-photo
+   */
+  markBottleMainPhoto = (
+    id: string,
+    data: PhotoChoice,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/bottles/${id}/main-photo`,
       method: "PUT",
       body: data,
       type: "application/json",

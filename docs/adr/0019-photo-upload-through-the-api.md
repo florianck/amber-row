@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, the Autofill request amended by ADR-0023
 ---
 
 # Photos are uploaded through the API; Autofill reads them by key

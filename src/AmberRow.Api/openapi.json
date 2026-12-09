@@ -1211,12 +1211,12 @@
         }
       }
     },
-    "/api/bottles/{id}/photo": {
-      "put": {
+    "/api/bottles/{id}/photos": {
+      "post": {
         "tags": [
           "Bottles"
         ],
-        "operationId": "ReplaceBottlePhoto",
+        "operationId": "AddBottlePhoto",
         "parameters": [
           {
             "name": "id",
@@ -1232,7 +1232,147 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhotoReplacement"
+                "$ref": "#/components/schemas/PhotoChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bottles/{id}/photos/{key}": {
+      "delete": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "RemoveBottlePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bottles/{id}/main-photo": {
+      "put": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "MarkBottleMainPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoChoice"
               }
             }
           },
@@ -1760,8 +1900,7 @@
           "stock",
           "offMenu",
           "finished",
-          "photo",
-          "photoUrl",
+          "photos",
           "onMenu",
           "sourceLanguage",
           "texts"
@@ -1843,17 +1982,11 @@
           "finished": {
             "type": "boolean"
           },
-          "photo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BottlePhoto"
+            }
           },
           "onMenu": {
             "type": "boolean"
@@ -1904,6 +2037,25 @@
           "openNext": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "BottlePhoto": {
+        "required": [
+          "key",
+          "url",
+          "main"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "main": {
+            "type": "boolean"
           }
         }
       },
@@ -2592,7 +2744,7 @@
           }
         }
       },
-      "PhotoReplacement": {
+      "PhotoChoice": {
         "required": [
           "key"
         ],

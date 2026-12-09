@@ -64,12 +64,16 @@ _Avoid_: Deleted, archived, empty
 How many identical bottles of a **Bottle**'s spirit the **Owner** has, the open one included: 4 means the open bottle plus 3 sealed spares. It is at least 1, and **Guests** never see it.
 _Avoid_: Count, quantity, inventory, Anzahl, Vorrat
 
+**Main Photo** (Hauptfoto):
+The one photo of a **Bottle** that stands for it wherever a single picture is shown, such as a **Menu Page** or the list of a **Cabinet**'s Bottles. A Bottle has up to three photos, and the Owner marks the Main Photo with a star.
+_Avoid_: Cover photo, Titelbild, primary photo, thumbnail
+
 **Off-menu** (Nicht auf der Karte):
 A Bottle the Owner keeps out of the Menu without it being Finished.
 _Avoid_: Hidden, private
 
 **Autofill** (Automatisch ausfüllen):
-Claude's suggestion of a Bottle's details from the Bottle's photo, which the Owner reviews before saving. Every Autofill Claude answers counts against the **Autofill Allowance**, even one that recognised nothing; one that failed does not.
+Claude's suggestion of a Bottle's details from the Bottle's photos, which the Owner reviews before saving. Every Autofill Claude answers counts against the **Autofill Allowance**, even one that recognised nothing; one that failed does not.
 _Avoid_: AI import, scan, recognition
 
 **Autofill Allowance** (Autofill-Kontingent):

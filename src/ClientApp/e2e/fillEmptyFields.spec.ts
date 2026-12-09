@@ -34,7 +34,7 @@ async function addAPhoto(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Foto hinzufügen" }).click();
   await (await chooser).setFiles(await aBottlePhoto(page));
-  await expect(page.getByRole("img", { name: "Foto von Mein Lagavulin" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Foto 1 von Mein Lagavulin" })).toBeVisible();
 }
 
 test("Autofill fills only the empty fields of an older Bottle from its stored photo", async ({ page }) => {

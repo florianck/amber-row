@@ -18,6 +18,28 @@ test("offline, an edited Bottle can be neither saved, given a new photo nor dele
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
+function photo(key: string, main: boolean) {
+  return { key, url: `http://localhost:9000/photos/${key}`, main };
+}
+
+test("offline, no photo of an edited Bottle can be starred, removed or added", async () => {
+  const { person } = renderEdit({ photos: [photo("k1", true), photo("k2", false)] });
+  await screen.findByRole("button", { name: "Foto 2 als Hauptfoto" });
+
+  goOffline();
+  const star = screen.getByRole("button", { name: "Foto 2 als Hauptfoto" });
+  await person.click(star);
+
+  for (const action of [
+    star,
+    screen.getByRole("button", { name: "Foto 1 entfernen" }),
+    screen.getByRole("button", { name: "Foto hinzufügen" }),
+  ]) {
+    expect(offlineStateOf(action)).toEqual(needingConnection);
+  }
+  expect(star).toHaveAttribute("aria-pressed", "false");
+});
+
 test("offline, a new Bottle can be neither saved nor given a photo", async () => {
   renderPage();
   await screen.findByRole("button", { name: "Speichern" });

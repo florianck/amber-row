@@ -36,9 +36,7 @@ internal sealed record Bottle
 
     public required bool Finished { get; init; }
 
-    public required string? Photo { get; init; }
-
-    public required string? PhotoUrl { get; init; }
+    public required BottlePhoto[] Photos { get; init; }
 
     public required bool OnMenu { get; init; }
 
@@ -64,8 +62,14 @@ internal sealed record Bottle
             Stock = details.Stock,
             OffMenu = details.OffMenu,
             Finished = details.Finished,
-            Photo = details.Photo?.ToString(),
-            PhotoUrl = photos.Of(details.Photo),
+            Photos =
+            [
+                .. details.Photos.Select(photo => new BottlePhoto(
+                    photo.Value,
+                    photos.Address(photo),
+                    photo == details.MainPhoto
+                )),
+            ],
             OnMenu = details.OnMenu,
             SourceLanguage = details.SourceLanguage,
             Texts = [.. details.Texts.Select(BottleTexts.From)],

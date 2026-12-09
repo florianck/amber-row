@@ -69,8 +69,7 @@ export interface Bottle {
   stock: number;
   offMenu: boolean;
   finished: boolean;
-  photo: null | string;
-  photoUrl: null | string;
+  photos: BottlePhoto[];
   onMenu: boolean;
   sourceLanguage: string;
   texts: BottleTexts[];
@@ -84,6 +83,12 @@ export interface BottleChanges {
   cabinetId?: null | string;
   /** @default false */
   openNext?: boolean;
+}
+
+export interface BottlePhoto {
+  key: string;
+  url: string;
+  main: boolean;
 }
 
 export interface BottleTexts {
@@ -281,7 +286,7 @@ export interface PasswordReset {
   newPassword: string;
 }
 
-export interface PhotoReplacement {
+export interface PhotoChoice {
   key: string;
 }
 

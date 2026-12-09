@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, replacing a photo and the referenced keys amended by ADR-0023
 supersedes: the photo storage in ADR-0002
 ---
 

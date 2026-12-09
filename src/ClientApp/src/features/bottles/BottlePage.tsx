@@ -11,6 +11,7 @@ function described(bottle: Bottle): DescribedBottle {
   const texts = bottle.texts.find((entry) => entry.language === bottle.sourceLanguage);
   return {
     ...bottle,
+    photoUrl: bottle.photos.find((photo) => photo.main)?.url ?? null,
     description: texts?.description ?? null,
     nose: texts?.nose ?? null,
     palate: texts?.palate ?? null,
