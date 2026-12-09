@@ -161,7 +161,9 @@
     "gallery": "Fotos von {{name}}",
     "position": "Foto {{position}} von {{total}}",
     "star": "Foto {{position}} als Hauptfoto",
-    "remove": "Foto {{position}} entfernen"
+    "remove": "Foto {{position}} entfernen",
+    "crop": "Foto {{position}} zuschneiden",
+    "cropping": "Foto {{position}} wird zugeschnitten …"
   },
   "suggestion": {
     "awaiting": "Wird ausgefüllt …",
@@ -177,5 +179,18 @@
     "deleting": "Wird gelöscht …",
     "cancel": "Abbrechen",
     "deleted": "Flasche gelöscht"
+  },
+  "crop": {
+    "heading": "Foto zuschneiden",
+    "area": "Ausschnitt",
+    "arrowKeys": "Die Pfeiltasten verschieben das Foto.",
+    "zoom": "Zoom",
+    "straighten": "Gerade richten",
+    "degrees": "{{degrees}}°",
+    "turn": "Um 90° drehen",
+    "tooSmallToPrint": "Ausschnitt zu klein für den Druck",
+    "final": "Der Zuschnitt ersetzt das Foto, das Original wird nicht aufbewahrt.",
+    "cancel": "Abbrechen",
+    "apply": "Übernehmen"
   }
 }
