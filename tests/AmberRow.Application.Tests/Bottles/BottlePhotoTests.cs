@@ -450,6 +450,8 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
             (await AddPhoto(BottleId.NewRandom(), nikos)).Failed(),
             (await RemovePhoto(BottleId.NewRandom(), photos.Back)).Failed(),
             (await MarkAsMainPhoto(BottleId.NewRandom(), photos.Back)).Failed(),
+            (await ReplacePhoto(bottle, photos.Back, nikos)).Failed(),
+            (await ReplacePhoto(BottleId.NewRandom(), photos.Back, nikos)).Failed(),
         ];
 
         Assert.All(refused, error => Assert.Equal("bottles.not-found", error.Code));
@@ -507,6 +509,15 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     private Task<Result<BottleDetails>> MarkAsMainPhoto(BottleId bottle, PhotoKey photo) =>
         host.Use<Bottles, Result<BottleDetails>>(bottles =>
             bottles.MarkAsMainPhoto(bottle, photo, Cancellation)
+        );
+
+    private Task<Result<BottleDetails>> ReplacePhoto(
+        BottleId bottle,
+        PhotoKey photo,
+        PhotoKey replacement
+    ) =>
+        host.Use<Bottles, Result<BottleDetails>>(bottles =>
+            bottles.ReplacePhoto(bottle, photo, replacement, Cancellation)
         );
 
     private Task<Result<BottleDetails>> Find(BottleId bottle) =>

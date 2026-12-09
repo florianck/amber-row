@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { SuggestedFields } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "./bottleQueries";
+import { forgetCropFrame } from "./cropFrame";
 import { BottleForm } from "./lib/BottleForm";
 import { EditBottleHeader } from "./lib/EditBottleHeader";
 import type { AutofillControl } from "./lib/PhotoTools";
@@ -13,6 +14,8 @@ export interface BottleAutofill {
   suggested: SuggestedFields | null;
   suggestionsFor: SuggestionsFor;
 }
+
+export const forgetEditBottlePage = forgetCropFrame;
 
 export function EditBottlePage({ bottleId, autofill }: { bottleId: string; autofill: BottleAutofill }) {
   const { data: bottle } = useSuspenseQuery(bottleQueries.detail(bottleId));

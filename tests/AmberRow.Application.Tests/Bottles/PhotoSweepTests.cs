@@ -161,6 +161,25 @@ public sealed class PhotoSweepTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.False(await IsInTheStore(ofADeletedAccount));
     }
 
+    [Fact]
+    public async Task A_replaced_photo_is_swept_and_the_photo_that_replaced_it_kept()
+    {
+        var uncropped = await Store();
+        var bottle = await AddABottle(uncropped);
+        var cropped = await Store();
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.ReplacePhoto(bottle, uncropped, cropped, Cancellation)
+            )
+        ).Succeeded();
+
+        var swept = await SweepMoreThanADayLater();
+
+        Assert.Equal(new PhotoSweepReport(Kept: 1, Deleted: 1), swept);
+        Assert.True(await IsInTheStore(cropped));
+        Assert.False(await IsInTheStore(uncropped));
+    }
+
     private async Task<PhotoKey> Store() =>
         (
             await host.Use<Bottles, Result<PhotoKey>>(bottles =>

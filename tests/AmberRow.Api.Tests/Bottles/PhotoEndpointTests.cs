@@ -345,7 +345,7 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     }
 
     [Fact]
-    public async Task Only_a_signed_in_Owner_uploads_adds_stars_or_removes_a_photo()
+    public async Task Only_a_signed_in_Owner_uploads_adds_stars_replaces_or_removes_a_photo()
     {
         await using var app = await postgres.StartApp();
         using var stranger = app.CreateBrowser();
@@ -377,6 +377,11 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
         );
         await AssertProblem(
             await stranger.DeleteAsync(Uri($"/api/bottles/{bottle}/photos/{key}"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await ReplacePhoto(stranger, bottle, key, key),
             HttpStatusCode.Unauthorized,
             "auth.signed-out"
         );
@@ -478,6 +483,18 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
         Guid bottle,
         string key
     ) => browser.DeleteAsync(Uri($"/api/bottles/{bottle}/photos/{key}"), Cancellation);
+
+    private static Task<HttpResponseMessage> ReplacePhoto(
+        HttpClient browser,
+        Guid bottle,
+        string key,
+        string replacement
+    ) =>
+        browser.PutAsJsonAsync(
+            Uri($"/api/bottles/{bottle}/photos/{key}"),
+            new { key = replacement },
+            Cancellation
+        );
 
     private static async Task<string> UploadedKey(HttpClient browser) =>
         (await Json(await Upload(browser, Png, "image/png"))).GetProperty("key").GetString()

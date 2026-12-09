@@ -56,6 +56,11 @@ internal static class BottlesEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
         bottles
+            .MapPut("/bottles/{id:guid}/photos/{key}", ReplacePhoto)
+            .WithName("ReplaceBottlePhoto")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
             .MapPut("/bottles/{id:guid}/main-photo", MarkAsMainPhoto)
             .WithName("MarkBottleMainPhoto")
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -139,6 +144,28 @@ internal static class BottlesEndpoints
         ChangePhotos(
             key,
             parsed => bottles.RemovePhoto(new BottleId(id), parsed, cancellationToken),
+            photos
+        );
+
+    private static Task<Results<Ok<Bottle>, ProblemHttpResult>> ReplacePhoto(
+        Guid id,
+        string key,
+        PhotoChoice replacement,
+        Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        ChangePhotos(
+            key,
+            parsed =>
+                PhotoKey.Parse(replacement.Key).IsFailure(out var invalid, out var replacementKey)
+                    ? Task.FromResult<Result<BottleDetails>>(invalid)
+                    : bottles.ReplacePhoto(
+                        new BottleId(id),
+                        parsed,
+                        replacementKey,
+                        cancellationToken
+                    ),
             photos
         );
 

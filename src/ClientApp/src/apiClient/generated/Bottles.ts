@@ -144,6 +144,27 @@ export class Bottles<SecurityDataType = unknown> {
    * No description
    *
    * @tags Bottles
+   * @name ReplaceBottlePhoto
+   * @request PUT:/api/bottles/{id}/photos/{key}
+   */
+  replaceBottlePhoto = (
+    id: string,
+    key: string,
+    data: PhotoChoice,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Bottle, ProblemDetails>({
+      path: `/api/bottles/${id}/photos/${key}`,
+      method: "PUT",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Bottles
    * @name MarkBottleMainPhoto
    * @request PUT:/api/bottles/{id}/main-photo
    */

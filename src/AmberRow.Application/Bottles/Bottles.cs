@@ -155,6 +155,21 @@ public sealed class Bottles(
         CancellationToken cancellationToken
     ) => ChangePhotos(id, bottle => bottle.MarkAsMainPhoto(photo), cancellationToken);
 
+    public async Task<Result<BottleDetails>> ReplacePhoto(
+        BottleId id,
+        PhotoKey photo,
+        PhotoKey replacement,
+        CancellationToken cancellationToken
+    )
+    {
+        var replacementIsStored = await photos.Exists(replacement, cancellationToken);
+        return await ChangePhotos(
+            id,
+            bottle => bottle.ReplacePhoto(photo, replacement, replacementIsStored),
+            cancellationToken
+        );
+    }
+
     public async Task<PhotoSweepReport> SweepPhotos(CancellationToken cancellationToken)
     {
         var stored = await photos.List(cancellationToken);
