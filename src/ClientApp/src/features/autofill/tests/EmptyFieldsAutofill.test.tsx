@@ -9,6 +9,7 @@ import { aSuggestion, anAllowance, autofillHandlers } from "../autofillHandlers"
 import { EmptyFieldsAutofill } from "../EmptyFieldsAutofill";
 
 const key = "0123456789abcdef0123456789abcdef";
+const backKey = "00112233445566778899aabbccddeeff";
 
 afterEach(forgetAutofill);
 
@@ -17,10 +18,10 @@ function Flow() {
   return <p>Ablauf: {flow.status}</p>;
 }
 
-function renderControl(photo: string | null = key) {
+function renderControl(photos: string[] = [key]) {
   return renderWithProviders(
     <>
-      <EmptyFieldsAutofill photo={photo} />
+      <EmptyFieldsAutofill photos={photos} />
       <Flow />
     </>,
   );
@@ -40,7 +41,7 @@ test("the button shows the Allowance left and that it overwrites nothing", async
 
 test("a Bottle without a photo cannot be filled, and the button says why", async () => {
   server.use(autofillHandlers.allowance());
-  renderControl(null);
+  renderControl([]);
 
   expect(await fillButton()).toHaveAttribute("aria-disabled", "true");
   expect(await fillButton()).toHaveAccessibleDescription("Dafür braucht die Flasche ein Foto. Füge unten eins hinzu.");
@@ -55,8 +56,19 @@ test("tapping the button reads the stored photo, without an upload, and shows th
 
   expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
   expect(screen.getByText("Ablauf: suggested")).toBeVisible();
-  expect(received).toEqual([{ photo: key }]);
+  expect(received).toEqual([{ photos: [key] }]);
   expect(await screen.findByText("Noch 26 von 30 im November")).toBeVisible();
+});
+
+test("tapping the button reads all of the Bottle's photos in one Autofill", async () => {
+  const received: unknown[] = [];
+  server.use(autofillHandlers.allowance(), autofillHandlers.suggests(aSuggestion(), received));
+  const { person } = renderControl([key, backKey]);
+
+  await person.click(await fillButton());
+
+  expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
+  expect(received).toEqual([{ photos: [key, backKey] }]);
 });
 
 test("the button waits while Autofill reads", async () => {
@@ -72,16 +84,18 @@ test("the button waits while Autofill reads", async () => {
   expect(screen.getByText("Ablauf: reading")).toBeVisible();
 });
 
-test("a failed reading shows the same failure as on a new Bottle and can be tried again", async () => {
+test("a failed reading shows the same failure as on a new Bottle and is tried again with the same photos", async () => {
+  const received: unknown[] = [];
   server.use(autofillHandlers.allowance(), autofillHandlers.refuses("autofill.reading-failed", 503));
-  const { person } = renderControl();
+  const { person } = renderControl([key, backKey]);
   await person.click(await fillButton());
   expect(await screen.findByText("Automatisch ausfüllen hat gerade nicht geklappt.")).toBeVisible();
-  server.use(autofillHandlers.suggests());
+  server.use(autofillHandlers.suggests(aSuggestion(), received));
 
   await person.click(screen.getByRole("button", { name: "Erneut versuchen" }));
 
   expect(await screen.findByText("Automatisch ausgefüllt")).toBeVisible();
+  expect(received).toEqual([{ photos: [key, backKey] }]);
 });
 
 test("a used-up Allowance disables the button and says when it comes back", async () => {

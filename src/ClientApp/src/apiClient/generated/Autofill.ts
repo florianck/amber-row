@@ -13,7 +13,7 @@
 import type {
   AutofillAllowance,
   AutofillSuggestion,
-  PhotoToRead,
+  PhotosToRead,
   ProblemDetails,
 } from "./data-contracts";
 import { HttpClient, type RequestParams } from "./http-client";
@@ -32,7 +32,7 @@ export class Autofill<SecurityDataType = unknown> {
    * @name AutofillBottle
    * @request POST:/api/autofill
    */
-  autofillBottle = (data: PhotoToRead, params: RequestParams = {}) =>
+  autofillBottle = (data: PhotosToRead, params: RequestParams = {}) =>
     this.http.request<AutofillSuggestion, ProblemDetails>({
       path: `/api/autofill`,
       method: "POST",

@@ -4,14 +4,14 @@ import { useTranslation } from "react-i18next";
 import type { AutofillAllowance } from "../../apiClient/generated/data-contracts";
 import { Button } from "../../components/button";
 import { useConnection } from "../../components/connection";
-import { readStoredPhoto, useAutofill } from "./autofill";
+import { readStoredPhotos, useAutofill } from "./autofill";
 import { AutofillPanel } from "./AutofillPanel";
 import { autofillQueries } from "./autofillQueries";
 import { monthsOf } from "./lib/months";
 
-function useHint(photo: string | null, allowance: AutofillAllowance | undefined) {
+function useHint(photos: string[], allowance: AutofillAllowance | undefined) {
   const { t } = useTranslation("autofill");
-  if (photo === null) {
+  if (photos.length === 0) {
     return t("emptyFields.noPhoto");
   }
   if (allowance === undefined) {
@@ -26,16 +26,16 @@ function useHint(photo: string | null, allowance: AutofillAllowance | undefined)
       });
 }
 
-export function EmptyFieldsAutofill({ photo }: { photo: string | null }) {
+export function EmptyFieldsAutofill({ photos }: { photos: string[] }) {
   const { t } = useTranslation("autofill");
   const hintId = useId();
   const queryClient = useQueryClient();
   const flow = useAutofill();
   const { data: allowance } = useQuery(autofillQueries.allowance());
-  const hint = useHint(photo, allowance);
+  const hint = useHint(photos, allowance);
   const connection = useConnection();
   const describedBy = [hint === null ? undefined : hintId, connection.describedBy].filter(Boolean).join(" ");
-  const disabled = connection.offline || photo === null || allowance?.remaining === 0 || flow.status === "reading";
+  const disabled = connection.offline || photos.length === 0 || allowance?.remaining === 0 || flow.status === "reading";
   return (
     <section className="mt-2.5 flex flex-col gap-1.5">
       <Button
@@ -45,8 +45,8 @@ export function EmptyFieldsAutofill({ photo }: { photo: string | null }) {
         focusableWhenDisabled
         aria-describedby={describedBy === "" ? undefined : describedBy}
         onClick={() => {
-          if (photo !== null) {
-            readStoredPhoto(photo, queryClient);
+          if (photos.length > 0) {
+            readStoredPhotos(photos, queryClient);
           }
         }}
       >

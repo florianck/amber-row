@@ -290,8 +290,8 @@ export interface PhotoChoice {
   key: string;
 }
 
-export interface PhotoToRead {
-  photo: string;
+export interface PhotosToRead {
+  photos: string[];
 }
 
 export interface ProblemDetails {
