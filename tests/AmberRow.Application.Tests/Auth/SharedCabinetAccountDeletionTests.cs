@@ -122,7 +122,7 @@ public sealed class SharedCabinetAccountDeletionTests(AmberRowTestHost host) : I
         ).Succeeded();
         (
             await host.Use<Autofill, Result<AutofillSuggestion>>(autofill =>
-                autofill.Suggest(photo, Cancellation)
+                autofill.Suggest([photo], Cancellation)
             )
         ).Succeeded();
     }

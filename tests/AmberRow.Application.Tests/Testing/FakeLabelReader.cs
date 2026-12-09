@@ -9,11 +9,11 @@ public sealed class FakeLabelReader : ILabelReader
     private Func<Task<Result<LabelReading>>> answer = () =>
         Task.FromResult<Result<LabelReading>>(LabelReading.NothingRecognised);
 
-    private readonly List<Photo> read = [];
+    private readonly List<IReadOnlyList<Photo>> read = [];
 
     private readonly List<(int Count, TaskCompletionSource Started)> awaitedReads = [];
 
-    public IReadOnlyList<Photo> Read
+    public IReadOnlyList<IReadOnlyList<Photo>> Read
     {
         get
         {
@@ -68,12 +68,15 @@ public sealed class FakeLabelReader : ILabelReader
         answer = () => Task.FromResult<Result<LabelReading>>(LabelReading.NothingRecognised);
     }
 
-    Task<Result<LabelReading>> ILabelReader.Read(Photo photo, CancellationToken cancellationToken)
+    Task<Result<LabelReading>> ILabelReader.Read(
+        IReadOnlyList<Photo> photos,
+        CancellationToken cancellationToken
+    )
     {
         var answered = answer();
         lock (read)
         {
-            read.Add(photo);
+            read.Add([.. photos]);
             foreach (var (_, started) in awaitedReads.Where(awaited => awaited.Count <= read.Count))
             {
                 started.SetResult();

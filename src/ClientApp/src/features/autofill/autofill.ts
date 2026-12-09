@@ -39,17 +39,17 @@ const refusals = new Map<string | undefined, "allowanceUsedUp" | "budgetUsedUp">
 
 const refusalOf = (error: unknown) => (error instanceof AppError ? refusals.get(error.code) : undefined) ?? "failed";
 
-async function readTheLabel(photo: string, queryClient: QueryClient): Promise<void> {
+async function readTheLabel(photos: string[], queryClient: QueryClient): Promise<void> {
   client = queryClient;
-  store.dispatch({ type: "reading", photo });
+  store.dispatch({ type: "reading", photos });
   try {
-    const suggestion = await callApi(autofillApi.autofillBottle({ photo }));
+    const suggestion = await callApi(autofillApi.autofillBottle({ photos }));
     await queryClient.cancelQueries({ queryKey: autofillQueries.allowance().queryKey });
     queryClient.setQueryData(autofillQueries.allowance().queryKey, suggestion.allowance);
-    store.dispatch({ type: "answered", photo, suggestion });
+    store.dispatch({ type: "answered", photos, suggestion });
     fillWithTheSuggestion();
   } catch (error) {
-    store.dispatch({ type: refusalOf(error), photo });
+    store.dispatch({ type: refusalOf(error), photos });
     await queryClient.invalidateQueries({ queryKey: autofillQueries.allowance().queryKey });
   }
 }
@@ -60,7 +60,7 @@ function follow(photo: WatchedPhoto, queryClient: QueryClient) {
   } else if (photo.status !== "stored") {
     store.dispatch({ type: "photoGone" });
   } else if (["idle", "uploading"].includes(store.getState().status)) {
-    void readTheLabel(photo.key, queryClient);
+    void readTheLabel([photo.key], queryClient);
   }
 }
 
@@ -86,9 +86,9 @@ export function followNewBottlePhoto({
   });
 }
 
-export function readStoredPhoto(photo: string, queryClient: QueryClient): void {
+export function readStoredPhotos(photos: string[], queryClient: QueryClient): void {
   if (store.getState().status !== "reading") {
-    void readTheLabel(photo, queryClient);
+    void readTheLabel(photos, queryClient);
   }
 }
 
@@ -100,6 +100,6 @@ export function fillWithAutofill(filler: Fill): void {
 export function retryAutofill(): void {
   const flow = store.getState();
   if (flow.status === "failed" && client !== null) {
-    void readTheLabel(flow.photo, client);
+    void readTheLabel(flow.photos, client);
   }
 }

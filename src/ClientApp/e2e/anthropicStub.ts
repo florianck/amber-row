@@ -21,3 +21,12 @@ export async function claudeAnswers(scenario: StubScenario): Promise<void> {
 export async function resetClaude(): Promise<void> {
   await fetch(`${stub}/stub/scenario`, { method: "DELETE" });
 }
+
+export async function lastClaudeRequest(): Promise<unknown> {
+  const last = await fetch(`${stub}/stub/last-request`);
+  if (!last.ok) {
+    throw new Error("The Anthropic stub received no request.");
+  }
+  const request: unknown = await last.json();
+  return request;
+}

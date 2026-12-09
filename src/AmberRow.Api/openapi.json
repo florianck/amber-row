@@ -1497,7 +1497,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhotoToRead"
+                "$ref": "#/components/schemas/PhotosToRead"
               }
             }
           },
@@ -2755,14 +2755,17 @@
           }
         }
       },
-      "PhotoToRead": {
+      "PhotosToRead": {
         "required": [
-          "photo"
+          "photos"
         ],
         "type": "object",
         "properties": {
-          "photo": {
-            "type": "string"
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

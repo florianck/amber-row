@@ -3,41 +3,41 @@ import type { AutofillSuggestion, SuggestedFields } from "../../apiClient/genera
 export type AutofillFlow =
   | { status: "idle" }
   | { status: "uploading" }
-  | { status: "reading"; photo: string }
-  | { status: "suggested"; photo: string; fields: SuggestedFields }
-  | { status: "notRecognised"; photo: string }
-  | { status: "failed"; photo: string }
-  | { status: "allowanceUsedUp"; photo: string }
-  | { status: "budgetUsedUp"; photo: string };
+  | { status: "reading"; photos: string[] }
+  | { status: "suggested"; photos: string[]; fields: SuggestedFields }
+  | { status: "notRecognised"; photos: string[] }
+  | { status: "failed"; photos: string[] }
+  | { status: "allowanceUsedUp"; photos: string[] }
+  | { status: "budgetUsedUp"; photos: string[] };
 
 export type AutofillAction =
   | { type: "photoUploading" }
   | { type: "photoGone" }
-  | { type: "reading"; photo: string }
-  | { type: "answered"; photo: string; suggestion: AutofillSuggestion }
-  | { type: "failed"; photo: string }
-  | { type: "allowanceUsedUp"; photo: string }
-  | { type: "budgetUsedUp"; photo: string };
+  | { type: "reading"; photos: string[] }
+  | { type: "answered"; photos: string[]; suggestion: AutofillSuggestion }
+  | { type: "failed"; photos: string[] }
+  | { type: "allowanceUsedUp"; photos: string[] }
+  | { type: "budgetUsedUp"; photos: string[] };
 
 export const nothingToRead: AutofillFlow = { status: "idle" };
 
 type Answer = Extract<AutofillAction, { type: "answered" | "failed" | "allowanceUsedUp" | "budgetUsedUp" }>;
 
-function answerOf(photo: string, action: Answer): AutofillFlow {
+function answerOf(photos: string[], action: Answer): AutofillFlow {
   switch (action.type) {
     case "answered": {
       return action.suggestion.recognised
-        ? { status: "suggested", photo, fields: action.suggestion.fields }
-        : { status: "notRecognised", photo };
+        ? { status: "suggested", photos, fields: action.suggestion.fields }
+        : { status: "notRecognised", photos };
     }
     case "failed": {
-      return { status: "failed", photo };
+      return { status: "failed", photos };
     }
     case "allowanceUsedUp": {
-      return { status: "allowanceUsedUp", photo };
+      return { status: "allowanceUsedUp", photos };
     }
     case "budgetUsedUp": {
-      return { status: "budgetUsedUp", photo };
+      return { status: "budgetUsedUp", photos };
     }
   }
 }
@@ -51,13 +51,13 @@ export function autofillFlow(flow: AutofillFlow, action: AutofillAction): Autofi
       return nothingToRead;
     }
     case "reading": {
-      return { status: "reading", photo: action.photo };
+      return { status: "reading", photos: action.photos };
     }
     case "answered":
     case "failed":
     case "allowanceUsedUp":
     case "budgetUsedUp": {
-      return flow.status === "reading" && flow.photo === action.photo ? answerOf(action.photo, action) : flow;
+      return flow.status === "reading" && flow.photos === action.photos ? answerOf(action.photos, action) : flow;
     }
   }
 }

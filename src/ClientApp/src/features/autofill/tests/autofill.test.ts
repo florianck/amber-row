@@ -7,7 +7,7 @@ import {
   fillWithAutofill,
   followNewBottlePhoto,
   forgetAutofill,
-  readStoredPhoto,
+  readStoredPhotos,
   retryAutofill,
   useAutofill,
   useAutofillReading,
@@ -17,6 +17,7 @@ import { autofillQueries } from "../autofillQueries";
 import { aPhotoWatch } from "./photoWatch";
 
 const key = "0123456789abcdef0123456789abcdef";
+const backKey = "00112233445566778899aabbccddeeff";
 
 afterEach(forgetAutofill);
 
@@ -45,11 +46,11 @@ test("a stored photo is read, and its suggestion fills the form and updates the 
     photos.show({ status: "stored", key });
   });
 
-  expect(flow.current).toEqual({ status: "reading", photo: key });
+  expect(flow.current).toEqual({ status: "reading", photos: [key] });
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "suggested", photo: key, fields: suggestion.fields });
+    expect(flow.current).toEqual({ status: "suggested", photos: [key], fields: suggestion.fields });
   });
-  expect(received).toEqual([{ photo: key }]);
+  expect(received).toEqual([{ photos: [key] }]);
   expect(filled).toEqual([suggestion.fields]);
   expect(queryClient.getQueryData(autofillQueries.allowance().queryKey)).toEqual(anAllowance({ remaining: 26 }));
 });
@@ -84,7 +85,7 @@ test("an answer that recognised no spirit fills nothing", async () => {
   const { filled, flow } = follow(aPhotoWatch({ status: "stored", key }));
 
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "notRecognised", photo: key });
+    expect(flow.current).toEqual({ status: "notRecognised", photos: [key] });
   });
   expect(filled).toEqual([]);
 });
@@ -95,7 +96,7 @@ test("a failed reading gives its reservation back and can be tried again with th
   queryClient.setQueryData(autofillQueries.allowance().queryKey, anAllowance({ remaining: 26 }));
   const observed = queryClient.getQueryCache().find({ queryKey: autofillQueries.allowance().queryKey });
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "failed", photo: key });
+    expect(flow.current).toEqual({ status: "failed", photos: [key] });
   });
   await waitFor(() => {
     expect(observed?.state.isInvalidated).toBe(true);
@@ -105,11 +106,11 @@ test("a failed reading gives its reservation back and can be tried again with th
 
   act(retryAutofill);
 
-  expect(flow.current).toEqual({ status: "reading", photo: key });
+  expect(flow.current).toEqual({ status: "reading", photos: [key] });
   await waitFor(() => {
     expect(flow.current.status).toBe("suggested");
   });
-  expect(received).toEqual([{ photo: key }]);
+  expect(received).toEqual([{ photos: [key] }]);
   expect(filled).toHaveLength(1);
 });
 
@@ -123,7 +124,7 @@ test("an Allowance used up refuses and the panel's Allowance is read again", asy
   const observed = queryClient.getQueryCache().find({ queryKey: autofillQueries.allowance().queryKey });
 
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "allowanceUsedUp", photo: key });
+    expect(flow.current).toEqual({ status: "allowanceUsedUp", photos: [key] });
   });
   await waitFor(() => {
     expect(observed?.state.isInvalidated).toBe(true);
@@ -135,7 +136,7 @@ test("a Budget used up refuses with its own state", async () => {
   const { flow } = follow(aPhotoWatch({ status: "stored", key }));
 
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "budgetUsedUp", photo: key });
+    expect(flow.current).toEqual({ status: "budgetUsedUp", photos: [key] });
   });
 });
 
@@ -183,21 +184,21 @@ function readOnRequest() {
   return { queryClient, filled, flow: result };
 }
 
-test("a saved Bottle's stored photo is read on request, without an upload", async () => {
+test("a saved Bottle's stored photos are read on request in one Autofill, without an upload", async () => {
   const suggestion = aSuggestion();
   const received: unknown[] = [];
   server.use(autofillHandlers.suggests(suggestion, received));
   const { queryClient, filled, flow } = readOnRequest();
 
   act(() => {
-    readStoredPhoto(key, queryClient);
+    readStoredPhotos([key, backKey], queryClient);
   });
 
-  expect(flow.current).toEqual({ status: "reading", photo: key });
+  expect(flow.current).toEqual({ status: "reading", photos: [key, backKey] });
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "suggested", photo: key, fields: suggestion.fields });
+    expect(flow.current).toEqual({ status: "suggested", photos: [key, backKey], fields: suggestion.fields });
   });
-  expect(received).toEqual([{ photo: key }]);
+  expect(received).toEqual([{ photos: [key, backKey] }]);
   expect(filled).toEqual([suggestion.fields]);
   expect(queryClient.getQueryData(autofillQueries.allowance().queryKey)).toEqual(anAllowance({ remaining: 26 }));
 });
@@ -206,10 +207,10 @@ test("a failed reading of a stored photo can be tried again", async () => {
   server.use(autofillHandlers.refuses("autofill.reading-failed", 503));
   const { queryClient, filled, flow } = readOnRequest();
   act(() => {
-    readStoredPhoto(key, queryClient);
+    readStoredPhotos([key], queryClient);
   });
   await waitFor(() => {
-    expect(flow.current).toEqual({ status: "failed", photo: key });
+    expect(flow.current).toEqual({ status: "failed", photos: [key] });
   });
   server.use(autofillHandlers.suggests());
 
@@ -227,8 +228,8 @@ test("a stored photo is not read twice at the same time", async () => {
   const { queryClient, flow } = readOnRequest();
 
   act(() => {
-    readStoredPhoto(key, queryClient);
-    readStoredPhoto(key, queryClient);
+    readStoredPhotos([key], queryClient);
+    readStoredPhotos([key], queryClient);
   });
 
   await waitFor(() => {
