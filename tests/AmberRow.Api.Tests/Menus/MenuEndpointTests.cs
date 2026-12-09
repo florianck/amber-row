@@ -43,7 +43,7 @@ public sealed class MenuEndpointTests(PostgresServer postgres, PhotoStoreServer 
                     {
                         name = "Metaxa 12 Stars",
                         spiritCategory = "brandy-and-cognac",
-                        photo = front,
+                        photos = new[] { front },
                     }
                 )
             )

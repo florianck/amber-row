@@ -15,12 +15,7 @@ public sealed class BottleTests
     public void A_new_Bottle_is_neither_Off_menu_nor_Finished_and_so_on_the_Menu()
     {
         var bottle = Bottle
-            .Add(
-                new CabinetId(Guid.NewGuid()),
-                addedByAMember: true,
-                Cointreau,
-                photoIsStored: false
-            )
+            .Add(new CabinetId(Guid.NewGuid()), addedByAMember: true, Cointreau, storedPhotos: [])
             .Match(added => added, error => throw new InvalidOperationException(error.Code));
 
         Assert.False(bottle.IsOffMenu);
@@ -37,7 +32,7 @@ public sealed class BottleTests
                     new CabinetId(Guid.NewGuid()),
                     addedByAMember: false,
                     Cointreau,
-                    photoIsStored: false
+                    storedPhotos: []
                 )
                 .Match(added => throw new InvalidOperationException(added.Name), error => error)
         );
@@ -65,7 +60,7 @@ public sealed class BottleTests
                     {
                         Stock = stock,
                     },
-                    photoIsStored: false
+                    storedPhotos: []
                 )
                 .Match(added => throw new InvalidOperationException(added.Name), error => error)
         );
@@ -129,6 +124,6 @@ public sealed class BottleTests
 
     private static Bottle Added(BottleDraft draft) =>
         Bottle
-            .Add(new CabinetId(Guid.NewGuid()), addedByAMember: true, draft, photoIsStored: false)
+            .Add(new CabinetId(Guid.NewGuid()), addedByAMember: true, draft, storedPhotos: [])
             .Match(added => added, error => throw new InvalidOperationException(error.Code));
 }

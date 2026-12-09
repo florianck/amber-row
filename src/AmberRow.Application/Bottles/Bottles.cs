@@ -21,11 +21,21 @@ public sealed class Bottles(
     )
     {
         var addedByAMember = await bottles.HasMember(cabinet, SignedInOwner(), cancellationToken);
-        var photoIsStored =
-            draft.Photo is { } photo && await photos.Exists(photo, cancellationToken);
+        var storedPhotos = new List<PhotoKey>();
+        IEnumerable<PhotoKey> mainPhotoFirst = draft.MainPhoto is { } main
+            ? [main, .. draft.Photos]
+            : draft.Photos;
+        foreach (var photo in mainPhotoFirst.Distinct().Take(Photo.MaximumPerBottle))
+        {
+            if (await photos.Exists(photo, cancellationToken))
+            {
+                storedPhotos.Add(photo);
+            }
+        }
+
         if (
             Bottle
-                .Add(cabinet, addedByAMember, draft, photoIsStored)
+                .Add(cabinet, addedByAMember, draft, storedPhotos)
                 .IsFailure(out var refused, out var added)
         )
         {

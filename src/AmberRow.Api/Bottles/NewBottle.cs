@@ -1,10 +1,12 @@
 namespace AmberRow.Api.Bottles;
 
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using DomainBottle = AmberRow.Domain.Bottles.Bottle;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record NewBottle
 {
     [MaxLength(DomainBottle.NameMaximumLength)]
@@ -32,7 +34,9 @@ internal sealed record NewBottle
     [MaxLength(DomainBottle.PrivateNoteMaximumLength)]
     public string? PrivateNote { get; init; }
 
-    public string? Photo { get; init; }
+    public string[] Photos { get; init; } = [];
+
+    public string? MainPhoto { get; init; }
 
     public int? Stock { get; init; }
 
@@ -40,9 +44,22 @@ internal sealed record NewBottle
 
     public Result<BottleDraft> ToDraft()
     {
-        PhotoKey? photo = null;
-        return Photo is not null && PhotoKey.Parse(Photo).IsFailure(out var invalid, out photo)
-            ? invalid
+        var photos = new List<PhotoKey>();
+        foreach (var typed in Photos)
+        {
+            if (PhotoKey.Parse(typed).IsFailure(out var invalid, out var photo))
+            {
+                return invalid;
+            }
+
+            photos.Add(photo);
+        }
+
+        PhotoKey? mainPhoto = null;
+        return
+            MainPhoto is not null
+            && PhotoKey.Parse(MainPhoto).IsFailure(out var invalidMain, out mainPhoto)
+            ? invalidMain
             : new BottleDraft
             {
                 Name = Name,
@@ -55,7 +72,8 @@ internal sealed record NewBottle
                 AlcoholByVolume = AlcoholByVolume,
                 VolumeInMillilitres = VolumeInMillilitres,
                 PrivateNote = PrivateNote,
-                Photo = photo,
+                Photos = photos,
+                MainPhoto = mainPhoto,
                 Stock = Stock,
                 Texts = [.. Texts.Select(texts => texts.ToDomain())],
             };

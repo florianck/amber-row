@@ -4,6 +4,7 @@ import type { Bottle, BottlePhoto } from "../../../apiClient/generated/data-cont
 import type { Connection } from "../../../components/connection";
 import { Photo } from "../../../components/photo";
 import type { CropDialogHandle } from "./CropPhotoDialog";
+import { PhotoTileControls } from "./PhotoTiles";
 
 interface PhotoTileProps {
   bottle: Bottle;
@@ -15,45 +16,6 @@ interface PhotoTileProps {
   cropDialog: CropDialogHandle;
   onStar: () => void;
   onRemove: () => void;
-}
-
-type PhotoActionsProps = Pick<PhotoTileProps, "photo" | "position" | "disabled" | "connection" | "onStar" | "onRemove">;
-
-function PhotoActions({ photo, position, disabled, connection, onStar, onRemove }: PhotoActionsProps) {
-  const { t } = useTranslation("bottles");
-  return (
-    <div className="absolute inset-x-1.5 top-1.5 flex justify-between">
-      <button
-        type="button"
-        aria-pressed={photo.main}
-        aria-disabled={disabled}
-        aria-describedby={connection.describedBy}
-        aria-label={t("photo.star", { position })}
-        className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50 aria-pressed:text-amber"
-        onClick={() => {
-          if (!disabled && !photo.main) {
-            onStar();
-          }
-        }}
-      >
-        ★
-      </button>
-      <button
-        type="button"
-        aria-disabled={disabled}
-        aria-describedby={connection.describedBy}
-        aria-label={t("photo.remove", { position })}
-        className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50"
-        onClick={() => {
-          if (!disabled) {
-            onRemove();
-          }
-        }}
-      >
-        ×
-      </button>
-    </div>
-  );
 }
 
 type CropTriggerProps = Pick<PhotoTileProps, "photo" | "position" | "disabled" | "connection" | "cropDialog">;
@@ -88,7 +50,15 @@ export function PhotoTile({ bottle, cropping, ...tile }: PhotoTileProps) {
         alt={t("photo.numbered", { position: tile.position, name: bottle.name })}
         className="h-40 w-full rounded-card bg-surface object-contain"
       />
-      <PhotoActions {...tile} />
+      <PhotoTileControls
+        position={tile.position}
+        main={tile.photo.main}
+        starDisabled={tile.disabled}
+        removeDisabled={tile.disabled}
+        describedBy={tile.connection.describedBy}
+        onStar={tile.onStar}
+        onRemove={tile.onRemove}
+      />
       <CropTrigger {...tile} />
       {cropping ? (
         <span className="absolute inset-0 flex items-center justify-center rounded-card bg-bg/75 px-2 text-center text-[12.5px] text-text motion-safe:animate-pulse">

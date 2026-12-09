@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { revalidateLogic, useAppForm } from "../../../components/form";
 import { bottleMutations } from "../bottleMutations";
-import { storedNewBottlePhoto } from "../newBottlePhoto";
+import { storedNewBottlePhotos } from "../newBottlePhotos";
 import { bottleFormDefaults, toNewBottle } from "./bottleForm";
 import { fillUntouchedFields, type SuggestionsFor } from "./suggestion";
 import { useFieldProblems } from "./useFieldProblems";
@@ -28,7 +28,7 @@ export function useNewBottleForm(
     onSubmit: ({ value, formApi }) =>
       new Promise<void>((settled) => {
         add.mutate(
-          { cabinetId, bottle: { ...toNewBottle(value), photo: storedNewBottlePhoto() } },
+          { cabinetId, bottle: { ...toNewBottle(value), ...storedNewBottlePhotos() } },
           {
             onSuccess: (bottle) => {
               announceSaved(bottle.id);

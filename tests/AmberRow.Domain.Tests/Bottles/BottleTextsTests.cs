@@ -95,12 +95,7 @@ public sealed class BottleTextsTests
 
     private static Bottle Added(BottleDraft draft) =>
         Created(
-            Bottle.Add(
-                new CabinetId(Guid.NewGuid()),
-                addedByAMember: true,
-                draft,
-                photoIsStored: false
-            )
+            Bottle.Add(new CabinetId(Guid.NewGuid()), addedByAMember: true, draft, storedPhotos: [])
         );
 
     private static LanguageTexts TextsIn(Bottle bottle, string language) =>

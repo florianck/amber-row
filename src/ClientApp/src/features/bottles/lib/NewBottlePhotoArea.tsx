@@ -1,26 +1,21 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useConnection } from "../../../components/connection";
-import { type NewBottlePhoto, takeNewBottlePhoto, useNewBottlePhoto } from "../newBottlePhoto";
+import { buttonVariants } from "../../../components/button";
+import { type Connection, useConnection } from "../../../components/connection";
+import {
+  mainPhotoOf,
+  type NewBottlePhoto,
+  type NewBottlePhotos,
+  removeNewBottlePhoto,
+  starNewBottlePhoto,
+  takeNewBottlePhotos,
+  useNewBottlePhotos,
+} from "../newBottlePhotos";
 import { PhotoPicker } from "./PhotoPicker";
+import { maximumPhotos, PhotoTileControls } from "./PhotoTiles";
 
 const stage =
   "relative flex h-62.5 items-center justify-center overflow-hidden bg-[radial-gradient(70%_75%_at_50%_85%,#4d3010,#14120f_82%)]";
-
-function PhotoStatus({ photo }: { photo: NewBottlePhoto }) {
-  const { t } = useTranslation("bottles");
-  if (photo.status === "refused") {
-    return (
-      <p role="alert" className="px-5 pt-2.5 text-[13.5px] text-danger">
-        {t(photo.problem)}
-      </p>
-    );
-  }
-  return (
-    <output className="block px-5 pt-2.5 text-[13px] text-muted empty:hidden">
-      {photo.status === "uploading" ? t("photo.uploading") : null}
-    </output>
-  );
-}
 
 const labelBeingRead = (
   <span
@@ -38,44 +33,121 @@ const labelBeingRead = (
   </span>
 );
 
-function pick(photo: File) {
-  void takeNewBottlePhoto(photo);
+function take(photos: File[]) {
+  void takeNewBottlePhotos(photos);
+}
+
+function PhotoStatus({ photo }: { photo: NewBottlePhoto }) {
+  const { t } = useTranslation("bottles");
+  switch (photo.status) {
+    case "uploading": {
+      return (
+        <output className="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1.5 text-center text-[12.5px] text-muted">
+          {t("photo.uploading")}
+        </output>
+      );
+    }
+    case "refused": {
+      return (
+        <p role="alert" className="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1.5 text-[12.5px] text-danger">
+          {t(photo.problem)}
+        </p>
+      );
+    }
+    case "stored": {
+      return null;
+    }
+  }
+}
+
+function PhotoSlot({ photo, position, main }: { photo: NewBottlePhoto; position: number; main: boolean }) {
+  const { t } = useTranslation("bottles");
+  return (
+    <li aria-label={t("photo.slot", { position })} className={stage}>
+      <img src={photo.preview} alt={t("photo.preview", { position })} className="h-full w-full object-contain" />
+      <PhotoTileControls
+        position={position}
+        main={main}
+        starDisabled={photo.status !== "stored"}
+        removeDisabled={false}
+        describedBy={undefined}
+        onStar={() => {
+          starNewBottlePhoto(photo.preview);
+        }}
+        onRemove={() => {
+          removeNewBottlePhoto(photo.preview);
+        }}
+      />
+      <PhotoStatus photo={photo} />
+    </li>
+  );
+}
+
+function PhotoSlots({ state }: { state: NewBottlePhotos }) {
+  const main = mainPhotoOf(state);
+  return (
+    <div className="relative">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-0.5">
+        {state.photos.map((photo, index) => (
+          <PhotoSlot key={photo.preview} photo={photo} position={index + 1} main={photo.preview === main} />
+        ))}
+      </ul>
+      {labelBeingRead}
+    </div>
+  );
+}
+
+interface AddPhotosProps {
+  connection: Connection;
+  className: string;
+  children: ReactNode;
+}
+
+function AddPhotos({ connection, className, children }: AddPhotosProps) {
+  const { t } = useTranslation("bottles");
+  return (
+    <PhotoPicker
+      label={t("photo.add")}
+      onPicked={take}
+      multiple
+      disabled={connection.offline}
+      describedBy={connection.describedBy}
+      className={className}
+    >
+      {children}
+    </PhotoPicker>
+  );
 }
 
 export function NewBottlePhotoArea({ beingRead }: { beingRead: boolean }) {
   const { t } = useTranslation("bottles");
-  const photo = useNewBottlePhoto();
+  const state = useNewBottlePhotos();
   const connection = useConnection();
+  const count = state.photos.length;
   return (
-    <section aria-label={t("photo.section")} className="mt-3">
-      {photo.status === "none" ? (
-        <PhotoPicker
-          label={t("photo.add")}
-          onPicked={pick}
-          disabled={connection.offline}
-          describedBy={connection.describedBy}
-          className={`${stage} w-full text-sm text-muted focus-visible:shadow-focus`}
-        >
+    <section aria-label={t("photo.photos")} data-reading={beingRead} className="group mt-3 flex flex-col gap-2.5">
+      {count === 0 ? (
+        <AddPhotos connection={connection} className={`${stage} w-full text-sm text-muted focus-visible:shadow-focus`}>
           <span aria-hidden="true">＋&nbsp;</span>
           {t("photo.add")}
-        </PhotoPicker>
+        </AddPhotos>
       ) : (
-        <div data-reading={beingRead} className={`group ${stage}`}>
-          <img src={photo.preview} alt={t("photo.preview")} className="h-full w-full object-contain" />
-          {labelBeingRead}
-          <PhotoPicker
-            label={t("photo.replace")}
-            onPicked={pick}
-            disabled={connection.offline}
-            describedBy={connection.describedBy}
-            className="absolute top-2.5 right-4.5 touch-target rounded-pill bg-black/55 px-3 py-1.75 text-[12.5px] font-semibold focus-visible:shadow-focus"
-          >
-            {t("photo.replace")}
-          </PhotoPicker>
-        </div>
+        <PhotoSlots state={state} />
+      )}
+      {count === 0 || count >= maximumPhotos ? null : (
+        <AddPhotos
+          connection={connection}
+          className={buttonVariants({ variant: "secondary", size: "sm", className: "mx-5 aria-disabled:opacity-50" })}
+        >
+          {t("photo.add")}
+        </AddPhotos>
       )}
       {connection.hint}
-      <PhotoStatus photo={photo} />
+      {state.tooMany ? (
+        <p role="alert" className="px-5 text-[13.5px] text-danger">
+          {t("photo.tooMany")}
+        </p>
+      ) : null}
     </section>
   );
 }

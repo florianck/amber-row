@@ -6,13 +6,17 @@ import { createReducerStore } from "../../state/createReducerStore";
 import { type AutofillFlow, autofillFlow, nothingToRead } from "./autofillFlow";
 import { autofillQueries } from "./autofillQueries";
 
-export type WatchedPhoto = { status: "none" | "uploading" | "refused" } | { status: "stored"; key: string };
+export type WatchedPhoto = { preview: string } & (
+  | { status: "uploading" | "refused" }
+  | { status: "stored"; key: string }
+);
 
 type Fill = (fields: SuggestedFields) => void;
 
 const store = createReducerStore(autofillFlow, nothingToRead);
 
 let stopFollowing: (() => void) | null = null;
+let brought: string[] | null = null;
 let client: QueryClient | null = null;
 let fill: Fill | null = null;
 
@@ -54,35 +58,45 @@ async function readTheLabel(photos: string[], queryClient: QueryClient): Promise
   }
 }
 
-function follow(photo: WatchedPhoto, queryClient: QueryClient) {
-  if (photo.status === "uploading") {
+function follow(photos: WatchedPhoto[], queryClient: QueryClient) {
+  if (!["idle", "uploading"].includes(store.getState().status)) {
+    return;
+  }
+  const batch = brought ?? photos.map((photo) => photo.preview);
+  const reading = photos.filter((photo) => batch.includes(photo.preview));
+  const keys = reading.flatMap((photo) => (photo.status === "stored" ? [photo.key] : []));
+  if (reading.some((photo) => photo.status === "uploading")) {
+    brought = batch;
     store.dispatch({ type: "photoUploading" });
-  } else if (photo.status !== "stored") {
+  } else if (keys.length === 0) {
+    brought = null;
     store.dispatch({ type: "photoGone" });
-  } else if (["idle", "uploading"].includes(store.getState().status)) {
-    void readTheLabel([photo.key], queryClient);
+  } else {
+    void readTheLabel(keys, queryClient);
   }
 }
 
 export const forgetAutofill = () => {
   stopFollowing?.();
   stopFollowing = null;
+  brought = null;
   client = null;
   fill = null;
   store.reset();
 };
 
-export function followNewBottlePhoto({
+export function followNewBottlePhotos({
   watch,
   queryClient,
 }: {
-  watch: (listener: (photo: WatchedPhoto) => void) => () => void;
+  watch: (listener: (photos: WatchedPhoto[]) => void) => () => void;
   queryClient: QueryClient;
 }): void {
   stopFollowing?.();
+  brought = null;
   store.reset();
-  stopFollowing = watch((photo) => {
-    follow(photo, queryClient);
+  stopFollowing = watch((photos) => {
+    follow(photos, queryClient);
   });
 }
 

@@ -84,7 +84,7 @@ public sealed class Bottle
         CabinetId cabinet,
         bool addedByAMember,
         BottleDraft draft,
-        bool photoIsStored
+        IReadOnlyCollection<PhotoKey> storedPhotos
     )
     {
         if (OpenedByAMember(addedByAMember).IsFailure(out var notAMember))
@@ -97,11 +97,6 @@ public sealed class Bottle
             return invalid;
         }
 
-        if (draft.Photo is not null && !photoIsStored)
-        {
-            return PhotoErrors.NotFound;
-        }
-
         var bottle = new Bottle(
             BottleId.NewRandom(),
             cabinet,
@@ -110,10 +105,14 @@ public sealed class Bottle
             LanguageTag.SourceLanguage
         )
         {
-            MainPhoto = draft.Photo,
             IsOffMenu = false,
             IsFinished = false,
         };
+        if (bottle.AddPhotos(draft, storedPhotos).IsFailure(out var refusedPhoto))
+        {
+            return refusedPhoto;
+        }
+
         bottle.Take(valid);
         if (!bottle.texts.Exists(entry => entry.Language == LanguageTag.SourceLanguage))
         {
@@ -212,6 +211,30 @@ public sealed class Bottle
         else
         {
             furtherPhotos.Add(FurtherPhoto.After(furtherPhotos, photo));
+        }
+
+        return Result.Success;
+    }
+
+    private Result AddPhotos(BottleDraft draft, IReadOnlyCollection<PhotoKey> storedPhotos)
+    {
+        var photos = draft.Photos.ToList();
+        if (draft.MainPhoto is { } main && !photos.Remove(main))
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        if (draft.MainPhoto is not null)
+        {
+            photos.Insert(0, draft.MainPhoto);
+        }
+
+        foreach (var photo in photos)
+        {
+            if (AddPhoto(photo, storedPhotos.Contains(photo)).IsFailure(out var refused))
+            {
+                return refused;
+            }
         }
 
         return Result.Success;

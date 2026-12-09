@@ -204,7 +204,7 @@ public sealed class PhotoSweepTests(AmberRowTestHost host) : IAsyncLifetime
                     {
                         Name = "Metaxa 12 Stars",
                         SpiritCategory = SpiritCategory.BrandyAndCognac,
-                        Photo = photo,
+                        Photos = [photo],
                     },
                     Cancellation
                 )
