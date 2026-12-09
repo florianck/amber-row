@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { claudeAnswers, resetClaude } from "./anthropicStub";
+import { claudeAnswers, lastClaudeRequest, resetClaude } from "./anthropicStub";
 import { aBottlePhoto, month } from "./autofill";
 import { addABottleByHand } from "./bottles";
 import { removeEveryOwner, resetTheBudget, useUpTheAllowanceOfEveryOwner, useUpTheBudget } from "./database";
@@ -30,11 +30,11 @@ async function editAnOlderBottle(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Bearbeiten" })).toBeVisible();
 }
 
-async function addAPhoto(page: Page) {
+async function addAPhoto(page: Page, number = 1) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Foto hinzufügen" }).click();
   await (await chooser).setFiles(await aBottlePhoto(page));
-  await expect(page.getByRole("img", { name: "Foto 1 von Mein Lagavulin" })).toBeVisible();
+  await expect(page.getByRole("img", { name: `Foto ${number} von Mein Lagavulin` })).toBeVisible();
 }
 
 test("Autofill fills only the empty fields of an older Bottle from its stored photo", async ({ page }) => {
@@ -59,6 +59,21 @@ test("Autofill fills only the empty fields of an older Bottle from its stored ph
 
   await expect(page.getByRole("heading", { level: 1, name: "Mein Lagavulin" })).toBeVisible();
   await expect(page.getByText("Lagavulin", { exact: true })).toBeVisible();
+});
+
+test("a back photo added to an older Bottle is read together with its front in one Autofill", async ({ page }) => {
+  await editAnOlderBottle(page);
+  await addAPhoto(page);
+  await addAPhoto(page, 2);
+  await expect(fillButton(page)).toHaveAccessibleDescription(`Noch 30 von 30 im ${month()} · überschreibt nichts`);
+
+  await fillButton(page).click();
+
+  await expect(field(page, "Hersteller oder Brennerei")).toHaveValue("Lagavulin");
+  await expect(panel(page).getByText(`Noch 29 von 30 im ${month()}`)).toBeVisible();
+  expect(await lastClaudeRequest()).toMatchObject({
+    body: { messages: [{ content: [{ type: "image" }, { type: "image" }, { type: "text" }] }] },
+  });
 });
 
 test("a field the Owner clears gets a new suggestion, and a failure can be tried again", async ({ page }) => {
