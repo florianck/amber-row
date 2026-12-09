@@ -48,18 +48,38 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
                 )
                 .ToListAsync(cancellationToken)
         ).ToLookup(row => row.BottleId);
+        var furtherPhotos = await FurtherPhotosIn(cabinet, cancellationToken);
 
         return new Menu(
             name,
             [
                 .. bottles
-                    .Select(bottle => bottle.ToMenuBottle([.. texts[bottle.Id]]))
+                    .Select(bottle =>
+                        bottle.ToMenuBottle([.. texts[bottle.Id]], [.. furtherPhotos[bottle.Id]])
+                    )
                     .GroupBy(bottle => bottle.SpiritCategory)
                     .OrderBy(section => section.Key)
                     .Select(section => new MenuSection(section.Key, [.. section])),
             ]
         );
     }
+
+    private async Task<ILookup<Guid, string>> FurtherPhotosIn(
+        CabinetId cabinet,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await db
+                .Database.SqlQuery<MenuPhotoRow>(
+                    $"""
+                    SELECT photos.bottle_id, photos.photo_key
+                    FROM bottle_photos photos JOIN bottles ON bottles.id = photos.bottle_id
+                    WHERE bottles.cabinet_id = {cabinet.Value}
+                    ORDER BY photos.position
+                    """
+                )
+                .ToListAsync(cancellationToken)
+        ).ToLookup(row => row.BottleId, row => row.PhotoKey);
 
     public Task<bool> HasMember(
         CabinetId cabinet,
@@ -99,7 +119,10 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
         string SourceLanguage
     )
     {
-        public MenuBottle ToMenuBottle(IReadOnlyCollection<MenuTextsRow> translations)
+        public MenuBottle ToMenuBottle(
+            IReadOnlyCollection<MenuTextsRow> translations,
+            IReadOnlyCollection<string> furtherPhotos
+        )
         {
             var texts = Translations.In(
                 translations,
@@ -119,7 +142,14 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
                 AgeInYears = AgeInYears,
                 AlcoholByVolume = AlcoholByVolume,
                 VolumeInMillilitres = VolumeInMillilitres,
-                Photo = PhotoKey is null ? null : Stored(Domain.PhotoKey.Parse(PhotoKey)),
+                Photos = PhotoKey is null
+                    ? []
+                    :
+                    [
+                        .. furtherPhotos
+                            .Prepend(PhotoKey)
+                            .Select(key => Stored(Domain.PhotoKey.Parse(key))),
+                    ],
                 Description = texts.Description,
                 Nose = texts.Nose,
                 Palate = texts.Palate,
@@ -137,6 +167,8 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
                     )
             );
     }
+
+    private sealed record MenuPhotoRow(Guid BottleId, string PhotoKey);
 
     private sealed record MenuTextsRow(
         Guid BottleId,
