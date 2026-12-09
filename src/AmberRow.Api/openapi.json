@@ -2403,7 +2403,7 @@
           "ageInYears",
           "alcoholByVolume",
           "volumeInMillilitres",
-          "photoUrl",
+          "photoUrls",
           "description",
           "nose",
           "palate",
@@ -2466,11 +2466,11 @@
             ],
             "format": "int32"
           },
-          "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "photoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "description": {
             "type": [

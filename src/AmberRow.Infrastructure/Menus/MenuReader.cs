@@ -48,18 +48,7 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
                 )
                 .ToListAsync(cancellationToken)
         ).ToLookup(row => row.BottleId);
-        var furtherPhotos = (
-            await db
-                .Database.SqlQuery<MenuPhotoRow>(
-                    $"""
-                    SELECT photos.bottle_id, photos.photo_key
-                    FROM bottle_photos photos JOIN bottles ON bottles.id = photos.bottle_id
-                    WHERE bottles.cabinet_id = {cabinet.Value}
-                    ORDER BY photos.position
-                    """
-                )
-                .ToListAsync(cancellationToken)
-        ).ToLookup(row => row.BottleId, row => row.PhotoKey);
+        var furtherPhotos = await FurtherPhotosIn(cabinet, cancellationToken);
 
         return new Menu(
             name,
@@ -74,6 +63,23 @@ internal sealed class MenuReader(AmberRowDbContext db) : IMenuReader
             ]
         );
     }
+
+    private async Task<ILookup<Guid, string>> FurtherPhotosIn(
+        CabinetId cabinet,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await db
+                .Database.SqlQuery<MenuPhotoRow>(
+                    $"""
+                    SELECT photos.bottle_id, photos.photo_key
+                    FROM bottle_photos photos JOIN bottles ON bottles.id = photos.bottle_id
+                    WHERE bottles.cabinet_id = {cabinet.Value}
+                    ORDER BY photos.position
+                    """
+                )
+                .ToListAsync(cancellationToken)
+        ).ToLookup(row => row.BottleId, row => row.PhotoKey);
 
     public Task<bool> HasMember(
         CabinetId cabinet,

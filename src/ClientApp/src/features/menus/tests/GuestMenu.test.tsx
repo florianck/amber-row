@@ -35,7 +35,7 @@ const hendricks = aMenuBottle({
   region: null,
   ageInYears: null,
   alcoholByVolume: null,
-  photoUrl: "http://localhost:9000/photos/k1",
+  photoUrls: ["http://localhost:9000/photos/k1", "http://localhost:9000/photos/k2"],
 });
 
 const menu = aMenu({

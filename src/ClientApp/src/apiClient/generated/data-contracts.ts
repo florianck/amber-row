@@ -204,7 +204,7 @@ export interface MenuBottle {
   alcoholByVolume: null | number;
   /** @format int32 */
   volumeInMillilitres: null | number;
-  photoUrl: null | string;
+  photoUrls: string[];
   description: null | string;
   nose: null | string;
   palate: null | string;

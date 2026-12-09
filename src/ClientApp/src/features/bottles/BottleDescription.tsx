@@ -20,7 +20,7 @@ export interface DescribedBottle
     | "alcoholByVolume"
     | "volumeInMillilitres"
   > {
-  photoUrl: string | null;
+  photoUrls: string[];
   description: string | null;
   nose: string | null;
   palate: string | null;

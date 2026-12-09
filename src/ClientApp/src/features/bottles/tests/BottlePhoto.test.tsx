@@ -24,9 +24,20 @@ function renderBottle(overrides: Parameters<typeof aBottle>[0] = {}) {
 }
 
 test("the Bottle's page shows its photo from the photo store", async () => {
-  renderBottle({ photos: [photo(front, true), photo(back)] });
+  renderBottle({ photos: [photo(front, true)] });
 
   expect(await screen.findByRole("img", { name: "Foto von Metaxa 12 Stars" })).toHaveAttribute("src", photoUrl);
+});
+
+test("the Owner's Bottle page shows every photo in the gallery Guests see, Main Photo first", async () => {
+  renderBottle({ photos: [photo(back, true), photo(front)] });
+
+  expect(await screen.findByRole("region", { name: "Fotos von Metaxa 12 Stars" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Foto 1 von Metaxa 12 Stars" })).toHaveAttribute(
+    "src",
+    `http://localhost:9000/photos/${back}`,
+  );
+  expect(screen.getByRole("img", { name: "Foto 2 von Metaxa 12 Stars" })).toHaveAttribute("src", photoUrl);
 });
 
 test("a Bottle without a photo shows the bottle outline instead", async () => {

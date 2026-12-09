@@ -158,6 +158,8 @@
     "ofBottle": "Foto von {{name}}",
     "photos": "Fotos",
     "numbered": "Foto {{position}} von {{name}}",
+    "gallery": "Fotos von {{name}}",
+    "position": "Foto {{position}} von {{total}}",
     "star": "Foto {{position}} als Hauptfoto",
     "remove": "Foto {{position}} entfernen"
   },
