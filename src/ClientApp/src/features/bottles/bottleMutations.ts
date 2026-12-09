@@ -4,7 +4,9 @@ import { callApi } from "../../apiClient/appError";
 import type { Bottle, BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
 import { menuQueries } from "../menus/menuQueries";
 import { bottleQueries } from "./bottleQueries";
-import { storePhoto } from "./lib/storePhoto";
+import type { PhotoCrop } from "./cropGeometry";
+import { renderCrop } from "./lib/renderCrop";
+import { storePhoto, uploadPhoto } from "./lib/storePhoto";
 
 interface PhotoToAdd {
   bottleId: string;
@@ -14,6 +16,11 @@ interface PhotoToAdd {
 interface PhotoOfABottle {
   bottleId: string;
   key: string;
+}
+
+interface PhotoToCrop extends PhotoOfABottle {
+  source: string;
+  crop: PhotoCrop;
 }
 
 interface BottleToAdd {
@@ -80,6 +87,14 @@ export const bottleMutations = {
   markAsMainPhoto: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: ({ bottleId, key }: PhotoOfABottle) => callApi(bottlesApi.markBottleMainPhoto(bottleId, { key })),
+      onSuccess: (changed) => cachePhotos(queryClient, changed),
+    }),
+  cropPhoto: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: async ({ bottleId, key, source, crop }: PhotoToCrop) =>
+        callApi(
+          bottlesApi.replaceBottlePhoto(bottleId, key, { key: await uploadPhoto(await renderCrop(source, crop)) }),
+        ),
       onSuccess: (changed) => cachePhotos(queryClient, changed),
     }),
   removePhoto: (queryClient: QueryClient) =>

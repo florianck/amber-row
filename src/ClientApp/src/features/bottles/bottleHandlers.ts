@@ -113,6 +113,18 @@ export const bottleHandlers = {
       removed.push(String(params["key"]));
       return HttpResponse.json(changed);
     }),
+  replacesPhoto: (changed: Bottle, received: { key: string; body: unknown }[] = []) =>
+    http.put(`*/api/bottles/${changed.id}/photos/:key`, async ({ params, request }) => {
+      received.push({ key: String(params["key"]), body: await request.json() });
+      return HttpResponse.json(changed);
+    }),
+  refusesPhotoReplacement: (id: string, code: string, status = 400) =>
+    http.put(`*/api/bottles/${id}/photos/:key`, () => problem(status, code)),
+  servesPhotos: (loaded: string[] = []) =>
+    http.get("http://localhost:9000/photos/:key", ({ params }) => {
+      loaded.push(String(params["key"]));
+      return new HttpResponse(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg" } });
+    }),
   refusesPhotoChange: (id: string, code: string, status = 400) =>
     http.post(`*/api/bottles/${id}/photos`, () => problem(status, code)),
 };
