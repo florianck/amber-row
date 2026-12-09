@@ -135,7 +135,9 @@ test("a file that is no photo is refused with a clear German message", async ({ 
   await expect(page.getByRole("button", { name: "Foto ersetzen" })).toBeVisible();
 });
 
-test("Foto ersetzen gives a saved Bottle a new photo under a new key", async ({ page }) => {
+test("an Owner adds a second photo on the edit page, stars it for the Cabinet list, and removing it gives the star back", async ({
+  page,
+}) => {
   await openANewCabinet(page);
   const sheet = await openTheAddSheet(page);
   await chooseFromTheLibrary(
@@ -144,18 +146,32 @@ test("Foto ersetzen gives a saved Bottle a new photo under a new key", async ({ 
     await aPhoneSizedPhoto(page),
   );
   await saveTheBottle(page, "Monkey 47", "Gin");
-  const first = (await (await photoOnThePage(page, "Monkey 47")).getAttribute("src")) ?? "";
-  const replacement = await aPhoneSizedPhoto(page);
+  const front = (await (await photoOnThePage(page, "Monkey 47")).getAttribute("src")) ?? "";
 
   await page.getByRole("link", { name: "Bearbeiten" }).click();
-  await expect(page.getByRole("img", { name: "Foto von Monkey 47" })).toHaveAttribute("src", first);
-  await chooseFromTheLibrary(page, () => page.getByRole("button", { name: "Foto ersetzen" }).click(), replacement);
+  await chooseFromTheLibrary(
+    page,
+    () => page.getByRole("button", { name: "Foto hinzufügen" }).click(),
+    await aPhoneSizedPhoto(page),
+  );
+  const second = page.getByRole("img", { name: "Foto 2 von Monkey 47" });
+  await expect(second).toBeVisible();
+  const back = (await second.getAttribute("src")) ?? "";
+  expect(back).toMatch(/\/[0-9a-f]{32}$/u);
+  await page.getByRole("button", { name: "Foto 2 als Hauptfoto" }).click();
+  await expect(page.getByRole("button", { name: "Foto 1 als Hauptfoto" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("img", { name: "Foto 1 von Monkey 47" })).toHaveAttribute("src", back);
 
-  const photo = page.getByRole("img", { name: "Foto von Monkey 47" });
-  await expect(photo).not.toHaveAttribute("src", first);
-  const replaced = (await photo.getAttribute("src")) ?? "";
-  expect(replaced).toMatch(/\/[0-9a-f]{32}$/u);
   await page.getByRole("link", { name: "Abbrechen, zurück zur Flasche" }).click();
-  await expect(await photoOnThePage(page, "Monkey 47")).toHaveAttribute("src", replaced);
-  expect((await page.request.get(first)).status()).toBe(200);
+  await expect(await photoOnThePage(page, "Monkey 47")).toHaveAttribute("src", back);
+  await page.getByRole("link", { name: "Zurück zum Barschrank" }).click();
+  const row = page.getByRole("region", { name: "Gin" }).getByRole("link", { name: /Monkey 47/u });
+  await expect(row.locator("img")).toHaveAttribute("src", back);
+
+  await row.click();
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await page.getByRole("button", { name: "Foto 1 entfernen" }).click();
+  await expect(page.getByRole("img", { name: "Foto 2 von Monkey 47" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Foto 1 von Monkey 47" })).toHaveAttribute("src", front);
+  await expect(page.getByRole("button", { name: "Foto 1 als Hauptfoto" })).toHaveAttribute("aria-pressed", "true");
 });

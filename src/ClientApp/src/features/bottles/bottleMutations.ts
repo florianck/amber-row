@@ -1,14 +1,19 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { bottlesApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
-import type { BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
+import type { Bottle, BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
 import { menuQueries } from "../menus/menuQueries";
 import { bottleQueries } from "./bottleQueries";
 import { storePhoto } from "./lib/storePhoto";
 
-interface PhotoToReplace {
+interface PhotoToAdd {
   bottleId: string;
   photo: Blob;
+}
+
+interface PhotoOfABottle {
+  bottleId: string;
+  key: string;
 }
 
 interface BottleToAdd {
@@ -36,6 +41,11 @@ async function refetchCabinets(queryClient: QueryClient, ...cabinetIds: string[]
   );
 }
 
+async function cachePhotos(queryClient: QueryClient, changed: Bottle) {
+  queryClient.setQueryData(bottleQueries.detail(changed.id).queryKey, changed);
+  await refetchCabinets(queryClient, changed.cabinetId);
+}
+
 export const bottleMutations = {
   add: (queryClient: QueryClient) =>
     mutationOptions({
@@ -61,13 +71,20 @@ export const bottleMutations = {
         await refetchCabinets(queryClient, cabinetId);
       },
     }),
-  replacePhoto: (queryClient: QueryClient) =>
+  addPhoto: (queryClient: QueryClient) =>
     mutationOptions({
-      mutationFn: async ({ bottleId, photo }: PhotoToReplace) =>
-        callApi(bottlesApi.replaceBottlePhoto(bottleId, { key: await storePhoto(photo) })),
-      onSuccess: async (replaced) => {
-        queryClient.setQueryData(bottleQueries.detail(replaced.id).queryKey, replaced);
-        await refetchCabinets(queryClient, replaced.cabinetId);
-      },
+      mutationFn: async ({ bottleId, photo }: PhotoToAdd) =>
+        callApi(bottlesApi.addBottlePhoto(bottleId, { key: await storePhoto(photo) })),
+      onSuccess: (changed) => cachePhotos(queryClient, changed),
+    }),
+  markAsMainPhoto: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: ({ bottleId, key }: PhotoOfABottle) => callApi(bottlesApi.markBottleMainPhoto(bottleId, { key })),
+      onSuccess: (changed) => cachePhotos(queryClient, changed),
+    }),
+  removePhoto: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: ({ bottleId, key }: PhotoOfABottle) => callApi(bottlesApi.removeBottlePhoto(bottleId, key)),
+      onSuccess: (changed) => cachePhotos(queryClient, changed),
     }),
 };

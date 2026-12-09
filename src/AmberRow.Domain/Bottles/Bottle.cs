@@ -13,8 +13,10 @@ public sealed class Bottle
     public const decimal MaximumAlcoholByVolume = 100;
     public const int MaximumVolumeInMillilitres = 10_000;
     public const int MaximumStock = 99;
+    public const int MaximumPhotos = 3;
 
     private readonly List<BottleTexts> texts = [];
+    private readonly List<FurtherPhoto> furtherPhotos = [];
 
     private Bottle(
         BottleId id,
@@ -55,7 +57,18 @@ public sealed class Bottle
 
     public string? PrivateNote { get; private set; }
 
-    public PhotoKey? Photo { get; private set; }
+    public PhotoKey? MainPhoto { get; private set; }
+
+    public IReadOnlyList<FurtherPhoto> FurtherPhotos => furtherPhotos;
+
+    public IReadOnlyList<PhotoKey> Photos =>
+        MainPhoto is null
+            ? []
+            :
+            [
+                MainPhoto,
+                .. furtherPhotos.OrderBy(photo => photo.Position).Select(photo => photo.Key),
+            ];
 
     public int Stock { get; private set; } = 1;
 
@@ -99,7 +112,7 @@ public sealed class Bottle
             LanguageTag.SourceLanguage
         )
         {
-            Photo = draft.Photo,
+            MainPhoto = draft.Photo,
             IsOffMenu = false,
             IsFinished = false,
         };
@@ -177,11 +190,16 @@ public sealed class Bottle
         return Result.Success;
     }
 
-    public Result ReplacePhoto(PhotoKey photo, bool isStored)
+    public Result AddPhoto(PhotoKey photo, bool isStored)
     {
-        if (photo == Photo)
+        if (Photos.Contains(photo))
         {
             return PhotoErrors.KeyReused;
+        }
+
+        if (Photos.Count == MaximumPhotos)
+        {
+            return BottlesErrors.TooManyPhotos;
         }
 
         if (!isStored)
@@ -189,7 +207,55 @@ public sealed class Bottle
             return PhotoErrors.NotFound;
         }
 
-        Photo = photo;
+        if (MainPhoto is null)
+        {
+            MainPhoto = photo;
+        }
+        else
+        {
+            furtherPhotos.Add(FurtherPhoto.After(furtherPhotos, photo));
+        }
+
+        return Result.Success;
+    }
+
+    public Result RemovePhoto(PhotoKey photo)
+    {
+        if (photo == MainPhoto)
+        {
+            var promoted = FurtherPhotos.OrderBy(further => further.Position).FirstOrDefault();
+            MainPhoto = promoted?.Key;
+            if (promoted is not null)
+            {
+                furtherPhotos.Remove(promoted);
+            }
+
+            return Result.Success;
+        }
+
+        return furtherPhotos.RemoveAll(further => further.Key == photo) == 0
+            ? PhotoErrors.NotFound
+            : Result.Success;
+    }
+
+    public Result MarkAsMainPhoto(PhotoKey photo)
+    {
+        if (photo == MainPhoto)
+        {
+            return Result.Success;
+        }
+
+        if (
+            MainPhoto is not { } demoted
+            || furtherPhotos.Find(further => further.Key == photo) is not { } starred
+        )
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        furtherPhotos.Remove(starred);
+        furtherPhotos.Add(FurtherPhoto.Before(furtherPhotos, demoted));
+        MainPhoto = photo;
         return Result.Success;
     }
 

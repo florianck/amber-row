@@ -26,6 +26,7 @@ public sealed class BottlesErrorTests
             { BottlesErrors.StockInvalid, "bottles.stock-invalid", ErrorKind.Invalid },
             { BottlesErrors.NoNextBottle, "bottles.no-next-bottle", ErrorKind.Conflict },
             { BottlesErrors.NextBottleLeft, "bottles.next-bottle-left", ErrorKind.Conflict },
+            { BottlesErrors.TooManyPhotos, "bottles.too-many-photos", ErrorKind.Invalid },
             { BottlesErrors.TextTooLong, "bottles.text-too-long", ErrorKind.Invalid },
             { BottlesErrors.LanguageRepeated, "bottles.language-repeated", ErrorKind.Invalid },
             { BottlesErrors.CabinetNotFound, "bottles.cabinet-not-found", ErrorKind.NotFound },

@@ -109,7 +109,7 @@ public sealed class Bottles(
         return key;
     }
 
-    public async Task<Result<BottleDetails>> ReplacePhoto(
+    public async Task<Result<BottleDetails>> AddPhoto(
         BottleId id,
         PhotoKey photo,
         CancellationToken cancellationToken
@@ -122,7 +122,7 @@ public sealed class Bottles(
 
         if (
             bottle
-                .ReplacePhoto(photo, await photos.Exists(photo, cancellationToken))
+                .AddPhoto(photo, await photos.Exists(photo, cancellationToken))
                 .IsFailure(out var refused)
         )
         {
@@ -132,6 +132,18 @@ public sealed class Bottles(
         await unitOfWork.SaveChanges(cancellationToken);
         return BottleDetails.Of(bottle);
     }
+
+    public Task<Result<BottleDetails>> RemovePhoto(
+        BottleId id,
+        PhotoKey photo,
+        CancellationToken cancellationToken
+    ) => ChangePhotos(id, bottle => bottle.RemovePhoto(photo), cancellationToken);
+
+    public Task<Result<BottleDetails>> MarkAsMainPhoto(
+        BottleId id,
+        PhotoKey photo,
+        CancellationToken cancellationToken
+    ) => ChangePhotos(id, bottle => bottle.MarkAsMainPhoto(photo), cancellationToken);
 
     public async Task<PhotoSweepReport> SweepPhotos(CancellationToken cancellationToken)
     {
@@ -147,6 +159,26 @@ public sealed class Bottles(
         }
 
         return new PhotoSweepReport(sweep.Kept, sweep.Unreferenced.Count);
+    }
+
+    private async Task<Result<BottleDetails>> ChangePhotos(
+        BottleId id,
+        Func<Bottle, Result> change,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await bottles.Find(id, cancellationToken) is not { } bottle)
+        {
+            return BottlesErrors.NotFound;
+        }
+
+        if (change(bottle).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return BottleDetails.Of(bottle);
     }
 
     private OwnerId SignedInOwner() =>

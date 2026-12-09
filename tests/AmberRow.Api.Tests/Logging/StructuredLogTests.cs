@@ -363,13 +363,7 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
             cancellationToken
         );
         added.EnsureSuccessStatusCode();
-        var replacement = await DriveThePhotoUploads(client);
-        using var replaced = await client.PutAsJsonAsync(
-            new Uri($"{added.Headers.Location}/photo", UriKind.Relative),
-            new { Key = replacement },
-            cancellationToken
-        );
-        replaced.EnsureSuccessStatusCode();
+        await DriveThePhotoChanges(client, added.Headers.Location, photo);
         using var listed = await client.GetAsync(
             new Uri($"/api/cabinets/{cabinetId}/bottles", UriKind.Relative),
             cancellationToken
@@ -391,5 +385,28 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
             cancellationToken
         );
         edited.EnsureSuccessStatusCode();
+    }
+
+    private static async Task DriveThePhotoChanges(HttpClient client, Uri? bottle, string photo)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var back = await DriveThePhotoUploads(client);
+        using var addedPhoto = await client.PostAsJsonAsync(
+            new Uri($"{bottle}/photos", UriKind.Relative),
+            new { Key = back },
+            cancellationToken
+        );
+        addedPhoto.EnsureSuccessStatusCode();
+        using var starred = await client.PutAsJsonAsync(
+            new Uri($"{bottle}/main-photo", UriKind.Relative),
+            new { Key = back },
+            cancellationToken
+        );
+        starred.EnsureSuccessStatusCode();
+        using var removed = await client.DeleteAsync(
+            new Uri($"{bottle}/photos/{photo}", UriKind.Relative),
+            cancellationToken
+        );
+        removed.EnsureSuccessStatusCode();
     }
 }

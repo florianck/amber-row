@@ -32,7 +32,7 @@ function EditBottle() {
     <EditBottlePage
       bottleId={bottleId}
       autofill={{
-        control: <EmptyFieldsAutofill photo={bottle.photo} />,
+        control: <EmptyFieldsAutofill photo={bottle.photos.find((photo) => photo.main)?.key ?? null} />,
         reading,
         suggested,
         suggestionsFor: fillWithAutofill,

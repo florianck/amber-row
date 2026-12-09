@@ -1,5 +1,5 @@
 ---
-status: accepted, ownership as authorization and the membership path amended by ADR-0022
+status: accepted, ownership as authorization and the membership path amended by ADR-0022, photo sub-resource amended by ADR-0023
 ---
 
 # Shallow resource URLs; the Menu URL carries only the Cabinet id

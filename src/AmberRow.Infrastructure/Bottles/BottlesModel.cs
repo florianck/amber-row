@@ -13,6 +13,7 @@ internal static class BottlesModel
 {
     public const string Table = "bottles";
     public const string TextsTable = "bottle_texts";
+    public const string PhotosTable = "bottle_photos";
 
     private const int LanguageTagMaximumLength = 35;
     private const int PhotoKeyLength = 32;
@@ -51,7 +52,7 @@ internal static class BottlesModel
                 .Property(stored => stored.PrivateNote)
                 .HasMaxLength(Bottle.PrivateNoteMaximumLength);
             bottle
-                .Property(stored => stored.Photo)
+                .Property(stored => stored.MainPhoto)
                 .HasConversion(PhotoConverter())
                 .HasColumnName("photo_key")
                 .HasMaxLength(PhotoKeyLength);
@@ -60,6 +61,8 @@ internal static class BottlesModel
                 .HasConversion(LanguageConverter())
                 .HasMaxLength(LanguageTagMaximumLength);
             bottle.OwnsMany(stored => stored.Texts, MapTexts);
+            bottle.OwnsMany(stored => stored.FurtherPhotos, MapFurtherPhotos);
+            bottle.Ignore(stored => stored.Photos);
             bottle.HasQueryFilter(OwnerColumns.MembershipFilter, inACabinetSharedWithSignedInOwner);
         });
 
@@ -78,6 +81,18 @@ internal static class BottlesModel
         texts.Property(stored => stored.Nose).HasMaxLength(BottleTexts.TastingNoteMaximumLength);
         texts.Property(stored => stored.Palate).HasMaxLength(BottleTexts.TastingNoteMaximumLength);
         texts.Property(stored => stored.Finish).HasMaxLength(BottleTexts.TastingNoteMaximumLength);
+    }
+
+    private static void MapFurtherPhotos(OwnedNavigationBuilder<Bottle, FurtherPhoto> photos)
+    {
+        photos.ToTable(PhotosTable);
+        photos.WithOwner().HasForeignKey("bottle_id");
+        photos
+            .Property(stored => stored.Key)
+            .HasConversion(key => key.Value, value => StoredPhoto(value))
+            .HasColumnName("photo_key")
+            .HasMaxLength(PhotoKeyLength);
+        photos.HasKey("bottle_id", nameof(FurtherPhoto.Key));
     }
 
     private static ValueConverter<LanguageTag, string> LanguageConverter() =>

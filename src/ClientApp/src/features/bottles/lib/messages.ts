@@ -15,6 +15,7 @@ const problemMessages = {
   "bottles.text-too-long": "validation.textTooLong",
   "bottles.cabinet-not-found": "validation.cabinetNotFound",
   "bottles.not-found": "validation.bottleNotFound",
+  "bottles.too-many-photos": "photo.tooMany",
   "photos.unsupported-format": "photo.unsupportedFormat",
   "photos.too-large": "photo.tooLarge",
   "photos.key-invalid": "photo.keyInvalid",

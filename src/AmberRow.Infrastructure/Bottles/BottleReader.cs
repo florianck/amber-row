@@ -33,17 +33,18 @@ internal sealed class BottleReader(AmberRowDbContext db) : IBottleReader
             ? BottleDetails.Of(found)
             : null;
 
-    public async Task<IReadOnlySet<PhotoKey>> ReferencedPhotos(
-        CancellationToken cancellationToken
-    ) =>
-        (
-            await db
-                .Bottles.AsNoTracking()
-                .IgnoreQueryFilters([OwnerColumns.MembershipFilter])
-                .Select(bottle => bottle.Photo)
-                .Where(photo => photo != null)
-                .ToListAsync(cancellationToken)
-        )
-            .OfType<PhotoKey>()
-            .ToHashSet();
+    public async Task<IReadOnlySet<PhotoKey>> ReferencedPhotos(CancellationToken cancellationToken)
+    {
+        var everyBottle = db
+            .Bottles.AsNoTracking()
+            .IgnoreQueryFilters([OwnerColumns.MembershipFilter]);
+        var mainPhotos = await everyBottle
+            .Select(bottle => bottle.MainPhoto)
+            .Where(photo => photo != null)
+            .ToListAsync(cancellationToken);
+        var furtherPhotos = await everyBottle
+            .SelectMany(bottle => bottle.FurtherPhotos.Select(further => further.Key))
+            .ToListAsync(cancellationToken);
+        return mainPhotos.OfType<PhotoKey>().Concat(furtherPhotos).ToHashSet();
+    }
 }

@@ -28,6 +28,6 @@ internal sealed record ListedBottle(
             summary.OffMenu,
             summary.Finished,
             summary.OnMenu,
-            photos.Of(summary.Photo)
+            photos.Of(summary.MainPhoto)
         );
 }

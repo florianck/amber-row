@@ -152,15 +152,16 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_Bottle_added_with_a_photo_shows_it_on_its_page_and_in_the_list()
+    public async Task A_Bottle_added_with_a_photo_has_it_as_its_Main_Photo_on_its_page_and_in_the_list()
     {
         var photo = (await Store(Jpeg)).Succeeded();
 
         var added = (await Add(photo)).Succeeded();
 
-        Assert.Equal(photo, added.Photo);
-        Assert.Equal(photo, (await Find(added.Id)).Succeeded().Photo);
-        Assert.Equal(photo, Assert.Single((await InHome()).Succeeded()).Photo);
+        Assert.Equal(photo, added.MainPhoto);
+        Assert.Equal([photo], added.Photos);
+        Assert.Equal(photo, (await Find(added.Id)).Succeeded().MainPhoto);
+        Assert.Equal(photo, Assert.Single((await InHome()).Succeeded()).MainPhoto);
     }
 
     [Fact]
@@ -168,8 +169,10 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     {
         var added = (await Add(photo: null)).Succeeded();
 
-        Assert.Null((await Find(added.Id)).Succeeded().Photo);
-        Assert.Null(Assert.Single((await InHome()).Succeeded()).Photo);
+        var found = (await Find(added.Id)).Succeeded();
+        Assert.Null(found.MainPhoto);
+        Assert.Empty(found.Photos);
+        Assert.Null(Assert.Single((await InHome()).Succeeded()).MainPhoto);
     }
 
     [Fact]
@@ -182,34 +185,178 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Replacing_the_photo_puts_the_new_key_on_the_Bottle_and_keeps_the_old_object()
+    public async Task A_photo_added_beside_the_Main_Photo_follows_it_and_the_Main_Photo_stays()
     {
-        var first = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(first)).Succeeded();
-        var second = (await Store(Png)).Succeeded();
+        var front = (await Store(Jpeg)).Succeeded();
+        var bottle = (await Add(front)).Succeeded();
+        var back = (await Store(Png)).Succeeded();
 
-        var replaced = (await ReplacePhoto(bottle.Id, second)).Succeeded();
+        var added = (await AddPhoto(bottle.Id, back)).Succeeded();
 
-        Assert.Equal(second, replaced.Photo);
-        Assert.Equal(second, (await Find(bottle.Id)).Succeeded().Photo);
-        using var browser = new HttpClient();
-        using var old = await browser.GetAsync(
-            new Uri(host.PhotoBucketAddress, first.Value),
-            Cancellation
-        );
-        Assert.Equal(HttpStatusCode.OK, old.StatusCode);
+        Assert.Equal(front, added.MainPhoto);
+        Assert.Equal([front, back], added.Photos);
+        Assert.Equal([front, back], (await Find(bottle.Id)).Succeeded().Photos);
+        Assert.Equal(front, Assert.Single((await InHome()).Succeeded()).MainPhoto);
     }
 
     [Fact]
-    public async Task Editing_a_Bottle_keeps_its_photo()
+    public async Task The_first_photo_of_a_Bottle_without_one_becomes_its_Main_Photo()
     {
-        var photo = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(photo)).Succeeded();
+        var bottle = (await Add(photo: null)).Succeeded();
+        var photo = await StoredPhoto();
 
-        var edited = (
+        var added = (await AddPhoto(bottle.Id, photo)).Succeeded();
+
+        Assert.Equal(photo, added.MainPhoto);
+        Assert.Equal([photo], added.Photos);
+        Assert.Equal(photo, Assert.Single((await InHome()).Succeeded()).MainPhoto);
+    }
+
+    [Fact]
+    public async Task A_Bottle_has_up_to_three_photos_and_refuses_a_fourth()
+    {
+        var (bottle, photos) = await ABottleWithThreePhotos();
+
+        var refused = (await AddPhoto(bottle, await StoredPhoto())).Failed();
+
+        Assert.Equal("bottles.too-many-photos", refused.Code);
+        Assert.Equal(ErrorKind.Invalid, refused.Kind);
+        Assert.Equal(photos.All, (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task A_Bottle_refuses_a_photo_it_already_has()
+    {
+        var front = await StoredPhoto();
+        var bottle = (await Add(front)).Succeeded().Id;
+        var back = await StoredPhoto();
+        (await AddPhoto(bottle, back)).Succeeded();
+
+        var mainAgain = (await AddPhoto(bottle, front)).Failed();
+        var furtherAgain = (await AddPhoto(bottle, back)).Failed();
+
+        Assert.Equal(("photos.key-reused", ErrorKind.Invalid), (mainAgain.Code, mainAgain.Kind));
+        Assert.Equal("photos.key-reused", furtherAgain.Code);
+        Assert.Equal([front, back], (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task Adding_refuses_a_key_that_is_not_in_the_photo_store_and_keeps_the_photos()
+    {
+        var photo = await StoredPhoto();
+        var bottle = (await Add(photo)).Succeeded().Id;
+
+        var refused = (await AddPhoto(bottle, PhotoKey.NewRandom())).Failed();
+
+        Assert.Equal(("photos.not-found", ErrorKind.NotFound), (refused.Code, refused.Kind));
+        Assert.Equal([photo], (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task Starring_a_further_photo_makes_it_the_Main_Photo_and_puts_the_old_one_first_after_it()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+
+        var starred = (await MarkAsMainPhoto(bottle, detail)).Succeeded();
+
+        Assert.Equal(detail, starred.MainPhoto);
+        Assert.Equal([detail, front, back], starred.Photos);
+        Assert.Equal([detail, front, back], (await Find(bottle)).Succeeded().Photos);
+        Assert.Equal(detail, Assert.Single((await InHome()).Succeeded()).MainPhoto);
+    }
+
+    [Fact]
+    public async Task Starring_the_Main_Photo_changes_nothing()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+
+        var starred = (await MarkAsMainPhoto(bottle, front)).Succeeded();
+
+        Assert.Equal([front, back, detail], starred.Photos);
+    }
+
+    [Fact]
+    public async Task Removing_a_further_photo_keeps_the_others_in_their_order()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+
+        var removed = (await RemovePhoto(bottle, back)).Succeeded();
+
+        Assert.Equal(front, removed.MainPhoto);
+        Assert.Equal([front, detail], removed.Photos);
+        Assert.Equal([front, detail], (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task Removing_the_Main_Photo_promotes_the_earliest_added_remaining_photo()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+
+        var removed = (await RemovePhoto(bottle, front)).Succeeded();
+
+        Assert.Equal(back, removed.MainPhoto);
+        Assert.Equal([back, detail], (await Find(bottle)).Succeeded().Photos);
+        Assert.Equal(back, Assert.Single((await InHome()).Succeeded()).MainPhoto);
+    }
+
+    [Fact]
+    public async Task Removing_the_Main_Photo_after_a_wrong_star_gives_the_star_back()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+        (await MarkAsMainPhoto(bottle, detail)).Succeeded();
+
+        var removed = (await RemovePhoto(bottle, detail)).Succeeded();
+
+        Assert.Equal([front, back], removed.Photos);
+    }
+
+    [Fact]
+    public async Task Removing_the_last_photo_leaves_the_Bottle_without_a_photo()
+    {
+        var photo = await StoredPhoto();
+        var bottle = (await Add(photo)).Succeeded().Id;
+
+        var removed = (await RemovePhoto(bottle, photo)).Succeeded();
+
+        Assert.Null(removed.MainPhoto);
+        Assert.Empty((await Find(bottle)).Succeeded().Photos);
+        Assert.Null(Assert.Single((await InHome()).Succeeded()).MainPhoto);
+    }
+
+    [Fact]
+    public async Task Removing_or_starring_a_photo_the_Bottle_does_not_have_is_refused()
+    {
+        var (bottle, photos) = await ABottleWithThreePhotos();
+        var elsewhere = await StoredPhoto();
+
+        var removed = (await RemovePhoto(bottle, elsewhere)).Failed();
+        var starred = (await MarkAsMainPhoto(bottle, elsewhere)).Failed();
+
+        Assert.Equal(("photos.not-found", ErrorKind.NotFound), (removed.Code, removed.Kind));
+        Assert.Equal("photos.not-found", starred.Code);
+        Assert.Equal(photos.All, (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task A_photo_removed_from_a_Bottle_can_be_added_again()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+        (await RemovePhoto(bottle, back)).Succeeded();
+
+        var added = (await AddPhoto(bottle, back)).Succeeded();
+
+        Assert.Equal([front, detail, back], added.Photos);
+    }
+
+    [Fact]
+    public async Task Editing_a_Bottle_keeps_its_photos()
+    {
+        var (bottle, photos) = await ABottleWithThreePhotos();
+
+        (
             await host.Use<Bottles, Result<BottleDetails>>(bottles =>
                 bottles.Edit(
-                    bottle.Id,
+                    bottle,
                     new BottleChanges
                     {
                         Draft = new BottleDraft
@@ -224,47 +371,15 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
             )
         ).Succeeded();
 
-        Assert.Equal("Metaxa 7 Stars", edited.Name);
-        Assert.Equal(photo, (await Find(bottle.Id)).Succeeded().Photo);
+        var found = (await Find(bottle)).Succeeded();
+        Assert.Equal("Metaxa 7 Stars", found.Name);
+        Assert.Equal(photos.All, found.Photos);
     }
 
     [Fact]
-    public async Task A_Bottle_without_a_photo_gets_one_by_replacing()
+    public async Task Nobody_changes_the_photos_of_a_Bottle_in_a_Cabinet_they_are_no_Member_of()
     {
-        var bottle = (await Add(photo: null)).Succeeded();
-        var photo = (await Store(Jpeg)).Succeeded();
-
-        Assert.Equal(photo, (await ReplacePhoto(bottle.Id, photo)).Succeeded().Photo);
-    }
-
-    [Fact]
-    public async Task Replacing_refuses_a_key_that_is_not_in_the_photo_store_and_keeps_the_photo()
-    {
-        var photo = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(photo)).Succeeded();
-
-        var refused = (await ReplacePhoto(bottle.Id, PhotoKey.NewRandom())).Failed();
-
-        Assert.Equal("photos.not-found", refused.Code);
-        Assert.Equal(photo, (await Find(bottle.Id)).Succeeded().Photo);
-    }
-
-    [Fact]
-    public async Task Replacing_refuses_the_key_the_Bottle_already_has()
-    {
-        var photo = (await Store(Jpeg)).Succeeded();
-        var bottle = (await Add(photo)).Succeeded();
-
-        var refused = (await ReplacePhoto(bottle.Id, photo)).Failed();
-
-        Assert.Equal("photos.key-reused", refused.Code);
-        Assert.Equal(ErrorKind.Invalid, refused.Kind);
-    }
-
-    [Fact]
-    public async Task Nobody_replaces_the_photo_of_another_Owners_Bottle()
-    {
-        var bottle = (await Add(photo: null)).Succeeded();
+        var (bottle, photos) = await ABottleWithThreePhotos();
         var invitation = (
             await host.Use<Auth, Result<NewInvitation>>(auth => auth.Invite(Florian, Cancellation))
         ).Succeeded();
@@ -278,17 +393,39 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         )
             .Succeeded()
             .Owner.Id;
-        var photo = (await Store(Jpeg)).Succeeded();
+        var nikos = await StoredPhoto();
         host.SignIn(niko);
 
-        var refused = (await ReplacePhoto(bottle.Id, photo)).Failed();
-        var unknown = (await ReplacePhoto(BottleId.NewRandom(), photo)).Failed();
+        Error[] refused =
+        [
+            (await AddPhoto(bottle, nikos)).Failed(),
+            (await RemovePhoto(bottle, photos.Back)).Failed(),
+            (await MarkAsMainPhoto(bottle, photos.Back)).Failed(),
+            (await AddPhoto(BottleId.NewRandom(), nikos)).Failed(),
+            (await RemovePhoto(BottleId.NewRandom(), photos.Back)).Failed(),
+            (await MarkAsMainPhoto(BottleId.NewRandom(), photos.Back)).Failed(),
+        ];
 
-        Assert.Equal("bottles.not-found", refused.Code);
-        Assert.Equal("bottles.not-found", unknown.Code);
+        Assert.All(refused, error => Assert.Equal("bottles.not-found", error.Code));
         host.SignIn(Florian);
-        Assert.Null((await Find(bottle.Id)).Succeeded().Photo);
+        Assert.Equal(photos.All, (await Find(bottle)).Succeeded().Photos);
     }
+
+    private sealed record ThreePhotos(PhotoKey Front, PhotoKey Back, PhotoKey Detail)
+    {
+        public IReadOnlyList<PhotoKey> All => [Front, Back, Detail];
+    }
+
+    private async Task<(BottleId Bottle, ThreePhotos Photos)> ABottleWithThreePhotos()
+    {
+        var photos = new ThreePhotos(await StoredPhoto(), await StoredPhoto(), await StoredPhoto());
+        var bottle = (await Add(photos.Front)).Succeeded().Id;
+        (await AddPhoto(bottle, photos.Back)).Succeeded();
+        (await AddPhoto(bottle, photos.Detail)).Succeeded();
+        return (bottle, photos);
+    }
+
+    private async Task<PhotoKey> StoredPhoto() => (await Store(Jpeg)).Succeeded();
 
     private Task<Result<PhotoKey>> Store(byte[] upload) =>
         host.Use<Bottles, Result<PhotoKey>>(bottles => bottles.StorePhoto(upload, Cancellation));
@@ -307,9 +444,19 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
             )
         );
 
-    private Task<Result<BottleDetails>> ReplacePhoto(BottleId bottle, PhotoKey photo) =>
+    private Task<Result<BottleDetails>> AddPhoto(BottleId bottle, PhotoKey photo) =>
         host.Use<Bottles, Result<BottleDetails>>(bottles =>
-            bottles.ReplacePhoto(bottle, photo, Cancellation)
+            bottles.AddPhoto(bottle, photo, Cancellation)
+        );
+
+    private Task<Result<BottleDetails>> RemovePhoto(BottleId bottle, PhotoKey photo) =>
+        host.Use<Bottles, Result<BottleDetails>>(bottles =>
+            bottles.RemovePhoto(bottle, photo, Cancellation)
+        );
+
+    private Task<Result<BottleDetails>> MarkAsMainPhoto(BottleId bottle, PhotoKey photo) =>
+        host.Use<Bottles, Result<BottleDetails>>(bottles =>
+            bottles.MarkAsMainPhoto(bottle, photo, Cancellation)
         );
 
     private Task<Result<BottleDetails>> Find(BottleId bottle) =>

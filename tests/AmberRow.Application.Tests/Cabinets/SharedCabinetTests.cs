@@ -76,7 +76,7 @@ public sealed class SharedCabinetTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_second_Member_replaces_the_photo_of_and_deletes_another_Members_Bottle()
+    public async Task A_second_Member_adds_a_photo_to_and_deletes_another_Members_Bottle()
     {
         var lagavulin = (await club.AddBottle(florian, home, "Lagavulin 16")).Succeeded().Id;
         host.SignIn(niko);
@@ -90,11 +90,11 @@ public sealed class SharedCabinetTests(AmberRowTestHost host) : IAsyncLifetime
             photo,
             (
                 await host.Use<Bottles, Result<BottleDetails>>(bottles =>
-                    bottles.ReplacePhoto(lagavulin, photo, Cancellation)
+                    bottles.AddPhoto(lagavulin, photo, Cancellation)
                 )
             )
                 .Succeeded()
-                .Photo
+                .MainPhoto
         );
         (
             await host.Use<Bottles, Result>(bottles => bottles.Delete(lagavulin, Cancellation))

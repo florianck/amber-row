@@ -19,8 +19,7 @@ export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
     offMenu: false,
     finished: false,
     onMenu: true,
-    photo: null,
-    photoUrl: null,
+    photos: [],
     sourceLanguage: "de",
     texts: [
       {
@@ -99,9 +98,21 @@ export const bottleHandlers = {
       }
       return problem(status, code);
     }),
-  replacesPhoto: (replaced: Bottle, received: unknown[] = []) =>
-    http.put(`*/api/bottles/${replaced.id}/photo`, async ({ request }) => {
+  addsPhoto: (changed: Bottle, received: unknown[] = []) =>
+    http.post(`*/api/bottles/${changed.id}/photos`, async ({ request }) => {
       received.push(await request.json());
-      return HttpResponse.json(replaced);
+      return HttpResponse.json(changed);
     }),
+  marksMainPhoto: (changed: Bottle, received: unknown[] = []) =>
+    http.put(`*/api/bottles/${changed.id}/main-photo`, async ({ request }) => {
+      received.push(await request.json());
+      return HttpResponse.json(changed);
+    }),
+  removesPhoto: (changed: Bottle, removed: string[] = []) =>
+    http.delete(`*/api/bottles/${changed.id}/photos/:key`, ({ params }) => {
+      removed.push(String(params["key"]));
+      return HttpResponse.json(changed);
+    }),
+  refusesPhotoChange: (id: string, code: string, status = 400) =>
+    http.post(`*/api/bottles/${id}/photos`, () => problem(status, code)),
 };

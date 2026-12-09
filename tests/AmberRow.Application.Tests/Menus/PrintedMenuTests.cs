@@ -166,6 +166,34 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_Menu_Page_draws_only_the_Main_Photo_and_starring_another_changes_the_next_one()
+    {
+        var undrawable = await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+        var drawable = await StorePhoto(TestPhotos.Jpeg(300, 400));
+        var bottle = await Add(Metaxa with { Photo = undrawable });
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.AddPhoto(bottle, drawable, Cancellation)
+            )
+        ).Succeeded();
+        var printedBefore = (
+            await Print(menus => menus.PrintMenuPage(bottle, Cancellation))
+        ).Succeeded();
+
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.MarkAsMainPhoto(bottle, drawable, Cancellation)
+            )
+        ).Succeeded();
+        var printedAfter = (
+            await Print(menus => menus.PrintMenuPage(bottle, Cancellation))
+        ).Succeeded();
+
+        Assert.Equal(0, Assert.Single(Pages(printedBefore)).Photos);
+        Assert.Equal(1, Assert.Single(Pages(printedAfter)).Photos);
+    }
+
+    [Fact]
     public async Task Off_menu_Finished_and_unknown_Bottles_have_no_Menu_Page()
     {
         var offMenu = await Add(Draft("Port Ellen 1979", SpiritCategory.Whisky));
