@@ -58,12 +58,18 @@ RUN if [ "$BUILD_VERSION" = local ]; then BUILD_VERSION=$(cat /build-version); f
       -p:OpenApiGenerateDocuments=false \
       -p:InformationalVersion=${BUILD_VERSION}
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS migrator
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS runtime
+# The 10.0.15 and 10.0.16 images still ship glibc 2.39-0ubuntu8.12, which has CVE-2026-136270 (fixed in 8.13).
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends --only-upgrade libc6 libc-bin \
+  && rm -rf /var/lib/apt/lists/*
+
+FROM runtime AS migrator
 COPY --from=migration-bundle /out/efbundle /efbundle
 USER $APP_UID
 ENTRYPOINT ["/efbundle"]
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS app
+FROM runtime AS app
 WORKDIR /app
 COPY --from=publish /out ./
 COPY --from=client /repo/src/ClientApp/dist ./wwwroot
