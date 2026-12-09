@@ -104,6 +104,74 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     }
 
     [Fact]
+    public async Task Replacing_a_photo_answers_with_the_Bottle_the_new_key_in_the_old_ones_place()
+    {
+        await using var app = await postgres.StartApp(photoStore: photoStore);
+        using var florian = await SignedInFirstOwner(app);
+        var front = await UploadedKey(florian);
+        var id = (await Json(await AddBottle(florian, await CreateCabinet(florian), front)))
+            .GetProperty("id")
+            .GetGuid();
+        var back = await UploadedKey(florian);
+        await Json(await AddPhoto(florian, id, back));
+        var cropped = await UploadedKey(florian);
+
+        var replaced = await Json(await ReplacePhoto(florian, id, front, cropped));
+
+        Assert.Equal(
+            $"[{PhotoJson(cropped, main: true)},{PhotoJson(back, main: false)}]",
+            replaced.GetProperty("photos").GetRawText()
+        );
+        Assert.Equal(
+            replaced.ToString(),
+            (await Json(await florian.GetAsync(Uri($"/api/bottles/{id}"), Cancellation))).ToString()
+        );
+    }
+
+    [Fact]
+    public async Task Replacing_a_photo_refuses_with_problem_details()
+    {
+        await using var app = await postgres.StartApp(photoStore: photoStore);
+        using var florian = await SignedInFirstOwner(app);
+        var main = await UploadedKey(florian);
+        var id = (await Json(await AddBottle(florian, await CreateCabinet(florian), main)))
+            .GetProperty("id")
+            .GetGuid();
+        var unknown = new string('a', 32);
+
+        await AssertProblem(
+            await ReplacePhoto(florian, id, unknown, await UploadedKey(florian)),
+            HttpStatusCode.NotFound,
+            "photos.not-found"
+        );
+        await AssertProblem(
+            await ReplacePhoto(florian, id, main, unknown),
+            HttpStatusCode.NotFound,
+            "photos.not-found"
+        );
+        await AssertProblem(
+            await ReplacePhoto(florian, id, main, main),
+            HttpStatusCode.BadRequest,
+            "photos.key-reused"
+        );
+        await AssertProblem(
+            await ReplacePhoto(florian, id, "not-a-key", unknown),
+            HttpStatusCode.BadRequest,
+            "photos.key-invalid"
+        );
+        await AssertProblem(
+            await ReplacePhoto(florian, id, main, "not-a-key"),
+            HttpStatusCode.BadRequest,
+            "photos.key-invalid"
+        );
+        await AssertProblem(
+            await ReplacePhoto(florian, Guid.NewGuid(), main, await UploadedKey(florian)),
+            HttpStatusCode.NotFound,
+            "bottles.not-found"
+        );
+    }
+
+    [Fact]
     public async Task The_photo_sub_resources_refuse_with_problem_details()
     {
         await using var app = await postgres.StartApp(photoStore: photoStore);
@@ -273,7 +341,7 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
     }
 
     [Fact]
-    public async Task Only_a_signed_in_Owner_uploads_adds_stars_or_removes_a_photo()
+    public async Task Only_a_signed_in_Owner_uploads_adds_stars_replaces_or_removes_a_photo()
     {
         await using var app = await postgres.StartApp();
         using var stranger = app.CreateBrowser();
@@ -305,6 +373,11 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
         );
         await AssertProblem(
             await stranger.DeleteAsync(Uri($"/api/bottles/{bottle}/photos/{key}"), Cancellation),
+            HttpStatusCode.Unauthorized,
+            "auth.signed-out"
+        );
+        await AssertProblem(
+            await ReplacePhoto(stranger, bottle, key, key),
             HttpStatusCode.Unauthorized,
             "auth.signed-out"
         );
@@ -392,6 +465,18 @@ public sealed class PhotoEndpointTests(PostgresServer postgres, PhotoStoreServer
         Guid bottle,
         string key
     ) => browser.DeleteAsync(Uri($"/api/bottles/{bottle}/photos/{key}"), Cancellation);
+
+    private static Task<HttpResponseMessage> ReplacePhoto(
+        HttpClient browser,
+        Guid bottle,
+        string key,
+        string replacement
+    ) =>
+        browser.PutAsJsonAsync(
+            Uri($"/api/bottles/{bottle}/photos/{key}"),
+            new { key = replacement },
+            Cancellation
+        );
 
     private static async Task<string> UploadedKey(HttpClient browser) =>
         (await Json(await Upload(browser, Png, "image/png"))).GetProperty("key").GetString()
