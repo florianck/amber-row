@@ -4,13 +4,13 @@ import { onlyWhenSignedIn } from "../features/auth/authGuards";
 import { AutofillPanel } from "../features/autofill/AutofillPanel";
 import {
   fillWithAutofill,
-  followNewBottlePhoto,
+  followNewBottlePhotos,
   forgetAutofill,
   useAutofillReading,
   useAutofillSuggestion,
 } from "../features/autofill/autofill";
 import { NewBottlePage } from "../features/bottles/NewBottlePage";
-import { forgetNewBottlePhoto, watchNewBottlePhoto } from "../features/bottles/newBottlePhoto";
+import { forgetNewBottlePhotos, watchNewBottlePhotos } from "../features/bottles/newBottlePhotos";
 import { CabinetNotFound } from "../features/cabinets/CabinetNotFound";
 import { openCabinet } from "../features/cabinets/openCabinet";
 import { announceSavedOnMenu } from "../features/menus/MenuPagePrinting";
@@ -28,11 +28,11 @@ export const Route = createFileRoute("/bottles/new")({
     }
   },
   onEnter: ({ context }) => {
-    followNewBottlePhoto({ watch: watchNewBottlePhoto, queryClient: context.queryClient });
+    followNewBottlePhotos({ watch: watchNewBottlePhotos, queryClient: context.queryClient });
   },
   onLeave: () => {
     forgetAutofill();
-    forgetNewBottlePhoto();
+    forgetNewBottlePhotos();
   },
   notFoundComponent: CabinetNotFound,
   component: NewBottle,

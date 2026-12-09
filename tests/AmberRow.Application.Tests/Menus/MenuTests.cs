@@ -78,7 +78,7 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     [Fact]
     public async Task A_Guest_sees_what_a_Bottle_is_without_its_private_note()
     {
-        var metaxa = await Add(Metaxa with { Photo = await StorePhoto() });
+        var metaxa = await Add(Metaxa with { Photos = [await StorePhoto()] });
         host.SignOut();
 
         var shown = Assert.Single(Assert.Single((await MenuOf(Home)).Succeeded().Sections).Bottles);
@@ -107,7 +107,7 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     public async Task A_Guest_sees_every_photo_of_a_Bottle_with_the_Main_Photo_first_and_the_others_in_their_stored_order()
     {
         var (front, back, detail) = (await StorePhoto(), await StorePhoto(), await StorePhoto());
-        var metaxa = await Add(Metaxa with { Photo = front });
+        var metaxa = await Add(Metaxa with { Photos = [front] });
         await AddPhoto(metaxa, back);
         await AddPhoto(metaxa, detail);
         await MarkAsMainPhoto(metaxa, detail);

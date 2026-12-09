@@ -102,7 +102,12 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
     [Fact]
     public async Task A_Bottles_Menu_Page_shows_what_the_Menu_shows_with_its_photo_and_without_the_private_note()
     {
-        var metaxa = await Add(Metaxa with { Photo = await StorePhoto(TestPhotos.Jpeg(300, 400)) });
+        var metaxa = await Add(
+            Metaxa with
+            {
+                Photos = [await StorePhoto(TestPhotos.Jpeg(300, 400))],
+            }
+        );
 
         var printed = (await Print(menus => menus.PrintMenuPage(metaxa, Cancellation))).Succeeded();
 
@@ -156,7 +161,7 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
         var bottle = await Add(
             Metaxa with
             {
-                Photo = await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]),
+                Photos = [await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])],
             }
         );
 
@@ -170,7 +175,7 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
     {
         var undrawable = await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
         var drawable = await StorePhoto(TestPhotos.Jpeg(300, 400));
-        var bottle = await Add(Metaxa with { Photo = undrawable });
+        var bottle = await Add(Metaxa with { Photos = [undrawable] });
         (
             await host.Use<Bottles, Result<BottleDetails>>(bottles =>
                 bottles.AddPhoto(bottle, drawable, Cancellation)

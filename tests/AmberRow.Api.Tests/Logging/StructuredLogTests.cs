@@ -358,7 +358,7 @@ public sealed class StructuredLogTests(PostgresServer postgres, PhotoStoreServer
                 Name = "Metaxa 12 Stars",
                 SpiritCategory = "brandy-and-cognac",
                 PrivateNote = RequestBodyMarker,
-                Photo = photo,
+                Photos = new[] { photo },
             },
             cancellationToken
         );

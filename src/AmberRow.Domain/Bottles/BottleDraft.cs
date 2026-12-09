@@ -22,7 +22,9 @@ public sealed record BottleDraft
 
     public string? PrivateNote { get; init; }
 
-    public PhotoKey? Photo { get; init; }
+    public IReadOnlyList<PhotoKey> Photos { get; init; } = [];
+
+    public PhotoKey? MainPhoto { get; init; }
 
     public int? Stock { get; init; }
 

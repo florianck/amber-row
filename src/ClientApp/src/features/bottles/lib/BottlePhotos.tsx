@@ -7,8 +7,7 @@ import { Photo } from "../../../components/photo";
 import { bottleMutations } from "../bottleMutations";
 import { problemMessage } from "./messages";
 import { PhotoPicker } from "./PhotoPicker";
-
-const maximumPhotos = 3;
+import { maximumPhotos, PhotoTileControls } from "./PhotoTiles";
 
 interface PhotoTileProps {
   bottle: Bottle;
@@ -29,37 +28,15 @@ function PhotoTile({ bottle, photo, position, disabled, connection, onStar, onRe
         alt={t("photo.numbered", { position, name: bottle.name })}
         className="h-40 w-full rounded-card bg-surface object-contain"
       />
-      <div className="absolute inset-x-1.5 top-1.5 flex justify-between">
-        <button
-          type="button"
-          aria-pressed={photo.main}
-          aria-disabled={disabled}
-          aria-describedby={connection.describedBy}
-          aria-label={t("photo.star", { position })}
-          className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50 aria-pressed:text-amber"
-          onClick={() => {
-            if (!disabled && !photo.main) {
-              onStar();
-            }
-          }}
-        >
-          ★
-        </button>
-        <button
-          type="button"
-          aria-disabled={disabled}
-          aria-describedby={connection.describedBy}
-          aria-label={t("photo.remove", { position })}
-          className="flex size-9 items-center justify-center rounded-full bg-bg/80 text-lg text-muted aria-disabled:opacity-50"
-          onClick={() => {
-            if (!disabled) {
-              onRemove();
-            }
-          }}
-        >
-          ×
-        </button>
-      </div>
+      <PhotoTileControls
+        position={position}
+        main={photo.main}
+        starDisabled={disabled}
+        removeDisabled={disabled}
+        describedBy={connection.describedBy}
+        onStar={onStar}
+        onRemove={onRemove}
+      />
     </li>
   );
 }
@@ -124,8 +101,10 @@ export function BottlePhotos({ bottle }: { bottle: Bottle }) {
       {bottle.photos.length >= maximumPhotos ? null : (
         <PhotoPicker
           label={t("photo.add")}
-          onPicked={(photo) => {
-            changes.add(bottle.id, photo);
+          onPicked={(photos) => {
+            for (const photo of photos) {
+              changes.add(bottle.id, photo);
+            }
           }}
           disabled={disabled}
           describedBy={connection.describedBy}

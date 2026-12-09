@@ -3,18 +3,18 @@ import { afterEach, expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
-import { followNewBottlePhoto, forgetAutofill } from "../autofill";
+import { followNewBottlePhotos, forgetAutofill } from "../autofill";
 import { aSuggestion, anAllowance, autofillHandlers, suggestedFields } from "../autofillHandlers";
 import { AutofillPanel } from "../AutofillPanel";
-import { aPhotoWatch } from "./photoWatch";
+import { aPhotoWatch, stored, uploading } from "./photoWatch";
 
 const key = "0123456789abcdef0123456789abcdef";
 
 afterEach(forgetAutofill);
 
-function renderPanel(photos = aPhotoWatch({ status: "stored", key })) {
+function renderPanel(photos = aPhotoWatch([stored("front", key)])) {
   const queryClient = createTestQueryClient();
-  followNewBottlePhoto({ watch: photos.watch, queryClient });
+  followNewBottlePhotos({ watch: photos.watch, queryClient });
   return { photos, ...renderWithProviders(<AutofillPanel />, { queryClient }) };
 }
 
@@ -31,7 +31,7 @@ test("without a photo there is no panel", async () => {
 
 test("while the photo uploads the panel is busy", async () => {
   server.use(autofillHandlers.allowance());
-  renderPanel(aPhotoWatch({ status: "uploading" }));
+  renderPanel(aPhotoWatch([uploading("front")]));
 
   expect(await panel()).toHaveAttribute("aria-busy", "true");
   expect(screen.getByText("Wird automatisch ausgefüllt …")).toBeVisible();
@@ -67,7 +67,7 @@ test("three or fewer left are shown in the warning colour", async () => {
 
 test("four left are not a warning yet", async () => {
   server.use(autofillHandlers.allowance(anAllowance({ remaining: 4 })));
-  renderPanel(aPhotoWatch({ status: "uploading" }));
+  renderPanel(aPhotoWatch([uploading("front")]));
 
   expect(await screen.findByText("Noch 4 von 30 im November")).toHaveAttribute("data-few", "false");
 });

@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sheet, SheetContent, SheetTrigger } from "../../../components/sheet";
-import { takeNewBottlePhoto } from "../newBottlePhoto";
+import { takeNewBottlePhotos } from "../newBottlePhotos";
 import { PhotoPicker } from "./PhotoPicker";
 
 const option = "flex w-full items-center gap-3.5 rounded-field bg-raised p-3.5 text-left";
@@ -48,8 +48,9 @@ export function AddBottleSheet({ cabinetId, trigger }: { cabinetId: string; trig
           <li>
             <PhotoPicker
               label={t("addSheet.choosePhoto")}
-              onPicked={(photo) => {
-                void takeNewBottlePhoto(photo);
+              multiple
+              onPicked={(photos) => {
+                void takeNewBottlePhotos(photos);
                 void navigate({ to: "/bottles/new", search: { cabinet: cabinetId } });
               }}
               className={`${option} focus-visible:shadow-focus`}

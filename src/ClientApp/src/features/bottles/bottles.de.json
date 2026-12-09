@@ -15,7 +15,7 @@
     "takePhoto": "Foto aufnehmen",
     "takePhotoHint": "Empfohlen",
     "choosePhoto": "Aus Fotos wählen",
-    "choosePhotoHint": "Ein vorhandenes Bild",
+    "choosePhotoHint": "Bis zu drei vorhandene Bilder",
     "withoutPhoto": "Ohne Foto fortfahren",
     "withoutPhotoHint": "Alles von Hand eintragen",
     "open": "Flasche hinzufügen"
@@ -140,15 +140,16 @@
     "cancel": "Abbrechen",
     "library": "Fotos",
     "libraryLabel": "Aus Fotos wählen",
+    "taken": "Foto {{count}} von 3 aufgenommen",
+    "done": "Fertig",
     "unavailable": "Die Kamera ist nicht verfügbar. Erlaube den Zugriff auf die Kamera oder wähle ein Foto aus deinen Fotos."
   },
   "photo": {
-    "section": "Foto",
     "add": "Foto hinzufügen",
-    "replace": "Foto ersetzen",
     "adding": "Foto wird hinzugefügt …",
     "tooMany": "Eine Flasche hat höchstens drei Fotos.",
-    "preview": "Dein Foto der Flasche",
+    "preview": "Dein Foto {{position}} der Flasche",
+    "slot": "Foto {{position}}",
     "uploading": "Foto wird hochgeladen …",
     "waitForUpload": "Warte, bis das Foto hochgeladen ist.",
     "unsupportedFormat": "Diese Datei ist kein Foto im Format JPEG, PNG oder WebP. Wähle bitte ein anderes Bild.",
