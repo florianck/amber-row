@@ -84,7 +84,10 @@ public sealed class Menus(
         new(menu.CabinetName, links.To(cabinet));
 
     private async Task<MenuPage> PageOf(MenuBottle bottle, CancellationToken cancellationToken) =>
-        new(bottle, bottle.Photo is { } photo ? await photos.Read(photo, cancellationToken) : null);
+        new(
+            bottle,
+            bottle.MainPhoto is { } photo ? await photos.Read(photo, cancellationToken) : null
+        );
 
     private PrintedMenuFile Printed(string title, PrintedMenu printedMenu) =>
         new(title, renderer.Render(printedMenu));

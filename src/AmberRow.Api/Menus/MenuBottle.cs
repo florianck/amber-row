@@ -33,7 +33,7 @@ internal sealed record MenuBottle(
             bottle.AgeInYears,
             bottle.AlcoholByVolume,
             bottle.VolumeInMillilitres,
-            photos.Of(bottle.Photo),
+            photos.Of(bottle.MainPhoto),
             bottle.Description,
             bottle.Nose,
             bottle.Palate,
