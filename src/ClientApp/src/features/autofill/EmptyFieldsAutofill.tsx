@@ -45,9 +45,7 @@ export function EmptyFieldsAutofill({ photos }: { photos: string[] }) {
         focusableWhenDisabled
         aria-describedby={describedBy === "" ? undefined : describedBy}
         onClick={() => {
-          if (photos.length > 0) {
-            readStoredPhotos(photos, queryClient);
-          }
+          readStoredPhotos(photos, queryClient);
         }}
       >
         <span aria-hidden="true">✦</span>
