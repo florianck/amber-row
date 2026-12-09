@@ -117,7 +117,11 @@ describe("the preview workflow", () => {
 
   test("migrates on the .NET runtime image the Dockerfile's migrator uses", () => {
     const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
-    const migrator = /^FROM mcr\.microsoft\.com\/dotnet\/aspnet:(\S+) AS migrator$/mu.exec(dockerfile)?.[1];
+    const baseOf = (stage: string): string | undefined => {
+      const base = new RegExp(`^FROM (\\S+) AS ${stage}$`, "mu").exec(dockerfile)?.[1];
+      return base === undefined || base.includes("/") ? base : baseOf(base);
+    };
+    const migrator = /^mcr\.microsoft\.com\/dotnet\/aspnet:(\S+)$/u.exec(baseOf("migrator") ?? "")?.[1];
 
     assert.equal(String(jobs.deploy?.env?.["MIGRATION_RUNTIME_VERSION"]), migrator);
     assert.match(
