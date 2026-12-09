@@ -266,7 +266,7 @@ public sealed class SharedCabinetTests(AmberRowTestHost host) : IAsyncLifetime
 
         (
             await Use<Autofill, Result<AutofillSuggestion>>(autofill =>
-                autofill.Suggest(photo, Cancellation)
+                autofill.Suggest([photo], Cancellation)
             )
         ).Succeeded();
 

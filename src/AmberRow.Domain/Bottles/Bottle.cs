@@ -13,8 +13,6 @@ public sealed class Bottle
     public const decimal MaximumAlcoholByVolume = 100;
     public const int MaximumVolumeInMillilitres = 10_000;
     public const int MaximumStock = 99;
-    public const int MaximumPhotos = 3;
-
     private readonly List<BottleTexts> texts = [];
     private readonly List<FurtherPhoto> furtherPhotos = [];
 
@@ -197,7 +195,7 @@ public sealed class Bottle
             return PhotoErrors.KeyReused;
         }
 
-        if (Photos.Count == MaximumPhotos)
+        if (Photos.Count == Photo.MaximumPerBottle)
         {
             return BottlesErrors.TooManyPhotos;
         }

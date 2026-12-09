@@ -5,5 +5,8 @@ using AmberRow.Domain.Autofill;
 
 public interface ILabelReader
 {
-    Task<Result<LabelReading>> Read(Photo photo, CancellationToken cancellationToken);
+    Task<Result<LabelReading>> Read(
+        IReadOnlyList<Photo> photos,
+        CancellationToken cancellationToken
+    );
 }
