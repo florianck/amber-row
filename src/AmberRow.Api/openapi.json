@@ -2623,7 +2623,13 @@
               "string"
             ]
           },
-          "photo": {
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mainPhoto": {
             "type": [
               "null",
               "string"
@@ -2642,7 +2648,8 @@
               "$ref": "#/components/schemas/BottleTexts"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "NewCabinet": {
         "required": [

@@ -78,7 +78,7 @@ public sealed class MenuTests(AmberRowTestHost host) : IAsyncLifetime
     [Fact]
     public async Task A_Guest_sees_what_a_Bottle_is_without_its_private_note()
     {
-        var metaxa = await Add(Metaxa with { Photo = await StorePhoto() });
+        var metaxa = await Add(Metaxa with { Photos = [await StorePhoto()] });
         host.SignOut();
 
         var shown = Assert.Single(Assert.Single((await MenuOf(Home)).Succeeded().Sections).Bottles);

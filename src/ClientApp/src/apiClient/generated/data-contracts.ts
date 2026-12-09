@@ -247,7 +247,8 @@ export interface NewBottle {
   volumeInMillilitres?: null | number;
   /** @maxLength 1000 */
   privateNote?: null | string;
-  photo?: null | string;
+  photos?: string[];
+  mainPhoto?: null | string;
   /** @format int32 */
   stock?: null | number;
   texts?: BottleTexts[];

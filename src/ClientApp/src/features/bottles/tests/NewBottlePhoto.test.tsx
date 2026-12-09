@@ -47,7 +47,7 @@ test("the form opens with the photo while it uploads, and saving waits for the u
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/bottles/b1");
   });
-  expect(received).toEqual([expect.objectContaining({ name: "Metaxa 12 Stars", photo: key })]);
+  expect(received).toEqual([expect.objectContaining({ name: "Metaxa 12 Stars", photos: [key], mainPhoto: key })]);
 });
 
 test("without a photo the form offers to add one from the photo library", async () => {
@@ -97,5 +97,5 @@ test("a file that is no photo is refused with a clear German message, and the Bo
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/bottles/b1");
   });
-  expect(received).toEqual([expect.objectContaining({ photo: null })]);
+  expect(received).toEqual([expect.objectContaining({ photos: [], mainPhoto: null })]);
 });

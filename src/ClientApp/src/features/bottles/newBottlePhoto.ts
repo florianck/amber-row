@@ -36,6 +36,11 @@ export function storedNewBottlePhoto(): string | null {
   return photo.status === "stored" ? photo.key : null;
 }
 
+export function storedNewBottlePhotos(): { photos: string[]; mainPhoto: string | null } {
+  const key = storedNewBottlePhoto();
+  return { photos: key === null ? [] : [key], mainPhoto: key };
+}
+
 export function watchNewBottlePhoto(listener: (photo: NewBottlePhoto) => void): () => void {
   listener(store.getState());
   return store.subscribe(listener);
