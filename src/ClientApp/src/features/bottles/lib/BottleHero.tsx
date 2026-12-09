@@ -28,9 +28,7 @@ function HeroPhotos({ bottle }: { bottle: HeroBottle }) {
 
 export function BottleHero({ bottle }: { bottle: HeroBottle }) {
   return (
-    <div
-      className={`relative flex ${bottle.photoUrls.length === 0 ? "h-65" : "h-100"} items-end justify-center bg-[radial-gradient(70%_60%_at_50%_76%,#5a3812_0%,#23170b_45%,var(--color-bg)_100%)] pb-16`}
-    >
+    <div className="relative flex h-65 has-[img]:h-100 items-end justify-center bg-[radial-gradient(70%_60%_at_50%_76%,#5a3812_0%,#23170b_45%,var(--color-bg)_100%)] pb-16">
       <HeroPhotos bottle={bottle} />
     </div>
   );

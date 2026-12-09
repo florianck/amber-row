@@ -50,6 +50,12 @@ test("a Bottle with several photos shows them all, Main Photo first, each named 
     ["Foto 2 von 3", "false"],
     ["Foto 3 von 3", "false"],
   ]);
+  expect(screen.getByRole("tablist", { name: "Fotos von Metaxa 12 Stars" })).toBeVisible();
+  for (const [index, tab] of screen.getAllByRole("tab").entries()) {
+    const panel = document.querySelector(`[id="${String(tab.getAttribute("aria-controls"))}"]`);
+    expect(panel).toHaveRole("tabpanel");
+    expect(panel).toContainElement(screen.getByRole("img", { name: `Foto ${index + 1} von Metaxa 12 Stars` }));
+  }
 });
 
 test("swiping to the next photo moves the position indicator along", async () => {

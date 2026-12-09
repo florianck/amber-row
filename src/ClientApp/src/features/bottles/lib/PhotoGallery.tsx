@@ -2,13 +2,13 @@ import { type RefObject, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Photo } from "../../../components/photo";
 
-function useShownPhoto(gallery: RefObject<HTMLDivElement | null>, photoCount: number): number {
+function useShownPhoto(gallery: RefObject<HTMLDivElement | null>): number {
   return useSyncExternalStore(
     (onScroll) => {
-      const scroller = gallery.current;
-      scroller?.addEventListener("scroll", onScroll, { passive: true });
+      const listening = new AbortController();
+      document.addEventListener("scroll", onScroll, { capture: true, signal: listening.signal });
       return () => {
-        scroller?.removeEventListener("scroll", onScroll);
+        listening.abort();
       };
     },
     () => {
@@ -16,7 +16,7 @@ function useShownPhoto(gallery: RefObject<HTMLDivElement | null>, photoCount: nu
       if (scroller === null || scroller.clientWidth === 0) {
         return 0;
       }
-      return Math.min(photoCount - 1, Math.max(0, Math.round(scroller.scrollLeft / scroller.clientWidth)));
+      return Math.round(scroller.scrollLeft / scroller.clientWidth);
     },
   );
 }
@@ -61,7 +61,7 @@ export function PhotoGallery({ name, photoUrls }: { name: string; photoUrls: str
   const { t } = useTranslation("bottles");
   const panels = useId();
   const gallery = useRef<HTMLDivElement>(null);
-  const shown = useShownPhoto(gallery, photoUrls.length);
+  const shown = useShownPhoto(gallery);
   return (
     <section aria-label={t("photo.gallery", { name })} className="absolute inset-0">
       <div

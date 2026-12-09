@@ -73,6 +73,7 @@ test("each Bottle opens its own page on the Menu", async () => {
   renderMenu();
 
   expect(await screen.findByRole("link", { name: /Lagavulin 16/u })).toHaveAttribute("href", "/menu/c1/w1");
+  expect(screen.getByRole("link", { name: /Lagavulin 16/u }).querySelector("img")).toBeNull();
   expect(screen.getByRole("link", { name: /Hendrick's/u }).querySelector("img")).toHaveAttribute(
     "src",
     "http://localhost:9000/photos/k1",
