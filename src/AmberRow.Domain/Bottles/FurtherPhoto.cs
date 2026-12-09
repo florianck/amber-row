@@ -17,4 +17,6 @@ public sealed class FurtherPhoto
 
     internal static FurtherPhoto Before(IReadOnlyCollection<FurtherPhoto> later, PhotoKey key) =>
         new(key, later.Select(photo => photo.Position - 1).DefaultIfEmpty(0).Min());
+
+    internal FurtherPhoto ReplacedBy(PhotoKey key) => new(key, Position);
 }

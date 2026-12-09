@@ -257,6 +257,36 @@ public sealed class Bottle
         return Result.Success;
     }
 
+    public Result ReplacePhoto(PhotoKey photo, PhotoKey replacement, bool replacementIsStored)
+    {
+        if (!Photos.Contains(photo))
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        if (Photos.Contains(replacement))
+        {
+            return PhotoErrors.KeyReused;
+        }
+
+        if (!replacementIsStored)
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        if (photo == MainPhoto)
+        {
+            MainPhoto = replacement;
+        }
+        else
+        {
+            var replaced = furtherPhotos.FindIndex(further => further.Key == photo);
+            furtherPhotos[replaced] = furtherPhotos[replaced].ReplacedBy(replacement);
+        }
+
+        return Result.Success;
+    }
+
     public BottleTexts TextsIn(LanguageTag language) =>
         Translations.In(texts, entry => entry.Language, language, SourceLanguage);
 

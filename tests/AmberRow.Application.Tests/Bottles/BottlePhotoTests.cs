@@ -338,6 +338,70 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_replaced_Main_Photo_is_replaced_by_the_new_key_which_stays_the_Main_Photo()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+        var cropped = await StoredPhoto();
+
+        var replaced = (await ReplacePhoto(bottle, front, cropped)).Succeeded();
+
+        Assert.Equal(cropped, replaced.MainPhoto);
+        Assert.Equal([cropped, back, detail], replaced.Photos);
+        Assert.Equal([cropped, back, detail], (await Find(bottle)).Succeeded().Photos);
+        Assert.Equal(cropped, Assert.Single((await InHome()).Succeeded()).MainPhoto);
+    }
+
+    [Fact]
+    public async Task A_replaced_further_photo_keeps_its_place_among_the_others()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+        var cropped = await StoredPhoto();
+
+        var replaced = (await ReplacePhoto(bottle, back, cropped)).Succeeded();
+
+        Assert.Equal(front, replaced.MainPhoto);
+        Assert.Equal([front, cropped, detail], replaced.Photos);
+        Assert.Equal([front, cropped, detail], (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task Replacing_a_photo_the_Bottle_does_not_have_is_refused()
+    {
+        var (bottle, photos) = await ABottleWithThreePhotos();
+
+        var refused = (
+            await ReplacePhoto(bottle, await StoredPhoto(), await StoredPhoto())
+        ).Failed();
+
+        Assert.Equal(("photos.not-found", ErrorKind.NotFound), (refused.Code, refused.Kind));
+        Assert.Equal(photos.All, (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task Replacing_a_photo_by_a_key_that_is_not_in_the_photo_store_is_refused()
+    {
+        var (bottle, photos) = await ABottleWithThreePhotos();
+
+        var refused = (await ReplacePhoto(bottle, photos.Back, PhotoKey.NewRandom())).Failed();
+
+        Assert.Equal(("photos.not-found", ErrorKind.NotFound), (refused.Code, refused.Kind));
+        Assert.Equal(photos.All, (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
+    public async Task Replacing_a_photo_by_a_key_the_Bottle_already_has_is_refused()
+    {
+        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
+
+        var byAnother = (await ReplacePhoto(bottle, front, detail)).Failed();
+        var byItself = (await ReplacePhoto(bottle, back, back)).Failed();
+
+        Assert.Equal(("photos.key-reused", ErrorKind.Invalid), (byAnother.Code, byAnother.Kind));
+        Assert.Equal("photos.key-reused", byItself.Code);
+        Assert.Equal([front, back, detail], (await Find(bottle)).Succeeded().Photos);
+    }
+
+    [Fact]
     public async Task A_photo_removed_from_a_Bottle_can_be_added_again()
     {
         var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
@@ -404,6 +468,8 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
             (await AddPhoto(BottleId.NewRandom(), nikos)).Failed(),
             (await RemovePhoto(BottleId.NewRandom(), photos.Back)).Failed(),
             (await MarkAsMainPhoto(BottleId.NewRandom(), photos.Back)).Failed(),
+            (await ReplacePhoto(bottle, photos.Back, nikos)).Failed(),
+            (await ReplacePhoto(BottleId.NewRandom(), photos.Back, nikos)).Failed(),
         ];
 
         Assert.All(refused, error => Assert.Equal("bottles.not-found", error.Code));
@@ -457,6 +523,15 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     private Task<Result<BottleDetails>> MarkAsMainPhoto(BottleId bottle, PhotoKey photo) =>
         host.Use<Bottles, Result<BottleDetails>>(bottles =>
             bottles.MarkAsMainPhoto(bottle, photo, Cancellation)
+        );
+
+    private Task<Result<BottleDetails>> ReplacePhoto(
+        BottleId bottle,
+        PhotoKey photo,
+        PhotoKey replacement
+    ) =>
+        host.Use<Bottles, Result<BottleDetails>>(bottles =>
+            bottles.ReplacePhoto(bottle, photo, replacement, Cancellation)
         );
 
     private Task<Result<BottleDetails>> Find(BottleId bottle) =>
