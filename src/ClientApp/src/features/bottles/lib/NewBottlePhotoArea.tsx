@@ -1,18 +1,21 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { buttonVariants } from "../../../components/button";
 import { type Connection, useConnection } from "../../../components/connection";
 import {
+  cropNewBottlePhoto,
   mainPhotoOf,
   type NewBottlePhoto,
   type NewBottlePhotos,
   removeNewBottlePhoto,
+  shownOf,
   starNewBottlePhoto,
   takeNewBottlePhotos,
   useNewBottlePhotos,
 } from "../newBottlePhotos";
+import { type CropDialogHandle, CropPhotoDialog, createCropDialogHandle } from "./CropPhotoDialog";
 import { PhotoPicker } from "./PhotoPicker";
-import { maximumPhotos, PhotoTileControls } from "./PhotoTiles";
+import { CropTrigger, maximumPhotos, PhotoTileControls } from "./PhotoTiles";
 
 const stage =
   "relative flex h-62.5 items-center justify-center overflow-hidden bg-[radial-gradient(70%_75%_at_50%_85%,#4d3010,#14120f_82%)]";
@@ -55,16 +58,29 @@ function PhotoStatus({ photo }: { photo: NewBottlePhoto }) {
       );
     }
     case "stored": {
-      return null;
+      return photo.problem === undefined ? null : (
+        <p role="alert" className="absolute inset-x-0 bottom-12 bg-black/70 px-2 py-1.5 text-[12.5px] text-danger">
+          {t(photo.problem)}
+        </p>
+      );
     }
   }
 }
 
-function PhotoSlot({ photo, position, main }: { photo: NewBottlePhoto; position: number; main: boolean }) {
+interface PhotoSlotProps {
+  photo: NewBottlePhoto;
+  position: number;
+  main: boolean;
+  connection: Connection;
+  cropDialog: CropDialogHandle;
+}
+
+function PhotoSlot({ photo, position, main, connection, cropDialog }: PhotoSlotProps) {
   const { t } = useTranslation("bottles");
+  const alt = t("photo.preview", { position });
   return (
     <li aria-label={t("photo.slot", { position })} className={stage}>
-      <img src={photo.preview} alt={t("photo.preview", { position })} className="h-full w-full object-contain" />
+      <img src={shownOf(photo)} alt={alt} className="h-full w-full object-contain" />
       <PhotoTileControls
         position={position}
         main={main}
@@ -78,21 +94,44 @@ function PhotoSlot({ photo, position, main }: { photo: NewBottlePhoto; position:
           removeNewBottlePhoto(photo.preview);
         }}
       />
+      {photo.status === "stored" ? (
+        <CropTrigger
+          photo={{ id: photo.preview, url: shownOf(photo), alt }}
+          position={position}
+          disabled={connection.offline}
+          describedBy={connection.describedBy}
+          cropDialog={cropDialog}
+        />
+      ) : null}
       <PhotoStatus photo={photo} />
     </li>
   );
 }
 
-function PhotoSlots({ state }: { state: NewBottlePhotos }) {
+function PhotoSlots({ state, connection }: { state: NewBottlePhotos; connection: Connection }) {
   const main = mainPhotoOf(state);
+  const cropDialog = useMemo(() => createCropDialogHandle(), []);
   return (
     <div className="relative">
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-0.5">
         {state.photos.map((photo, index) => (
-          <PhotoSlot key={photo.preview} photo={photo} position={index + 1} main={photo.preview === main} />
+          <PhotoSlot
+            key={photo.preview}
+            photo={photo}
+            position={index + 1}
+            main={photo.preview === main}
+            connection={connection}
+            cropDialog={cropDialog}
+          />
         ))}
       </ul>
       {labelBeingRead}
+      <CropPhotoDialog
+        handle={cropDialog}
+        onCrop={(photo, crop) => {
+          void cropNewBottlePhoto(photo.id, crop);
+        }}
+      />
     </div>
   );
 }
@@ -132,7 +171,7 @@ export function NewBottlePhotoArea({ beingRead }: { beingRead: boolean }) {
           {t("photo.add")}
         </AddPhotos>
       ) : (
-        <PhotoSlots state={state} />
+        <PhotoSlots state={state} connection={connection} />
       )}
       {count === 0 || count >= maximumPhotos ? null : (
         <AddPhotos
