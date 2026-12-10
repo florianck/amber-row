@@ -33,7 +33,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - run: echo "result=${{ needs.timeout.result }} cancelled=${{ cancelled() }}"
+      - run: echo "result=${{ needs.timeout.result }}"
+      - run: echo "TIMEOUT-AGG cancelled step ran"
+        if: cancelled()
 
   agg-always:
     name: Aggregate always
@@ -42,7 +44,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - run: echo "result=${{ needs.slow.result }} cancelled=${{ cancelled() }} status=${{ job.status }}"
+      - run: echo "result=${{ needs.slow.result }} status=${{ job.status }}"
         if: always()
       - run: echo "default step ran"
       - run: echo "cancelled step ran"
