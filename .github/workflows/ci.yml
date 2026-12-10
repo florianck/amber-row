@@ -239,14 +239,10 @@ jobs:
           path: src/ClientApp/reports/mutation
           if-no-files-found: ignore
 
-  e2e:
-    name: End-to-end (${{ matrix.shard }}/3)
+  e2e-image:
+    name: End-to-end images
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
     env:
       BUILD_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -267,8 +263,33 @@ jobs:
             migrate.cache-to=type=gha,scope=migrate,mode=max
             app-next.tags=amber-row-app-next
             app-next.cache-from=type=gha,scope=app
+      # One archive, so the layers the two builds of the production image share are stored once.
+      - run: docker save amber-row-app amber-row-app-next amber-row-migrate --output "$RUNNER_TEMP/e2e-images.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-images
+          path: ${{ runner.temp }}/e2e-images.tar
+          retention-days: 1
+          compression-level: 1
+
+  e2e:
+    name: End-to-end (${{ matrix.shard }}/3)
+    needs: e2e-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: e2e-images
+          path: ${{ runner.temp }}
+      - run: docker load --input "$RUNNER_TEMP/e2e-images.tar"
       - name: Start Postgres, RustFS, the Anthropic stub and two builds of the production image
-        run: docker compose up --wait --wait-timeout 120 app app-next
+        run: docker compose up --no-build --wait --wait-timeout 120 app app-next
       - uses: actions/setup-node@v7
         with:
           node-version-file: src/ClientApp/.nvmrc
@@ -318,8 +339,8 @@ jobs:
 
   e2e-result:
     name: End-to-end
-    if: ${{ !cancelled() || needs.e2e.result == 'failure' }}
-    needs: [e2e]
+    if: ${{ !cancelled() || needs.e2e-image.result == 'failure' || needs.e2e.result == 'failure' }}
+    needs: [e2e-image, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -424,7 +445,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, e2e-result, image-scan, migration-bundle, backup-rehearsal]
+    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e-image, e2e, e2e-result, image-scan, migration-bundle, backup-rehearsal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
