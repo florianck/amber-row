@@ -18,15 +18,20 @@ describe("the aggregate checks over a matrix", () => {
   // GitHub starts a job whose `if` is false in a cancelled run as cancelled, not skipped, so the check still blocks a merge.
   test("end as cancelled when a newer push cancels the run, unless an input job already failed", () => {
     for (const [, job] of aggregates) {
-      const input = String(job.needs);
-      assert.equal(job.if, `\${{ !cancelled() || needs.${input}.result == 'failure' }}`, job.name);
+      const failed = [job.needs].flat().map((input) => `needs.${input}.result == 'failure'`);
+      assert.equal(job.if, `\${{ ${["!cancelled()", ...failed].join(" || ")} }}`, job.name);
     }
   });
 
   test("pass only when every input job succeeded", () => {
     for (const [, job] of aggregates) {
-      const input = String(job.needs);
+      const input = [job.needs].flat().at(-1);
       assert.equal(job.steps[0]?.env?.["RESULT"], `\${{ needs.${input}.result }}`, job.name);
     }
+  });
+
+  test("require the end-to-end image build as an input", () => {
+    assert.deepEqual(workflow.jobs["e2e-result"]?.needs, ["e2e-image", "e2e"]);
+    assert.deepEqual(workflow.jobs["e2e"]?.needs, "e2e-image");
   });
 });
