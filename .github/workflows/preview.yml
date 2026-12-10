@@ -110,7 +110,7 @@ jobs:
       PULL_REQUEST: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       # renovate: datasource=docker depName=mcr.microsoft.com/dotnet/aspnet
-      MIGRATION_RUNTIME_VERSION: 10.0.15
+      MIGRATION_RUNTIME_VERSION: 10.0.16
     steps:
       - uses: actions/checkout@v7
         with:
