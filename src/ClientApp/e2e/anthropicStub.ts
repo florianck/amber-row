@@ -30,3 +30,8 @@ export async function lastClaudeRequest(): Promise<unknown> {
   const request: unknown = await last.json();
   return request;
 }
+
+export async function claudeRequestCount(): Promise<number> {
+  const counted = await fetch(`${stub}/stub/request-count`);
+  return Number(await counted.text());
+}
