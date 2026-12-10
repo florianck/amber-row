@@ -115,19 +115,17 @@ describe("the preview workflow", () => {
     assert.match(jobs.deploy?.steps.find((step) => step.id === "preview")?.run ?? "", /--source pull-request/u);
   });
 
-  test("migrates on the .NET runtime image the Dockerfile's migrator uses", () => {
-    const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
-    const baseOf = (stage: string): string | undefined => {
-      const base = new RegExp(`^FROM (\\S+) AS ${stage}$`, "mu").exec(dockerfile)?.[1];
-      return base === undefined || base.includes("/") ? base : baseOf(base);
-    };
-    const migrator = /^mcr\.microsoft\.com\/dotnet\/aspnet:(\S+)$/u.exec(baseOf("migrator") ?? "")?.[1];
+  test("migrates on the Dockerfile's patched runtime stage, built from the base checkout", () => {
+    const steps = jobs.deploy?.steps ?? [];
+    const build = steps.find((step) => /docker build\b/u.test(step.run ?? ""));
+    const tag = /--tag (\S+)/u.exec(build?.run ?? "")?.[1];
 
-    assert.equal(String(jobs.deploy?.env?.["MIGRATION_RUNTIME_VERSION"]), migrator);
-    assert.match(
-      jobs.deploy?.steps.find((step) => step.id === "preview")?.run ?? "",
-      /--migration-runtime "mcr\.microsoft\.com\/dotnet\/aspnet:\$MIGRATION_RUNTIME_VERSION"/u,
-    );
+    assert.match(build?.run ?? "", /--target runtime\b/u);
+    assert.doesNotMatch(build?.run ?? "", /pull-request/u);
+    assert.ok(tag !== undefined);
+    assert.ok(steps.indexOf(build as Step) < steps.findIndex((step) => step.id === "preview"));
+    assert.ok((steps.find((step) => step.id === "preview")?.run ?? "").includes(`--migration-runtime "${tag}"`));
+    assert.equal(jobs.deploy?.env?.["MIGRATION_RUNTIME_VERSION"], undefined);
   });
 
   test("builds and deploys only once the configuration check found the preview environment configured", () => {

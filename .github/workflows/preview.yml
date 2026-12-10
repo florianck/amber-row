@@ -109,8 +109,6 @@ jobs:
       PREVIEW_ALIAS_PREFIX: ${{ vars.PREVIEW_ALIAS_PREFIX }}
       PULL_REQUEST: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      # renovate: datasource=docker depName=mcr.microsoft.com/dotnet/aspnet
-      MIGRATION_RUNTIME_VERSION: 10.0.16
     steps:
       - uses: actions/checkout@v7
         with:
@@ -132,6 +130,8 @@ jobs:
         run: |
           chmod +x "$RUNNER_TEMP/preview-migration-bundle/efbundle"
           npm install --global "vercel@$VERCEL_CLI_VERSION"
+      - name: Build the Dockerfile's patched runtime stage for the migration
+        run: docker build --target runtime --tag preview-migration-runtime .
       - name: Branch the database and photo bucket, migrate, deploy and comment
         id: preview
         env:
@@ -144,7 +144,7 @@ jobs:
           --commit "$HEAD_SHA"
           --source pull-request
           --migration-bundle "$RUNNER_TEMP/preview-migration-bundle/efbundle"
-          --migration-runtime "mcr.microsoft.com/dotnet/aspnet:$MIGRATION_RUNTIME_VERSION"
+          --migration-runtime "preview-migration-runtime"
 
   remove:
     name: Remove the preview
