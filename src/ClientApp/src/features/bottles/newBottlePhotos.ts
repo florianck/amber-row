@@ -1,7 +1,9 @@
 import { createReducerStore } from "../../state/createReducerStore";
+import type { PhotoCrop } from "./cropGeometry";
 import { type ProblemMessage, problemMessage } from "./lib/messages";
 import { maximumPhotos } from "./lib/PhotoTiles";
-import { storePhoto } from "./lib/storePhoto";
+import { renderCrop } from "./lib/renderCrop";
+import { storePhoto, uploadPhoto } from "./lib/storePhoto";
 
 interface Cropped {
   shown?: string;
@@ -39,6 +41,11 @@ export const noPhotos: NewBottlePhotos = { photos: [], starred: null, tooMany: f
 
 export const shownOf = (photo: NewBottlePhoto): string =>
   photo.status === "refused" ? photo.preview : (photo.shown ?? photo.preview);
+
+function heldPreviewsOf(photo: NewBottlePhoto): string[] {
+  const shown = shownOf(photo);
+  return isBeingCropped(photo) && photo.replacing.shown !== shown ? [shown, photo.replacing.shown] : [shown];
+}
 
 const croppedAs = (shown: string | undefined): Cropped => (shown === undefined ? {} : { shown });
 
@@ -161,16 +168,32 @@ export const starNewBottlePhoto = (preview: string) => {
   store.dispatch({ type: "starred", preview });
 };
 
+const images = new Map<string, Blob>();
+
+function previewOf(photo: Blob): string {
+  const preview = URL.createObjectURL(photo);
+  images.set(preview, photo);
+  return preview;
+}
+
+function release(previews: string[]): void {
+  const held = new Set(store.getState().photos.flatMap((photo) => heldPreviewsOf(photo)));
+  for (const preview of previews) {
+    if (!held.has(preview) && images.delete(preview)) {
+      URL.revokeObjectURL(preview);
+    }
+  }
+}
+
 export function removeNewBottlePhoto(preview: string): void {
-  URL.revokeObjectURL(preview);
+  const removed = store.getState().photos.filter((photo) => photo.preview === preview);
   store.dispatch({ type: "removed", preview });
+  release(removed.flatMap((photo) => heldPreviewsOf(photo)));
 }
 
 export function forgetNewBottlePhotos(): void {
-  for (const photo of store.getState().photos) {
-    URL.revokeObjectURL(photo.preview);
-  }
   store.reset();
+  release([...images.keys()]);
 }
 
 async function upload(photo: Blob, preview: string): Promise<void> {
@@ -183,7 +206,30 @@ async function upload(photo: Blob, preview: string): Promise<void> {
 
 export async function takeNewBottlePhotos(photos: Blob[]): Promise<void> {
   const free = maximumPhotos - store.getState().photos.length;
-  const taken = photos.slice(0, free).map((photo) => ({ photo, preview: URL.createObjectURL(photo) }));
+  const taken = photos.slice(0, free).map((photo) => ({ photo, preview: previewOf(photo) }));
   store.dispatch({ type: "picked", previews: taken.map(({ preview }) => preview), tooMany: photos.length > free });
   await Promise.all(taken.map(({ photo, preview }) => upload(photo, preview)));
+}
+
+async function uploadCrop(preview: string, source: Blob, crop: PhotoCrop): Promise<string[]> {
+  let rendered: string[] = [];
+  try {
+    const photo = await renderCrop(source, crop);
+    const shown = previewOf(photo);
+    rendered = [shown];
+    store.dispatch({ type: "cropped", preview, shown });
+    store.dispatch({ type: "stored", preview, key: await uploadPhoto(photo) });
+  } catch (error) {
+    store.dispatch({ type: "refused", preview, problem: problemMessage(error) });
+  }
+  return rendered;
+}
+
+export async function cropNewBottlePhoto(preview: string, crop: PhotoCrop): Promise<void> {
+  const slot = store.getState().photos.find((photo) => photo.preview === preview && photo.status === "stored");
+  const source = slot === undefined ? undefined : images.get(shownOf(slot));
+  if (slot !== undefined && source !== undefined) {
+    store.dispatch({ type: "cropping", preview });
+    release([shownOf(slot), ...(await uploadCrop(preview, source, crop))]);
+  }
 }
