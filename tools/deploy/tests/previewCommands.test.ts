@@ -45,7 +45,7 @@ const previewSettings = {
 
 const pullRequestSource = mkdtempSync(join(tmpdir(), "pull-request-"));
 const migrationBundle = "/runner/temp/migration-bundle/efbundle";
-const migrationRuntime = "mcr.microsoft.com/dotnet/aspnet:10.0.15";
+const migrationRuntime = "mcr.microsoft.com/dotnet/aspnet:10.0.16";
 
 type DockerRun = { args: string[]; env: Record<string, string> };
 
