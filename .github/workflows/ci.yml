@@ -177,7 +177,7 @@ jobs:
 
   backend-mutation-result:
     name: Backend mutation testing
-    if: always()
+    if: ${{ !cancelled() || needs.backend-mutation.result == 'failure' }}
     needs: [backend-mutation]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -318,7 +318,7 @@ jobs:
 
   e2e-result:
     name: End-to-end
-    if: always()
+    if: ${{ !cancelled() || needs.e2e.result == 'failure' }}
     needs: [e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
