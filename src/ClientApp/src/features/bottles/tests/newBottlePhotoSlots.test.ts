@@ -109,3 +109,60 @@ test("saving sends the stored keys and the Main Photo's key, and leaves refused 
   });
   expect(storedPhotosOf(noPhotos)).toEqual({ photos: [], mainPhoto: null });
 });
+
+const cropping = (state: NewBottlePhotos, preview: string) => newBottlePhotos(state, { type: "cropping", preview });
+
+const cropped = (state: NewBottlePhotos, preview: string, shown: string) =>
+  newBottlePhotos(state, { type: "cropped", preview, shown });
+
+test("a crop puts a stored slot back to uploading with the rendered photo, and once stored swaps its key", () => {
+  const state = cropped(cropping(stored(picked(noPhotos, "front"), "front", "k1"), "front"), "front", "crop-1");
+
+  expect(state.photos).toEqual([
+    { status: "uploading", preview: "front", shown: "crop-1", replacing: { key: "k1", shown: "front" } },
+  ]);
+  expect(stored(state, "front", "k2").photos).toEqual([
+    { status: "stored", preview: "front", shown: "crop-1", key: "k2" },
+  ]);
+});
+
+test("a starred photo keeps the Main Photo marker while its crop uploads and after", () => {
+  const starred = newBottlePhotos(threeStored(), { type: "starred", preview: "back" });
+
+  const uploading = cropped(cropping(starred, "back"), "back", "crop-1");
+
+  expect(mainPhotoOf(uploading)).toBe("back");
+  expect(mainPhotoOf(stored(uploading, "back", "k2"))).toBe("back");
+  expect(storedPhotosOf(stored(uploading, "back", "k2"))).toEqual({
+    photos: ["key-of-front", "k2", "key-of-detail"],
+    mainPhoto: "k2",
+  });
+});
+
+test("a crop that is refused leaves the slot's previous key and photo and shows why", () => {
+  const before = cropped(cropping(stored(picked(noPhotos, "front"), "front", "k1"), "front"), "front", "crop-1");
+  const again = cropped(cropping(stored(before, "front", "k2"), "front"), "front", "crop-2");
+
+  const refused = newBottlePhotos(again, { type: "refused", preview: "front", problem: "photo.tooLarge" });
+
+  expect(refused.photos).toEqual([
+    { status: "stored", preview: "front", shown: "crop-1", key: "k2", problem: "photo.tooLarge" },
+  ]);
+  expect(storedPhotosOf(refused)).toEqual({ photos: ["k2"], mainPhoto: "k2" });
+  expect(cropping(refused, "front").photos).toEqual([
+    { status: "uploading", preview: "front", shown: "crop-1", replacing: { key: "k2", shown: "crop-1" } },
+  ]);
+});
+
+test("only a stored slot can be cropped, and a rendered crop only lands on a slot being cropped", () => {
+  const state = newBottlePhotos(stored(picked(noPhotos, "front", "label.pdf", "back"), "front"), {
+    type: "refused",
+    preview: "label.pdf",
+    problem: "photo.unsupportedFormat",
+  });
+
+  expect(cropping(state, "label.pdf")).toBe(state);
+  expect(cropping(state, "back")).toBe(state);
+  expect(cropped(state, "front", "crop-1")).toBe(state);
+  expect(cropped(state, "back", "crop-1")).toBe(state);
+});

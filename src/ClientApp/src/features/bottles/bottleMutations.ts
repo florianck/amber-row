@@ -5,7 +5,7 @@ import type { Bottle, BottleChanges, NewBottle } from "../../apiClient/generated
 import { menuQueries } from "../menus/menuQueries";
 import { bottleQueries } from "./bottleQueries";
 import type { PhotoCrop } from "./cropGeometry";
-import { renderCrop } from "./lib/renderCrop";
+import { loadStoredPhoto, renderCrop } from "./lib/renderCrop";
 import { storePhoto, uploadPhoto } from "./lib/storePhoto";
 
 interface PhotoToAdd {
@@ -93,7 +93,9 @@ export const bottleMutations = {
     mutationOptions({
       mutationFn: async ({ bottleId, key, source, crop }: PhotoToCrop) =>
         callApi(
-          bottlesApi.replaceBottlePhoto(bottleId, key, { key: await uploadPhoto(await renderCrop(source, crop)) }),
+          bottlesApi.replaceBottlePhoto(bottleId, key, {
+            key: await uploadPhoto(await renderCrop(await loadStoredPhoto(source), crop)),
+          }),
         ),
       onSuccess: (changed) => cachePhotos(queryClient, changed),
     }),

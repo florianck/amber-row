@@ -1,4 +1,6 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { useTranslation } from "react-i18next";
+import type { CropDialogHandle, PhotoToCrop } from "./CropPhotoDialog";
 
 export const maximumPhotos = 3;
 
@@ -54,5 +56,34 @@ export function PhotoTileControls({
         ×
       </button>
     </div>
+  );
+}
+
+interface CropTriggerProps {
+  photo: PhotoToCrop;
+  position: number;
+  disabled: boolean;
+  describedBy: string | undefined;
+  cropDialog: CropDialogHandle;
+}
+
+export function CropTrigger({ photo, position, disabled, describedBy, cropDialog }: CropTriggerProps) {
+  const { t } = useTranslation("bottles");
+  return (
+    <Dialog.Trigger
+      handle={cropDialog}
+      payload={photo}
+      aria-disabled={disabled}
+      aria-describedby={describedBy}
+      aria-label={t("photo.crop", { position })}
+      className="absolute inset-x-1.5 bottom-1.5 min-h-9 rounded-pill bg-bg/80 px-2 text-[12.5px] font-semibold text-text focus-visible:shadow-focus aria-disabled:opacity-50"
+      onClick={(event) => {
+        if (disabled) {
+          event.preventBaseUIHandler();
+        }
+      }}
+    >
+      {t("crop.open")}
+    </Dialog.Trigger>
   );
 }

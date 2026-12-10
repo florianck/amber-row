@@ -7,9 +7,9 @@ import type { PhotoCrop } from "../cropGeometry";
 const CropStep = lazy(() => import("../CropStep").then(({ CropStep: step }) => ({ default: step })));
 
 export interface PhotoToCrop {
-  key: string;
+  id: string;
   url: string;
-  position: number;
+  alt: string;
 }
 
 export type CropDialogHandle = Dialog.Handle<PhotoToCrop>;
@@ -18,11 +18,10 @@ export const createCropDialogHandle = (): CropDialogHandle => Dialog.createHandl
 
 interface CropPhotoDialogProps {
   handle: CropDialogHandle;
-  bottleName: string;
   onCrop: (photo: PhotoToCrop, crop: PhotoCrop) => void;
 }
 
-export function CropPhotoDialog({ handle, bottleName, onCrop }: CropPhotoDialogProps) {
+export function CropPhotoDialog({ handle, onCrop }: CropPhotoDialogProps) {
   const { t } = useTranslation("bottles");
   return (
     <Dialog.Root
@@ -41,7 +40,7 @@ export function CropPhotoDialog({ handle, bottleName, onCrop }: CropPhotoDialogP
               <Suspense>
                 <CropStep
                   source={photo.url}
-                  alt={t("photo.numbered", { position: photo.position, name: bottleName })}
+                  alt={photo.alt}
                   onApply={(crop) => {
                     handle.close();
                     onCrop(photo, crop);
