@@ -58,8 +58,8 @@ RUN if [ "$BUILD_VERSION" = local ]; then BUILD_VERSION=$(cat /build-version); f
       -p:OpenApiGenerateDocuments=false \
       -p:InformationalVersion=${BUILD_VERSION}
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS runtime
-# The 10.0.15 and 10.0.16 images still ship glibc 2.39-0ubuntu8.12, which has CVE-2026-136270 (fixed in 8.13).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
+# The 10.0.16 image still ships glibc 2.39-0ubuntu8.12, which has CVE-2026-136270 (fixed in 8.13).
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends --only-upgrade libc6 libc-bin \
   && rm -rf /var/lib/apt/lists/*
