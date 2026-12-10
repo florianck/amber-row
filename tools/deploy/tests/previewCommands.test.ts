@@ -44,7 +44,7 @@ const previewSettings = {
 };
 
 const migrationBundle = "/runner/temp/migration-bundle/efbundle";
-const migrationRuntime = "mcr.microsoft.com/dotnet/aspnet:10.0.16";
+const migrationRuntime = "preview-migration-runtime";
 
 type DockerRun = { args: string[]; env: Record<string, string> };
 
