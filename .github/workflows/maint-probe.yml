@@ -1,0 +1,58 @@
+name: Maint probe
+
+on:
+  push:
+    branches: [chore/maint-cancel-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  slow:
+    name: Slow (${{ matrix.n }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2]
+    steps:
+      - run: sleep 150
+
+  timeout:
+    name: Timeout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: sleep 120
+
+  timeout-agg:
+    name: Timeout aggregate
+    if: always()
+    needs: [timeout]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: echo "result=${{ needs.timeout.result }} cancelled=${{ cancelled() }}"
+
+  agg-always:
+    name: Aggregate always
+    if: always()
+    needs: [slow]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: echo "result=${{ needs.slow.result }} cancelled=${{ cancelled() }} status=${{ job.status }}"
+        if: always()
+      - run: echo "default step ran"
+      - run: echo "cancelled step ran"
+        if: cancelled()
+
+  agg-not-cancelled:
+    name: Aggregate not cancelled
+    if: ${{ !cancelled() || needs.slow.result == 'failure' }}
+    needs: [slow]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: echo "result=${{ needs.slow.result }}"
