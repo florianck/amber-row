@@ -16,6 +16,7 @@ Worked on only in Claude Code cloud sessions: every GitHub operation (issues, PR
 - Test-first (`tdd` skill): a behaviour change starts with a failing test.
 - Run `npm ci` at the repo root once per clone: it installs the root tooling, `src/ClientApp` and the Lefthook pre-commit hook. Never commit with `--no-verify`. A new gate adds a job to `lefthook.yml`, and the whole hook stays within 5 s on staged files.
 - One ticket, one `feat/<slug>` or `fix/<slug>` branch, one PR. Commits and PR titles follow Conventional Commits.
+- The plan has a small usage limit: before starting a subagent, follow the rules in `docs/wiki/usage-budget.md` (one agent at a time, Sonnet implements, small tickets).
 
 ## Cloud environment
 
