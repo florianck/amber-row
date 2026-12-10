@@ -3,10 +3,22 @@ import { type ProblemMessage, problemMessage } from "./lib/messages";
 import { maximumPhotos } from "./lib/PhotoTiles";
 import { storePhoto } from "./lib/storePhoto";
 
+interface Cropped {
+  shown?: string;
+}
+
+interface Replacing {
+  key: string;
+  shown: string;
+}
+
 export type NewBottlePhoto =
-  | { status: "uploading"; preview: string }
-  | { status: "stored"; preview: string; key: string }
+  | ({ status: "uploading"; preview: string; replacing?: Replacing } & Cropped)
+  | ({ status: "stored"; preview: string; key: string; problem?: ProblemMessage } & Cropped)
   | { status: "refused"; preview: string; problem: ProblemMessage };
+
+type Uploading = Extract<NewBottlePhoto, { status: "uploading" }>;
+type Stored = Extract<NewBottlePhoto, { status: "stored" }>;
 
 export interface NewBottlePhotos {
   photos: NewBottlePhoto[];
@@ -18,16 +30,45 @@ export type NewBottlePhotosAction =
   | { type: "picked"; previews: string[]; tooMany: boolean }
   | { type: "stored"; preview: string; key: string }
   | { type: "refused"; preview: string; problem: ProblemMessage }
+  | { type: "cropping"; preview: string }
+  | { type: "cropped"; preview: string; shown: string }
   | { type: "starred"; preview: string }
   | { type: "removed"; preview: string };
 
 export const noPhotos: NewBottlePhotos = { photos: [], starred: null, tooMany: false };
 
-function settled(state: NewBottlePhotos, preview: string, settle: NewBottlePhoto): NewBottlePhotos {
-  const uploading = state.photos.some((photo) => photo.preview === preview && photo.status === "uploading");
-  return uploading
-    ? { ...state, photos: state.photos.map((photo) => (photo.preview === preview ? settle : photo)) }
-    : state;
+export const shownOf = (photo: NewBottlePhoto): string =>
+  photo.status === "refused" ? photo.preview : (photo.shown ?? photo.preview);
+
+const croppedAs = (shown: string | undefined): Cropped => (shown === undefined ? {} : { shown });
+
+interface SlotChange<Slot extends NewBottlePhoto> {
+  from: (photo: NewBottlePhoto) => photo is Slot;
+  to: (photo: Slot) => NewBottlePhoto;
+}
+
+function changed<Slot extends NewBottlePhoto>(
+  state: NewBottlePhotos,
+  preview: string,
+  { from, to }: SlotChange<Slot>,
+): NewBottlePhotos {
+  const slot = state.photos.find((photo): photo is Slot => photo.preview === preview && from(photo));
+  return slot === undefined
+    ? state
+    : { ...state, photos: state.photos.map((photo) => (photo === slot ? to(slot) : photo)) };
+}
+
+const isUploading = (photo: NewBottlePhoto): photo is Uploading => photo.status === "uploading";
+
+const isStored = (photo: NewBottlePhoto): photo is Stored => photo.status === "stored";
+
+const isBeingCropped = (photo: NewBottlePhoto): photo is Uploading & { replacing: Replacing } =>
+  isUploading(photo) && photo.replacing !== undefined;
+
+function refusedAs(photo: Uploading, problem: ProblemMessage): NewBottlePhoto {
+  return photo.replacing === undefined
+    ? { status: "refused", preview: photo.preview, problem }
+    : { status: "stored", preview: photo.preview, shown: photo.replacing.shown, key: photo.replacing.key, problem };
 }
 
 export function newBottlePhotos(state: NewBottlePhotos, action: NewBottlePhotosAction): NewBottlePhotos {
@@ -37,10 +78,33 @@ export function newBottlePhotos(state: NewBottlePhotos, action: NewBottlePhotosA
       return { ...state, photos: [...state.photos, ...added].slice(0, maximumPhotos), tooMany: action.tooMany };
     }
     case "stored": {
-      return settled(state, action.preview, { status: "stored", preview: action.preview, key: action.key });
+      return changed(state, action.preview, {
+        from: isUploading,
+        to: (photo) => ({ status: "stored", preview: photo.preview, ...croppedAs(photo.shown), key: action.key }),
+      });
     }
     case "refused": {
-      return settled(state, action.preview, { status: "refused", preview: action.preview, problem: action.problem });
+      return changed(state, action.preview, {
+        from: isUploading,
+        to: (photo) => refusedAs(photo, action.problem),
+      });
+    }
+    case "cropping": {
+      return changed(state, action.preview, {
+        from: isStored,
+        to: (photo) => ({
+          status: "uploading",
+          preview: photo.preview,
+          ...croppedAs(photo.shown),
+          replacing: { key: photo.key, shown: shownOf(photo) },
+        }),
+      });
+    }
+    case "cropped": {
+      return changed(state, action.preview, {
+        from: isBeingCropped,
+        to: (photo) => ({ ...photo, shown: action.shown }),
+      });
     }
     case "starred": {
       return state.photos.some((photo) => photo.preview === action.preview && photo.status === "stored")
@@ -57,18 +121,23 @@ export function newBottlePhotos(state: NewBottlePhotos, action: NewBottlePhotosA
   }
 }
 
-const storedOf = (state: NewBottlePhotos) =>
-  state.photos.filter((photo): photo is Extract<NewBottlePhoto, { status: "stored" }> => photo.status === "stored");
+const keyedOf = (state: NewBottlePhotos) =>
+  state.photos.flatMap((photo) => {
+    if (isStored(photo)) {
+      return [{ preview: photo.preview, key: photo.key }];
+    }
+    return isBeingCropped(photo) ? [{ preview: photo.preview, key: photo.replacing.key }] : [];
+  });
 
 function mainOf(state: NewBottlePhotos) {
-  const stored = storedOf(state);
-  return stored.find((photo) => photo.preview === state.starred) ?? stored[0] ?? null;
+  const keyed = keyedOf(state);
+  return keyed.find((photo) => photo.preview === state.starred) ?? keyed[0] ?? null;
 }
 
 export const mainPhotoOf = (state: NewBottlePhotos): string | null => mainOf(state)?.preview ?? null;
 
 export const storedPhotosOf = (state: NewBottlePhotos): { photos: string[]; mainPhoto: string | null } => ({
-  photos: storedOf(state).map((photo) => photo.key),
+  photos: keyedOf(state).map((photo) => photo.key),
   mainPhoto: mainOf(state)?.key ?? null,
 });
 
