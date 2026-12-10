@@ -1,8 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { http } from "msw";
+import { afterEach, expect, test, vi } from "vitest";
 import { server } from "../../../testing/server";
 import { bottleHandlers } from "../bottleHandlers";
 import {
+  cropNewBottlePhoto,
   forgetNewBottlePhotos,
   type NewBottlePhoto,
   removeNewBottlePhoto,
@@ -11,7 +13,7 @@ import {
   useNewBottlePhotos,
   watchNewBottlePhotos,
 } from "../newBottlePhotos";
-import { aPhoto, fakeBrowserPhotos, firstPhotoSize, racingUploads, storedAs } from "./fakePhotos";
+import { aPhoto, deferred, fakeBrowserPhotos, firstPhotoSize, racingUploads, refusedAs, storedAs } from "./fakePhotos";
 
 afterEach(forgetNewBottlePhotos);
 
@@ -194,6 +196,80 @@ test("a watcher hears the photos as they are now and every change until it stops
     [{ status: "uploading", preview: "blob:preview-1" }],
     [{ status: "stored", preview: "blob:preview-1", key: "0123456789abcdef0123456789abcdef" }],
   ]);
+});
+
+const photosNow = () => renderHook(() => useNewBottlePhotos()).result.current.photos;
+
+const cropKey = "fedcba9876543210fedcba9876543210";
+const portrait = { area: { x: 1000, y: 0, width: 2250, height: 3000 }, rotation: 0 };
+
+async function aStoredPhoto() {
+  const browser = fakeBrowserPhotos({ width: 4000, height: 3000 });
+  server.use(bottleHandlers.storesPhoto("front"));
+  const taken = aPhoto("front.jpg");
+  await takeNewBottlePhotos([taken]);
+  return { ...browser, taken };
+}
+
+test("a crop renders the taken file to a 3:4 JPEG, uploads it, and the slot shows the crop under its new key", async () => {
+  const { taken, encoded, previews, released } = await aStoredPhoto();
+  const uploaded: File[] = [];
+  server.use(bottleHandlers.storesPhoto(cropKey, uploaded));
+
+  await cropNewBottlePhoto("blob:preview-1", portrait);
+
+  expect(vi.mocked(createImageBitmap)).toHaveBeenLastCalledWith(taken, { imageOrientation: "from-image" });
+  expect(encoded.at(-1)).toEqual({ width: 1500, height: 2000, quality: 0.85, type: "image/jpeg" });
+  expect(encoded).toHaveLength(2);
+  expect(uploaded.map((upload) => upload.size)).toEqual([previews[1]?.size]);
+  expect(photosNow()).toEqual([{ status: "stored", preview: "blob:preview-1", shown: "blob:preview-2", key: cropKey }]);
+  expect(storedNewBottlePhotos()).toEqual({ photos: [cropKey], mainPhoto: cropKey });
+  expect(released).toEqual(["blob:preview-1"]);
+});
+
+test("cropping again starts from the crop", async () => {
+  const { previews } = await aStoredPhoto();
+  server.use(bottleHandlers.storesPhoto(cropKey));
+  await cropNewBottlePhoto("blob:preview-1", portrait);
+
+  await cropNewBottlePhoto("blob:preview-1", { area: { x: 0, y: 0, width: 1125, height: 1500 }, rotation: 0 });
+
+  expect(vi.mocked(createImageBitmap)).toHaveBeenLastCalledWith(previews[1], { imageOrientation: "from-image" });
+  expect(photosNow()).toMatchObject([{ status: "stored", shown: "blob:preview-3" }]);
+});
+
+test("while a crop uploads the slot is uploading again, and a refused crop keeps the previous key and says why", async () => {
+  const { released } = await aStoredPhoto();
+  const answered = deferred();
+  server.use(
+    http.post("*/api/photos", async () => {
+      await answered.promise;
+      return refusedAs("photos.too-large")();
+    }),
+  );
+
+  const cropping = cropNewBottlePhoto("blob:preview-1", portrait);
+  await waitFor(() => {
+    expect(photosNow()).toMatchObject([{ status: "uploading", shown: "blob:preview-2" }]);
+  });
+  answered.resolve();
+  await cropping;
+
+  expect(photosNow()).toEqual([
+    { status: "stored", preview: "blob:preview-1", shown: "blob:preview-1", key: "front", problem: "photo.tooLarge" },
+  ]);
+  expect(released).toEqual(["blob:preview-2"]);
+});
+
+test("a photo that is not stored cannot be cropped", async () => {
+  fakeBrowserPhotos();
+  server.use(bottleHandlers.refusesPhoto("photos.unsupported-format"));
+  await takeNewBottlePhotos([aPhoto()]);
+  const before = photosNow();
+
+  await cropNewBottlePhoto("blob:preview-1", portrait);
+
+  expect(photosNow()).toBe(before);
 });
 
 test("removing a photo releases its preview", async () => {

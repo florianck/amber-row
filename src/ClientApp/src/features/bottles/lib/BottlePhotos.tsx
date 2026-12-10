@@ -45,7 +45,7 @@ export function BottlePhotos({ bottle }: { bottle: Bottle }) {
           onPicked={changes.add}
         />
       )}
-      <CropPhotoDialog handle={cropDialog} bottleName={bottle.name} onCrop={changes.crop} />
+      <CropPhotoDialog handle={cropDialog} onCrop={changes.crop} />
       {connection.hint}
       {changes.failure === null ? null : (
         <p role="alert" className="text-center text-[13.5px] text-danger">

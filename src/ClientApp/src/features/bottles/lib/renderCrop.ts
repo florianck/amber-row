@@ -1,16 +1,16 @@
 import { cropDrawing, type PhotoCrop } from "../cropGeometry";
 import { encodeUpload } from "./downscalePhoto";
 
-async function loadPhoto(source: string): Promise<ImageBitmap> {
+export async function loadStoredPhoto(source: string): Promise<Blob> {
   const response = await fetch(source, { mode: "cors" });
   if (!response.ok) {
     throw new Error(`The photo to crop did not load: ${String(response.status)}.`);
   }
-  return createImageBitmap(await response.blob(), { imageOrientation: "from-image" });
+  return response.blob();
 }
 
-export async function renderCrop(source: string, crop: PhotoCrop): Promise<Blob> {
-  const photo = await loadPhoto(source);
+export async function renderCrop(source: Blob, crop: PhotoCrop): Promise<Blob> {
+  const photo = await createImageBitmap(source, { imageOrientation: "from-image" });
   const drawing = cropDrawing(photo, crop);
   const canvas = new OffscreenCanvas(drawing.width, drawing.height);
   const context = canvas.getContext("2d");
