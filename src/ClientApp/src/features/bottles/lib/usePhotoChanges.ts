@@ -36,7 +36,7 @@ export function usePhotoChanges(bottleId: string) {
     },
     crop: (photo: PhotoToCrop, area: PhotoCrop) => {
       resetAllBut(crop);
-      crop.mutate({ bottleId, key: photo.key, source: photo.url, crop: area });
+      crop.mutate({ bottleId, key: photo.id, source: photo.url, crop: area });
     },
   };
 }
