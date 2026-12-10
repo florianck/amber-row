@@ -43,7 +43,6 @@ const previewSettings = {
   GITHUB_REPOSITORY: "florianck/amber-row",
 };
 
-const pullRequestSource = mkdtempSync(join(tmpdir(), "pull-request-"));
 const migrationBundle = "/runner/temp/migration-bundle/efbundle";
 const migrationRuntime = "mcr.microsoft.com/dotnet/aspnet:10.0.16";
 
@@ -107,8 +106,10 @@ const linesOf = (file: string): string[] => {
   }
 };
 
-const deployPreview = (options?: Parameters<typeof runPreviewCommand>[1]) =>
-  runPreviewCommand(
+// Each deploy gets its own checkout: tests run concurrently and the command rewrites build-version in it.
+const deployPreview = async (options?: Parameters<typeof runPreviewCommand>[1]) => {
+  const pullRequestSource = mkdtempSync(join(tmpdir(), "pull-request-"));
+  const result = await runPreviewCommand(
     [
       "deploy-preview",
       "--pull-request",
@@ -124,6 +125,8 @@ const deployPreview = (options?: Parameters<typeof runPreviewCommand>[1]) =>
     ],
     options,
   );
+  return { ...result, pullRequestSource };
+};
 
 const previewPassword = (neon: FakeNeonState): string => neon.passwords["br-1"] ?? "";
 
@@ -196,13 +199,13 @@ describe("deploy-preview command", { concurrency: true }, () => {
   });
 
   test("uploads the pull request's checkout, not the deploy tooling's", async () => {
-    const { hosts: after } = await deployPreview();
+    const { hosts: after, pullRequestSource } = await deployPreview();
 
     assert.equal(after.deploys?.[0]?.source, pullRequestSource);
   });
 
   test("deploys a preview with its own address, database, photo bucket branch and an Autofill Budget of 10", async () => {
-    const { status, output, hosts: after, neon } = await deployPreview();
+    const { status, output, hosts: after, neon, pullRequestSource } = await deployPreview();
 
     assert.equal(status, 0, output);
     const [deploy] = after.deploys ?? [];
