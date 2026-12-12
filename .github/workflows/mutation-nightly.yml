@@ -16,15 +16,26 @@ permissions:
 
 jobs:
   frontend:
-    name: Frontend mutation score
+    name: Frontend mutation score (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: bottles-lib
+            mutate: "src/features/bottles/lib/**/*.ts,src/features/bottles/lib/**/*.tsx"
+          - shard: bottles-cabinets-autofill
+            mutate: "src/features/bottles/*.ts,src/features/bottles/*.tsx,src/features/cabinets/**/*.ts,src/features/cabinets/**/*.tsx,src/features/autofill/**/*.ts,src/features/autofill/**/*.tsx"
+          - shard: auth-menus-rest
+            mutate: "src/features/auth/**/*.ts,src/features/auth/**/*.tsx,src/features/menus/**/*.ts,src/features/menus/**/*.tsx,src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx,src/state/**/*.ts,src/state/**/*.tsx"
     defaults:
       run:
         working-directory: src/ClientApp
     env:
       GH_TOKEN: ${{ github.token }}
       SCORE_FILE: reports/nightly-mutation-score.txt
+      SCORE_ARTIFACT: nightly-mutation-score-${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,24 +49,27 @@ jobs:
           mkdir -p reports
           previous_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow mutation-nightly.yml --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [ -n "$previous_run" ]; then
-            gh run download "$previous_run" --repo "$GITHUB_REPOSITORY" --name nightly-mutation-score --dir reports || true
+            gh run download "$previous_run" --repo "$GITHUB_REPOSITORY" --name "$SCORE_ARTIFACT" --dir reports || true
           fi
-      - name: Mutate all feature logic
+      - name: Mutate the ${{ matrix.shard }} feature logic
         id: stryker
         continue-on-error: true
-        run: npm run mutate:all
+        env:
+          MUTATE: ${{ matrix.mutate }},!**/tests/**,!**/*Handlers.ts
+        run: npx stryker run --mutate "$MUTATE"
       - name: Compare with the previous night
         id: score
         run: node scripts/compareNightlyMutationScore.ts reports/mutation/mutation.json "$SCORE_FILE"
       - name: Open an issue when the score dropped
         if: steps.score.outputs.dropped == 'true'
         env:
+          SHARD: ${{ matrix.shard }}
           CURRENT: ${{ steps.score.outputs.current }}
           PREVIOUS: ${{ steps.score.outputs.previous }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Frontend mutation score dropped"
-          body="The nightly StrykerJS run scored ${CURRENT} %, down from ${PREVIOUS} % the night before. The surviving mutants are in the \`stryker-report\` artifact of ${RUN_URL}. Add or sharpen the tests that should kill them."
+          title="Frontend mutation score dropped: ${SHARD}"
+          body="The nightly StrykerJS run over the ${SHARD} shard scored ${CURRENT} %, down from ${PREVIOUS} % the night before. The surviving mutants are in the \`stryker-report-${SHARD}\` artifact of ${RUN_URL}. Add or sharpen the tests that should kill them."
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
@@ -64,17 +78,29 @@ jobs:
           fi
       - uses: actions/upload-artifact@v7
         with:
-          name: nightly-mutation-score
+          name: ${{ env.SCORE_ARTIFACT }}
           path: src/ClientApp/reports/nightly-mutation-score.txt
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: stryker-report
+          name: stryker-report-${{ matrix.shard }}
           path: src/ClientApp/reports/mutation
       - name: Fail when the score is below the break threshold
         if: steps.stryker.outcome == 'failure'
         run: exit 1
+
+  frontend-result:
+    name: Frontend mutation result
+    needs: frontend
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every frontend shard passed
+        env:
+          RESULT: ${{ needs.frontend.result }}
+        run: test "$RESULT" = success
 
   backend:
     name: Backend mutation score (${{ matrix.project }})
