@@ -102,7 +102,12 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
     [Fact]
     public async Task A_Bottles_Menu_Page_shows_what_the_Menu_shows_with_its_photo_and_without_the_private_note()
     {
-        var metaxa = await Add(Metaxa with { Photo = await StorePhoto(TestPhotos.Jpeg(300, 400)) });
+        var metaxa = await Add(
+            Metaxa with
+            {
+                Photos = [await StorePhoto(TestPhotos.Jpeg(300, 400))],
+            }
+        );
 
         var printed = (await Print(menus => menus.PrintMenuPage(metaxa, Cancellation))).Succeeded();
 
@@ -132,18 +137,65 @@ public sealed class PrintedMenuTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_Menu_Page_is_the_same_whatever_the_Stock()
+    {
+        var single = await Add(Metaxa);
+        var stocked = await Add(Metaxa with { Stock = 47 });
+
+        var printedSingle = (
+            await Print(menus => menus.PrintMenuPage(single, Cancellation))
+        ).Succeeded();
+        var printedStocked = (
+            await Print(menus => menus.PrintMenuPage(stocked, Cancellation))
+        ).Succeeded();
+
+        Assert.Equal(
+            Pages(printedSingle).Select(page => (page.Heading, page.Text, page.Photos)),
+            Pages(printedStocked).Select(page => (page.Heading, page.Text, page.Photos))
+        );
+    }
+
+    [Fact]
     public async Task A_photo_that_cannot_be_drawn_leaves_the_Menu_Page_without_a_photo()
     {
         var bottle = await Add(
             Metaxa with
             {
-                Photo = await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]),
+                Photos = [await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])],
             }
         );
 
         var printed = (await Print(menus => menus.PrintMenuPage(bottle, Cancellation))).Succeeded();
 
         Assert.Equal(0, Assert.Single(Pages(printed)).Photos);
+    }
+
+    [Fact]
+    public async Task A_Menu_Page_draws_only_the_Main_Photo_and_starring_another_changes_the_next_one()
+    {
+        var undrawable = await StorePhoto([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+        var drawable = await StorePhoto(TestPhotos.Jpeg(300, 400));
+        var bottle = await Add(Metaxa with { Photos = [undrawable] });
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.AddPhoto(bottle, drawable, Cancellation)
+            )
+        ).Succeeded();
+        var printedBefore = (
+            await Print(menus => menus.PrintMenuPage(bottle, Cancellation))
+        ).Succeeded();
+
+        (
+            await host.Use<Bottles, Result<BottleDetails>>(bottles =>
+                bottles.MarkAsMainPhoto(bottle, drawable, Cancellation)
+            )
+        ).Succeeded();
+        var printedAfter = (
+            await Print(menus => menus.PrintMenuPage(bottle, Cancellation))
+        ).Succeeded();
+
+        Assert.Equal(0, Assert.Single(Pages(printedBefore)).Photos);
+        Assert.Equal(1, Assert.Single(Pages(printedAfter)).Photos);
     }
 
     [Fact]

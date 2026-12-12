@@ -25,7 +25,9 @@ public sealed record MenuBottle
 
     public int? VolumeInMillilitres { get; init; }
 
-    public PhotoKey? Photo { get; init; }
+    public IReadOnlyList<PhotoKey> Photos { get; init; } = [];
+
+    public PhotoKey? MainPhoto => Photos is [var main, ..] ? main : null;
 
     public string? Description { get; init; }
 

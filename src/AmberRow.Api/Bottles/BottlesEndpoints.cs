@@ -2,6 +2,7 @@ namespace AmberRow.Api.Bottles;
 
 using AmberRow.Api.Photos;
 using AmberRow.Api.Problems;
+using AmberRow.Application.Bottles;
 using AmberRow.Domain;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
@@ -38,14 +39,30 @@ internal static class BottlesEndpoints
             .MapPatch("/bottles/{id:guid}", Edit)
             .WithName("EditBottle")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         bottles
             .MapDelete("/bottles/{id:guid}", Delete)
             .WithName("DeleteBottle")
             .ProducesProblem(StatusCodes.Status404NotFound);
         bottles
-            .MapPut("/bottles/{id:guid}/photo", ReplacePhoto)
+            .MapPost("/bottles/{id:guid}/photos", AddPhoto)
+            .WithName("AddBottlePhoto")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
+            .MapDelete("/bottles/{id:guid}/photos/{key}", RemovePhoto)
+            .WithName("RemoveBottlePhoto")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
+            .MapPut("/bottles/{id:guid}/photos/{key}", ReplacePhoto)
             .WithName("ReplaceBottlePhoto")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        bottles
+            .MapPut("/bottles/{id:guid}/main-photo", MarkAsMainPhoto)
+            .WithName("MarkBottleMainPhoto")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
         bottles
@@ -104,19 +121,76 @@ internal static class BottlesEndpoints
             Results<Ok<Bottle>, ProblemHttpResult>
         >(found => TypedResults.Ok(Bottle.From(found, photos)), error => error.ToProblem());
 
-    private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> ReplacePhoto(
+    private static Task<Results<Ok<Bottle>, ProblemHttpResult>> AddPhoto(
         Guid id,
-        PhotoReplacement replacement,
+        PhotoChoice photo,
         Application.Bottles.Bottles bottles,
         PhotoAddresses photos,
         CancellationToken cancellationToken
     ) =>
-        PhotoKey.Parse(replacement.Key).IsFailure(out var invalid, out var key)
+        ChangePhotos(
+            photo.Key,
+            key => bottles.AddPhoto(new BottleId(id), key, cancellationToken),
+            photos
+        );
+
+    private static Task<Results<Ok<Bottle>, ProblemHttpResult>> RemovePhoto(
+        Guid id,
+        string key,
+        Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        ChangePhotos(
+            key,
+            parsed => bottles.RemovePhoto(new BottleId(id), parsed, cancellationToken),
+            photos
+        );
+
+    private static Task<Results<Ok<Bottle>, ProblemHttpResult>> ReplacePhoto(
+        Guid id,
+        string key,
+        PhotoChoice replacement,
+        Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        ChangePhotos(
+            key,
+            parsed =>
+                PhotoKey.Parse(replacement.Key).IsFailure(out var invalid, out var replacementKey)
+                    ? Task.FromResult<Result<BottleDetails>>(invalid)
+                    : bottles.ReplacePhoto(
+                        new BottleId(id),
+                        parsed,
+                        replacementKey,
+                        cancellationToken
+                    ),
+            photos
+        );
+
+    private static Task<Results<Ok<Bottle>, ProblemHttpResult>> MarkAsMainPhoto(
+        Guid id,
+        PhotoChoice photo,
+        Application.Bottles.Bottles bottles,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        ChangePhotos(
+            photo.Key,
+            key => bottles.MarkAsMainPhoto(new BottleId(id), key, cancellationToken),
+            photos
+        );
+
+    private static async Task<Results<Ok<Bottle>, ProblemHttpResult>> ChangePhotos(
+        string typedKey,
+        Func<PhotoKey, Task<Result<BottleDetails>>> change,
+        PhotoAddresses photos
+    ) =>
+        PhotoKey.Parse(typedKey).IsFailure(out var invalid, out var key)
             ? invalid.ToProblem()
-            : (await bottles.ReplacePhoto(new BottleId(id), key, cancellationToken)).Match<
-                Results<Ok<Bottle>, ProblemHttpResult>
-            >(
-                replaced => TypedResults.Ok(Bottle.From(replaced, photos)),
+            : (await change(key)).Match<Results<Ok<Bottle>, ProblemHttpResult>>(
+                changed => TypedResults.Ok(Bottle.From(changed, photos)),
                 error => error.ToProblem()
             );
 

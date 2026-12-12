@@ -1,3 +1,7 @@
+---
+status: accepted, cross-feature reads amended by ADR-0022
+---
+
 # Five feature modules cut across the layers, each behind one public class
 
 The features `Auth`, `Cabinets`, `Bottles`, `Autofill` and `Menus` have the same name everywhere: a namespace in each of the four backend projects, the first OpenAPI tag, a frontend folder, and the query root key. The Printed Menu is part of `Menus`. Layers are separated by csproj references and features by ArchUnitNET rules, so there are 12 csproj (including the `tools/autofill-eval` console) and not one per feature and layer. `Cabinet`, `Bottle`, `Autofill Allowance` and `Autofill Budget` are separate aggregates. The Menu is a read view, not an aggregate.

@@ -2,13 +2,18 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/button";
 
-export function invitationLink(token: string): string {
-  return new URL(`/sign-up?invitation=${encodeURIComponent(token)}`, globalThis.location.origin).href;
+export function invitationLink(token: string, page: "/sign-up" | "/join" = "/sign-up"): string {
+  return new URL(`${page}?invitation=${encodeURIComponent(token)}`, globalThis.location.origin).href;
 }
 
-export function InvitationLink({ token }: { token: string }) {
+interface InvitationLinkProps {
+  token: string;
+  page?: "/sign-up" | "/join";
+}
+
+export function InvitationLink({ token, page = "/sign-up" }: InvitationLinkProps) {
   const { t } = useTranslation("auth");
-  const link = invitationLink(token);
+  const link = invitationLink(token, page);
   const copy = useMutation({ mutationFn: () => navigator.clipboard.writeText(link) });
   return (
     <section

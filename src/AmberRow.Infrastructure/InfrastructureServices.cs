@@ -43,14 +43,20 @@ public static class InfrastructureServices
         return services;
     }
 
-    public static async Task MigrateDatabase(
+    public static Task MigrateDatabase(
         this IServiceProvider services,
+        CancellationToken cancellationToken
+    ) => services.MigrateDatabaseTo(targetMigration: null, cancellationToken);
+
+    public static async Task MigrateDatabaseTo(
+        this IServiceProvider services,
+        string? targetMigration,
         CancellationToken cancellationToken
     )
     {
         await using var scope = services.CreateAsyncScope();
         await scope
             .ServiceProvider.GetRequiredService<AmberRowDbContext>()
-            .Database.MigrateAsync(cancellationToken);
+            .Database.MigrateAsync(targetMigration, cancellationToken);
     }
 }

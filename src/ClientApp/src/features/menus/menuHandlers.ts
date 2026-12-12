@@ -13,7 +13,7 @@ export function aMenuBottle(overrides: Partial<MenuBottle> = {}): MenuBottle {
     ageInYears: 12,
     alcoholByVolume: 40,
     volumeInMillilitres: 700,
-    photoUrl: null,
+    photoUrls: [],
     description: "Griechischer Brandy, vermählt mit Muskatwein aus Samos und Rosenblättern.",
     nose: "Honig, Rosenblätter, Rosinen",
     palate: "Weich, Karamell, Eiche, Muskat",

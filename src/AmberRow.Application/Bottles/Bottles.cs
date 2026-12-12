@@ -1,6 +1,7 @@
 namespace AmberRow.Application.Bottles;
 
 using AmberRow.Domain;
+using AmberRow.Domain.Auth;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 
@@ -19,14 +20,22 @@ public sealed class Bottles(
         CancellationToken cancellationToken
     )
     {
-        var owner = currentOwner.Id
-            ?? throw new InvalidOperationException("Only a signed-in Owner adds a Bottle.");
-        var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
-        var photoIsStored =
-            draft.Photo is { } photo && await photos.Exists(photo, cancellationToken);
+        var addedByAMember = await bottles.HasMember(cabinet, SignedInOwner(), cancellationToken);
+        var storedPhotos = new List<PhotoKey>();
+        IEnumerable<PhotoKey> mainPhotoFirst = draft.MainPhoto is { } main
+            ? [main, .. draft.Photos]
+            : draft.Photos;
+        foreach (var photo in mainPhotoFirst.Distinct().Take(Photo.MaximumPerBottle))
+        {
+            if (await photos.Exists(photo, cancellationToken))
+            {
+                storedPhotos.Add(photo);
+            }
+        }
+
         if (
             Bottle
-                .Add(owner, cabinet, ownerOfCabinet, draft, photoIsStored)
+                .Add(cabinet, addedByAMember, draft, storedPhotos)
                 .IsFailure(out var refused, out var added)
         )
         {
@@ -49,10 +58,10 @@ public sealed class Bottles(
             return BottlesErrors.NotFound;
         }
 
-        var ownerOfCabinet = changes.Cabinet is { } cabinet
-            ? await bottles.OwnerOfCabinet(cabinet, cancellationToken)
-            : null;
-        if (bottle.Change(changes, ownerOfCabinet).IsFailure(out var refused))
+        var movedByAMemberOfTheTarget =
+            changes.Cabinet is { } cabinet
+            && await bottles.HasMember(cabinet, SignedInOwner(), cancellationToken);
+        if (bottle.Change(changes, movedByAMemberOfTheTarget).IsFailure(out var refused))
         {
             return refused;
         }
@@ -78,12 +87,12 @@ public sealed class Bottles(
         CancellationToken cancellationToken
     )
     {
-        var ownerOfCabinet = await bottles.OwnerOfCabinet(cabinet, cancellationToken);
-        if (
-            Bottle.CabinetBelongsTo(currentOwner.Id, ownerOfCabinet).IsFailure(out var notTheOwners)
-        )
+        var isMember =
+            currentOwner.Id is { } owner
+            && await bottles.HasMember(cabinet, owner, cancellationToken);
+        if (Bottle.OpenedByAMember(isMember).IsFailure(out var notAMember))
         {
-            return notTheOwners;
+            return notAMember;
         }
 
         BottleSummary[] listed = [.. await reader.InCabinet(cabinet, cancellationToken)];
@@ -110,7 +119,7 @@ public sealed class Bottles(
         return key;
     }
 
-    public async Task<Result<BottleDetails>> ReplacePhoto(
+    public async Task<Result<BottleDetails>> AddPhoto(
         BottleId id,
         PhotoKey photo,
         CancellationToken cancellationToken
@@ -123,7 +132,7 @@ public sealed class Bottles(
 
         if (
             bottle
-                .ReplacePhoto(photo, await photos.Exists(photo, cancellationToken))
+                .AddPhoto(photo, await photos.Exists(photo, cancellationToken))
                 .IsFailure(out var refused)
         )
         {
@@ -132,6 +141,33 @@ public sealed class Bottles(
 
         await unitOfWork.SaveChanges(cancellationToken);
         return BottleDetails.Of(bottle);
+    }
+
+    public Task<Result<BottleDetails>> RemovePhoto(
+        BottleId id,
+        PhotoKey photo,
+        CancellationToken cancellationToken
+    ) => ChangePhotos(id, bottle => bottle.RemovePhoto(photo), cancellationToken);
+
+    public Task<Result<BottleDetails>> MarkAsMainPhoto(
+        BottleId id,
+        PhotoKey photo,
+        CancellationToken cancellationToken
+    ) => ChangePhotos(id, bottle => bottle.MarkAsMainPhoto(photo), cancellationToken);
+
+    public async Task<Result<BottleDetails>> ReplacePhoto(
+        BottleId id,
+        PhotoKey photo,
+        PhotoKey replacement,
+        CancellationToken cancellationToken
+    )
+    {
+        var replacementIsStored = await photos.Exists(replacement, cancellationToken);
+        return await ChangePhotos(
+            id,
+            bottle => bottle.ReplacePhoto(photo, replacement, replacementIsStored),
+            cancellationToken
+        );
     }
 
     public async Task<PhotoSweepReport> SweepPhotos(CancellationToken cancellationToken)
@@ -149,4 +185,28 @@ public sealed class Bottles(
 
         return new PhotoSweepReport(sweep.Kept, sweep.Unreferenced.Count);
     }
+
+    private async Task<Result<BottleDetails>> ChangePhotos(
+        BottleId id,
+        Func<Bottle, Result> change,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await bottles.Find(id, cancellationToken) is not { } bottle)
+        {
+            return BottlesErrors.NotFound;
+        }
+
+        if (change(bottle).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return BottleDetails.Of(bottle);
+    }
+
+    private OwnerId SignedInOwner() =>
+        currentOwner.Id
+        ?? throw new InvalidOperationException("Only a signed-in Owner works with Bottles.");
 }

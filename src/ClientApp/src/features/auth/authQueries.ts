@@ -28,6 +28,12 @@ export const authQueries = {
       queryKey: [...all, "invitations"] as const,
       queryFn: ({ signal }) => callApi(authApi.listInvitations({ signal })),
     }),
+  invitationLookup: (invitationToken: string) =>
+    queryOptions({
+      queryKey: [...all, "invitationLookup", invitationToken] as const,
+      queryFn: () => callApi(authApi.lookUpInvitation({ invitationToken })),
+      retry: false,
+    }),
   receivedInvitations: () =>
     queryOptions({
       queryKey: [...all, "receivedInvitations"] as const,

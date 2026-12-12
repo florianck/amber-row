@@ -13,14 +13,47 @@ const berlinDate = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZon
 
 interface InvitationRowProps {
   invitation: Invitation;
+  namingItsCabinet: boolean;
   withdrawing: boolean;
   onWithdraw: () => void;
   connection: Connection;
 }
 
-function InvitationRow({ invitation, withdrawing, onWithdraw, connection }: InvitationRowProps) {
+function InvitationDescription({ invitation, cabinet }: { invitation: Invitation; cabinet: string | null }) {
+  const { t } = useTranslation("auth");
+  return invitation.status === "open" ? (
+    <span className="min-w-0 flex-1">
+      <b className="block text-[15.5px] font-semibold">
+        {cabinet === null ? t("account.invitations.open") : t("account.invitations.openInto", { name: cabinet })}
+      </b>
+      <span className="text-[12.5px] text-muted">
+        {t("account.invitations.validUntil", { date: berlinDate.format(new Date(invitation.expiresAt)) })}
+      </span>
+    </span>
+  ) : (
+    <span className="min-w-0 flex-1">
+      <b className="block text-[15.5px] font-semibold">
+        {invitation.accepter ?? t("account.invitations.deletedAccount")}
+      </b>
+      <span className="text-[12.5px] text-muted">
+        {cabinet === null
+          ? t("account.invitations.acceptedBy")
+          : t("account.invitations.acceptedInto", { name: cabinet })}
+      </span>
+    </span>
+  );
+}
+
+export function InvitationRow({
+  invitation,
+  namingItsCabinet,
+  withdrawing,
+  onWithdraw,
+  connection,
+}: InvitationRowProps) {
   const { t } = useTranslation("auth");
   const open = invitation.status === "open";
+  const cabinet = namingItsCabinet ? invitation.cabinetName : null;
   return (
     <li className="flex items-center gap-3.5 rounded-field bg-raised p-3.5">
       <span
@@ -29,21 +62,7 @@ function InvitationRow({ invitation, withdrawing, onWithdraw, connection }: Invi
       >
         {open ? "✉" : "✓"}
       </span>
-      {open ? (
-        <span className="min-w-0 flex-1">
-          <b className="block text-[15.5px] font-semibold">{t("account.invitations.open")}</b>
-          <span className="text-[12.5px] text-muted">
-            {t("account.invitations.validUntil", { date: berlinDate.format(new Date(invitation.expiresAt)) })}
-          </span>
-        </span>
-      ) : (
-        <span className="min-w-0 flex-1">
-          <b className="block text-[15.5px] font-semibold">
-            {invitation.accepter ?? t("account.invitations.deletedAccount")}
-          </b>
-          <span className="text-[12.5px] text-muted">{t("account.invitations.acceptedBy")}</span>
-        </span>
-      )}
+      <InvitationDescription invitation={invitation} cabinet={cabinet} />
       {open ? (
         <Button
           variant="danger"
@@ -81,6 +100,7 @@ export function InvitationList() {
             <InvitationRow
               key={invitation.id}
               invitation={invitation}
+              namingItsCabinet
               withdrawing={withdraw.isPending && withdraw.variables === invitation.id}
               connection={connection}
               onWithdraw={() => {

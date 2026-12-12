@@ -36,6 +36,10 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("accepter_id");
 
+                    b.Property<Guid?>("Cabinet")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cabinet_id");
+
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
@@ -60,6 +64,9 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_invitations");
+
+                    b.HasIndex("Cabinet")
+                        .HasDatabaseName("ix_invitations_cabinet_id");
 
                     b.HasIndex("Sender")
                         .HasDatabaseName("ix_invitations_sender_id");
@@ -139,20 +146,16 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_off_menu");
 
+                    b.Property<string>("MainPhoto")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("photo_key");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
-
-                    b.Property<Guid>("Owner")
-                        .HasColumnType("uuid")
-                        .HasColumnName("owner_id");
-
-                    b.Property<string>("Photo")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("photo_key");
 
                     b.Property<string>("PrivateNote")
                         .HasMaxLength(1000)
@@ -181,6 +184,10 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("spirit_category");
 
+                    b.Property<int>("Stock")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock");
+
                     b.Property<string>("Style")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -195,9 +202,6 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Cabinet")
                         .HasDatabaseName("ix_bottles_cabinet_id");
-
-                    b.HasIndex("Owner")
-                        .HasDatabaseName("ix_bottles_owner_id");
 
                     b.ToTable("bottles", (string)null);
                 });
@@ -214,15 +218,8 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("name");
 
-                    b.Property<Guid>("Owner")
-                        .HasColumnType("uuid")
-                        .HasColumnName("owner_id");
-
                     b.HasKey("Id")
                         .HasName("pk_cabinets");
-
-                    b.HasIndex("Owner")
-                        .HasDatabaseName("ix_cabinets_owner_id");
 
                     b.ToTable("cabinets", (string)null);
                 });
@@ -419,7 +416,62 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                                 .HasConstraintName("fk_bottle_texts_bottles_bottle_id");
                         });
 
+                    b.OwnsMany("AmberRow.Domain.Bottles.FurtherPhoto", "FurtherPhotos", b1 =>
+                        {
+                            b1.Property<Guid>("bottle_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("bottle_id");
+
+                            b1.Property<string>("Key")
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("photo_key");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.HasKey("bottle_id", "Key")
+                                .HasName("pk_bottle_photos");
+
+                            b1.ToTable("bottle_photos", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("bottle_id")
+                                .HasConstraintName("fk_bottle_photos_bottles_bottle_id");
+                        });
+
+                    b.Navigation("FurtherPhotos");
+
                     b.Navigation("Texts");
+                });
+
+            modelBuilder.Entity("AmberRow.Domain.Cabinets.Cabinet", b =>
+                {
+                    b.OwnsMany("AmberRow.Domain.Cabinets.Member", "Members", b1 =>
+                        {
+                            b1.Property<Guid>("cabinet_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("cabinet_id");
+
+                            b1.Property<Guid>("Owner")
+                                .HasColumnType("uuid")
+                                .HasColumnName("owner_id");
+
+                            b1.HasKey("cabinet_id", "Owner")
+                                .HasName("pk_cabinet_members");
+
+                            b1.HasIndex("Owner")
+                                .HasDatabaseName("ix_cabinet_members_owner_id");
+
+                            b1.ToTable("cabinet_members", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("cabinet_id")
+                                .HasConstraintName("fk_cabinet_members_cabinets_cabinet_id");
+                        });
+
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

@@ -10,7 +10,7 @@ pre-commit:
 
     - name: deploy tool tests
       glob: "{tools/deploy/**,.github/workflows/{ci,backup,photo-sweep,preview}.yml}"
-      run: npm run --silent deploy:typecheck && npm run --silent deploy:test
+      run: npm run --silent deploy:typecheck && node tools/deploy/tests/runAffectedTests.ts {staged_files}
 
     - name: setup wizard tests
       glob: "{tools/setup-wizard/**,tools/deploy/*-settings.json}"
@@ -30,7 +30,7 @@ pre-commit:
       run: npx biome format --no-errors-on-unmatched {staged_files}
 
     - name: markdown format
-      glob: "**/*.md"
+      glob: "*.md"
       run: src/ClientApp/node_modules/.bin/prettier --check {staged_files}
 
     - name: frontend lint

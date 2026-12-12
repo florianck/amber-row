@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Bottle } from "../../../apiClient/generated/data-contracts";
-import { ReplacePhoto } from "./ReplacePhoto";
+import { BottlePhotos } from "./BottlePhotos";
 
 export type AutofillControl = ReactNode;
 
@@ -8,7 +8,7 @@ export function PhotoTools({ bottle, autofill }: { bottle: Bottle; autofill: Aut
   return (
     <>
       {autofill}
-      <ReplacePhoto bottle={bottle} />
+      <BottlePhotos bottle={bottle} />
     </>
   );
 }

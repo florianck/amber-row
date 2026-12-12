@@ -8,19 +8,16 @@ using Microsoft.EntityFrameworkCore;
 
 internal sealed class BottleRepository(AmberRowDbContext db) : IBottleRepository
 {
-    public async Task<OwnerId?> OwnerOfCabinet(
+    public Task<bool> HasMember(
         CabinetId cabinet,
+        OwnerId owner,
         CancellationToken cancellationToken
     ) =>
-        (
-            await db
-                .Database.SqlQuery<Guid>(
-                    $"SELECT owner_id AS \"Value\" FROM cabinets WHERE id = {cabinet.Value}"
-                )
-                .ToListAsync(cancellationToken)
-        )
-            .Select(owner => (OwnerId?)new OwnerId(owner))
-            .SingleOrDefault();
+        db
+            .Database.SqlQuery<int>(
+                $"SELECT 1 AS \"Value\" FROM cabinet_members WHERE cabinet_id = {cabinet.Value} AND owner_id = {owner.Value}"
+            )
+            .AnyAsync(cancellationToken);
 
     public Task<Bottle?> Find(BottleId id, CancellationToken cancellationToken) =>
         db.Bottles.SingleOrDefaultAsync(bottle => bottle.Id == id, cancellationToken);
@@ -29,15 +26,9 @@ internal sealed class BottleRepository(AmberRowDbContext db) : IBottleRepository
 
     public void Remove(Bottle bottle) => db.Bottles.Remove(bottle);
 
-    public Task RemoveEveryBottleOf(OwnerId owner, CancellationToken cancellationToken) =>
-        db
-            .Bottles.IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
-            .Where(bottle => bottle.Owner == owner)
-            .ExecuteDeleteAsync(cancellationToken);
-
     public Task RemoveEveryBottleIn(CabinetId cabinet, CancellationToken cancellationToken) =>
         db
-            .Bottles.IgnoreQueryFilters([OwnerColumns.OwnershipFilter])
+            .Bottles.IgnoreQueryFilters([OwnerColumns.MembershipFilter])
             .Where(bottle => bottle.Cabinet == cabinet)
             .ExecuteDeleteAsync(cancellationToken);
 }

@@ -4,18 +4,18 @@ import { goOffline, needingConnection, offlineStateOf } from "../../../testing/c
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
-import { followNewBottlePhoto, forgetAutofill } from "../autofill";
+import { followNewBottlePhotos, forgetAutofill } from "../autofill";
 import { autofillHandlers } from "../autofillHandlers";
 import { AutofillPanel } from "../AutofillPanel";
-import { aPhotoWatch } from "./photoWatch";
+import { aPhotoWatch, stored } from "./photoWatch";
 
 afterEach(forgetAutofill);
 
 test("offline, a failed Autofill cannot be tried again", async () => {
   server.use(autofillHandlers.allowance(), autofillHandlers.refuses("autofill.reading-failed", 503));
   const queryClient = createTestQueryClient();
-  followNewBottlePhoto({
-    watch: aPhotoWatch({ status: "stored", key: "0123456789abcdef0123456789abcdef" }).watch,
+  followNewBottlePhotos({
+    watch: aPhotoWatch([stored("front", "0123456789abcdef0123456789abcdef")]).watch,
     queryClient,
   });
   renderWithProviders(<AutofillPanel />, { queryClient });

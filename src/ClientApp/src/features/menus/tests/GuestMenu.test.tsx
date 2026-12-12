@@ -35,7 +35,7 @@ const hendricks = aMenuBottle({
   region: null,
   ageInYears: null,
   alcoholByVolume: null,
-  photoUrl: "http://localhost:9000/photos/k1",
+  photoUrls: ["http://localhost:9000/photos/k1", "http://localhost:9000/photos/k2"],
 });
 
 const menu = aMenu({
@@ -73,6 +73,7 @@ test("each Bottle opens its own page on the Menu", async () => {
   renderMenu();
 
   expect(await screen.findByRole("link", { name: /Lagavulin 16/u })).toHaveAttribute("href", "/menu/c1/w1");
+  expect(screen.getByRole("link", { name: /Lagavulin 16/u }).querySelector("img")).toBeNull();
   expect(screen.getByRole("link", { name: /Hendrick's/u }).querySelector("img")).toHaveAttribute(
     "src",
     "http://localhost:9000/photos/k1",

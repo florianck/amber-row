@@ -34,7 +34,8 @@
   },
   "errors": {
     "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal.",
-    "notFound": "Diesen Barschrank gibt es nicht mehr."
+    "notFound": "Diesen Barschrank gibt es nicht mehr.",
+    "lastMember": "Du bist das letzte Mitglied. Lösch den Barschrank stattdessen."
   },
   "switcher": {
     "heading": "Barschränke",
@@ -47,11 +48,33 @@
     "heading": "Barschrank „{{name}}“",
     "submit": "Speichern",
     "submitting": "Wird gespeichert …",
+    "members": {
+      "heading": "Mitglieder",
+      "you": "du",
+      "remove": {
+        "open": "Entfernen",
+        "label": "{{username}} entfernen",
+        "title": "{{username}} entfernen?",
+        "description": "{{username}} sieht „{{name}}“ danach nicht mehr. Alle Flaschen bleiben im Barschrank.",
+        "confirm": "Entfernen"
+      },
+      "leave": {
+        "open": "Barschrank verlassen",
+        "title": "Barschrank verlassen?",
+        "description": "„{{name}}“ bleibt mit allen Flaschen bei {{others}}.",
+        "confirm": "Verlassen"
+      },
+      "ending": "Einen Moment …",
+      "cancel": "Abbrechen"
+    },
     "deletion": {
       "heading": "Barschrank löschen",
       "contents_zero": "Löscht „{{name}}“. Er enthält keine Flaschen.",
       "contents_one": "Löscht „{{name}}“ mit seiner einen Flasche.",
       "contents_other": "Löscht „{{name}}“ mit allen {{count}} Flaschen.",
+      "sharedContents_zero": "Löscht „{{name}}“ auch für {{others}}. Er enthält keine Flaschen.",
+      "sharedContents_one": "Löscht „{{name}}“ mit seiner einen Flasche, auch für {{others}}.",
+      "sharedContents_other": "Löscht „{{name}}“ mit allen {{count}} Flaschen, auch für {{others}}.",
       "explanation": "Gedruckte QR-Codes führen danach ins Leere. Tippe zur Bestätigung den Namen ein.",
       "confirmation": "Name zur Bestätigung",
       "submit": "Endgültig löschen",

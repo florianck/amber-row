@@ -11,6 +11,7 @@ public sealed class CabinetsErrorTests
             { CabinetsErrors.NameRequired, "cabinets.name-required", ErrorKind.Invalid },
             { CabinetsErrors.NameTooLong, "cabinets.name-too-long", ErrorKind.Invalid },
             { CabinetsErrors.NotFound, "cabinets.not-found", ErrorKind.NotFound },
+            { CabinetsErrors.LastMember, "cabinets.last-member", ErrorKind.Conflict },
         };
 
     [Theory]

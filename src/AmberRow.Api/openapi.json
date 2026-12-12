@@ -278,12 +278,62 @@
         }
       }
     },
+    "/api/auth/invitations/lookup": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "LookUpInvitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationPresentation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationLookup"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/invitations": {
       "post": {
         "tags": [
           "Auth"
         ],
         "operationId": "CreateInvitation",
+        "parameters": [
+          {
+            "name": "cabinetId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": "Created",
@@ -297,6 +347,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -338,6 +398,66 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/invitations/acceptance": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "AcceptInvitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAcceptance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -679,6 +799,123 @@
         }
       }
     },
+    "/api/cabinets/{id}/members": {
+      "get": {
+        "tags": [
+          "Cabinets"
+        ],
+        "operationId": "ListCabinetMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Member"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cabinets/{id}/members/{ownerId}": {
+      "delete": {
+        "tags": [
+          "Cabinets"
+        ],
+        "operationId": "EndCabinetMembership",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cabinets/{cabinetId}/bottles": {
       "get": {
         "tags": [
@@ -918,6 +1155,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -964,12 +1211,12 @@
         }
       }
     },
-    "/api/bottles/{id}/photo": {
-      "put": {
+    "/api/bottles/{id}/photos": {
+      "post": {
         "tags": [
           "Bottles"
         ],
-        "operationId": "ReplaceBottlePhoto",
+        "operationId": "AddBottlePhoto",
         "parameters": [
           {
             "name": "id",
@@ -985,7 +1232,224 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhotoReplacement"
+                "$ref": "#/components/schemas/PhotoChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bottles/{id}/photos/{key}": {
+      "delete": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "RemoveBottlePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "ReplaceBottlePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bottle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bottles/{id}/main-photo": {
+      "put": {
+        "tags": [
+          "Bottles"
+        ],
+        "operationId": "MarkBottleMainPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoChoice"
               }
             }
           },
@@ -1110,7 +1574,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhotoToRead"
+                "$ref": "#/components/schemas/PhotosToRead"
               }
             }
           },
@@ -1433,6 +1897,18 @@
   },
   "components": {
     "schemas": {
+      "AcceptedInvitation": {
+        "required": [
+          "cabinetId"
+        ],
+        "type": "object",
+        "properties": {
+          "cabinetId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AccountDeletion": {
         "required": [
           "username"
@@ -1498,10 +1974,10 @@
           "alcoholByVolume",
           "volumeInMillilitres",
           "privateNote",
+          "stock",
           "offMenu",
           "finished",
-          "photo",
-          "photoUrl",
+          "photos",
           "onMenu",
           "sourceLanguage",
           "texts"
@@ -1573,23 +2049,21 @@
               "string"
             ]
           },
+          "stock": {
+            "type": "integer",
+            "format": "int32"
+          },
           "offMenu": {
             "type": "boolean"
           },
           "finished": {
             "type": "boolean"
           },
-          "photo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BottlePhoto"
+            }
           },
           "onMenu": {
             "type": "boolean"
@@ -1636,6 +2110,29 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "openNext": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "BottlePhoto": {
+        "required": [
+          "key",
+          "url",
+          "main"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "main": {
+            "type": "boolean"
           }
         }
       },
@@ -1778,7 +2275,9 @@
           "id",
           "status",
           "expiresAt",
-          "accepter"
+          "accepter",
+          "cabinetId",
+          "cabinetName"
         ],
         "type": "object",
         "properties": {
@@ -1798,6 +2297,66 @@
               "null",
               "string"
             ]
+          },
+          "cabinetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "cabinetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InvitationAcceptance": {
+        "required": [
+          "invitationToken"
+        ],
+        "type": "object",
+        "properties": {
+          "invitationToken": {
+            "type": "string"
+          }
+        }
+      },
+      "InvitationLookup": {
+        "required": [
+          "sender",
+          "cabinetName",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cabinetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvitationStatus"
+          }
+        }
+      },
+      "InvitationPresentation": {
+        "required": [
+          "invitationToken"
+        ],
+        "type": "object",
+        "properties": {
+          "invitationToken": {
+            "type": "string"
           }
         }
       },
@@ -1871,6 +2430,26 @@
           }
         }
       },
+      "Member": {
+        "required": [
+          "ownerId",
+          "username",
+          "isYou"
+        ],
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "isYou": {
+            "type": "boolean"
+          }
+        }
+      },
       "Menu": {
         "required": [
           "cabinetName",
@@ -1901,7 +2480,7 @@
           "ageInYears",
           "alcoholByVolume",
           "volumeInMillilitres",
-          "photoUrl",
+          "photoUrls",
           "description",
           "nose",
           "palate",
@@ -1964,11 +2543,11 @@
             ],
             "format": "int32"
           },
-          "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "photoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "description": {
             "type": [
@@ -2121,11 +2700,24 @@
               "string"
             ]
           },
-          "photo": {
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mainPhoto": {
             "type": [
               "null",
               "string"
             ]
+          },
+          "stock": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "texts": {
             "type": "array",
@@ -2133,7 +2725,8 @@
               "$ref": "#/components/schemas/BottleTexts"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "NewCabinet": {
         "required": [
@@ -2235,7 +2828,7 @@
           }
         }
       },
-      "PhotoReplacement": {
+      "PhotoChoice": {
         "required": [
           "key"
         ],
@@ -2246,14 +2839,17 @@
           }
         }
       },
-      "PhotoToRead": {
+      "PhotosToRead": {
         "required": [
-          "photo"
+          "photos"
         ],
         "type": "object",
         "properties": {
-          "photo": {
-            "type": "string"
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

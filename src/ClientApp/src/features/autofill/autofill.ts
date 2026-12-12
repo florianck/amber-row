@@ -6,13 +6,17 @@ import { createReducerStore } from "../../state/createReducerStore";
 import { type AutofillFlow, autofillFlow, nothingToRead } from "./autofillFlow";
 import { autofillQueries } from "./autofillQueries";
 
-export type WatchedPhoto = { status: "none" | "uploading" | "refused" } | { status: "stored"; key: string };
+export type WatchedPhoto = { preview: string } & (
+  | { status: "uploading" | "refused" }
+  | { status: "stored"; key: string }
+);
 
 type Fill = (fields: SuggestedFields) => void;
 
 const store = createReducerStore(autofillFlow, nothingToRead);
 
 let stopFollowing: (() => void) | null = null;
+let brought: string[] | null = null;
 let client: QueryClient | null = null;
 let fill: Fill | null = null;
 
@@ -39,56 +43,66 @@ const refusals = new Map<string | undefined, "allowanceUsedUp" | "budgetUsedUp">
 
 const refusalOf = (error: unknown) => (error instanceof AppError ? refusals.get(error.code) : undefined) ?? "failed";
 
-async function readTheLabel(photo: string, queryClient: QueryClient): Promise<void> {
+async function readTheLabel(photos: string[], queryClient: QueryClient): Promise<void> {
   client = queryClient;
-  store.dispatch({ type: "reading", photo });
+  store.dispatch({ type: "reading", photos });
   try {
-    const suggestion = await callApi(autofillApi.autofillBottle({ photo }));
+    const suggestion = await callApi(autofillApi.autofillBottle({ photos }));
     await queryClient.cancelQueries({ queryKey: autofillQueries.allowance().queryKey });
     queryClient.setQueryData(autofillQueries.allowance().queryKey, suggestion.allowance);
-    store.dispatch({ type: "answered", photo, suggestion });
+    store.dispatch({ type: "answered", photos, suggestion });
     fillWithTheSuggestion();
   } catch (error) {
-    store.dispatch({ type: refusalOf(error), photo });
+    store.dispatch({ type: refusalOf(error), photos });
     await queryClient.invalidateQueries({ queryKey: autofillQueries.allowance().queryKey });
   }
 }
 
-function follow(photo: WatchedPhoto, queryClient: QueryClient) {
-  if (photo.status === "uploading") {
+function follow(photos: WatchedPhoto[], queryClient: QueryClient) {
+  if (!["idle", "uploading"].includes(store.getState().status)) {
+    return;
+  }
+  const batch = brought ?? photos.map((photo) => photo.preview);
+  const reading = photos.filter((photo) => batch.includes(photo.preview));
+  const keys = reading.flatMap((photo) => (photo.status === "stored" ? [photo.key] : []));
+  if (reading.some((photo) => photo.status === "uploading")) {
+    brought = batch;
     store.dispatch({ type: "photoUploading" });
-  } else if (photo.status !== "stored") {
+  } else if (keys.length === 0) {
+    brought = null;
     store.dispatch({ type: "photoGone" });
-  } else if (["idle", "uploading"].includes(store.getState().status)) {
-    void readTheLabel(photo.key, queryClient);
+  } else {
+    void readTheLabel(keys, queryClient);
   }
 }
 
 export const forgetAutofill = () => {
   stopFollowing?.();
   stopFollowing = null;
+  brought = null;
   client = null;
   fill = null;
   store.reset();
 };
 
-export function followNewBottlePhoto({
+export function followNewBottlePhotos({
   watch,
   queryClient,
 }: {
-  watch: (listener: (photo: WatchedPhoto) => void) => () => void;
+  watch: (listener: (photos: WatchedPhoto[]) => void) => () => void;
   queryClient: QueryClient;
 }): void {
   stopFollowing?.();
+  brought = null;
   store.reset();
-  stopFollowing = watch((photo) => {
-    follow(photo, queryClient);
+  stopFollowing = watch((photos) => {
+    follow(photos, queryClient);
   });
 }
 
-export function readStoredPhoto(photo: string, queryClient: QueryClient): void {
+export function readStoredPhotos(photos: string[], queryClient: QueryClient): void {
   if (store.getState().status !== "reading") {
-    void readTheLabel(photo, queryClient);
+    void readTheLabel(photos, queryClient);
   }
 }
 
@@ -100,6 +114,6 @@ export function fillWithAutofill(filler: Fill): void {
 export function retryAutofill(): void {
   const flow = store.getState();
   if (flow.status === "failed" && client !== null) {
-    void readTheLabel(flow.photo, client);
+    void readTheLabel(flow.photos, client);
   }
 }

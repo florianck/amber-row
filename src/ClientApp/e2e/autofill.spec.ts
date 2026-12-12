@@ -169,7 +169,7 @@ test("with the Allowance used up the Owner keeps the photo and adds the Bottle b
       `Autofill-Kontingent für ${month()} aufgebraucht – ab 1. ${month(1)} wieder verfügbar. Du kannst die Flasche von Hand anlegen.`,
     ),
   ).toBeVisible();
-  await expect(page.getByRole("img", { name: "Dein Foto der Flasche" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Dein Foto 1 der Flasche" })).toBeVisible();
   await expect(field(page, "Name")).toHaveValue("");
   await field(page, "Name").fill("Talisker 10");
   await chooseSpiritCategory(page, "Whisky");

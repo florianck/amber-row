@@ -9,9 +9,13 @@ const problemMessages = {
   "bottles.age-invalid": "validation.ageInvalid",
   "bottles.alcohol-invalid": "validation.alcoholInvalid",
   "bottles.volume-invalid": "validation.volumeInvalid",
+  "bottles.stock-invalid": "validation.stockInvalid",
+  "bottles.next-bottle-left": "validation.nextBottleLeft",
+  "bottles.no-next-bottle": "validation.noNextBottle",
   "bottles.text-too-long": "validation.textTooLong",
   "bottles.cabinet-not-found": "validation.cabinetNotFound",
   "bottles.not-found": "validation.bottleNotFound",
+  "bottles.too-many-photos": "photo.tooMany",
   "photos.unsupported-format": "photo.unsupportedFormat",
   "photos.too-large": "photo.tooLarge",
   "photos.key-invalid": "photo.keyInvalid",
@@ -41,6 +45,8 @@ const problemFields = {
   "bottles.alcohol-invalid": "alcoholByVolume",
   "bottles.volume-invalid": "volumeInMillilitres",
   "bottles.note-too-long": "privateNote",
+  "bottles.stock-invalid": "stock",
+  "bottles.next-bottle-left": "stock",
 } as const satisfies Readonly<Record<string, keyof BottleFormValues>>;
 
 export type ProblemField = (typeof problemFields)[keyof typeof problemFields];

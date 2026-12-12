@@ -24,6 +24,11 @@ export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
 export type FieldSource = "label" | "model-knowledge";
 
+export interface AcceptedInvitation {
+  /** @format uuid */
+  cabinetId: string;
+}
+
 export interface AccountDeletion {
   username: string;
 }
@@ -60,10 +65,11 @@ export interface Bottle {
   /** @format int32 */
   volumeInMillilitres: null | number;
   privateNote: null | string;
+  /** @format int32 */
+  stock: number;
   offMenu: boolean;
   finished: boolean;
-  photo: null | string;
-  photoUrl: null | string;
+  photos: BottlePhoto[];
   onMenu: boolean;
   sourceLanguage: string;
   texts: BottleTexts[];
@@ -75,6 +81,14 @@ export interface BottleChanges {
   finished?: null | boolean;
   /** @format uuid */
   cabinetId?: null | string;
+  /** @default false */
+  openNext?: boolean;
+}
+
+export interface BottlePhoto {
+  key: string;
+  url: string;
+  main: boolean;
 }
 
 export interface BottleTexts {
@@ -128,6 +142,23 @@ export interface Invitation {
   /** @format date-time */
   expiresAt: string;
   accepter: null | string;
+  /** @format uuid */
+  cabinetId: null | string;
+  cabinetName: null | string;
+}
+
+export interface InvitationAcceptance {
+  invitationToken: string;
+}
+
+export interface InvitationLookup {
+  sender: null | string;
+  cabinetName: null | string;
+  status: InvitationStatus;
+}
+
+export interface InvitationPresentation {
+  invitationToken: string;
 }
 
 export interface ListedBottle {
@@ -144,6 +175,13 @@ export interface ListedBottle {
   finished: boolean;
   onMenu: boolean;
   photoUrl: null | string;
+}
+
+export interface Member {
+  /** @format uuid */
+  ownerId: string;
+  username: string;
+  isYou: boolean;
 }
 
 export interface Menu {
@@ -166,7 +204,7 @@ export interface MenuBottle {
   alcoholByVolume: null | number;
   /** @format int32 */
   volumeInMillilitres: null | number;
-  photoUrl: null | string;
+  photoUrls: string[];
   description: null | string;
   nose: null | string;
   palate: null | string;
@@ -209,7 +247,10 @@ export interface NewBottle {
   volumeInMillilitres?: null | number;
   /** @maxLength 1000 */
   privateNote?: null | string;
-  photo?: null | string;
+  photos?: string[];
+  mainPhoto?: null | string;
+  /** @format int32 */
+  stock?: null | number;
   texts?: BottleTexts[];
 }
 
@@ -246,12 +287,12 @@ export interface PasswordReset {
   newPassword: string;
 }
 
-export interface PhotoReplacement {
+export interface PhotoChoice {
   key: string;
 }
 
-export interface PhotoToRead {
-  photo: string;
+export interface PhotosToRead {
+  photos: string[];
 }
 
 export interface ProblemDetails {

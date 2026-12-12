@@ -68,7 +68,7 @@ export function fakeBrowserPhotos({
       }
 
       getContext() {
-        return { drawImage: vi.fn<() => void>() };
+        return { drawImage: vi.fn<() => void>(), setTransform: vi.fn<() => void>() };
       }
 
       convertToBlob(options: { type?: string; quality?: number } = {}) {

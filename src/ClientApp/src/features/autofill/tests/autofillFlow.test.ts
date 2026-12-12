@@ -2,23 +2,25 @@ import { describe, expect, test } from "vitest";
 import { type AutofillFlow, autofillFlow, nothingToRead } from "../autofillFlow";
 import { aSuggestion } from "../autofillHandlers";
 
-const photo = "0123456789abcdef0123456789abcdef";
-const newerPhoto = "fedcba9876543210fedcba9876543210";
+const front = "0123456789abcdef0123456789abcdef";
+const back = "00112233445566778899aabbccddeeff";
+const photos = [front, back];
+const newerPhotos = ["fedcba9876543210fedcba9876543210"];
 
-const reading: AutofillFlow = { status: "reading", photo };
+const reading: AutofillFlow = { status: "reading", photos };
 
 const states: Record<string, AutofillFlow> = {
   idle: nothingToRead,
   uploading: { status: "uploading" },
   reading,
-  suggested: { status: "suggested", photo, fields: aSuggestion().fields },
-  notRecognised: { status: "notRecognised", photo },
-  failed: { status: "failed", photo },
-  allowanceUsedUp: { status: "allowanceUsedUp", photo },
-  budgetUsedUp: { status: "budgetUsedUp", photo },
+  suggested: { status: "suggested", photos, fields: aSuggestion().fields },
+  notRecognised: { status: "notRecognised", photos },
+  failed: { status: "failed", photos },
+  allowanceUsedUp: { status: "allowanceUsedUp", photos },
+  budgetUsedUp: { status: "budgetUsedUp", photos },
 };
 
-describe("a photo", () => {
+describe("the photos", () => {
   test.each(Object.entries(states))("being uploaded moves %s to uploading", (_, state) => {
     expect(autofillFlow(state, { type: "photoUploading" })).toEqual({ status: "uploading" });
   });
@@ -28,20 +30,20 @@ describe("a photo", () => {
   });
 
   test.each(Object.entries(states))("stored and being read moves %s to reading it", (_, state) => {
-    expect(autofillFlow(state, { type: "reading", photo: newerPhoto })).toEqual({
+    expect(autofillFlow(state, { type: "reading", photos: newerPhotos })).toEqual({
       status: "reading",
-      photo: newerPhoto,
+      photos: newerPhotos,
     });
   });
 });
 
-describe("the answer for the photo being read", () => {
+describe("the answer for the photos being read", () => {
   test("with a recognised spirit is a suggestion", () => {
     const suggestion = aSuggestion();
 
-    expect(autofillFlow(reading, { type: "answered", photo, suggestion })).toEqual({
+    expect(autofillFlow(reading, { type: "answered", photos, suggestion })).toEqual({
       status: "suggested",
-      photo,
+      photos,
       fields: suggestion.fields,
     });
   });
@@ -50,49 +52,53 @@ describe("the answer for the photo being read", () => {
     expect(
       autofillFlow(reading, {
         type: "answered",
-        photo,
+        photos,
         suggestion: aSuggestion({ recognised: false }),
       }),
-    ).toEqual({ status: "notRecognised", photo });
+    ).toEqual({ status: "notRecognised", photos });
   });
 
   test("that failed can be tried again", () => {
-    expect(autofillFlow(reading, { type: "failed", photo })).toEqual({
+    expect(autofillFlow(reading, { type: "failed", photos })).toEqual({
       status: "failed",
-      photo,
+      photos,
     });
   });
 
   test("refused for the used-up Allowance says so", () => {
-    expect(autofillFlow(reading, { type: "allowanceUsedUp", photo })).toEqual({
+    expect(autofillFlow(reading, { type: "allowanceUsedUp", photos })).toEqual({
       status: "allowanceUsedUp",
-      photo,
+      photos,
     });
   });
 
   test("refused for the used-up Budget says so", () => {
-    expect(autofillFlow(reading, { type: "budgetUsedUp", photo })).toEqual({
+    expect(autofillFlow(reading, { type: "budgetUsedUp", photos })).toEqual({
       status: "budgetUsedUp",
-      photo,
+      photos,
     });
   });
 });
 
 describe("an answer that comes too late", () => {
   const lateAnswers = [
-    { type: "answered", photo, suggestion: aSuggestion() },
-    { type: "failed", photo },
-    { type: "allowanceUsedUp", photo },
-    { type: "budgetUsedUp", photo },
+    { type: "answered", photos, suggestion: aSuggestion() },
+    { type: "failed", photos },
+    { type: "allowanceUsedUp", photos },
+    { type: "budgetUsedUp", photos },
   ] as const;
 
-  test.each(lateAnswers)("for an older photo is ignored: $type", (answer) => {
-    const readingNewer: AutofillFlow = { status: "reading", photo: newerPhoto };
+  test.each(lateAnswers)("for older photos is ignored: $type", (answer) => {
+    const readingNewer: AutofillFlow = { status: "reading", photos: newerPhotos };
 
     expect(autofillFlow(readingNewer, answer)).toBe(readingNewer);
   });
 
-  test.each(lateAnswers)("after the photo was removed is ignored: $type", (answer) => {
+  test.each(lateAnswers)("for only some of the photos being read is ignored: $type", (answer) => {
+    expect(autofillFlow(reading, { ...answer, photos: [front] })).toBe(reading);
+  });
+
+  test.each(lateAnswers)("after the photos were removed is ignored: $type", (answer) => {
     expect(autofillFlow(nothingToRead, answer)).toBe(nothingToRead);
   });
 });

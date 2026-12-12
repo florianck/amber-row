@@ -14,13 +14,21 @@ public static class ApplicationServices
         services.AddScoped<Cabinets.Cabinets>();
         services.AddScoped<
             IInTransactionHandler<OwnerDeleted>,
-            Cabinets.RemoveTheCabinetsOfADeletedOwner
+            Cabinets.EndTheMembershipsOfADeletedOwner
+        >();
+        services.AddScoped<
+            IInTransactionHandler<InvitationAccepted>,
+            Cabinets.AddTheAccepterAsMember
+        >();
+        services.AddScoped<
+            IInTransactionHandler<MembershipEnded>,
+            Auth.WithdrawTheCabinetInvitationsOfAnEndedMembership
+        >();
+        services.AddScoped<
+            IInTransactionHandler<CabinetDeleted>,
+            Auth.WithdrawTheCabinetInvitationsOfADeletedCabinet
         >();
         services.AddScoped<Bottles.Bottles>();
-        services.AddScoped<
-            IInTransactionHandler<OwnerDeleted>,
-            Bottles.RemoveTheBottlesOfADeletedOwner
-        >();
         services.AddScoped<
             IInTransactionHandler<CabinetDeleted>,
             Bottles.RemoveTheBottlesOfADeletedCabinet

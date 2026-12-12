@@ -44,10 +44,17 @@ var report = new StringBuilder(
 var failed = 0;
 foreach (var evalCase in cases)
 {
-    var photo = Photo
-        .Of(await File.ReadAllBytesAsync(evalCase.Photo.FullName))
-        .Match(valid => valid, refused => throw new InvalidOperationException(refused.Code));
-    var reading = await labels.Read(photo, CancellationToken.None);
+    var photos = new List<Photo>();
+    foreach (var file in evalCase.Photos)
+    {
+        photos.Add(
+            Photo
+                .Of(await File.ReadAllBytesAsync(file.FullName))
+                .Match(valid => valid, refused => throw new InvalidOperationException(refused.Code))
+        );
+    }
+
+    var reading = await labels.Read(photos, CancellationToken.None);
     if (reading.IsFailure(out var error, out var read))
     {
         failed++;
@@ -73,5 +80,5 @@ await (
         ? File.AppendAllTextAsync(summary, $"## Autofill eval\n\n{report}")
         : Console.Out.WriteAsync(report.ToString())
 );
-await Console.Out.WriteLineAsync($"{cases.Count} photos read, {failed} readings failed.");
+await Console.Out.WriteLineAsync($"{cases.Count} Bottles read, {failed} readings failed.");
 return failed == 0 ? 0 : 1;

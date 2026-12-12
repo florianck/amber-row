@@ -7,6 +7,7 @@ const scenarioName = /^[a-z-]+$/u;
 
 let scenario = defaultScenario;
 let lastRequest = null;
+let requestCount = 0;
 
 async function answerOf(name) {
   return JSON.parse(await readFile(new URL(`./scenarios/${name}.json`, import.meta.url), "utf8"));
@@ -27,6 +28,7 @@ function json(response, status, body) {
 
 async function answer(request, response) {
   lastRequest = { headers: request.headers, body: JSON.parse(await bodyOf(request)) };
+  requestCount += 1;
   const { status, body, hang } = await answerOf(scenario);
   if (hang === true) {
     return;
@@ -48,6 +50,7 @@ async function choose(request, response) {
 function reset(response) {
   scenario = defaultScenario;
   lastRequest = null;
+  requestCount = 0;
   json(response, 200, { scenario });
 }
 
@@ -75,6 +78,9 @@ async function route(request, response) {
       return;
     case "GET /stub/last-request":
       showLastRequest(response);
+      return;
+    case "GET /stub/request-count":
+      response.writeHead(200, { "content-type": "text/plain" }).end(String(requestCount));
       return;
     default:
       response.writeHead(404).end();

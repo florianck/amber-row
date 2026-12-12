@@ -15,6 +15,8 @@ const problemMessages = {
   "auth.invitation-limit-reached": "errors.invitationLimitReached",
   "auth.invitation-not-open": "errors.invitationNotOpen",
   "auth.invitation-not-found": "errors.invitationNotOpen",
+  "auth.invitation-without-cabinet": "errors.invitationWithoutCabinet",
+  "auth.cabinet-not-found": "errors.cabinetNotFound",
   "auth.recovery-code-wrong": "errors.recoveryCodeWrong",
   "auth.deletion-not-confirmed": "errors.deletionNotConfirmed",
 } as const;

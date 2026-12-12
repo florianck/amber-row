@@ -2,6 +2,7 @@ namespace AmberRow.Application.Auth;
 
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Cabinets;
 
 public sealed class Auth(
     IOwnerAccounts accounts,
@@ -80,23 +81,53 @@ public sealed class Auth(
             ? profile
             : AuthErrors.OwnerUnknown;
 
-    public async Task<Result<NewInvitation>> Invite(
+    public Task<Result<NewInvitation>> Invite(
         OwnerId sender,
         CancellationToken cancellationToken
+    ) => Send(sender, cabinet: null, cancellationToken);
+
+    public async Task<Result<NewInvitation>> InviteIntoCabinet(
+        OwnerId sender,
+        CabinetId cabinet,
+        CancellationToken cancellationToken
     ) =>
-        (
-            await invitations.ChangeSentBy(
-                sender,
-                sent => sent.Send(clock.GetUtcNow()),
-                cancellationToken
+        await invitations.HasMember(cabinet, sender, cancellationToken)
+            ? await Send(sender, cabinet, cancellationToken)
+            : AuthErrors.CabinetNotFound;
+
+    public async Task<Result<InvitationLookup>> LookUpInvitation(
+        InvitationPresentation presentation,
+        CancellationToken cancellationToken
+    ) =>
+        await invitations.Presented(
+            InvitationTokenHash.Of(presentation.InvitationToken),
+            cancellationToken
+        )
+            is { } presented
+            ? new InvitationLookup(
+                presented.SenderUsername,
+                presented.CabinetName,
+                presented.Invitation.StatusAt(clock.GetUtcNow())
             )
-        ).Match<Result<NewInvitation>>(
-            issued => new NewInvitation(
-                issued.Invitation.Id,
-                issued.Token,
-                issued.Invitation.ExpiresAt
-            ),
-            error => error
+            : AuthErrors.InvitationUnknown;
+
+    public Task<Result<CabinetId>> AcceptCabinetInvitation(
+        OwnerId accepter,
+        InvitationAcceptance acceptance,
+        CancellationToken cancellationToken
+    ) =>
+        invitations.ChangePresented<CabinetId>(
+            InvitationTokenHash.Of(acceptance.InvitationToken),
+            async invitation =>
+                invitation switch
+                {
+                    null => AuthErrors.InvitationUnknown,
+                    { Cabinet: { } cabinet }
+                        when await invitations.HasMember(cabinet, accepter, cancellationToken) =>
+                        cabinet,
+                    _ => invitation.AcceptIntoCabinet(accepter, clock.GetUtcNow()),
+                },
+            cancellationToken
         );
 
     public async Task<IReadOnlyList<InvitationSummary>> Invitations(
@@ -113,7 +144,9 @@ public sealed class Auth(
                     sent.Invitation.Id,
                     sent.Invitation.StatusAt(now),
                     sent.Invitation.ExpiresAt,
-                    sent.AccepterUsername
+                    sent.AccepterUsername,
+                    sent.Invitation.Cabinet,
+                    sent.CabinetName
                 )),
         ];
     }
@@ -139,6 +172,26 @@ public sealed class Auth(
         OwnerId accepter,
         CancellationToken cancellationToken
     ) => invitations.AcceptedBy(accepter, cancellationToken);
+
+    private async Task<Result<NewInvitation>> Send(
+        OwnerId sender,
+        CabinetId? cabinet,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await invitations.ChangeSentBy(
+                sender,
+                sent => sent.Send(clock.GetUtcNow(), cabinet),
+                cancellationToken
+            )
+        ).Match<Result<NewInvitation>>(
+            issued => new NewInvitation(
+                issued.Invitation.Id,
+                issued.Token,
+                issued.Invitation.ExpiresAt
+            ),
+            error => error
+        );
 
     private static async Task<Result<RegisteredOwner>> Register(
         string requestedUsername,

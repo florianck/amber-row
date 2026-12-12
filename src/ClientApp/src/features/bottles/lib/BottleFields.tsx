@@ -234,19 +234,6 @@ export const Texts = withForm({
             </form.AppField>
           ))}
         </Section>
-        <Section title={t("form.privateSection")}>
-          <form.AppField name="privateNote" validators={{ onDynamic: ({ value }) => tooLong("privateNote", value) }}>
-            {(field) => (
-              <field.TextAreaField
-                label={t("form.privateNote")}
-                hint={t("form.privateNoteHint")}
-                placeholder={t("form.privateNotePlaceholder")}
-                rows={3}
-                limit={textLimits.privateNote}
-              />
-            )}
-          </form.AppField>
-        </Section>
       </>
     );
   },

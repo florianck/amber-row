@@ -7,7 +7,7 @@ Amber Row lets people manage the spirits in their home bar and show them to gues
 ### People
 
 **Owner** (Besitzer):
-A person with an account who manages one or more Cabinets.
+A person with an account.
 _Avoid_: User, admin, host
 
 **Operator** (Betreiber):
@@ -15,8 +15,12 @@ The person who runs Amber Row and pays for Claude. Inside the app the Operator i
 _Avoid_: Admin, host
 
 **Invitation** (Einladung):
-A single-use, time-limited link with which an **Owner** lets one person become an **Owner**. Nobody can become an Owner without one.
+A single-use, time-limited link with which an **Owner** lets one person become an **Owner**. Nobody can become an Owner without one. A **Cabinet Invitation** is one kind of Invitation.
 _Avoid_: Invite code, referral, sign-up code
+
+**Cabinet Invitation** (Barschrank-Einladung):
+An **Invitation** that also makes whoever accepts it a **Member** of one **Cabinet**. An existing Owner can accept one too.
+_Avoid_: Share link, join code
 
 **Bootstrap Code** (Einrichtungscode):
 A secret from the configuration with which the **Operator** registers the first **Owner**. It works only while no Owner exists.
@@ -27,17 +31,21 @@ A code shown to an **Owner** exactly once, at registration, with which they rese
 _Avoid_: Backup code, reset token
 
 **Guest** (Gast):
-Someone browsing an Owner's Menu without an account. Guests only look; they never act.
+Someone browsing a Cabinet's Menu without an account. Guests only look; they never act.
 _Avoid_: Visitor, customer
 
 ### Collection
 
 **Cabinet** (Barschrank):
-A collection of Bottles kept in one place, belonging to one Owner, such as the bar at home or in the office.
+A collection of Bottles kept in one place, shared by one or more **Members**, such as the bar at home, in the office or of a whisky club.
 _Avoid_: Bar, collection, inventory, Schrank
 
+**Member** (Mitglied):
+An **Owner** who shares a **Cabinet**. Every Member of a Cabinet has the same rights in it, and a Cabinet always has at least one.
+_Avoid_: Co-owner, collaborator, participant, user
+
 **Bottle** (Flasche):
-One physical bottle in a Cabinet, together with everything that describes the spirit inside it. Two identical bottles are two Bottles.
+One bottle in a Cabinet, together with everything that describes the spirit inside it. Further unopened bottles of the same spirit are counted by its **Stock**.
 _Avoid_: Drink, product, item, whisky (as a generic term)
 
 **Spirit Category** (Spirituosenart):
@@ -49,15 +57,23 @@ A free-text refinement of the Spirit Category, such as Single Malt or Bourbon. S
 _Avoid_: Subcategory, subtype
 
 **Finished** (Ausgetrunken):
-The state of a Bottle that has been emptied. It stays in the Cabinet's history but is never on the Menu.
+The state of a Bottle that has been emptied with no **Stock** left behind it. It stays in the Cabinet's history but is never on the Menu. Emptying a Bottle whose Stock is above 1 opens the next one instead (Nächste öffnen), which lowers the Stock by 1.
 _Avoid_: Deleted, archived, empty
+
+**Stock** (Bestand):
+How many identical bottles of a **Bottle**'s spirit the **Owner** has, the open one included: 4 means the open bottle plus 3 sealed spares. It is at least 1, and **Guests** never see it.
+_Avoid_: Count, quantity, inventory, Anzahl, Vorrat
+
+**Main Photo** (Hauptfoto):
+The one photo of a **Bottle** that stands for it wherever a single picture is shown, such as a **Menu Page** or the list of a **Cabinet**'s Bottles. A Bottle has up to three photos, and the Owner marks the Main Photo with a star.
+_Avoid_: Cover photo, Titelbild, primary photo, thumbnail
 
 **Off-menu** (Nicht auf der Karte):
 A Bottle the Owner keeps out of the Menu without it being Finished.
 _Avoid_: Hidden, private
 
 **Autofill** (Automatisch ausfüllen):
-Claude's suggestion of a Bottle's details from the Bottle's photo, which the Owner reviews before saving. Every Autofill Claude answers counts against the **Autofill Allowance**, even one that recognised nothing; one that failed does not.
+Claude's suggestion of a Bottle's details from the Bottle's photos, which the Owner reviews before saving. Every Autofill Claude answers counts against the **Autofill Allowance**, even one that recognised nothing; one that failed does not.
 _Avoid_: AI import, scan, recognition
 
 **Autofill Allowance** (Autofill-Kontingent):

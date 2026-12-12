@@ -2,6 +2,7 @@ namespace AmberRow.Api.Cabinets;
 
 using AmberRow.Api.Problems;
 using AmberRow.Application.Cabinets;
+using AmberRow.Domain.Auth;
 using AmberRow.Domain.Cabinets;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -32,6 +33,15 @@ internal static class CabinetsEndpoints
             .MapDelete("/{id:guid}", Delete)
             .WithName("DeleteCabinet")
             .ProducesProblem(StatusCodes.Status404NotFound);
+        cabinets
+            .MapGet("/{id:guid}/members", ListMembers)
+            .WithName("ListCabinetMembers")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        cabinets
+            .MapDelete("/{id:guid}/members/{ownerId:guid}", EndMembership)
+            .WithName("EndCabinetMembership")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         return endpoints;
     }
 
@@ -78,6 +88,30 @@ internal static class CabinetsEndpoints
         CancellationToken cancellationToken
     ) =>
         (await cabinets.Delete(new CabinetId(id), cancellationToken)).IsFailure(out var refused)
+            ? refused.ToProblem()
+            : TypedResults.NoContent();
+
+    private static async Task<Results<Ok<Member[]>, ProblemHttpResult>> ListMembers(
+        Guid id,
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) =>
+        (await cabinets.Members(new CabinetId(id), cancellationToken)).Match<
+            Results<Ok<Member[]>, ProblemHttpResult>
+        >(
+            members => TypedResults.Ok(members.Select(Member.From).ToArray()),
+            error => error.ToProblem()
+        );
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> EndMembership(
+        Guid id,
+        Guid ownerId,
+        Application.Cabinets.Cabinets cabinets,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await cabinets.EndMembership(new CabinetId(id), new OwnerId(ownerId), cancellationToken)
+        ).IsFailure(out var refused)
             ? refused.ToProblem()
             : TypedResults.NoContent();
 }

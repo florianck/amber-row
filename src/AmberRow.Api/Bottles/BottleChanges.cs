@@ -7,7 +7,8 @@ internal sealed record BottleChanges(
     NewBottle? Details = null,
     bool? OffMenu = null,
     bool? Finished = null,
-    Guid? CabinetId = null
+    Guid? CabinetId = null,
+    bool OpenNext = false
 )
 {
     public Result<Domain.Bottles.BottleChanges> ToDomain()
@@ -22,6 +23,7 @@ internal sealed record BottleChanges(
                 OffMenu = OffMenu,
                 Finished = Finished,
                 Cabinet = cabinet,
+                OpenNext = OpenNext,
             };
     }
 }

@@ -2,14 +2,23 @@ import { type ReactNode, useRef } from "react";
 
 interface PhotoPickerProps {
   label: string;
-  onPicked: (photo: File) => void;
+  onPicked: (photos: File[]) => void;
   className: string;
+  multiple?: boolean;
   disabled?: boolean;
   describedBy?: string | undefined;
   children: ReactNode;
 }
 
-export function PhotoPicker({ label, onPicked, className, disabled = false, describedBy, children }: PhotoPickerProps) {
+export function PhotoPicker({
+  label,
+  onPicked,
+  className,
+  multiple = false,
+  disabled = false,
+  describedBy,
+  children,
+}: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -17,13 +26,14 @@ export function PhotoPicker({ label, onPicked, className, disabled = false, desc
         ref={input}
         type="file"
         accept="image/*"
+        multiple={multiple}
         aria-label={label}
         hidden
         onChange={(event) => {
-          const [photo] = event.currentTarget.files ?? [];
+          const photos = [...(event.currentTarget.files ?? [])];
           event.currentTarget.value = "";
-          if (photo !== undefined) {
-            onPicked(photo);
+          if (photos.length > 0) {
+            onPicked(photos);
           }
         }}
       />

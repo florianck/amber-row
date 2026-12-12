@@ -31,8 +31,6 @@ jobs:
             package-lock.json
             src/ClientApp/package-lock.json
       - run: npm ci
-      - run: npm ci
-        working-directory: src/ClientApp
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -179,7 +177,7 @@ jobs:
 
   backend-mutation-result:
     name: Backend mutation testing
-    if: always()
+    if: ${{ !cancelled() || needs.backend-mutation.result == 'failure' }}
     needs: [backend-mutation]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -241,8 +239,8 @@ jobs:
           path: src/ClientApp/reports/mutation
           if-no-files-found: ignore
 
-  e2e:
-    name: End-to-end
+  e2e-image:
+    name: End-to-end images
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -265,8 +263,35 @@ jobs:
             migrate.cache-to=type=gha,scope=migrate,mode=max
             app-next.tags=amber-row-app-next
             app-next.cache-from=type=gha,scope=app
+      # One archive, so the layers the two builds of the production image share are stored once.
+      - run: docker save amber-row-app amber-row-app-next amber-row-migrate --output "$RUNNER_TEMP/e2e-images.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-images
+          path: ${{ runner.temp }}/e2e-images.tar
+          retention-days: 1
+          compression-level: 1
+
+  e2e:
+    name: End-to-end (${{ matrix.shard }}/3)
+    needs: e2e-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      BUILD_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: e2e-images
+          path: ${{ runner.temp }}
+      - run: docker load --input "$RUNNER_TEMP/e2e-images.tar"
       - name: Start Postgres, RustFS, the Anthropic stub and two builds of the production image
-        run: docker compose up --wait --wait-timeout 120 app app-next
+        run: docker compose up --no-build --wait --wait-timeout 120 app app-next
       - uses: actions/setup-node@v7
         with:
           node-version-file: src/ClientApp/.nvmrc
@@ -274,11 +299,13 @@ jobs:
           cache-dependency-path: src/ClientApp/package-lock.json
       - run: npm ci
         working-directory: src/ClientApp
-      - run: npx playwright install --with-deps chromium
+      # The runner image has Chromium's libraries; --with-deps only added fonts, from an apt mirror that took up to 12 minutes.
+      - run: npx playwright install chromium
         working-directory: src/ClientApp
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/3
         working-directory: src/ClientApp
       - name: Check with Lighthouse that the production image is installable
+        if: matrix.shard == 1
         working-directory: src/ClientApp
         env:
           # renovate: datasource=npm depName=lighthouse
@@ -295,6 +322,7 @@ jobs:
             exit 1
           fi
       - name: Sweep the photos with the one-off command of the production image
+        if: matrix.shard == 1
         run: docker compose run --rm --no-deps app sweep-photos
       - name: Show the service logs
         if: failure()
@@ -302,7 +330,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: src/ClientApp/playwright-report
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -310,6 +338,18 @@ jobs:
           name: lighthouse-report
           path: ${{ runner.temp }}/lighthouse.json
           if-no-files-found: ignore
+
+  e2e-result:
+    name: End-to-end
+    if: ${{ !cancelled() || needs.e2e-image.result == 'failure' || needs.e2e.result == 'failure' }}
+    needs: [e2e-image, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require every shard's end-to-end run to pass
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.e2e.result }}
 
   image-scan:
     name: Image scan
@@ -397,7 +437,8 @@ jobs:
       - run: chmod +x "$RUNNER_TEMP/migration-bundle/efbundle"
       - name: Install age
         run: sudo apt-get update && sudo apt-get install --yes age
-      - run: npm ci
+      - name: Install the backup tooling without the frontend
+        run: npm ci --ignore-scripts
       - name: Dump, encrypt, decrypt and restore a migrated database with a throwaway age key pair
         run: npm run backup:test
         env:
@@ -406,7 +447,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e, image-scan, migration-bundle, backup-rehearsal]
+    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e-image, e2e, e2e-result, image-scan, migration-bundle, backup-rehearsal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production

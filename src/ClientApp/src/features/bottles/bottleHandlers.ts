@@ -15,11 +15,11 @@ export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
     alcoholByVolume: 40,
     volumeInMillilitres: 700,
     privateNote: "Geschenk von Niko, Athen 2025.",
+    stock: 1,
     offMenu: false,
     finished: false,
     onMenu: true,
-    photo: null,
-    photoUrl: null,
+    photos: [],
     sourceLanguage: "de",
     texts: [
       {
@@ -98,9 +98,33 @@ export const bottleHandlers = {
       }
       return problem(status, code);
     }),
-  replacesPhoto: (replaced: Bottle, received: unknown[] = []) =>
-    http.put(`*/api/bottles/${replaced.id}/photo`, async ({ request }) => {
+  addsPhoto: (changed: Bottle, received: unknown[] = []) =>
+    http.post(`*/api/bottles/${changed.id}/photos`, async ({ request }) => {
       received.push(await request.json());
-      return HttpResponse.json(replaced);
+      return HttpResponse.json(changed);
     }),
+  marksMainPhoto: (changed: Bottle, received: unknown[] = []) =>
+    http.put(`*/api/bottles/${changed.id}/main-photo`, async ({ request }) => {
+      received.push(await request.json());
+      return HttpResponse.json(changed);
+    }),
+  removesPhoto: (changed: Bottle, removed: string[] = []) =>
+    http.delete(`*/api/bottles/${changed.id}/photos/:key`, ({ params }) => {
+      removed.push(String(params["key"]));
+      return HttpResponse.json(changed);
+    }),
+  replacesPhoto: (changed: Bottle, received: { key: string; body: unknown }[] = []) =>
+    http.put(`*/api/bottles/${changed.id}/photos/:key`, async ({ params, request }) => {
+      received.push({ key: String(params["key"]), body: await request.json() });
+      return HttpResponse.json(changed);
+    }),
+  refusesPhotoReplacement: (id: string, code: string, status = 400) =>
+    http.put(`*/api/bottles/${id}/photos/:key`, () => problem(status, code)),
+  servesPhotos: (loaded: string[] = []) =>
+    http.get("http://localhost:9000/photos/:key", ({ params }) => {
+      loaded.push(String(params["key"]));
+      return new HttpResponse(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg" } });
+    }),
+  refusesPhotoChange: (id: string, code: string, status = 400) =>
+    http.post(`*/api/bottles/${id}/photos`, () => problem(status, code)),
 };

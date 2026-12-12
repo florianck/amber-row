@@ -20,4 +20,9 @@ export const cabinetQueries = {
       queryKey: [...details(), id] as const,
       queryFn: ({ signal }) => callApi(cabinetsApi.getCabinet(id, { signal })),
     }),
+  members: (id: string) =>
+    queryOptions({
+      queryKey: [...details(), id, "members"] as const,
+      queryFn: ({ signal }) => callApi(cabinetsApi.listCabinetMembers(id, { signal })),
+    }),
 };

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, bulk-delete consequence amended by ADR-0022
 supersedes: ADR-0001
 ---
 

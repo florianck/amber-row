@@ -14,14 +14,19 @@ public sealed class Autofill(
 )
 {
     public async Task<Result<AutofillSuggestion>> Suggest(
-        PhotoKey photoKey,
+        IReadOnlyList<PhotoKey> photoKeys,
         CancellationToken cancellationToken
     )
     {
         var owner = SignedInOwner();
-        if (await photos.Read(photoKey, cancellationToken) is not { } photo)
+        if (
+            (await ReadAll(photoKeys, cancellationToken)).IsFailure(
+                out var unreadable,
+                out var read
+            )
+        )
         {
-            return PhotoErrors.NotFound;
+            return unreadable;
         }
 
         var month = AutofillMonth.Of(clock.GetUtcNow());
@@ -39,10 +44,10 @@ public sealed class Autofill(
             return refused;
         }
 
-        var reading = await ReadOrRelease(photo, owner, month, cancellationToken);
-        return reading.IsFailure(out var failed, out var read)
+        var reading = await ReadOrRelease(read, owner, month, cancellationToken);
+        return reading.IsFailure(out var failed, out var label)
             ? failed
-            : new AutofillSuggestion(read, new(remaining, limits.Allowance, month));
+            : new AutofillSuggestion(label, new(remaining, limits.Allowance, month));
     }
 
     public async Task<RemainingAllowance> Allowance(CancellationToken cancellationToken)
@@ -54,8 +59,42 @@ public sealed class Autofill(
         return new(allowance.RemainingOf(limits.Allowance), limits.Allowance, month);
     }
 
+    private async Task<Result<Photo[]>> ReadAll(
+        IReadOnlyList<PhotoKey> photoKeys,
+        CancellationToken cancellationToken
+    )
+    {
+        if (photoKeys.Count == 0)
+        {
+            return AutofillErrors.PhotoRequired;
+        }
+
+        if (photoKeys.Count > Photo.MaximumPerBottle)
+        {
+            return AutofillErrors.TooManyPhotos;
+        }
+
+        if (photoKeys.Distinct().Count() < photoKeys.Count)
+        {
+            return AutofillErrors.PhotoRepeated;
+        }
+
+        var read = new List<Photo>(photoKeys.Count);
+        foreach (var photoKey in photoKeys)
+        {
+            if (await photos.Read(photoKey, cancellationToken) is not { } photo)
+            {
+                return PhotoErrors.NotFound;
+            }
+
+            read.Add(photo);
+        }
+
+        return read.ToArray();
+    }
+
     private async Task<Result<LabelReading>> ReadOrRelease(
-        Photo photo,
+        IReadOnlyList<Photo> photos,
         OwnerId owner,
         AutofillMonth month,
         CancellationToken cancellationToken
@@ -64,7 +103,7 @@ public sealed class Autofill(
         Result<LabelReading> reading;
         try
         {
-            reading = await labels.Read(photo, cancellationToken);
+            reading = await labels.Read(photos, cancellationToken);
         }
         catch
         {

@@ -1,19 +1,23 @@
 import type { WatchedPhoto } from "../autofill";
 
-const noPhoto: WatchedPhoto = { status: "none" };
+export const uploading = (preview: string): WatchedPhoto => ({ preview, status: "uploading" });
 
-export function aPhotoWatch(initial = noPhoto) {
-  let listener: ((photo: WatchedPhoto) => void) | null = null;
+export const stored = (preview: string, key: string): WatchedPhoto => ({ preview, status: "stored", key });
+
+export const refused = (preview: string): WatchedPhoto => ({ preview, status: "refused" });
+
+export function aPhotoWatch(initial: WatchedPhoto[] = []) {
+  let listener: ((photos: WatchedPhoto[]) => void) | null = null;
   return {
-    watch: (heard: (photo: WatchedPhoto) => void) => {
+    watch: (heard: (photos: WatchedPhoto[]) => void) => {
       listener = heard;
       heard(initial);
       return () => {
         listener = null;
       };
     },
-    show: (photo: WatchedPhoto) => {
-      listener?.(photo);
+    show: (...photos: WatchedPhoto[]) => {
+      listener?.(photos);
     },
     watched: () => listener !== null,
   };

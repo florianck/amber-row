@@ -33,9 +33,9 @@ jobs:
       - name: Install age
         if: steps.configuration.outputs.configured == 'true'
         run: sudo apt-get update && sudo apt-get install --yes age
-      - name: Install the backup tooling
+      - name: Install the backup tooling without the frontend
         if: steps.configuration.outputs.configured == 'true'
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Dump the database, encrypted to the Operator's public key
         if: steps.configuration.outputs.configured == 'true'
         env:

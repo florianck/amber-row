@@ -3,7 +3,7 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { bottleHandlers } from "../bottleHandlers";
-import { storedNewBottlePhoto } from "../newBottlePhoto";
+import { storedNewBottlePhotos } from "../newBottlePhotos";
 import { PhotoCamera } from "../PhotoCamera";
 import { aPhoto, deferred, fakeBrowserPhotos } from "./fakePhotos";
 
@@ -51,25 +51,73 @@ test("the camera opens the back camera and asks for the whole bottle with its la
   expect(screen.getByRole("button", { name: "Aus Fotos wählen" })).toBeVisible();
 });
 
-test("the shutter takes the photo and opens the form while it uploads", async () => {
+test("the shutter takes a photo and keeps the camera open for the back; Fertig opens the form with both", async () => {
   aBackCamera();
   const { encoded } = fakeBrowserPhotos({ width: 3840, height: 2160 });
-  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef"));
+  const received: File[] = [];
+  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef", received));
+  const { person, router } = renderCamera();
+  showFrame(await screen.findByLabelText("Foto aufnehmen"), 3840, 2160);
+  expect(screen.queryByRole("button", { name: "Fertig" })).not.toBeInTheDocument();
+
+  await person.click(screen.getByRole("button", { name: "Auslösen" }));
+  expect(await screen.findByText("Foto 1 von 3 aufgenommen")).toBeVisible();
+  await person.click(screen.getByRole("button", { name: "Auslösen" }));
+  expect(await screen.findByText("Foto 2 von 3 aufgenommen")).toBeVisible();
+  expect(router.state.location.pathname).toBe("/bottles/new/camera");
+  expect(screen.queryByRole("button", { name: "Aus Fotos wählen" })).not.toBeInTheDocument();
+  await person.click(screen.getByRole("button", { name: "Fertig" }));
+
+  await waitFor(() => {
+    expect(router.state.location.href).toBe("/bottles/new?cabinet=c1");
+  });
+  await waitFor(() => {
+    expect(received).toHaveLength(2);
+  });
+  expect(storedNewBottlePhotos().photos).toHaveLength(2);
+  expect(encoded).toContainEqual({ width: 3840, height: 2160, quality: 0.92, type: "image/jpeg" });
+  expect(encoded).toContainEqual({ width: 2000, height: 1125, quality: 0.85, type: "image/jpeg" });
+});
+
+test("the third shot opens the form by itself", async () => {
+  aBackCamera();
+  fakeBrowserPhotos({ width: 3840, height: 2160 });
+  const received: File[] = [];
+  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef", received));
   const { person, router } = renderCamera();
   showFrame(await screen.findByLabelText("Foto aufnehmen"), 3840, 2160);
 
+  await person.click(screen.getByRole("button", { name: "Auslösen" }));
+  await screen.findByText("Foto 1 von 3 aufgenommen");
+  await person.click(screen.getByRole("button", { name: "Auslösen" }));
+  await screen.findByText("Foto 2 von 3 aufgenommen");
   await person.click(screen.getByRole("button", { name: "Auslösen" }));
 
   await waitFor(() => {
     expect(router.state.location.href).toBe("/bottles/new?cabinet=c1");
   });
   await waitFor(() => {
-    expect(storedNewBottlePhoto()).toBe("0123456789abcdef0123456789abcdef");
+    expect(received).toHaveLength(3);
   });
-  expect(encoded).toEqual([
-    { width: 3840, height: 2160, quality: 0.92, type: "image/jpeg" },
-    { width: 2000, height: 1125, quality: 0.85, type: "image/jpeg" },
-  ]);
+});
+
+test("cancelling the camera leaves the shots behind", async () => {
+  aBackCamera();
+  fakeBrowserPhotos({ width: 3840, height: 2160 });
+  const received: File[] = [];
+  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef", received));
+  const { person, router } = renderCamera();
+  showFrame(await screen.findByLabelText("Foto aufnehmen"), 3840, 2160);
+  await person.click(screen.getByRole("button", { name: "Auslösen" }));
+  await screen.findByText("Foto 1 von 3 aufgenommen");
+
+  await person.click(screen.getByRole("link", { name: "Abbrechen" }));
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/cabinets/c1");
+  });
+  expect(received).toEqual([]);
+  expect(storedNewBottlePhotos().photos).toEqual([]);
 });
 
 test("the shutter does nothing before the camera shows a picture", async () => {
@@ -122,12 +170,19 @@ const cameraUnavailable =
 
 async function chooseFromTheLibraryInstead() {
   fakeBrowserPhotos();
-  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef"));
+  const received: File[] = [];
+  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef", received));
   const { person, router } = renderCamera();
   const message = await screen.findByText(cameraUnavailable);
-  await person.upload(screen.getByLabelText("Aus Fotos wählen", { selector: "input" }), aPhoto());
+  await person.upload(screen.getByLabelText("Aus Fotos wählen", { selector: "input" }), [
+    aPhoto("front.jpg"),
+    aPhoto("back.jpg"),
+  ]);
   await waitFor(() => {
     expect(router.state.location.href).toBe("/bottles/new?cabinet=c1");
+  });
+  await waitFor(() => {
+    expect(received).toHaveLength(2);
   });
   return message;
 }

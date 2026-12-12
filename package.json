@@ -6,6 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "postinstall": "npm ci --prefix src/ClientApp",
     "prepare": "lefthook install",
     "gates": "node tools/repo-gates/src/cli.ts",
     "gates:typecheck": "tsc --project tools/repo-gates",

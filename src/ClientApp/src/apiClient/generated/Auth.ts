@@ -11,10 +11,14 @@
  */
 
 import type {
+  AcceptedInvitation,
   AccountDeletion,
   CreatedInvitation,
   Credentials,
   Invitation,
+  InvitationAcceptance,
+  InvitationLookup,
+  InvitationPresentation,
   NewRecoveryCode,
   Owner,
   OwnerRegistration,
@@ -125,13 +129,39 @@ export class Auth<SecurityDataType = unknown> {
    * No description
    *
    * @tags Auth
+   * @name LookUpInvitation
+   * @request POST:/api/auth/invitations/lookup
+   */
+  lookUpInvitation = (
+    data: InvitationPresentation,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<InvitationLookup, ProblemDetails>({
+      path: `/api/auth/invitations/lookup`,
+      method: "POST",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
    * @name CreateInvitation
    * @request POST:/api/auth/invitations
    */
-  createInvitation = (params: RequestParams = {}) =>
+  createInvitation = (
+    query?: {
+      /** @format uuid */
+      cabinetId?: string;
+    },
+    params: RequestParams = {},
+  ) =>
     this.http.request<CreatedInvitation, ProblemDetails>({
       path: `/api/auth/invitations`,
       method: "POST",
+      query: query,
       format: "json",
       ...params,
     });
@@ -146,6 +176,22 @@ export class Auth<SecurityDataType = unknown> {
     this.http.request<Invitation[], ProblemDetails>({
       path: `/api/auth/invitations`,
       method: "GET",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Auth
+   * @name AcceptInvitation
+   * @request POST:/api/auth/invitations/acceptance
+   */
+  acceptInvitation = (data: InvitationAcceptance, params: RequestParams = {}) =>
+    this.http.request<AcceptedInvitation, ProblemDetails>({
+      path: `/api/auth/invitations/acceptance`,
+      method: "POST",
+      body: data,
+      type: "application/json",
       format: "json",
       ...params,
     });

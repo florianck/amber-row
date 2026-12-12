@@ -4,7 +4,7 @@ import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { AddBottleButton } from "../AddBottleButton";
 import { bottleHandlers } from "../bottleHandlers";
-import { storedNewBottlePhoto } from "../newBottlePhoto";
+import { storedNewBottlePhotos } from "../newBottlePhotos";
 import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
 
 test("＋ opens a sheet offering the camera, the photo library or going on without a photo", async () => {
@@ -18,7 +18,9 @@ test("＋ opens a sheet offering the camera, the photo library or going on witho
     "href",
     "/bottles/new/camera?cabinet=c1",
   );
-  expect(within(sheet).getByRole("button", { name: /^Aus Fotos wählen\s?Ein vorhandenes Bild$/u })).toBeEnabled();
+  expect(
+    within(sheet).getByRole("button", { name: /^Aus Fotos wählen\s?Bis zu drei vorhandene Bilder$/u }),
+  ).toBeEnabled();
   expect(
     within(sheet).getByRole("link", { name: /^Ohne Foto fortfahren\s?Alles von Hand eintragen$/u }),
   ).toHaveAttribute("href", "/bottles/new?cabinet=c1");
@@ -34,20 +36,22 @@ test("the sheet closes again with Escape", async () => {
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("a photo chosen from the library opens the form for the Cabinet while it uploads", async () => {
+test("photos chosen from the library open the form for the Cabinet while they upload", async () => {
   fakeBrowserPhotos();
-  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef"));
+  const received: File[] = [];
+  server.use(bottleHandlers.storesPhoto("0123456789abcdef0123456789abcdef", received));
   const { person, router } = renderWithProviders(<AddBottleButton cabinetId="c1" />);
   await person.click(await screen.findByRole("button", { name: "Flasche hinzufügen" }));
   const sheet = await screen.findByRole("dialog", { name: "Flasche hinzufügen" });
 
   await person.click(within(sheet).getByRole("button", { name: /^Aus Fotos wählen/u }));
-  await person.upload(within(sheet).getByLabelText("Aus Fotos wählen"), aPhoto());
+  await person.upload(within(sheet).getByLabelText("Aus Fotos wählen"), [aPhoto("front.jpg"), aPhoto("back.jpg")]);
 
   await waitFor(() => {
     expect(router.state.location.href).toBe("/bottles/new?cabinet=c1");
   });
   await waitFor(() => {
-    expect(storedNewBottlePhoto()).toBe("0123456789abcdef0123456789abcdef");
+    expect(received).toHaveLength(2);
   });
+  expect(storedNewBottlePhotos().photos).toHaveLength(2);
 });

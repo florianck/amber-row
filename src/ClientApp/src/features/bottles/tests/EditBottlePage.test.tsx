@@ -18,6 +18,7 @@ const metaxaDetails = {
   alcoholByVolume: 40,
   volumeInMillilitres: 700,
   privateNote: "Geschenk von Niko, Athen 2025.",
+  stock: 1,
   texts: [
     {
       language: "de",
@@ -96,6 +97,7 @@ test("an empty Bottle leaves the fields empty and saves them as nothing", async 
           alcoholByVolume: null,
           volumeInMillilitres: null,
           privateNote: null,
+          stock: 1,
           texts: [{ language: "de", description: null, nose: null, palate: null, finish: null }],
         },
         offMenu: false,

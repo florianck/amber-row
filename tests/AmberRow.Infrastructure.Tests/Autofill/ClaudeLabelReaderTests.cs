@@ -18,6 +18,10 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
 
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46];
 
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private static readonly byte[] Webp = "RIFF\0\0\0\0WEBP"u8.ToArray();
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() => await stub.Reset();
@@ -170,7 +174,70 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
         Assert.Contains("German", body.GetProperty("system").GetString(), StringComparison.Ordinal);
     }
 
-    private async Task<Result<LabelReading>> ReadJpeg(
+    [Fact]
+    public async Task Every_photo_goes_as_its_own_image_in_the_given_order_before_the_request()
+    {
+        Read(await ReadPhotos([Jpeg, Png, Webp]));
+
+        var body = (
+            await stub.LastRequest() ?? throw new InvalidOperationException("No request.")
+        ).GetProperty("body");
+        var content = Assert
+            .Single(body.GetProperty("messages").EnumerateArray())
+            .GetProperty("content")
+            .EnumerateArray()
+            .ToList();
+        Assert.Equal(
+            "image image image text",
+            string.Join(' ', content.Select(block => block.GetProperty("type").GetString()))
+        );
+        Assert.Equal(
+            [
+                ("image/jpeg", Convert.ToBase64String(Jpeg)),
+                ("image/png", Convert.ToBase64String(Png)),
+                ("image/webp", Convert.ToBase64String(Webp)),
+            ],
+            content
+                .Take(3)
+                .Select(block => block.GetProperty("source"))
+                .Select(source =>
+                    (
+                        source.GetProperty("media_type").GetString(),
+                        source.GetProperty("data").GetString()
+                    )
+                )
+        );
+    }
+
+    [Fact]
+    public async Task The_prompt_reads_the_photos_as_one_bottle_from_different_sides()
+    {
+        Read(await ReadJpeg());
+
+        var body = (
+            await stub.LastRequest() ?? throw new InvalidOperationException("No request.")
+        ).GetProperty("body");
+        var system = body.GetProperty("system").GetString();
+        Assert.DoesNotContain("one photo", system, StringComparison.Ordinal);
+        Assert.Contains("different sides", system, StringComparison.Ordinal);
+        Assert.Contains("back label", system, StringComparison.Ordinal);
+        Assert.Contains(
+            "fromLabel the fields any of the photos shows",
+            system,
+            StringComparison.Ordinal
+        );
+        Assert.Contains("several bottles", system, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private Task<Result<LabelReading>> ReadJpeg(
+        Uri? baseUrl = null,
+        string? apiKey = ApiKey,
+        TimeSpan? timeout = null,
+        List<string>? logs = null
+    ) => ReadPhotos([Jpeg], baseUrl, apiKey, timeout, logs);
+
+    private async Task<Result<LabelReading>> ReadPhotos(
+        byte[][] uploads,
         Uri? baseUrl = null,
         string? apiKey = ApiKey,
         TimeSpan? timeout = null,
@@ -193,10 +260,18 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
             .AddLogging(logging => logging.AddProvider(new Collecting(logs ?? [])))
             .AddInfrastructure(configuration)
             .BuildServiceProvider();
-        var photo = Photo
-            .Of(Jpeg)
-            .Match(valid => valid, refused => throw new InvalidOperationException(refused.Code));
-        return await services.GetRequiredService<ILabelReader>().Read(photo, Cancellation);
+        Photo[] photos =
+        [
+            .. uploads.Select(upload =>
+                Photo
+                    .Of(upload)
+                    .Match(
+                        valid => valid,
+                        refused => throw new InvalidOperationException(refused.Code)
+                    )
+            ),
+        ];
+        return await services.GetRequiredService<ILabelReader>().Read(photos, Cancellation);
     }
 
     private static LabelReading Read(Result<LabelReading> reading) =>

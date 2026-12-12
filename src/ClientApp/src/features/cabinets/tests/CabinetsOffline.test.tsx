@@ -6,12 +6,12 @@ import { server } from "../../../testing/server";
 import { CabinetSettingsPage } from "../CabinetSettingsPage";
 import { CabinetShell } from "../CabinetShell";
 import { NewCabinetPage } from "../NewCabinetPage";
-import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
+import { aCabinet, aMember, cabinetHandlers } from "../cabinetHandlers";
 
 const home = aCabinet({ id: "c1", name: "Zuhause" });
 
 test("offline, a Cabinet can be neither renamed nor deleted", async () => {
-  server.use(cabinetHandlers.detail(home));
+  server.use(cabinetHandlers.detail(home), cabinetHandlers.members("c1"));
   renderWithProviders(<CabinetSettingsPage cabinetId="c1" bottleCount={2} />, { path: "/cabinets/c1/settings" });
   await screen.findByRole("button", { name: "Speichern" });
 
@@ -19,6 +19,23 @@ test("offline, a Cabinet can be neither renamed nor deleted", async () => {
 
   expect(offlineStateOf(screen.getByRole("button", { name: "Speichern" }))).toEqual(needingConnection);
   expect(offlineStateOf(screen.getByRole("button", { name: "Endgültig löschen" }))).toEqual(needingConnection);
+});
+
+test("offline, no Member can leave or be removed", async () => {
+  server.use(
+    cabinetHandlers.detail(home),
+    cabinetHandlers.members("c1", [
+      aMember({ ownerId: "o1" }),
+      aMember({ ownerId: "o2", username: "anna", isYou: false }),
+    ]),
+  );
+  renderWithProviders(<CabinetSettingsPage cabinetId="c1" bottleCount={2} />, { path: "/cabinets/c1/settings" });
+  await screen.findByRole("button", { name: "Barschrank verlassen" });
+
+  goOffline();
+
+  expect(offlineStateOf(screen.getByRole("button", { name: "Barschrank verlassen" }))).toEqual(needingConnection);
+  expect(offlineStateOf(screen.getByRole("button", { name: "anna entfernen" }))).toEqual(needingConnection);
 });
 
 test("offline, no new Cabinet can be created", async () => {

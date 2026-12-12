@@ -8,7 +8,7 @@ public interface IMenuReader
 {
     Task<Menu?> Of(CabinetId cabinet, CancellationToken cancellationToken);
 
-    Task<bool> IsOwnedBy(CabinetId cabinet, OwnerId owner, CancellationToken cancellationToken);
+    Task<bool> HasMember(CabinetId cabinet, OwnerId owner, CancellationToken cancellationToken);
 
     Task<CabinetId?> CabinetOf(BottleId bottle, CancellationToken cancellationToken);
 }

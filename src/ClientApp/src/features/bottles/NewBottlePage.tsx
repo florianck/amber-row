@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { SuggestedFields } from "../../apiClient/generated/data-contracts";
 import type { SuggestionsFor } from "./lib/suggestion";
 import { useNewBottleForm } from "./lib/useNewBottleForm";
-import { useNewBottlePhoto } from "./newBottlePhoto";
+import { useNewBottlePhotoUploading } from "./newBottlePhotos";
 
 interface NewBottlePageProps {
   cabinetId: string;
@@ -15,7 +15,7 @@ interface NewBottlePageProps {
 
 export function NewBottlePage({ cabinetId, autofill, announceSaved }: NewBottlePageProps) {
   const { form, add } = useNewBottleForm(cabinetId, autofill.suggestionsFor, announceSaved);
-  const photoUploading = useNewBottlePhoto().status === "uploading";
+  const photoUploading = useNewBottlePhotoUploading();
   return (
     <div className="flex min-h-dvh flex-col">
       <NewBottleHeader cabinetId={cabinetId} />

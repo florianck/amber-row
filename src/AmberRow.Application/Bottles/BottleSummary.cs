@@ -13,7 +13,7 @@ public sealed record BottleSummary(
     bool OffMenu,
     bool Finished,
     bool OnMenu,
-    PhotoKey? Photo
+    PhotoKey? MainPhoto
 )
 {
     public static BottleSummary Of(Bottle bottle) =>
@@ -27,6 +27,6 @@ public sealed record BottleSummary(
             bottle.IsOffMenu,
             bottle.IsFinished,
             bottle.IsOnMenu,
-            bottle.Photo
+            bottle.MainPhoto
         );
 }

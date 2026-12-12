@@ -7,7 +7,7 @@ import { AuthForm, AuthScreen, DisplayHeading, SwitchLink } from "./lib/AuthScre
 import { SignInFields, signInDefaults } from "./lib/CredentialFields";
 import { problemMessage } from "./lib/messages";
 
-export function SignInPage() {
+export function SignInPage({ invitation }: { invitation?: string | undefined }) {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const signIn = useMutation(authMutations.signIn(useQueryClient()));
@@ -19,7 +19,7 @@ export function SignInPage() {
         { username: value.username.trim(), password: value.password },
         {
           onSuccess: () => {
-            void navigate({ to: "/" });
+            void (invitation === undefined ? navigate({ to: "/" }) : navigate({ to: "/join", search: { invitation } }));
           },
         },
       );
@@ -41,7 +41,7 @@ export function SignInPage() {
       <SwitchLink question={t("signIn.forgotPassword")} to="/password-reset">
         {t("signIn.resetPassword")}
       </SwitchLink>
-      <SwitchLink question={t("signIn.noAccount")} to="/sign-up">
+      <SwitchLink question={t("signIn.noAccount")} to="/sign-up" invitation={invitation}>
         {t("signIn.signUp")}
       </SwitchLink>
     </AuthScreen>

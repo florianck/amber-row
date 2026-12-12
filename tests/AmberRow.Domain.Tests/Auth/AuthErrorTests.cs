@@ -27,6 +27,12 @@ public sealed class AuthErrorTests
             },
             { AuthErrors.InvitationNotFound, "auth.invitation-not-found", ErrorKind.NotFound },
             { AuthErrors.InvitationNotOpen, "auth.invitation-not-open", ErrorKind.Conflict },
+            {
+                AuthErrors.InvitationWithoutCabinet,
+                "auth.invitation-without-cabinet",
+                ErrorKind.Invalid
+            },
+            { AuthErrors.CabinetNotFound, "auth.cabinet-not-found", ErrorKind.NotFound },
             { AuthErrors.DeletionNotConfirmed, "auth.deletion-not-confirmed", ErrorKind.Invalid },
         };
 

@@ -1,6 +1,5 @@
 namespace AmberRow.Domain.Bottles;
 
-using AmberRow.Domain.Auth;
 using AmberRow.Domain.Cabinets;
 
 public sealed class Bottle
@@ -13,12 +12,12 @@ public sealed class Bottle
     public const int MaximumAgeInYears = 100;
     public const decimal MaximumAlcoholByVolume = 100;
     public const int MaximumVolumeInMillilitres = 10_000;
-
+    public const int MaximumStock = 99;
     private readonly List<BottleTexts> texts = [];
+    private readonly List<FurtherPhoto> furtherPhotos = [];
 
     private Bottle(
         BottleId id,
-        OwnerId owner,
         CabinetId cabinet,
         string name,
         SpiritCategory spiritCategory,
@@ -26,7 +25,6 @@ public sealed class Bottle
     )
     {
         Id = id;
-        Owner = owner;
         Cabinet = cabinet;
         Name = name;
         SpiritCategory = spiritCategory;
@@ -34,8 +32,6 @@ public sealed class Bottle
     }
 
     public BottleId Id { get; private set; }
-
-    public OwnerId Owner { get; private set; }
 
     public CabinetId Cabinet { get; private set; }
 
@@ -59,7 +55,20 @@ public sealed class Bottle
 
     public string? PrivateNote { get; private set; }
 
-    public PhotoKey? Photo { get; private set; }
+    public PhotoKey? MainPhoto { get; private set; }
+
+    public IReadOnlyList<FurtherPhoto> FurtherPhotos => furtherPhotos;
+
+    public IReadOnlyList<PhotoKey> Photos =>
+        MainPhoto is null
+            ? []
+            :
+            [
+                MainPhoto,
+                .. furtherPhotos.OrderBy(photo => photo.Position).Select(photo => photo.Key),
+            ];
+
+    public int Stock { get; private set; } = 1;
 
     public bool IsOffMenu { get; private set; }
 
@@ -72,16 +81,15 @@ public sealed class Bottle
     public IReadOnlyList<BottleTexts> Texts => texts;
 
     public static Result<Bottle> Add(
-        OwnerId owner,
         CabinetId cabinet,
-        OwnerId? ownerOfCabinet,
+        bool addedByAMember,
         BottleDraft draft,
-        bool photoIsStored
+        IReadOnlyCollection<PhotoKey> storedPhotos
     )
     {
-        if (CabinetBelongsTo(owner, ownerOfCabinet).IsFailure(out var notTheOwners))
+        if (OpenedByAMember(addedByAMember).IsFailure(out var notAMember))
         {
-            return notTheOwners;
+            return notAMember;
         }
 
         if (Validated(draft).IsFailure(out var invalid, out var valid))
@@ -89,24 +97,22 @@ public sealed class Bottle
             return invalid;
         }
 
-        if (draft.Photo is not null && !photoIsStored)
-        {
-            return PhotoErrors.NotFound;
-        }
-
         var bottle = new Bottle(
             BottleId.NewRandom(),
-            owner,
             cabinet,
             valid.Name,
             valid.SpiritCategory,
             LanguageTag.SourceLanguage
         )
         {
-            Photo = draft.Photo,
             IsOffMenu = false,
             IsFinished = false,
         };
+        if (bottle.AddPhotos(draft, storedPhotos).IsFailure(out var refusedPhoto))
+        {
+            return refusedPhoto;
+        }
+
         bottle.Take(valid);
         if (!bottle.texts.Exists(entry => entry.Language == LanguageTag.SourceLanguage))
         {
@@ -116,7 +122,7 @@ public sealed class Bottle
         return bottle;
     }
 
-    public Result Change(BottleChanges changes, OwnerId? ownerOfCabinet)
+    public Result Change(BottleChanges changes, bool movedByAMemberOfTheTarget)
     {
         CheckedDraft? correction = null;
         if (changes.Draft is { } draft)
@@ -129,9 +135,26 @@ public sealed class Bottle
             correction = valid;
         }
 
+        var stock = correction is null ? Stock : correction.Stock;
+        if (changes.OpenNext)
+        {
+            if (stock == 1)
+            {
+                return BottlesErrors.NoNextBottle;
+            }
+
+            stock--;
+        }
+
+        var finished = changes.Finished ?? IsFinished;
+        if (finished && stock > 1)
+        {
+            return BottlesErrors.NextBottleLeft;
+        }
+
         if (
             changes.Cabinet is { } cabinet
-            && MoveTo(cabinet, ownerOfCabinet).IsFailure(out var refusedMove)
+            && MoveTo(cabinet, movedByAMemberOfTheTarget).IsFailure(out var refusedMove)
         )
         {
             return refusedMove;
@@ -144,32 +167,36 @@ public sealed class Bottle
             Take(correction);
         }
 
+        Stock = stock;
         IsOffMenu = changes.OffMenu ?? IsOffMenu;
-        IsFinished = changes.Finished ?? IsFinished;
+        IsFinished = finished;
         return Result.Success;
     }
 
-    public static Result CabinetBelongsTo(OwnerId? owner, OwnerId? ownerOfCabinet) =>
-        owner is not null && ownerOfCabinet == owner
-            ? Result.Success
-            : BottlesErrors.CabinetNotFound;
+    public static Result OpenedByAMember(bool isMember) =>
+        isMember ? Result.Success : BottlesErrors.CabinetNotFound;
 
-    public Result MoveTo(CabinetId cabinet, OwnerId? ownerOfCabinet)
+    public Result MoveTo(CabinetId cabinet, bool movedByAMemberOfTheTarget)
     {
-        if (CabinetBelongsTo(Owner, ownerOfCabinet).IsFailure(out var notTheOwners))
+        if (OpenedByAMember(movedByAMemberOfTheTarget).IsFailure(out var notAMember))
         {
-            return notTheOwners;
+            return notAMember;
         }
 
         Cabinet = cabinet;
         return Result.Success;
     }
 
-    public Result ReplacePhoto(PhotoKey photo, bool isStored)
+    public Result AddPhoto(PhotoKey photo, bool isStored)
     {
-        if (photo == Photo)
+        if (Photos.Contains(photo))
         {
             return PhotoErrors.KeyReused;
+        }
+
+        if (Photos.Count == Photo.MaximumPerBottle)
+        {
+            return BottlesErrors.TooManyPhotos;
         }
 
         if (!isStored)
@@ -177,7 +204,109 @@ public sealed class Bottle
             return PhotoErrors.NotFound;
         }
 
-        Photo = photo;
+        if (MainPhoto is null)
+        {
+            MainPhoto = photo;
+        }
+        else
+        {
+            furtherPhotos.Add(FurtherPhoto.After(furtherPhotos, photo));
+        }
+
+        return Result.Success;
+    }
+
+    private Result AddPhotos(BottleDraft draft, IReadOnlyCollection<PhotoKey> storedPhotos)
+    {
+        var photos = draft.Photos.ToList();
+        if (draft.MainPhoto is { } main && !photos.Remove(main))
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        if (draft.MainPhoto is not null)
+        {
+            photos.Insert(0, draft.MainPhoto);
+        }
+
+        foreach (var photo in photos)
+        {
+            if (AddPhoto(photo, storedPhotos.Contains(photo)).IsFailure(out var refused))
+            {
+                return refused;
+            }
+        }
+
+        return Result.Success;
+    }
+
+    public Result RemovePhoto(PhotoKey photo)
+    {
+        if (photo == MainPhoto)
+        {
+            var promoted = FurtherPhotos.OrderBy(further => further.Position).FirstOrDefault();
+            MainPhoto = promoted?.Key;
+            if (promoted is not null)
+            {
+                furtherPhotos.Remove(promoted);
+            }
+
+            return Result.Success;
+        }
+
+        return furtherPhotos.RemoveAll(further => further.Key == photo) == 0
+            ? PhotoErrors.NotFound
+            : Result.Success;
+    }
+
+    public Result MarkAsMainPhoto(PhotoKey photo)
+    {
+        if (photo == MainPhoto)
+        {
+            return Result.Success;
+        }
+
+        if (
+            MainPhoto is not { } demoted
+            || furtherPhotos.Find(further => further.Key == photo) is not { } starred
+        )
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        furtherPhotos.Remove(starred);
+        furtherPhotos.Add(FurtherPhoto.Before(furtherPhotos, demoted));
+        MainPhoto = photo;
+        return Result.Success;
+    }
+
+    public Result ReplacePhoto(PhotoKey photo, PhotoKey replacement, bool replacementIsStored)
+    {
+        if (!Photos.Contains(photo))
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        if (Photos.Contains(replacement))
+        {
+            return PhotoErrors.KeyReused;
+        }
+
+        if (!replacementIsStored)
+        {
+            return PhotoErrors.NotFound;
+        }
+
+        if (photo == MainPhoto)
+        {
+            MainPhoto = replacement;
+        }
+        else
+        {
+            var replaced = furtherPhotos.FindIndex(further => further.Key == photo);
+            furtherPhotos[replaced] = furtherPhotos[replaced].ReplacedBy(replacement);
+        }
+
         return Result.Success;
     }
 
@@ -194,6 +323,7 @@ public sealed class Bottle
         AlcoholByVolume = valid.Draft.AlcoholByVolume;
         VolumeInMillilitres = valid.Draft.VolumeInMillilitres;
         PrivateNote = Typed.Text(valid.Draft.PrivateNote);
+        Stock = valid.Stock;
         foreach (var entry in valid.Texts)
         {
             if (texts.Find(existing => existing.Language == entry.Language) is { } existing)
@@ -237,6 +367,8 @@ public sealed class Bottle
         public string Name => Draft.Name.Trim();
 
         public SpiritCategory SpiritCategory => Draft.SpiritCategory.GetValueOrDefault();
+
+        public int Stock => Draft.Stock ?? 1;
     }
 
     private static Error? Problem(BottleDraft draft) =>
@@ -257,6 +389,7 @@ public sealed class Bottle
                 BottlesErrors.VolumeInvalid
             ),
             TooLong(draft.PrivateNote, PrivateNoteMaximumLength, BottlesErrors.NoteTooLong),
+            OutOfRange(draft.Stock, MaximumStock, BottlesErrors.StockInvalid),
         }.FirstOrDefault(problem => problem is not null);
 
     private static Error? NameProblem(string? name) =>

@@ -54,14 +54,19 @@ export function AuthForm({ onSubmit, children }: { onSubmit: () => Promise<void>
 interface SwitchLinkProps {
   question: string;
   to: "/sign-in" | "/sign-up" | "/password-reset";
+  invitation?: string | undefined;
   children: ReactNode;
 }
 
-export function SwitchLink({ question, to, children }: SwitchLinkProps) {
+export function SwitchLink({ question, to, invitation, children }: SwitchLinkProps) {
   return (
     <p className="mt-5 text-center text-sm text-muted">
       {question}{" "}
-      <Link to={to} className="relative touch-target font-semibold text-amber-hi underline-offset-4 hover:underline">
+      <Link
+        to={to}
+        search={invitation === undefined ? {} : { invitation }}
+        className="relative touch-target font-semibold text-amber-hi underline-offset-4 hover:underline"
+      >
         {children}
       </Link>
     </p>

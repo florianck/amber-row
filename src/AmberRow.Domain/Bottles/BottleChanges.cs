@@ -10,5 +10,7 @@ public sealed record BottleChanges
 
     public bool? Finished { get; init; }
 
+    public bool OpenNext { get; init; }
+
     public CabinetId? Cabinet { get; init; }
 }

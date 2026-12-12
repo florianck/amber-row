@@ -26,5 +26,5 @@ The code is the primary source: names, types and tests carry its meaning. Everyt
   - a decision or its rationale: that is an ADR
   - a comment that no longer matches the code
   - a justification for a workaround: fix the cause
-- The repo's documentation is ADRs (`docs/adr/`) and `GLOSSARY.md`. Beyond those, a document is a **reference**: the owner's requirements, an external system, the environment, research behind a decision. A Markdown file that explains the code is a finding: delete it, the agent reads the code.
+- The repo's documentation is ADRs (`docs/adr/`) and `GLOSSARY.md`. Beyond those, a document is a **reference**: the owner's requirements, an external system, the environment, research behind a decision, the owner's notes on how work is run (`docs/wiki/`). A Markdown file that explains the code is a finding: delete it, the agent reads the code.
 - Agent-facing documents (`AGENTS.md`, `docs/agents/`, skills) follow the `writing-for-agents` skill: each line changes behaviour, and nothing restates what the code, config or a command already shows.

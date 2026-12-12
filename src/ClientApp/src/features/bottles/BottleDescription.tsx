@@ -19,8 +19,8 @@ export interface DescribedBottle
     | "ageInYears"
     | "alcoholByVolume"
     | "volumeInMillilitres"
-    | "photoUrl"
   > {
+  photoUrls: string[];
   description: string | null;
   nose: string | null;
   palate: string | null;

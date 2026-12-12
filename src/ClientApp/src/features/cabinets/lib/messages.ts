@@ -4,6 +4,7 @@ const problemMessages = {
   "cabinets.name-required": "validation.nameRequired",
   "cabinets.name-too-long": "validation.nameTooLong",
   "cabinets.not-found": "errors.notFound",
+  "cabinets.last-member": "errors.lastMember",
 } as const;
 
 export type ProblemMessage = ProblemMessageOf<typeof problemMessages>;
