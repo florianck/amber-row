@@ -57,12 +57,11 @@ export function parseMutationReport(json: string): MutationReport {
 }
 
 export function mergeMutationReports(reports: readonly MutationReport[]): MutationReport {
-  const entries = reports.flatMap((report) => Object.entries(report.files));
-  const files = Object.fromEntries(entries);
-  if (Object.keys(files).length !== entries.length) {
-    throw new Error("A file was mutated by more than one shard.");
+  const mutantsByFile = new Map<string, { mutants: readonly { status: string }[] }>();
+  for (const [name, file] of reports.flatMap((report) => Object.entries(report.files))) {
+    mutantsByFile.set(name, { mutants: [...(mutantsByFile.get(name)?.mutants ?? []), ...file.mutants] });
   }
-  return { files };
+  return { files: Object.fromEntries(mutantsByFile) };
 }
 
 export function breakThresholdFrom(strykerConfigJson: string): number {

@@ -67,10 +67,10 @@ test("merging reports combines the files of every shard", () => {
   expect(Object.keys(mergeMutationReports([aShard("a.ts"), aShard("b.ts")]).files)).toEqual(["a.ts", "b.ts"]);
 });
 
-test("merging rejects a file mutated by two shards", () => {
-  const shard = aShard("a.ts");
+test("merging reports adds up the mutants of a file that shards mutated in parts", () => {
+  const merged = mergeMutationReports([aShard("a.ts"), aShard("a.ts")]);
 
-  expect(() => mergeMutationReports([shard, shard])).toThrow("more than one shard");
+  expect(merged.files["a.ts"]?.mutants).toHaveLength(2);
 });
 
 test("the break threshold comes from the stryker config", () => {
