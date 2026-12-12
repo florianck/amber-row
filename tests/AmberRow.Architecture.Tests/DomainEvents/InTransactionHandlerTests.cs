@@ -71,13 +71,15 @@ public sealed class InTransactionHandlerTests
         var outsideTheTransaction = AmberRowArchitecture
             .Dependencies()
             .Where(dependency =>
-                handlers.Contains(dependency.Origin) && !MayBeUsedInTheTransaction(dependency)
+                handlers.Contains(dependency.Origin)
+                && dependency.Target != dependency.Origin
+                && !MayBeUsedInTheTransaction(dependency)
             );
 
         Assert.True(
             !outsideTheTransaction.Any(),
             "An in-transaction handler does database work through Domain repository ports only. Application ports such as ILabelReader or IPhotoStore leave the process, "
-                + "and IUnitOfWork belongs to the use case, which saves once after every handler ran. An external or slow reaction needs the outbox first (ADR-0008, ADR-0022):"
+                + "and IUnitOfWork belongs to the use case, which saves once after every handler ran. An external or slow reaction needs the outbox first (ADR-0008, ADR-0024):"
                 + Environment.NewLine
                 + string.Join(Environment.NewLine, outsideTheTransaction)
         );

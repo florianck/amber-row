@@ -7,7 +7,7 @@ using AmberRow.Domain.Cabinets;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-internal sealed class Invitations(AmberRowDbContext db) : IInvitations
+internal sealed class Invitations(AmberRowDbContext db) : IInvitations, IInvitationRepository
 {
     public async Task<Result<T>> ChangeSentBy<T>(
         OwnerId sender,

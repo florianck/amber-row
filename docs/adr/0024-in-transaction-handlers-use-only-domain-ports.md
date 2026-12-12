@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 amends: the handler consequence of ADR-0008
 ---
 

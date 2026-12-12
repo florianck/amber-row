@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Rule variants are tested on the aggregate; the feature class is tested on the real database once per rule
