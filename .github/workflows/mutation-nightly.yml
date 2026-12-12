@@ -51,8 +51,12 @@ jobs:
             mutate: "src/features/auth/*.ts,src/features/auth/*.tsx,src/features/autofill/**/*.ts,src/features/autofill/**/*.tsx"
           - shard: menus
             mutate: "src/features/menus/**/*.ts,src/features/menus/**/*.tsx"
-          - shard: state-offline-cache
-            mutate: "src/state/offlineCache.ts,src/state/offlineCache.tsx"
+          - shard: state-offline-cache-1
+            mutate: "src/state/offlineCache.ts:1-46"
+          - shard: state-offline-cache-2
+            mutate: "src/state/offlineCache.ts:47-92"
+          - shard: state-offline-cache-3
+            mutate: "src/state/offlineCache.ts:93-139"
           - shard: state-rest
             mutate: "src/state/cachedFirst.ts,src/state/cachedFirst.tsx,src/state/createReducerStore.ts,src/state/createReducerStore.tsx,src/state/lastOpenedCabinet.ts,src/state/lastOpenedCabinet.tsx"
           - shard: small-features
