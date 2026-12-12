@@ -32,11 +32,5 @@ public interface IInvitations
         CancellationToken cancellationToken
     );
 
-    Task<IReadOnlyList<Invitation>> Into(
-        CabinetId cabinet,
-        OwnerId? sentBy,
-        CancellationToken cancellationToken
-    );
-
     Task<bool> HasMember(CabinetId cabinet, OwnerId owner, CancellationToken cancellationToken);
 }
