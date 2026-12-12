@@ -24,17 +24,23 @@ jobs:
       matrix:
         include:
           - shard: bottles-lib-1
-            mutate: "src/features/bottles/lib/[A-B]*.ts,src/features/bottles/lib/[A-B]*.tsx"
+            mutate: "src/features/bottles/lib/[B]*.ts,src/features/bottles/lib/[B]*.tsx"
           - shard: bottles-lib-2
             mutate: "src/features/bottles/lib/[P-Z]*.ts,src/features/bottles/lib/[P-Z]*.tsx"
           - shard: bottles-lib-3
-            mutate: "src/features/bottles/lib/[C-O]*.ts,src/features/bottles/lib/[C-O]*.tsx"
+            mutate: "src/features/bottles/lib/[A]*.ts,src/features/bottles/lib/[A]*.tsx,src/features/bottles/lib/[C-E]*.ts,src/features/bottles/lib/[C-E]*.tsx"
           - shard: bottles-lib-4
-            mutate: "src/features/bottles/lib/[a-z]*.ts,src/features/bottles/lib/[a-z]*.tsx"
+            mutate: "src/features/bottles/lib/[F-O]*.ts,src/features/bottles/lib/[F-O]*.tsx"
+          - shard: bottles-lib-5
+            mutate: "src/features/bottles/lib/[a-m]*.ts,src/features/bottles/lib/[a-m]*.tsx"
+          - shard: bottles-lib-6
+            mutate: "src/features/bottles/lib/[n-z]*.ts,src/features/bottles/lib/[n-z]*.tsx"
           - shard: bottles-pages-1
             mutate: "src/features/bottles/[A-Z]*.ts,src/features/bottles/[A-Z]*.tsx"
           - shard: bottles-pages-2
-            mutate: "src/features/bottles/[a-z]*.ts,src/features/bottles/[a-z]*.tsx"
+            mutate: "src/features/bottles/[a-m]*.ts,src/features/bottles/[a-m]*.tsx"
+          - shard: bottles-pages-3
+            mutate: "src/features/bottles/[n-z]*.ts,src/features/bottles/[n-z]*.tsx"
           - shard: cabinets
             mutate: "src/features/cabinets/**/*.ts,src/features/cabinets/**/*.tsx"
           - shard: auth-lib
@@ -43,8 +49,10 @@ jobs:
             mutate: "src/features/auth/*.ts,src/features/auth/*.tsx,src/features/autofill/**/*.ts,src/features/autofill/**/*.tsx"
           - shard: menus
             mutate: "src/features/menus/**/*.ts,src/features/menus/**/*.tsx"
-          - shard: rest
-            mutate: "src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx,src/state/**/*.ts,src/state/**/*.tsx"
+          - shard: state
+            mutate: "src/state/**/*.ts,src/state/**/*.tsx"
+          - shard: small-features
+            mutate: "src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx"
     defaults:
       run:
         working-directory: src/ClientApp
