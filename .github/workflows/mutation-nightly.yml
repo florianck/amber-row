@@ -23,12 +23,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - shard: bottles-lib
-            mutate: "src/features/bottles/lib/**/*.ts,src/features/bottles/lib/**/*.tsx"
-          - shard: bottles-cabinets-autofill
-            mutate: "src/features/bottles/*.ts,src/features/bottles/*.tsx,src/features/cabinets/**/*.ts,src/features/cabinets/**/*.tsx,src/features/autofill/**/*.ts,src/features/autofill/**/*.tsx"
-          - shard: auth-menus-rest
-            mutate: "src/features/auth/**/*.ts,src/features/auth/**/*.tsx,src/features/menus/**/*.ts,src/features/menus/**/*.tsx,src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx,src/state/**/*.ts,src/state/**/*.tsx"
+          - shard: bottles-lib-a
+            mutate: "src/features/bottles/lib/[A-B]*.ts,src/features/bottles/lib/[A-B]*.tsx,src/features/bottles/lib/[P-Z]*.ts,src/features/bottles/lib/[P-Z]*.tsx"
+          - shard: bottles-lib-b
+            mutate: "src/features/bottles/lib/[C-O]*.ts,src/features/bottles/lib/[C-O]*.tsx,src/features/bottles/lib/[a-z]*.ts,src/features/bottles/lib/[a-z]*.tsx"
+          - shard: bottles-pages
+            mutate: "src/features/bottles/*.ts,src/features/bottles/*.tsx"
+          - shard: cabinets-autofill
+            mutate: "src/features/cabinets/**/*.ts,src/features/cabinets/**/*.tsx,src/features/autofill/**/*.ts,src/features/autofill/**/*.tsx"
+          - shard: auth
+            mutate: "src/features/auth/**/*.ts,src/features/auth/**/*.tsx"
+          - shard: menus-and-rest
+            mutate: "src/features/menus/**/*.ts,src/features/menus/**/*.tsx,src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx,src/state/**/*.ts,src/state/**/*.tsx"
     defaults:
       run:
         working-directory: src/ClientApp
