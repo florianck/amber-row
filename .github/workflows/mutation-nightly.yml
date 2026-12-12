@@ -16,7 +16,77 @@ permissions:
 
 jobs:
   frontend:
+    name: Frontend mutation score (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: bottles-lib-1
+            mutate: "src/features/bottles/lib/[B]*.ts,src/features/bottles/lib/[B]*.tsx"
+          - shard: bottles-lib-2
+            mutate: "src/features/bottles/lib/[P]*.ts,src/features/bottles/lib/[P]*.tsx"
+          - shard: bottles-lib-7
+            mutate: "src/features/bottles/lib/[S-Z]*.ts,src/features/bottles/lib/[S-Z]*.tsx"
+          - shard: bottles-lib-3
+            mutate: "src/features/bottles/lib/[A]*.ts,src/features/bottles/lib/[A]*.tsx,src/features/bottles/lib/[C-E]*.ts,src/features/bottles/lib/[C-E]*.tsx"
+          - shard: bottles-lib-4
+            mutate: "src/features/bottles/lib/[F-O]*.ts,src/features/bottles/lib/[F-O]*.tsx"
+          - shard: bottles-lib-5
+            mutate: "src/features/bottles/lib/[a-m]*.ts,src/features/bottles/lib/[a-m]*.tsx"
+          - shard: bottles-lib-6
+            mutate: "src/features/bottles/lib/[n-z]*.ts,src/features/bottles/lib/[n-z]*.tsx"
+          - shard: bottles-pages-1
+            mutate: "src/features/bottles/[A-Z]*.ts,src/features/bottles/[A-Z]*.tsx"
+          - shard: bottles-pages-2
+            mutate: "src/features/bottles/[a-m]*.ts,src/features/bottles/[a-m]*.tsx"
+          - shard: bottles-pages-3
+            mutate: "src/features/bottles/[n-z]*.ts,src/features/bottles/[n-z]*.tsx"
+          - shard: cabinets
+            mutate: "src/features/cabinets/**/*.ts,src/features/cabinets/**/*.tsx"
+          - shard: auth-lib
+            mutate: "src/features/auth/lib/**/*.ts,src/features/auth/lib/**/*.tsx"
+          - shard: auth-pages-autofill
+            mutate: "src/features/auth/*.ts,src/features/auth/*.tsx,src/features/autofill/**/*.ts,src/features/autofill/**/*.tsx"
+          - shard: menus
+            mutate: "src/features/menus/**/*.ts,src/features/menus/**/*.tsx"
+          - shard: state-offline-cache-1
+            mutate: "src/state/offlineCache.ts:1-46"
+          - shard: state-offline-cache-2
+            mutate: "src/state/offlineCache.ts:47-92"
+          - shard: state-offline-cache-3
+            mutate: "src/state/offlineCache.ts:93-139"
+          - shard: state-rest
+            mutate: "src/state/cachedFirst.ts,src/state/cachedFirst.tsx,src/state/createReducerStore.ts,src/state/createReducerStore.tsx,src/state/lastOpenedCabinet.ts,src/state/lastOpenedCabinet.tsx"
+          - shard: small-features
+            mutate: "src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx"
+    defaults:
+      run:
+        working-directory: src/ClientApp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+          cache: npm
+          cache-dependency-path: src/ClientApp/package-lock.json
+      - run: npm ci
+      - name: Mutate the ${{ matrix.shard }} feature logic
+        continue-on-error: true
+        env:
+          MUTATE: ${{ matrix.mutate }},!**/tests/**,!**/*Handlers.ts
+        run: npx stryker run --mutate "$MUTATE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stryker-report-${{ matrix.shard }}
+          path: src/ClientApp/reports/mutation
+          if-no-files-found: error
+
+  frontend-result:
     name: Frontend mutation score
+    needs: frontend
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -30,20 +100,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: src/ClientApp/.nvmrc
-          cache: npm
-          cache-dependency-path: src/ClientApp/package-lock.json
-      - run: npm ci
-      - name: Download the previous night's score
+      - name: Fail unless every shard produced its report
+        env:
+          RESULT: ${{ needs.frontend.result }}
+        run: test "$RESULT" = success
+      - name: Download the shard reports and the previous night's score
         run: |
-          mkdir -p reports
+          mkdir -p reports/shards reports/mutation
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'stryker-report-*' --dir reports/shards
           previous_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow mutation-nightly.yml --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [ -n "$previous_run" ]; then
             gh run download "$previous_run" --repo "$GITHUB_REPOSITORY" --name nightly-mutation-score --dir reports || true
           fi
-      - name: Mutate all feature logic
-        id: stryker
-        continue-on-error: true
-        run: npm run mutate:all
+      - name: Merge the shard reports
+        id: merge
+        run: node scripts/mergeMutationReports.ts reports/mutation/mutation.json reports/shards/*/mutation.json
       - name: Compare with the previous night
         id: score
         run: node scripts/compareNightlyMutationScore.ts reports/mutation/mutation.json "$SCORE_FILE"
@@ -55,7 +126,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Frontend mutation score dropped"
-          body="The nightly StrykerJS run scored ${CURRENT} %, down from ${PREVIOUS} % the night before. The surviving mutants are in the \`stryker-report\` artifact of ${RUN_URL}. Add or sharpen the tests that should kill them."
+          body="The nightly StrykerJS run scored ${CURRENT} % over all shards, down from ${PREVIOUS} % the night before. The surviving mutants are in the \`stryker-report-*\` artifacts of ${RUN_URL}. Add or sharpen the tests that should kill them."
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
@@ -67,13 +138,8 @@ jobs:
           name: nightly-mutation-score
           path: src/ClientApp/reports/nightly-mutation-score.txt
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: stryker-report
-          path: src/ClientApp/reports/mutation
       - name: Fail when the score is below the break threshold
-        if: steps.stryker.outcome == 'failure'
+        if: steps.merge.outputs.below_break == 'true'
         run: exit 1
 
   backend:

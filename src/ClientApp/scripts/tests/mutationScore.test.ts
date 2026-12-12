@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { compareMutationScore, mutationScore, parseMutationReport } from "../mutationScore.ts";
+import {
+  breakThresholdFrom,
+  compareMutationScore,
+  mergeMutationReports,
+  mutationScore,
+  parseMutationReport,
+} from "../mutationScore.ts";
 
 function aReport(...statuses: readonly string[]) {
   return {
@@ -51,4 +57,23 @@ test("a report is read from Stryker's JSON output", () => {
 
 test("JSON that is no mutation report is refused", () => {
   expect(() => parseMutationReport('{"files":{"src/a.ts":{"mutants":[{"id":"1"}]}}}')).toThrow(/mutation report/u);
+});
+
+function aShard(file: string) {
+  return { files: { [file]: { mutants: [{ status: "Killed" }] } } };
+}
+
+test("merging reports combines the files of every shard", () => {
+  expect(Object.keys(mergeMutationReports([aShard("a.ts"), aShard("b.ts")]).files)).toEqual(["a.ts", "b.ts"]);
+});
+
+test("merging reports adds up the mutants of a file that shards mutated in parts", () => {
+  const merged = mergeMutationReports([aShard("a.ts"), aShard("a.ts")]);
+
+  expect(merged.files["a.ts"]?.mutants).toHaveLength(2);
+});
+
+test("the break threshold comes from the stryker config", () => {
+  expect(breakThresholdFrom('{"thresholds":{"high":90,"low":80,"break":80}}')).toBe(80);
+  expect(() => breakThresholdFrom("{}")).toThrow("thresholds.break");
 });

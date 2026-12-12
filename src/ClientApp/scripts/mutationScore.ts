@@ -55,3 +55,21 @@ export function parseMutationReport(json: string): MutationReport {
   }
   return report;
 }
+
+export function mergeMutationReports(reports: readonly MutationReport[]): MutationReport {
+  const mutantsByFile = new Map<string, { mutants: readonly { status: string }[] }>();
+  for (const [name, file] of reports.flatMap((report) => Object.entries(report.files))) {
+    mutantsByFile.set(name, { mutants: [...(mutantsByFile.get(name)?.mutants ?? []), ...file.mutants] });
+  }
+  return { files: Object.fromEntries(mutantsByFile) };
+}
+
+export function breakThresholdFrom(strykerConfigJson: string): number {
+  const config: unknown = JSON.parse(strykerConfigJson);
+  const thresholds: unknown = isRecord(config) ? config["thresholds"] : undefined;
+  const threshold = isRecord(thresholds) ? thresholds["break"] : undefined;
+  if (typeof threshold !== "number") {
+    throw new TypeError("stryker.config.json needs thresholds.break as a number.");
+  }
+  return threshold;
+}
