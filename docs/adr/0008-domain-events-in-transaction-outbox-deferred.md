@@ -1,5 +1,5 @@
 ---
-status: accepted, bulk-delete consequence amended by ADR-0022
+status: accepted, bulk-delete consequence amended by ADR-0022, handler consequence amended by ADR-0024, mandatory reactions amended by ADR-0025
 supersedes: ADR-0001
 ---
 

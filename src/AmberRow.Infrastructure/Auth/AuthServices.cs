@@ -30,6 +30,7 @@ internal static class AuthServices
             .PersistKeysToDbContext<AmberRowDbContext>();
         services.AddScoped<IOwnerAccounts, OwnerAccounts>();
         services.AddScoped<IInvitations, Invitations>();
+        services.AddScoped<IInvitationRepository, Invitations>();
         return services;
     }
 }

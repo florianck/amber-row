@@ -1,9 +1,10 @@
 namespace AmberRow.Application.Auth;
 
+using AmberRow.Domain.Auth;
 using AmberRow.Domain.Cabinets.Events;
 
 internal sealed class WithdrawTheCabinetInvitationsOfAnEndedMembership(
-    IInvitations invitations,
+    IInvitationRepository invitations,
     TimeProvider clock
 ) : IInTransactionHandler<MembershipEnded>
 {
