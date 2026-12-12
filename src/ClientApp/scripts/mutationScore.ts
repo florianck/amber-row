@@ -55,3 +55,22 @@ export function parseMutationReport(json: string): MutationReport {
   }
   return report;
 }
+
+export function mergeMutationReports(reports: readonly MutationReport[]): MutationReport {
+  const entries = reports.flatMap((report) => Object.entries(report.files));
+  const files = Object.fromEntries(entries);
+  if (Object.keys(files).length !== entries.length) {
+    throw new Error("A file was mutated by more than one shard.");
+  }
+  return { files };
+}
+
+export function breakThresholdFrom(strykerConfigJson: string): number {
+  const config: unknown = JSON.parse(strykerConfigJson);
+  const thresholds: unknown = isRecord(config) ? config["thresholds"] : undefined;
+  const threshold = isRecord(thresholds) ? thresholds["break"] : undefined;
+  if (typeof threshold !== "number") {
+    throw new TypeError("stryker.config.json needs thresholds.break as a number.");
+  }
+  return threshold;
+}
