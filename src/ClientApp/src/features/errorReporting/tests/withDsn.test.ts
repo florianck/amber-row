@@ -1,9 +1,15 @@
 import { HttpResponse, http } from "msw";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
+import { statusApi } from "../../../apiClient/apiClient";
 import { server } from "../../../testing/server";
 import { throwUnhandledError } from "../../../testing/unhandledError";
 import { reportCaughtError, startErrorReporting } from "../errorReporting";
 import { aDsn, errorReportingHandlers, errorReportingSettings } from "../errorReportingHandlers";
+
+beforeAll(async () => {
+  server.use(http.get("*/api/status", () => HttpResponse.json({})));
+  await statusApi.getStatus();
+});
 
 const invitationToken = "invitation-token-c2VjcmV0LXRva2Vu";
 const password = "Correct-Horse-Battery-Staple-7";

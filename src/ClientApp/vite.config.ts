@@ -5,6 +5,7 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import { errorReportingTag } from "./scripts/errorReportingTag";
 
 const apiDuringDevelopment = process.env.API_URL ?? "http://localhost:8080";
 const buildVersion = process.env.BUILD_VERSION ?? "local";
@@ -16,6 +17,7 @@ function stampBuildVersion(): Plugin {
     name: "amber-row:build-version",
     transformIndexHtml: () => [
       { tag: "meta", attrs: { name: "build-version", content: buildVersion }, injectTo: "head" },
+      ...errorReportingTag(process.env, buildVersion),
     ],
   };
 }

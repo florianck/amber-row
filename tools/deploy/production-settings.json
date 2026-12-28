@@ -4,15 +4,17 @@
       "name": "VERCEL_TOKEN",
       "location": "github-environment-secret",
       "workflows": [
-        "deploy"
+        "deploy",
+        "usage"
       ],
-      "purpose": "Vercel access token the deploy job uses to deploy and promote."
+      "purpose": "Vercel access token the deploy job uses to deploy and promote, and the daily usage check to read the usage."
     },
     {
       "name": "VERCEL_ORG_ID",
       "location": "github-environment-variable",
       "workflows": [
-        "deploy"
+        "deploy",
+        "usage"
       ],
       "purpose": "Id of the Vercel account or team that owns the project (orgId in .vercel/project.json after vercel link)."
     },
@@ -20,7 +22,8 @@
       "name": "VERCEL_PROJECT_ID",
       "location": "github-environment-variable",
       "workflows": [
-        "deploy"
+        "deploy",
+        "usage"
       ],
       "purpose": "Id of the Vercel project (projectId in .vercel/project.json after vercel link)."
     },
@@ -157,7 +160,7 @@
       "name": "Sentry__PwaDsn",
       "location": "vercel-production",
       "optional": true,
-      "purpose": "DSN of the PWA's own Sentry project in the same EU organization. The app hands it to the PWA, which turns on the PWA's error reporting; without it the PWA reports nothing."
+      "purpose": "DSN of the PWA's own Sentry project in the same EU organization. Vercel's build writes it into the page, so a change needs a deploy; elsewhere the app hands it to the PWA. It turns on the PWA's error reporting; without it the PWA reports nothing."
     },
     {
       "name": "Sentry__Environment",

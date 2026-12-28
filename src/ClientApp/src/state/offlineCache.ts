@@ -15,12 +15,19 @@ function isReadableOffline(query: Query): boolean {
   return readableOffline.some((rootKey) => rootKey === query.queryKey[0]);
 }
 
-function followTheBrowsersConnection(): void {
+function followTheBrowsersConnection(beforeOnline: () => Promise<void>): void {
   onlineManager.setEventListener((setOnline) => {
+    let connected = navigator.onLine;
     const online = () => {
-      setOnline(true);
+      connected = true;
+      void onceAsked();
+    };
+    const onceAsked = async () => {
+      await beforeOnline();
+      setOnline(connected);
     };
     const offline = () => {
+      connected = false;
       setOnline(false);
     };
     setOnline(navigator.onLine);
@@ -110,8 +117,11 @@ const persistOptions = {
 
 export const offlineCache = {
   persistOptions,
-  keepReadableOffline: (queryClient: QueryClient): void => {
-    followTheBrowsersConnection();
+  keepReadableOffline: (
+    queryClient: QueryClient,
+    beforeOnline: () => Promise<void> = () => Promise.resolve(),
+  ): void => {
+    followTheBrowsersConnection(beforeOnline);
     const defaults = queryClient.getDefaultOptions();
     queryClient.setDefaultOptions({
       ...defaults,

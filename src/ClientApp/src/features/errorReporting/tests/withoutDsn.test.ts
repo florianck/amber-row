@@ -1,10 +1,16 @@
 import { getClient } from "@sentry/browser";
 import { HttpResponse, http } from "msw";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
+import { statusApi } from "../../../apiClient/apiClient";
 import { server } from "../../../testing/server";
 import { throwUnhandledError } from "../../../testing/unhandledError";
 import { startErrorReporting } from "../errorReporting";
 import { errorReportingHandlers, errorReportingSettings } from "../errorReportingHandlers";
+
+beforeAll(async () => {
+  server.use(http.get("*/api/status", () => HttpResponse.json({})));
+  await statusApi.getStatus();
+});
 
 test("without a DSN nothing is started and nothing is sent", async () => {
   const requested: string[] = [];

@@ -10,14 +10,9 @@ import { loadCabinets } from "../features/cabinets/openCabinet";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
-    if (onlineManager.isOnline()) {
-      const [owner] = await Promise.all([
-        cachedFirst(context.queryClient, authQueries.me()),
-        context.queryClient.query({ ...statusQueries.current(), staleTime: "static" }),
-      ]);
-      if (owner === null) {
-        return;
-      }
+    if (onlineManager.isOnline() && (await cachedFirst(context.queryClient, authQueries.me())) === null) {
+      await context.queryClient.query({ ...statusQueries.current(), staleTime: "static" });
+      return;
     }
     const cabinet = cabinetToOpen(await loadCabinets(context.queryClient));
     if (cabinet === undefined) {

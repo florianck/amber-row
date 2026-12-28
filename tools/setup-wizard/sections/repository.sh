@@ -2,7 +2,7 @@
 # Owner ticket #61: repository settings.
 
 register_section repository "Repository settings" 6 gh jq git node npm
-SCHEDULED_WORKFLOWS=(.github/workflows/backup.yml .github/workflows/photo-sweep.yml)
+SCHEDULED_WORKFLOWS=(.github/workflows/backup.yml .github/workflows/photo-sweep.yml .github/workflows/usage.yml)
 
 _repository_settings() { gh api "repos/$REPOSITORY"; }
 
@@ -47,7 +47,7 @@ section_repository() {
   confirm "Protect main like this?" && protect_main "${checks[@]}"
 
   stage "E-mails for failed scheduled workflows"
-  say "GitHub e-mails a failed scheduled run (nightly backup, daily photo sweep) only to the user who last changed"
+  say "GitHub e-mails a failed scheduled run (nightly backup, daily photo sweep, daily usage check) only to the user who last changed"
   say "its cron line, and only if that user's notification settings send failed workflow runs by e-mail."
   open_url "https://github.com/settings/notifications"
   step "System → Actions: tick Email and 'Only notify for failed workflows'."

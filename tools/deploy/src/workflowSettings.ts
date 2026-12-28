@@ -7,7 +7,7 @@ export type SettingLocation =
   | "vercel-production"
   | "vercel-preview";
 
-export const workflows = ["deploy", "backup", "photo-sweep", "preview"] as const;
+export const workflows = ["deploy", "backup", "photo-sweep", "usage", "preview"] as const;
 
 export type Workflow = (typeof workflows)[number];
 

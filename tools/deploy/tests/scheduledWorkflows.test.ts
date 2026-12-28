@@ -90,6 +90,17 @@ describe("the nightly backup workflow", () => {
   });
 });
 
+describe("the daily Vercel usage workflow", () => {
+  behavesAsAScheduledProductionWorkflow("usage.yml", "usage");
+
+  test("checks the usage with a CLI that reads it on Hobby", () => {
+    const steps = onlyJob(readWorkflow("usage.yml")).steps;
+
+    assert.ok(steps.some((step) => step.run === "node tools/deploy/src/cli.ts check-usage"));
+    assert.ok(steps.some((step) => (step.run ?? "").includes('npm install --global "vercel@$VERCEL_CLI_VERSION"')));
+  });
+});
+
 describe("the daily photo sweep workflow", () => {
   behavesAsAScheduledProductionWorkflow("photo-sweep.yml", "photo-sweep");
 
