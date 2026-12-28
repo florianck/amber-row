@@ -22,7 +22,7 @@ The owner's standing requirements for Amber Row, captured in the kickoff grillin
 - The API client (models and request functions) is always generated from the backend's OpenAPI spec with swagger-typescript-api in modular mode (separate files for http client, data contracts and one route module per tag); never hand-written. The TanStack Query hooks on top are written by hand (decided 2026-11-29, ADR-0006).
 - A modern component library, restyled to Amber Row's look.
 - The frontend is a PWA.
-- Backend: ASP.NET Core, EF Core, PostgreSQL, shipped as one Docker container that also serves the frontend.
+- Backend: ASP.NET Core, EF Core, PostgreSQL, shipped as a Docker container. On Vercel the frontend is served as static files from the CDN and only `/api` reaches the container; one Docker image with both is kept for local use and a later host move (decided by the owner on 2026-12-28, [ADR-0027](adr/0027-frontend-on-vercels-cdn-api-in-the-container.md)).
 - Hosting must be free with **no credit card on file anywhere**: Vercel (container runtime) + Neon (decided 2026-11-29, ADR-0002).
 - No own domain in v1: the QR codes point to the project's `*.vercel.app` address, and a host move means printing the Cover Pages again. An own domain comes only if the app is successful (decided 2026-11-29, ADR-0014).
 

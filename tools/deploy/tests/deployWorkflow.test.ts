@@ -49,26 +49,38 @@ describe("the production deploy job", () => {
     }
   });
 
-  test("uploads the source maps of the image's own client build, which the shipped bundle finds by debug ID", () => {
+  test("uploads the source maps of the same release build Vercel ships, after checking that production serves it", () => {
     const upload = steps[stepIndex("source-maps")]?.run ?? "";
     const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
+    const releaseBuild = readFileSync(new URL("../../../src/ClientApp/scripts/releaseBuild.ts", import.meta.url), "utf8");
 
-    assert.match(dockerfile, /sentry\/cli@\$\{SENTRY_CLI_VERSION\}" sourcemaps inject dist\/assets/u);
+    assert.match(dockerfile, /npm run build:release/u);
     assert.match(dockerfile, /^FROM scratch AS source-maps$/mu);
     assert.match(upload, /--target source-maps/u);
     assert.match(upload, /--build-arg "BUILD_VERSION=\$GITHUB_SHA"/u);
     assert.doesNotMatch(upload, /vite build/u);
+    assert.ok(upload.indexOf("check-shipped-bundle") > 0 && upload.indexOf("check-shipped-bundle") < upload.indexOf("sourcemaps upload"));
+    assert.ok(releaseBuild.includes(`sentryCliVersion = "${deploy?.env?.["SENTRY_CLI_VERSION"]}"`), "one @sentry/cli version");
+  });
+
+  test("fails loudly with the way back when production does not pass the smoke check", () => {
+    const run = steps[stepIndex("smoke-check")]?.run ?? "";
+
+    assert.match(run, /smoke-check .*\|\| \{/u);
+    assert.match(run, /::error.*vercel rollback/u);
+    assert.match(run, /exit 1/u);
   });
 
   test("hands the commit to Vercel's image build through build-version, since that build takes no build args", () => {
     const run = steps[stepIndex("deploy")]?.run ?? "";
     const dockerfile = readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8");
-    const readsTheFile = /COPY build-version \/build-version\nRUN if \[ "\$BUILD_VERSION" = local \]; then BUILD_VERSION=\$\(cat \/build-version\); fi/gu;
+    const publishReadsTheFile = /COPY build-version \/build-version\nRUN if \[ "\$BUILD_VERSION" = local \]; then BUILD_VERSION=\$\(cat \/build-version\); fi/u;
 
     assert.ok(run.indexOf(`printf '%s\\n' "$GITHUB_SHA" > build-version`) >= 0, run);
     assert.ok(run.indexOf("> build-version") < run.indexOf("vercel deploy"));
     assert.doesNotMatch(run, /--build-env/u);
-    assert.equal(dockerfile.match(readsTheFile)?.length, 2, "the client build and dotnet publish both read it");
+    assert.match(dockerfile, publishReadsTheFile);
+    assert.match(dockerfile, /^COPY build-version \/repo\/build-version$/mu, "the release build reads it two levels up");
     assert.equal(readFileSync(new URL("../../../build-version", import.meta.url), "utf8"), "local\n");
   });
 

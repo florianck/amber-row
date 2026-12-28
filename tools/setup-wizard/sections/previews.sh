@@ -27,7 +27,6 @@ section_previews() {
   stage "Verification"
   note "Neon Free has 10 branches: production, restore rehearsals and about $PREVIEW_BRANCHES_AT_ONCE previews at a time."
   record_check previews "Neon branch limit noted" pass "about $PREVIEW_BRANCHES_AT_ONCE previews at a time"
-  [[ -n "$(recall PREVIEWS_STARTED_AT || true)" ]] || remember PREVIEWS_STARTED_AT "$(date +%s)"
   finish_section previews
   post_checks previews 64
 }
@@ -173,9 +172,9 @@ _previews_close_test_pull_request() {
   run=$(_previews_run "$branch" 2)
   wait_for_run "$run" || true
   if [[ -z "$(preview_branch_id "$number")" && "$(step_conclusion "$run" preview.yml remove preview)" == "success" ]]; then
-    record_check previews "Closing deletes the Neon branch and prunes its images" pass "run $run"
+    record_check previews "Closing deletes the Neon branch" pass "run $run"
   else
-    record_check previews "Closing deletes the Neon branch and prunes its images" fail "run $run; the Neon branch of #$number is still there or the step failed"
+    record_check previews "Closing deletes the Neon branch" fail "run $run; the Neon branch of #$number is still there or the step failed"
   fi
   github "git/refs/heads/$branch" --method DELETE >/dev/null || true
 }

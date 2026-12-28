@@ -1,7 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { pullRequestCommits, writeComment } from "./github.ts";
-import { planPullRequestImagePruning } from "./imagePruning.ts";
+import { writeComment } from "./github.ts";
 import {
   type Branch,
   connectionUri,
@@ -15,7 +14,7 @@ import {
 } from "./neon.ts";
 import { npgsqlConnectionString } from "./postgresConnection.ts";
 import { maskInGitHubLog, run } from "./run.ts";
-import { deleteImage, deployPreview as deployToVercel, listImages, listRepositories, removeAlias, setAlias } from "./vercel.ts";
+import { deployPreview as deployToVercel, removeAlias, setAlias } from "./vercel.ts";
 
 export type PreviewSettings = {
   neon: NeonProject;
@@ -53,16 +52,6 @@ const refuseProduction = (branch: Branch): Branch => {
     throw new Error(`The Neon branch ${branch.name} (${branch.id}) is the project's default branch, which serves production.`);
   }
   return branch;
-};
-
-const pruneImagesOf = (settings: PreviewSettings, pullRequest: number, deployedCommit?: string): void => {
-  const pull = { number: pullRequest, commitShas: pullRequestCommits(settings.repository, pullRequest) };
-  for (const vcrRepository of listRepositories()) {
-    for (const image of planPullRequestImagePruning({ images: listImages(vcrRepository), pullRequest: pull, deployedCommit })) {
-      console.log(`Deleting ${vcrRepository} ${image.id} (${image.tags.join(", ")})`);
-      deleteImage(vcrRepository, image.id);
-    }
-  }
 };
 
 const withPassword = (uri: string, password: string): string => {
@@ -127,7 +116,6 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
   });
   setAlias(deploymentUrl, host);
   console.log(`Pull request #${pullRequest} is previewed at https://${host} (${deploymentUrl}).`);
-  pruneImagesOf(settings, pullRequest, commit);
   writeComment(settings.repository, pullRequest, {
     marker: commentMarker,
     onlyIfPresent: false,
@@ -147,7 +135,6 @@ export const removePreview = async (settings: PreviewSettings, { pullRequest }: 
     await deleteBranch(settings.neon, refuseProduction(branch));
     console.log(`Deleted the Neon branch ${name} (${branch.id}) with its photo bucket branch.`);
   }
-  pruneImagesOf(settings, pullRequest);
   const host = previewHost(settings.aliasPrefix, pullRequest);
   try {
     removeAlias(host);
@@ -157,6 +144,6 @@ export const removePreview = async (settings: PreviewSettings, { pullRequest }: 
   writeComment(settings.repository, pullRequest, {
     marker: commentMarker,
     onlyIfPresent: true,
-    body: `**Preview removed:** the Neon branch \`${name}\`, its photo bucket branch and the pull request's images are deleted.`,
+    body: `**Preview removed:** the Neon branch \`${name}\` and its photo bucket branch are deleted.`,
   });
 };

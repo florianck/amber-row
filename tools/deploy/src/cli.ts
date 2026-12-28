@@ -10,14 +10,14 @@ import {
   readProductionSettings,
   type Workflow,
 } from "./workflowSettings.ts";
-import { pruneImages } from "./pruneImages.ts";
+import { checkShippedBundle } from "./shippedBundle.ts";
 import { smokeCheck } from "./smokeCheck.ts";
 
 const usage =
   "usage: npm run deploy -- check-configuration deploy|backup|photo-sweep|preview" +
   " | migrate --migration-bundle <path>" +
   " | smoke-check --base-url <url> --expected-version <version> [--attempts <n>]" +
-  " | prune-images --current <deployment> [--previous <deployment>] [--dry-run]" +
+  " | check-shipped-bundle --base-url <url> --build <directory>" +
   " | deploy-preview --pull-request <n> --commit <sha> --source <checkout> --migration-bundle <path> --migration-runtime <image>" +
   " | remove-preview --pull-request <n>";
 
@@ -108,18 +108,10 @@ switch (command) {
     process.exitCode = passed ? 0 : 1;
     break;
   }
-  case "prune-images": {
-    const { values } = parseArgs({
-      args,
-      options: { current: { type: "string" }, previous: { type: "string" }, "dry-run": { type: "boolean", default: false } },
-    });
-    const withinLimit = pruneImages({
-      current: required(values.current, "--current"),
-      previous: values.previous,
-      dryRun: values["dry-run"],
-      repository: required(process.env["GITHUB_REPOSITORY"], "GITHUB_REPOSITORY"),
-    });
-    process.exitCode = withinLimit ? 0 : 1;
+  case "check-shipped-bundle": {
+    const { values } = parseArgs({ args, options: { "base-url": { type: "string" }, build: { type: "string" } } });
+    const same = await checkShippedBundle(required(values["base-url"], "--base-url"), required(values.build, "--build"));
+    process.exitCode = same ? 0 : 1;
     break;
   }
   case "deploy-preview": {

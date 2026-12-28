@@ -95,45 +95,123 @@ const serve = async (listener: RequestListener) => {
   return { server, baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
 };
 
-const production = (version: string): RequestListener => (request, response) => {
-  if (request.url === "/api/status") {
-    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ version, schema: "x" }));
-  } else if (request.url?.startsWith("/menu/")) {
-    response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html>");
-  } else {
-    response.writeHead(404).end();
-  }
-};
+type Answer = { status?: number; headers?: Record<string, string>; body?: string };
 
-const smokeCheck = async (listener: RequestListener, expectedVersion: string) => {
+const html = (version: string): Answer => ({
+  headers: { "content-type": "text/html", "cache-control": "no-cache", "x-robots-tag": "noindex" },
+  body: `<script type="module" crossorigin src="/assets/index-Ab12.js"></script><meta name="build-version" content="${version}">`,
+});
+
+const answersOf = (version: string): Record<string, Answer> => ({
+  "/api/status": {
+    headers: { "content-type": "application/json", "x-vercel-id": "iad1::fra1::abc-1" },
+    body: JSON.stringify({ version, schema: "x" }),
+  },
+  "/api/smoke-check-unknown": { status: 404 },
+  "/": html(version),
+  "/menu/00000000-0000-4000-8000-000000000000": html(version),
+  "/assets/index-Ab12.js": {
+    headers: { "content-type": "text/javascript", "cache-control": "public, max-age=31536000, immutable" },
+    body: "shipped();",
+  },
+  "/assets/smoke-check-missing.js": { status: 404, headers: { "cache-control": "no-cache" } },
+  "/sw.js": { headers: { "content-type": "text/javascript", "cache-control": "no-cache" } },
+  "/robots.txt": { headers: { "content-type": "text/plain" }, body: "User-agent: *\nDisallow: /\n" },
+});
+
+const production =
+  (version: string, broken: Record<string, Answer> = {}): RequestListener =>
+  (request, response) => {
+    const answer = { ...answersOf(version), ...broken }[request.url ?? ""] ?? { status: 500 };
+    response.writeHead(answer.status ?? 200, answer.headers).end(answer.body);
+  };
+
+const againstProduction = async (listener: RequestListener, args: (baseUrl: string) => string[]) => {
   const { server, baseUrl } = await serve(listener);
   try {
-    return await runCli(["smoke-check", "--base-url", baseUrl, "--expected-version", expectedVersion, "--attempts", "1"]);
+    return await runCli(args(baseUrl));
   } finally {
     server.close();
   }
 };
 
+const smokeCheck = (listener: RequestListener, expectedVersion: string) =>
+  againstProduction(listener, (baseUrl) => [
+    "smoke-check",
+    "--base-url",
+    baseUrl,
+    "--expected-version",
+    expectedVersion,
+    "--attempts",
+    "1",
+  ]);
+
 describe("smoke-check command", () => {
-  test("passes when production runs the expected version and serves the Menu route", async () => {
-    assert.equal((await smokeCheck(production("abc123"), "abc123")).status, 0);
+  test("passes when the frontend and the API run the expected version and every route answers as it should", async () => {
+    const { status, output } = await smokeCheck(production("abc123"), "abc123");
+
+    assert.equal(status, 0, output);
   });
 
-  test("fails when production runs another version", async () => {
+  test("fails when the API runs another version", async () => {
     const { status, output } = await smokeCheck(production("old"), "abc123");
 
     assert.equal(status, 1);
     assert.match(output, /expected version abc123, got old/);
   });
 
-  test("fails when the Menu route is not served", async () => {
-    const withoutMenu: RequestListener = (request, response) =>
-      request.url?.startsWith("/menu/") ? response.writeHead(404).end() : production("abc123")(request, response);
+  const appShell: Answer = html("abc123");
+  const broken: [string, string, Answer, RegExp][] = [
+    ["the frontend is another version", "/", html("old"), /\/ is not the app shell of abc123/],
+    ["the Menu route is not served", "/menu/00000000-0000-4000-8000-000000000000", { status: 404 }, /\/menu\/.* answered 404/],
+    ["the app shell may be indexed", "/", { ...appShell, headers: { ...appShell.headers, "x-robots-tag": "all" } }, /x-robots-tag/],
+    ["an unknown API path is not refused", "/api/smoke-check-unknown", appShell, /smoke-check-unknown answered 200/],
+    ["a fingerprinted asset is not cacheable", "/assets/index-Ab12.js", { headers: { "content-type": "text/javascript", "cache-control": "no-cache" } }, /index-Ab12\.js.*cache-control/],
+    ["a missing asset gets the app shell", "/assets/smoke-check-missing.js", appShell, /smoke-check-missing\.js answered 200/],
+    [
+      "a missing asset is cacheable for good",
+      "/assets/smoke-check-missing.js",
+      { status: 404, headers: { "cache-control": "public, max-age=31536000, immutable" } },
+      /smoke-check-missing\.js.*cache-control/,
+    ],
+    ["the service worker is cacheable", "/sw.js", { headers: { "content-type": "text/javascript" } }, /\/sw\.js.*cache-control/],
+    ["robots.txt is the app shell", "/robots.txt", appShell, /\/robots\.txt/],
+    [
+      "the API runs outside Frankfurt",
+      "/api/status",
+      { headers: { "x-vercel-id": "fra1::iad1::abc-1" }, body: JSON.stringify({ version: "abc123" }) },
+      /ran in iad1/,
+    ],
+  ];
 
-    const { status, output } = await smokeCheck(withoutMenu, "abc123");
+  for (const [failing, path, answer, message] of broken) {
+    test(`fails when ${failing}`, async () => {
+      const { status, output } = await smokeCheck(production("abc123", { [path]: answer }), "abc123");
+
+      assert.equal(status, 1);
+      assert.match(output, message);
+    });
+  }
+});
+
+describe("check-shipped-bundle command", () => {
+  const checkAgainst = (built: string) => {
+    const directory = mkdtempSync(join(tmpdir(), "source-maps-"));
+    writeFileSync(join(directory, "index-Ab12.js"), built);
+    return againstProduction(production("abc123"), (baseUrl) => ["check-shipped-bundle", "--base-url", baseUrl, "--build", directory]);
+  };
+
+  test("passes when production serves the very script the source maps were built with", async () => {
+    const { status, output } = await checkAgainst("shipped();");
+
+    assert.equal(status, 0, output);
+  });
+
+  test("fails when the script differs, so its source maps would not match", async () => {
+    const { status, output } = await checkAgainst("other();");
 
     assert.equal(status, 1);
-    assert.match(output, /\/menu\/.* answered 404/);
+    assert.match(output, /index-Ab12\.js.*differs/);
   });
 });
 

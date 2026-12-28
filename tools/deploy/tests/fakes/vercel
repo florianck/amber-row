@@ -11,20 +11,9 @@ if (problems.length > 0) {
 appendFileSync(process.env.FAKE_CALLS, `vercel ${args.join(" ")}\n`);
 const state = JSON.parse(readFileSync(process.env.FAKE_STATE, "utf8"));
 const save = () => writeFileSync(process.env.FAKE_STATE, JSON.stringify(state));
-const print = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
 const valuesOf = (flag) => args.flatMap((arg, index) => (args[index - 1] === flag ? [arg] : []));
 
-if (args[0] === "vcr" && args[1] === "ls") {
-  print({ repositories: Object.keys(state.repositories).map((name) => ({ name })), pagination: { next: null } });
-} else if (args[0] === "vcr" && args[1] === "image" && args[2] === "ls") {
-  print({ images: state.repositories[args[3]], pagination: { next: null } });
-} else if (args[0] === "vcr" && args[1] === "image" && args[2] === "delete") {
-  state.repositories[args[3]] = state.repositories[args[3]].filter((image) => image.id !== args[4]);
-  save();
-  print({ deleted: args[4] });
-} else if (args[0] === "api") {
-  print(state.deployments[args[1].replace("/v13/deployments/", "")]);
-} else if (args[0] === "deploy" && process.env.FAKE_DEPLOY_EXIT_CODE) {
+if (args[0] === "deploy" && process.env.FAKE_DEPLOY_EXIT_CODE) {
   process.stderr.write("Error: the deployment failed\n");
   process.exitCode = Number(process.env.FAKE_DEPLOY_EXIT_CODE);
 } else if (args[0] === "deploy") {

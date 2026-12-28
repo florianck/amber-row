@@ -59,7 +59,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapRobotsTxt();
 app.MapAuthEndpoints();
 app.MapCabinetsEndpoints();
 app.MapBottlesEndpoints();

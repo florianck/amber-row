@@ -82,20 +82,8 @@ rerun_job() {
   wait_for_run "$run" $((attempt + 1))
 }
 
-main_runs() {
-  github "actions/workflows/$1/runs?branch=main&event=push&per_page=$2" | jq -r '.workflow_runs[].id'
-}
-
 latest_green_main_run() {
   github "actions/workflows/$1/runs?branch=main&event=push&status=success&per_page=1" | jq -r '.workflow_runs[0].id // empty'
-}
-
-# deleted_images RUN prints the "Deleting <repository> <image>" lines of the run's deploy job log.
-deleted_images() {
-  local job
-  job=$(_jobs "$1" | jq -r --arg job "$(deploy_job)" '.jobs[] | select(.name == $job) | .id')
-  [[ -n "$job" ]] || return 0
-  github "actions/jobs/$job/logs" 2>/dev/null | grep -o 'Deleting [^ ]* [^ ]* (.*)' || true
 }
 
 artifact_retention_days() {

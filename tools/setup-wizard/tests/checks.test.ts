@@ -76,19 +76,6 @@ describe("cold start", () => {
   });
 });
 
-describe("Vercel container registry", () => {
-  test("counts the images of each repository", async () => {
-    const run = await runWizard("vcr_images", {
-      replies: [
-        { command: "vercel vcr image ls dockerfile --json", stdout: { images: [{ id: "a" }, { id: "b" }], pagination: { next: null } } },
-        { command: "vercel vcr ls --json", stdout: { repositories: [{ name: "dockerfile" }], pagination: { next: null } } },
-      ],
-    });
-
-    assert.equal(run.stdout, "dockerfile\t2\n");
-  });
-});
-
 describe("Sentry data region", () => {
   test("accepts only a DSN in Sentry's EU (Germany) region", async () => {
     const run = await runWizard(

@@ -4,8 +4,8 @@ import { affectedTests, allTests } from "./affectedTests.ts";
 
 describe("affectedTests", () => {
   test("a pure source file selects the tests that reach it, not every test", () => {
-    const tests = affectedTests(["tools/deploy/src/imagePruning.ts"]);
-    assert.ok(tests.includes("tools/deploy/tests/imagePruning.test.ts"));
+    const tests = affectedTests(["tools/deploy/src/migration.ts"]);
+    assert.ok(tests.includes("tools/deploy/tests/migrateCommand.test.ts"));
     assert.ok(!tests.includes("tools/deploy/tests/previewWorkflow.test.ts"));
   });
 
