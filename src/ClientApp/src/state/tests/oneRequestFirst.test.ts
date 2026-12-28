@@ -31,9 +31,7 @@ const me = { queryKey: ["auth", "me"] as const, queryFn: answering("me") };
 const cabinets = { queryKey: ["cabinets"] as const, queryFn: answering("cabinets") };
 const bottles = { queryKey: ["bottles"] as const, queryFn: answering("bottles") };
 
-async function aVisit(
-  shown: { queryKey: readonly ["cabinets" | "bottles"]; queryFn: () => Promise<string> }[],
-): Promise<void> {
+async function aVisit(shown: { queryKey: readonly ["cabinets" | "bottles"]; queryFn: () => Promise<string> }[]) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   offlineCache.keepReadableOffline(queryClient, answerOneFirstOnReturn(queryClient, me));
   queryClient.mount();
@@ -56,6 +54,7 @@ async function aVisit(
     },
   ];
   asked = [];
+  return { queryClient };
 }
 
 async function turn(state: DocumentVisibilityState): Promise<void> {
@@ -137,4 +136,75 @@ test("after reconnecting one request is answered before the app counts as online
   await vi.advanceTimersByTimeAsync(10);
   expect(onlineManager.isOnline()).toBe(true);
   expect(asked).toEqual(["me", "cabinets", "bottles"]);
+});
+
+test("a connection lost again while asking leaves the app offline", async () => {
+  await aVisit([cabinets, bottles]);
+  onlineManager.setOnline(false);
+
+  globalThis.dispatchEvent(new Event("online"));
+  await vi.advanceTimersByTimeAsync(10);
+  globalThis.dispatchEvent(new Event("offline"));
+  answer("me");
+  await vi.advanceTimersByTimeAsync(10);
+
+  expect(onlineManager.isOnline()).toBe(false);
+});
+
+async function reconnect(): Promise<void> {
+  onlineManager.setOnline(false);
+  globalThis.dispatchEvent(new Event("online"));
+  await vi.advanceTimersByTimeAsync(10);
+}
+
+test.each([
+  ["focus", leaveAndReturn],
+  ["reconnect", reconnect],
+])("without the preferred query a shown one goes first, and only once (%s)", async (_way, comeBack) => {
+  const { queryClient } = await aVisit([cabinets, bottles]);
+  queryClient.removeQueries(me);
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+
+  await comeBack();
+  expect(asked).toEqual(["cabinets"]);
+
+  answer("cabinets");
+  await vi.advanceTimersByTimeAsync(10);
+  expect(asked).toEqual(["cabinets", "bottles"]);
+});
+
+test("the next return asks again", async () => {
+  await aVisit([cabinets, bottles]);
+  await leaveAndReturn();
+  for (const name of ["me", "cabinets", "bottles"]) {
+    answer(name);
+    await vi.advanceTimersByTimeAsync(10);
+  }
+  asked = [];
+
+  await leaveAndReturn();
+  expect(asked).toEqual(["me"]);
+});
+
+test("leaving again before the first answer keeps the rest back", async () => {
+  await aVisit([cabinets, bottles]);
+  await leaveAndReturn();
+
+  await turn("hidden");
+  answer("me");
+  await vi.advanceTimersByTimeAsync(10);
+
+  expect(asked).toEqual(["me"]);
+});
+
+test("an unmounted client stops listening", async () => {
+  await aVisit([cabinets, bottles]);
+  for (const each of close) {
+    each();
+  }
+  close = [];
+
+  await leaveAndReturn();
+
+  expect(asked).toEqual([]);
 });

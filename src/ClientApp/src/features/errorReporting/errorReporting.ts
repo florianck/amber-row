@@ -6,7 +6,7 @@ const patienceForTheFirstAnswer = 10_000;
 let started: Promise<void> = Promise.resolve();
 
 function isSettings(value: unknown): value is ErrorReportingSettings {
-  return typeof value === "object" && value !== null && "dsn" in value && "environment" in value && "release" in value;
+  return typeof value === "object" && value !== null && "dsn" in value;
 }
 
 function builtIntoThePage(): ErrorReportingSettings | undefined {
@@ -30,40 +30,12 @@ async function askedOfTheApi(): Promise<ErrorReportingSettings | null> {
   );
 }
 
-function holdUncaughtErrors() {
-  const held: unknown[] = [];
-  const listening = new AbortController();
-  const until = { signal: listening.signal };
-  globalThis.addEventListener(
-    "error",
-    ({ error }: ErrorEvent) => {
-      held.push(error);
-    },
-    until,
-  );
-  globalThis.addEventListener(
-    "unhandledrejection",
-    ({ reason }: PromiseRejectionEvent) => {
-      held.push(reason);
-    },
-    until,
-  );
-  return {
-    release: (): unknown[] => {
-      listening.abort();
-      return held;
-    },
-  };
-}
-
 async function start(): Promise<void> {
-  const uncaught = holdUncaughtErrors();
   const settings = builtIntoThePage() ?? (await askedOfTheApi());
   if (settings === null || settings.dsn === null) {
-    uncaught.release();
     return;
   }
-  const { init, captureException } = await import("@sentry/browser");
+  const { init } = await import("@sentry/browser");
   init({
     dsn: settings.dsn,
     environment: settings.environment,
@@ -74,9 +46,6 @@ async function start(): Promise<void> {
       urlQueryParams: false,
     },
   });
-  for (const error of uncaught.release()) {
-    captureException(error);
-  }
 }
 
 export function startErrorReporting(): Promise<void> {
