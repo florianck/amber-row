@@ -40,6 +40,40 @@ public sealed class AppShellTests(PostgresServer postgres) : IDisposable
     }
 
     [Fact]
+    public async Task A_fingerprinted_asset_is_cacheable_for_a_year()
+    {
+        await using var app = await StartAppServing("assets/index-Ab12Cd34.js");
+        using var client = app.CreateClient();
+
+        using var response = await Get(client, "/assets/index-Ab12Cd34.js");
+
+        Assert.Equal(
+            "public, max-age=31536000, immutable",
+            response.Headers.NonValidated["Cache-Control"].ToString()
+        );
+    }
+
+    [Theory]
+    [InlineData("/assets/index-Gone1234.js", HttpStatusCode.NotFound)]
+    [InlineData("/assets/gone", HttpStatusCode.OK)]
+    public async Task A_url_under_assets_without_a_file_is_not_cacheable(
+        string path,
+        HttpStatusCode answer
+    )
+    {
+        await using var app = await StartAppServing("index.html", "assets/index-Ab12Cd34.js");
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync(
+            new Uri(path, UriKind.Relative),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(answer, response.StatusCode);
+        Assert.Null(response.Headers.CacheControl);
+    }
+
+    [Fact]
     public async Task A_fingerprinted_asset_is_still_answered_not_modified()
     {
         await using var app = await StartAppServing("assets/index-Ab12Cd34.js");

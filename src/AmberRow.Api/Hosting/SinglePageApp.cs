@@ -35,6 +35,30 @@ internal static class SinglePageApp
             }
         );
 
+    public static IApplicationBuilder UseStaticFilesCachingFingerprintedAssets(
+        this IApplicationBuilder app
+    ) =>
+        app.UseStaticFiles(
+            new StaticFileOptions
+            {
+                OnPrepareResponse = served =>
+                {
+                    var response = served.Context.Response;
+                    if (
+                        response.StatusCode < StatusCodes.Status400BadRequest
+                        && served.Context.Request.Path.StartsWithSegments(
+                            FingerprintedAssets,
+                            StringComparison.Ordinal
+                        )
+                    )
+                    {
+                        // Vercel's CDN caches a function response only with s-maxage or with max-age and immutable.
+                        response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                    }
+                },
+            }
+        );
+
     public static IEndpointRouteBuilder MapSinglePageAppFallback(
         this IEndpointRouteBuilder endpoints
     )
