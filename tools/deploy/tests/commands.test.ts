@@ -102,7 +102,8 @@ const html = (version: string): Answer => ({
   body: `<script type="module" crossorigin src="/assets/index-Ab12.js"></script><meta name="build-version" content="${version}">`,
 });
 
-const answersOf = (version: string): Record<string, Answer> => ({
+// Vercel's CDN names scripts application/javascript, Kestrel text/javascript.
+const answersOf = (version: string, javascript = "text/javascript"): Record<string, Answer> => ({
   "/api/status": {
     headers: { "content-type": "application/json", "x-vercel-id": "iad1::fra1::abc-1" },
     body: JSON.stringify({ version, schema: "x" }),
@@ -111,11 +112,11 @@ const answersOf = (version: string): Record<string, Answer> => ({
   "/": html(version),
   "/menu/00000000-0000-4000-8000-000000000000": html(version),
   "/assets/index-Ab12.js": {
-    headers: { "content-type": "text/javascript", "cache-control": "public, max-age=31536000, immutable" },
+    headers: { "content-type": javascript, "cache-control": "public, max-age=31536000, immutable" },
     body: "shipped();",
   },
   "/assets/smoke-check-missing.js": { status: 404, headers: { "cache-control": "no-cache" } },
-  "/sw.js": { headers: { "content-type": "text/javascript", "cache-control": "no-cache" } },
+  "/sw.js": { headers: { "content-type": javascript, "cache-control": "no-cache" } },
   "/robots.txt": { headers: { "content-type": "text/plain" }, body: "User-agent: *\nDisallow: /\n" },
 });
 
@@ -149,6 +150,14 @@ const smokeCheck = (listener: RequestListener, expectedVersion: string) =>
 describe("smoke-check command", () => {
   test("passes when the frontend and the API run the expected version and every route answers as it should", async () => {
     const { status, output } = await smokeCheck(production("abc123"), "abc123");
+
+    assert.equal(status, 0, output);
+  });
+
+  test("passes with the content type Vercel's CDN gives scripts", async () => {
+    const vercel = answersOf("abc123", "application/javascript; charset=utf-8");
+
+    const { status, output } = await smokeCheck(production("abc123", vercel), "abc123");
 
     assert.equal(status, 0, output);
   });
