@@ -79,14 +79,16 @@ test("offline, a mutation is never queued for later", async () => {
   ).toHaveLength(0);
 });
 
-test("the connection is taken from the browser, also when the app starts offline", () => {
+test("the connection is taken from the browser, also when the app starts offline", async () => {
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
 
   aClientReadableOffline();
   expect(onlineManager.isOnline()).toBe(false);
 
   globalThis.dispatchEvent(new Event("online"));
-  expect(onlineManager.isOnline()).toBe(true);
+  await waitFor(() => {
+    expect(onlineManager.isOnline()).toBe(true);
+  });
   globalThis.dispatchEvent(new Event("offline"));
   expect(onlineManager.isOnline()).toBe(false);
 });

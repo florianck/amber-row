@@ -12,14 +12,16 @@ import {
 } from "./workflowSettings.ts";
 import { checkShippedBundle } from "./shippedBundle.ts";
 import { smokeCheck } from "./smokeCheck.ts";
+import { checkUsage, readUsageFromVercel } from "./usage.ts";
 
 const usage =
-  "usage: npm run deploy -- check-configuration deploy|backup|photo-sweep|preview" +
+  "usage: npm run deploy -- check-configuration deploy|backup|photo-sweep|usage|preview" +
   " | migrate --migration-bundle <path>" +
   " | smoke-check --base-url <url> --expected-version <version> [--attempts <n>]" +
   " | check-shipped-bundle --base-url <url> --build <directory>" +
   " | deploy-preview --pull-request <n> --commit <sha> --source <checkout> --migration-bundle <path> --migration-runtime <image>" +
-  " | remove-preview --pull-request <n>";
+  " | remove-preview --pull-request <n>" +
+  " | check-usage";
 
 const required = (value: string | undefined, name: string): string => {
   if (value === undefined || value === "") {
@@ -32,6 +34,7 @@ const skipped: Record<Workflow, string> = {
   deploy: "Production deploy skipped",
   backup: "Backup skipped",
   "photo-sweep": "Photo sweep skipped",
+  usage: "Usage check skipped",
   preview: "Preview skipped",
 };
 
@@ -112,6 +115,10 @@ switch (command) {
     const { values } = parseArgs({ args, options: { "base-url": { type: "string" }, build: { type: "string" } } });
     const same = await checkShippedBundle(required(values["base-url"], "--base-url"), required(values.build, "--build"));
     process.exitCode = same ? 0 : 1;
+    break;
+  }
+  case "check-usage": {
+    process.exitCode = checkUsage(readUsageFromVercel(environment("VERCEL_ORG_ID")), console.log) ? 0 : 1;
     break;
   }
   case "deploy-preview": {

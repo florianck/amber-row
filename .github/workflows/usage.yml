@@ -1,0 +1,42 @@
+name: Daily Vercel usage check
+
+on:
+  # GitHub e-mails a failed scheduled run to the user who last changed this cron line, if their notification settings send failed workflow runs by e-mail.
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  usage:
+    name: Check the provisioned memory Vercel Hobby includes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    env:
+      # renovate: datasource=npm depName=vercel
+      VERCEL_CLI_VERSION: 68.1.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ClientApp/.nvmrc
+      - name: Check the usage configuration
+        id: configuration
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: node tools/deploy/src/cli.ts check-configuration usage
+      - name: Install the Vercel CLI
+        if: steps.configuration.outputs.configured == 'true'
+        run: npm install --global "vercel@$VERCEL_CLI_VERSION"
+      - name: Fail from half of the included provisioned memory on
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: node tools/deploy/src/cli.ts check-usage
