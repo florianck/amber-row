@@ -2,7 +2,7 @@
 
 Question: why did Amber Row, with a handful of users, use up the 360 GB-h of provisioned memory that Vercel Hobby includes, and what stops it? Led to [ADR-0027](../adr/0027-frontend-on-vercels-cdn-api-in-the-container.md). Builds on `docs/research/vercel-container-and-neon-constraints.md`.
 
-Every finding is marked **measured** (runtime logs, metrics, build logs or an experiment), **documented** (vendor page, URL) or **assumed** (derived or estimated). The state described is the one before ADR-0027: one container served the API and the static files.
+Every finding is marked **measured** (runtime logs, metrics, build logs or an experiment), **documented** (vendor page, URL) or **assumed** (derived or estimated). Except for "After the split", the state described is the one before ADR-0027: one container served the API and the static files.
 
 ## Symptoms
 
@@ -117,6 +117,15 @@ Quota in other words: 360 GB-h are 180 hours of a single 2 GB instance.
 - What `maxConcurrency` does and costs.
 - How many requests a warm instance takes at most.
 - Further steps, each on its own: send one API request first at start and on return (`me`, then the rest); warn before the quota runs out (`vercel billing usage --json`, needs CLI 68.1.0 or later: <https://vercel.com/docs/cli/usage>). A paused team does not resume by itself. **assumed**
+
+## After the split
+
+First production deploy with the frontend on the CDN, 2026-12-28. **measured**
+
+- The automatic visitor after the deploy started **6 containers**, one for each `/api` request of its two visits (`status`, `auth/me`, `error-reporting`), where the burst before started about 50. All stopped after 5 idle minutes. At I = 0.183 GB-h that is about 1.1 GB-h (**assumed**, not read from the usage page).
+- No static path appears in the runtime logs. `/api` runs in `fra1`.
+- The CDN names scripts `application/javascript`, where Kestrel says `text/javascript`. It also adds `ETag`, a `Last-Modified` of the response time, and `access-control-allow-origin: *` on the app shell. A request for `/sw.js` with an outdated `ETag` is answered 200 even with a later `If-Modified-Since`.
+- The six API requests still arrive in parallel: sending one request first at start remains the next step.
 
 ## How to measure again
 
