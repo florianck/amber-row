@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { releaseBuild } from "../releaseBuild.ts";
 
-type Call = { command: string; version: string | undefined; mapsPresent: boolean };
+type Call = { command: string; version: string | undefined; files: string[] };
 
 const build = ({ env = {}, keepSourceMaps = false }: { env?: Record<string, string>; keepSourceMaps?: boolean }) => {
   const repository = mkdtempSync(join(tmpdir(), "release-build-"));
@@ -17,13 +17,13 @@ const build = ({ env = {}, keepSourceMaps = false }: { env?: Record<string, stri
     client,
     env: { ...env, ...(keepSourceMaps ? { SOURCE_MAPS_DIR: sourceMaps } : {}) },
     run: (command, args, version) => {
-      const map = join(client, "dist/assets/index.js.map");
-      calls.push({ command: [command, ...args].join(" "), version, mapsPresent: existsSync(map) });
+      const assets = join(client, "dist/assets");
       if (args.includes("vite")) {
-        mkdirSync(join(client, "dist/assets"), { recursive: true });
-        writeFileSync(join(client, "dist/assets/index.js"), "built");
-        writeFileSync(map, "map");
+        mkdirSync(assets, { recursive: true });
+        writeFileSync(join(assets, "index.js"), "built");
+        writeFileSync(join(assets, "index.js.map"), "map");
       }
+      calls.push({ command: [command, ...args].join(" "), version, files: readdirSync(assets).toSorted() });
     },
   });
   return { calls, client, sourceMaps };
@@ -36,7 +36,7 @@ test("builds with hidden source maps, injects their debug IDs and ships no map",
     "npx vite build --sourcemap hidden",
     expect.stringMatching(/^npx --yes @sentry\/cli@[\d.]+ sourcemaps inject dist\/assets$/u),
   ]);
-  expect(calls[1]?.mapsPresent).toBe(true);
+  expect(calls[1]?.files).toEqual(["index.js", "index.js.map"]);
   expect(existsSync(join(client, "dist/assets/index.js"))).toBe(true);
   expect(existsSync(join(client, "dist/assets/index.js.map"))).toBe(false);
 });
