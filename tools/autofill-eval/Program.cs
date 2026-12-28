@@ -6,6 +6,7 @@ using AmberRow.Domain;
 using AmberRow.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 var folder = new DirectoryInfo(args is [var given, ..] ? given : "eval/autofill");
 var cases = EvalCase.In(folder);
@@ -33,13 +34,13 @@ if (Environment.GetEnvironmentVariable("ANTHROPIC_BASE_URL") is { Length: > 0 } 
 }
 
 await using var services = new ServiceCollection()
-    .AddLogging()
+    .AddLogging(logging => logging.AddSimpleConsole().SetMinimumLevel(LogLevel.Warning))
     .AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
     .BuildServiceProvider();
 var labels = services.GetRequiredService<ILabelReader>();
 
 var report = new StringBuilder(
-    "| Photo | Field | Expected | Result |\n| --- | --- | --- | --- |\n"
+    "| Bottle | Photos | Field | Expected | Result |\n| --- | --- | --- | --- | --- |\n"
 );
 var failed = 0;
 foreach (var evalCase in cases)
@@ -60,7 +61,7 @@ foreach (var evalCase in cases)
         failed++;
         report.Append(
             CultureInfo.InvariantCulture,
-            $"| {evalCase.Name} | – | – | failed: {error.Code} |\n"
+            $"| {evalCase.Name} | {photos.Count} | – | – | failed: {error.Code} |\n"
         );
         continue;
     }
@@ -69,16 +70,16 @@ foreach (var evalCase in cases)
     {
         report.Append(
             CultureInfo.InvariantCulture,
-            $"| {evalCase.Name} | {field} | {expected} | {FieldVerdict.Of(expected, FieldVerdict.Read(read, field))} |\n"
+            $"| {evalCase.Name} | {photos.Count} | {field} | {expected} | {FieldVerdict.Of(expected, FieldVerdict.Read(read, field))} |\n"
         );
     }
 }
 
-var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
-await (
-    summary is { Length: > 0 }
-        ? File.AppendAllTextAsync(summary, $"## Autofill eval\n\n{report}")
-        : Console.Out.WriteAsync(report.ToString())
-);
+if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)
+{
+    await File.AppendAllTextAsync(summary, $"## Autofill eval\n\n{report}");
+}
+
+await Console.Out.WriteAsync(report.ToString());
 await Console.Out.WriteLineAsync($"{cases.Count} Bottles read, {failed} readings failed.");
 return failed == 0 ? 0 : 1;
