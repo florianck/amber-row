@@ -6,7 +6,7 @@ const runbook = "docs/runbooks/vercel-memory-quota.md";
 // Only these words of the CLI's error output reach the public log: the rest may name the account.
 const knownFailures = ["costs_not_found", "forbidden", "not authorized", "payment_required", "not found", "token is not valid"];
 
-type Usage = { allowances?: { product?: string; percentUsed?: number }[] };
+type Allowance = { product?: string; used?: number; included?: number; percentUsed?: number };
 
 export const readUsageFromVercel = (scope: string) => (): string =>
   execFileSync("vercel", ["billing", "usage", "--json", "--scope", scope], {
@@ -14,8 +14,14 @@ export const readUsageFromVercel = (scope: string) => (): string =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-const provisionedMemory = (json: string): number | undefined =>
-  (JSON.parse(json) as Usage).allowances?.find(({ product }) => product === "provisioned-memory")?.percentUsed;
+// Vercel's percentUsed is of the limit that pauses the team, which it can raise above the included amount for a while.
+const provisionedMemory = (json: string) => {
+  const { allowances } = JSON.parse(json) as { allowances?: Allowance[] };
+  const { used, included, percentUsed } = allowances?.find(({ product }) => product === "provisioned-memory") ?? {};
+  return typeof used === "number" && typeof included === "number" && included > 0 && typeof percentUsed === "number"
+    ? { ofIncluded: (used / included) * 100, ofLimit: percentUsed }
+    : undefined;
+};
 
 const failureOf = (error: unknown): string => {
   const output = String((error as { stderr?: unknown }).stderr ?? "").toLowerCase();
@@ -28,17 +34,18 @@ const notReadable = (log: (line: string) => void, reason: string): boolean => {
 };
 
 export const checkUsage = (read: () => string, log: (line: string) => void): boolean => {
-  let percent: number | undefined;
+  let memory: ReturnType<typeof provisionedMemory>;
   try {
-    percent = provisionedMemory(read());
+    memory = provisionedMemory(read());
   } catch (error) {
     return notReadable(log, `The Vercel CLI failed: ${failureOf(error)}.`);
   }
-  if (typeof percent !== "number") {
+  if (memory === undefined) {
     return notReadable(log, "The Vercel CLI named no provisioned memory.");
   }
-  const message = `Provisioned memory: ${Math.round(percent)} % of the included amount.`;
-  const reached = thresholds.find((threshold) => percent >= threshold);
+  const { ofIncluded, ofLimit } = memory;
+  const message = `Provisioned memory: ${Math.round(ofIncluded)} % of the included amount, ${Math.round(ofLimit)} % of the limit.`;
+  const reached = thresholds.find((threshold) => ofIncluded >= threshold);
   if (reached === undefined) {
     log(message);
     return true;

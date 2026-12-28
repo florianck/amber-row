@@ -127,13 +127,16 @@ First production deploy with the frontend on the CDN, 2026-12-28. **measured**
 - No static path appears in the runtime logs. `/api` runs in `fra1`.
 - The CDN names scripts `application/javascript`, where Kestrel says `text/javascript`. It also adds `ETag`, a `Last-Modified` of the response time, and `access-control-allow-origin: *` on the app shell. A request for `/sw.js` with an outdated `ETag` is answered 200 even with a later `If-Modified-Since`.
 - The six API requests arrived in parallel, one container each. The next deploy (19:56 UTC, only CI changed) did the same: 6 `Application started` lines within 0.1 s. **measured**
-- Since then the app has one API request answered before it sends the next, at start and on return (ADR-0027). The end-to-end tests hold the order. Production has no `Sentry__PwaDsn`, and its build tells the app so, so a signed-out visit asks `auth/me` and then `status`, and a Guest Menu only the menu. **measured** (production answers `dsn: null`); how many containers that saves is to be read from the logs after a deploy.
+- Since then the app has one API request answered before it sends the next, at start and on return (ADR-0027). The end-to-end tests hold the order. Production has no `Sentry__PwaDsn`, and its build tells the app so, so a signed-out visit asks `auth/me` and then `status`, and a Guest Menu only the menu. **measured** (production answers `dsn: null`).
+- The automatic visitor after the deploy of that change (21:10 UTC) started **2 containers**, one for the `auth/me` of each of its two visits; the `status` that followed started none. A signed-out visit at least 6 minutes after the last traffic sent `auth/me` (3.3 s, cold), then `status` (0.3 s), and started **1 container**. **measured**
+- Vercel's default firewall answered the asset requests of a headless Chrome in a data centre with `403` and `x-vercel-mitigated: challenge`, after some of its visits and not others. No custom rule is configured and no attack was reported; a module script cannot solve a challenge, so such a visit stays blank. `curl` fetched all 63 assets. **measured**; whether a person's browser can meet this is **assumed** unlikely.
 
 ## Early warning
 
 - `GET /v1/billing/charges` answers `404 costs_not_found` for this team, which the vendor documents as normal for Hobby without billing: <https://vercel.com/docs/platforms/multi-project-platforms/team-per-tenant>. **measured, documented**
 - `vercel billing usage` reads Hobby differently: the included amounts from `/v1/billing/pricing`, the used ones from `/v1/usage-metrics/query`, over the last 30 days. CLI 68.1.0 has this, 68.0.0 does not. **measured** in the CLI's code.
-- `.github/workflows/usage.yml` runs it daily and fails from 50 % and 75 % of the provisioned memory. Whether the pipeline's token may read it on Hobby shows only in its runs: a run that cannot read the usage fails too. **assumed**
+- The pipeline's token may read it: the first run of `.github/workflows/usage.yml` reported 36 % of the limit on 2026-12-28, the day 360.4 GB-h had been used. It runs daily and fails from 50 % and 75 % of the included amount, not of the limit, and when it cannot read the usage. **measured**
+- Vercel can raise the limit that pauses a team for a while (`hobbyBlockThresholdModifier` in the CLI's code), which would explain the 36 %. **assumed**; the next run logs both percentages.
 - Fallback: Vercel's own usage e-mails.
 
 ## How to measure again

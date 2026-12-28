@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { checkUsage } from "../src/usage.ts";
 
-const hobbyUsage = (percentUsed: number): string =>
+const hobbyUsage = (ofIncluded: number, percentUsed = ofIncluded): string =>
   JSON.stringify({
     plan: "hobby",
     context: "someone",
     allowances: [
       { product: "function-invocations", used: 1234, percentUsed: 99 },
-      { product: "provisioned-memory", used: 3.6 * percentUsed, included: 360, percentUsed },
+      { product: "provisioned-memory", used: 3.6 * ofIncluded, included: 360, percentUsed },
     ],
   });
 
@@ -23,7 +23,7 @@ describe("the check of Vercel's provisioned memory", () => {
     const { passed, log } = checking(() => hobbyUsage(49.4));
 
     assert.equal(passed, true);
-    assert.equal(log, "Provisioned memory: 49 % of the included amount.");
+    assert.equal(log, "Provisioned memory: 49 % of the included amount, 49 % of the limit.");
   });
 
   test("fails from 50 %", () => {
@@ -31,6 +31,13 @@ describe("the check of Vercel's provisioned memory", () => {
 
     assert.equal(passed, false);
     assert.match(log, /^::error title=Vercel memory above 50 %::Provisioned memory: 50 % .*docs\/runbooks\/vercel-memory-quota\.md/u);
+  });
+
+  test("measures against the included amount, also while Vercel has raised the limit", () => {
+    const { passed, log } = checking(() => hobbyUsage(108, 36));
+
+    assert.equal(passed, false);
+    assert.match(log, /above 75 %::Provisioned memory: 108 % of the included amount, 36 % of the limit\./u);
   });
 
   test("says so when 75 % are reached, and logs nothing but the percentage", () => {
