@@ -456,7 +456,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      pull-requests: read
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
@@ -523,7 +522,13 @@ jobs:
       - name: Smoke-check production
         id: smoke-check
         if: steps.configuration.outputs.configured == 'true'
-        run: node tools/deploy/src/cli.ts smoke-check --base-url "$PUBLIC_BASE_URL" --expected-version "$GITHUB_SHA"
+        env:
+          PREVIOUS_DEPLOYMENT: ${{ steps.previous.outputs.deployment }}
+        run: |
+          node tools/deploy/src/cli.ts smoke-check --base-url "$PUBLIC_BASE_URL" --expected-version "$GITHUB_SHA" || {
+            echo "::error title=Production is broken::Roll back with: vercel rollback $PREVIOUS_DEPLOYMENT"
+            exit 1
+          }
       - name: Look for the Sentry auth token
         id: sentry
         if: steps.configuration.outputs.configured == 'true'
@@ -544,15 +549,6 @@ jobs:
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: |
           docker buildx build --target source-maps --build-arg "BUILD_VERSION=$GITHUB_SHA" \
-            --build-arg "SENTRY_CLI_VERSION=$SENTRY_CLI_VERSION" --output "type=local,dest=$RUNNER_TEMP/source-maps" .
+            --output "type=local,dest=$RUNNER_TEMP/source-maps" .
+          node tools/deploy/src/cli.ts check-shipped-bundle --base-url "$PUBLIC_BASE_URL" --build "$RUNNER_TEMP/source-maps"
           npx --yes "@sentry/cli@$SENTRY_CLI_VERSION" sourcemaps upload --release "$GITHUB_SHA" "$RUNNER_TEMP/source-maps"
-      - name: Prune the container images
-        if: ${{ !cancelled() && steps.promote.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CURRENT_DEPLOYMENT: ${{ steps.deploy.outputs.url }}
-          PREVIOUS_DEPLOYMENT: ${{ steps.previous.outputs.deployment }}
-        run: >-
-          node tools/deploy/src/cli.ts prune-images
-          --current "$CURRENT_DEPLOYMENT"
-          ${PREVIOUS_DEPLOYMENT:+--previous "$PREVIOUS_DEPLOYMENT"}

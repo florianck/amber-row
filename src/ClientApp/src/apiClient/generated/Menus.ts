@@ -24,19 +24,6 @@ export class Menus<SecurityDataType = unknown> {
    * No description
    *
    * @tags Menus
-   * @name GetMenuPage
-   * @request GET:/api/bottles/{bottleId}/menu-page
-   */
-  getMenuPage = (bottleId: string, params: RequestParams = {}) =>
-    this.http.request<void, ProblemDetails>({
-      path: `/api/bottles/${bottleId}/menu-page`,
-      method: "GET",
-      ...params,
-    });
-  /**
-   * No description
-   *
-   * @tags Menus
    * @name GetMenu
    * @request GET:/api/menus/{cabinetId}
    */
@@ -84,6 +71,19 @@ export class Menus<SecurityDataType = unknown> {
   getCoverPage = (cabinetId: string, params: RequestParams = {}) =>
     this.http.request<void, ProblemDetails>({
       path: `/api/menus/${cabinetId}/cover-page`,
+      method: "GET",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Menus
+   * @name GetMenuPage
+   * @request GET:/api/bottles/{bottleId}/menu-page
+   */
+  getMenuPage = (bottleId: string, params: RequestParams = {}) =>
+    this.http.request<void, ProblemDetails>({
+      path: `/api/bottles/${bottleId}/menu-page`,
       method: "GET",
       ...params,
     });

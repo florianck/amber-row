@@ -6,7 +6,7 @@
       "workflows": [
         "preview"
       ],
-      "purpose": "Vercel access token the preview workflow uses to deploy, alias and prune container images. The preview GitHub environment has no protection rules and accepts every branch."
+      "purpose": "Vercel access token the preview workflow uses to deploy and alias. The preview GitHub environment has no protection rules and accepts every branch."
     },
     {
       "name": "VERCEL_ORG_ID",

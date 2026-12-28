@@ -29,3 +29,13 @@ test("before the server has answered, the app already shows its name and that it
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await page.unrouteAll({ behavior: "wait" });
 });
+
+test("the app asks every crawler to stay away", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Amber Row" })).toBeVisible();
+
+  const robots = await page.request.get("/robots.txt");
+
+  expect(await robots.text()).toBe("User-agent: *\nDisallow: /\n");
+  expect(robots.headers()["x-robots-tag"]).toBe("noindex");
+});

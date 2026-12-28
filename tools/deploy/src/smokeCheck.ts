@@ -3,28 +3,93 @@ import { setTimeout as delay } from "node:timers/promises";
 export type SmokeCheckOptions = { baseUrl: string; expectedVersion: string; attempts: number; retryDelayMs: number };
 
 const unknownCabinetMenu = "/menu/00000000-0000-4000-8000-000000000000";
+const unknownApiPath = "/api/smoke-check-unknown";
+const missingAsset = "/assets/smoke-check-missing.js";
+const apiRegion = "fra1";
 
-const problemWith = async (baseUrl: string, expectedVersion: string): Promise<string | undefined> => {
-  const status = await fetch(new URL("/api/status", baseUrl));
-  if (!status.ok) {
-    return `/api/status answered ${status.status}`;
+type Expected = { status?: number; type?: string; headers?: Record<string, string> };
+
+class Problem extends Error {}
+
+const request = async (baseUrl: string, path: string, { status = 200, type, headers = {} }: Expected = {}): Promise<Response> => {
+  const response = await fetch(new URL(path, baseUrl));
+  if (response.status !== status) {
+    throw new Problem(`${path} answered ${response.status}`);
   }
-  const { version } = (await status.json()) as { version?: string };
-  if (version !== expectedVersion) {
-    return `expected version ${expectedVersion}, got ${version}`;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (type !== undefined && !contentType.startsWith(type)) {
+    throw new Problem(`${path} answered ${contentType || "no content-type"}, expected ${type}`);
   }
-  const menu = await fetch(new URL(unknownCabinetMenu, baseUrl));
-  if (!menu.ok || !(menu.headers.get("content-type") ?? "").startsWith("text/html")) {
-    return `${unknownCabinetMenu} answered ${menu.status} ${menu.headers.get("content-type") ?? ""}`.trim();
+  for (const [name, value] of Object.entries(headers)) {
+    const actual = response.headers.get(name);
+    if (actual !== value) {
+      throw new Problem(`${path} answered ${name}: ${actual}, expected ${value}`);
+    }
   }
-  return undefined;
+  return response;
+};
+
+// Vercel's x-vercel-id is edge::function-region::id for a function response.
+const checkApiRegion = (response: Response): void => {
+  const region = response.headers.get("x-vercel-id")?.split("::").at(-2);
+  if (region !== undefined && region !== apiRegion) {
+    throw new Problem(`the API ran in ${region}, not ${apiRegion}`);
+  }
+};
+
+const appShell = async (baseUrl: string, path: string, version: string): Promise<string> => {
+  const response = await request(baseUrl, path, {
+    type: "text/html",
+    headers: { "cache-control": "no-cache", "x-robots-tag": "noindex" },
+  });
+  const html = await response.text();
+  if (!html.includes(`<meta name="build-version" content="${version}">`)) {
+    throw new Problem(`${path} is not the app shell of ${version}`);
+  }
+  return html;
+};
+
+export const entryScript = (html: string): string => {
+  const source = /<script type="module"[^>]* src="(\/assets\/[^"]+)"/u.exec(html)?.[1];
+  if (source === undefined) {
+    throw new Problem("the app shell names no entry script under /assets");
+  }
+  return source;
+};
+
+const checkRelease = async (baseUrl: string, version: string): Promise<void> => {
+  const status = await request(baseUrl, "/api/status");
+  checkApiRegion(status);
+  const { version: apiVersion } = (await status.json()) as { version?: string };
+  if (apiVersion !== version) {
+    throw new Problem(`expected version ${version}, got ${apiVersion}`);
+  }
+  await request(baseUrl, unknownApiPath, { status: 404 });
+  const script = entryScript(await appShell(baseUrl, "/", version));
+  await appShell(baseUrl, unknownCabinetMenu, version);
+  await request(baseUrl, script, {
+    type: "text/javascript",
+    headers: { "cache-control": "public, max-age=31536000, immutable" },
+  });
+  const missing = await request(baseUrl, missingAsset, { status: 404 });
+  if ((missing.headers.get("cache-control") ?? "").includes("immutable")) {
+    throw new Problem(`${missingAsset} answered an immutable cache-control`);
+  }
+  await request(baseUrl, "/sw.js", { type: "text/javascript", headers: { "cache-control": "no-cache" } });
+  const robots = await (await request(baseUrl, "/robots.txt", { type: "text/plain" })).text();
+  if (!robots.includes("Disallow: /")) {
+    throw new Problem("/robots.txt does not disallow everything");
+  }
 };
 
 export const smokeCheck = async ({ baseUrl, expectedVersion, attempts, retryDelayMs }: SmokeCheckOptions): Promise<boolean> => {
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const problem = await problemWith(baseUrl, expectedVersion).catch((error: unknown) => String(error));
+    const problem = await checkRelease(baseUrl, expectedVersion).then(
+      () => undefined,
+      (error: unknown) => (error instanceof Problem ? error.message : String(error)),
+    );
     if (problem === undefined) {
-      console.log(`${baseUrl} runs ${expectedVersion} and serves the Menu route.`);
+      console.log(`${baseUrl} runs ${expectedVersion} in both halves and answers every route as it should.`);
       return true;
     }
     console.error(`Smoke check ${attempt}/${attempts} against ${baseUrl}: ${problem}`);

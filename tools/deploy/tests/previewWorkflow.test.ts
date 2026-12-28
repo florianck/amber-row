@@ -166,7 +166,7 @@ describe("the preview workflow", () => {
     }
   });
 
-  test("deploys the pull request's head commit, whose image the pruning recognises", () => {
+  test("deploys the pull request's head commit", () => {
     const steps = jobs.deploy?.steps ?? [];
 
     assert.equal(checkouts(jobs.deploy).find((step) => step.with?.["path"] === "pull-request")?.with?.["ref"], headSha);

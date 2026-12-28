@@ -1,8 +1,36 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "container",
   "regions": ["fra1"],
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "services": {
+    "web": {
+      "root": "src/ClientApp",
+      "framework": "vite",
+      "installCommand": "npm ci",
+      "buildCommand": "npm run build:release",
+      "outputDirectory": "dist",
+      "routes": [
+        { "src": "/(.*)", "headers": { "X-Robots-Tag": "noindex", "Cache-Control": "no-cache" }, "continue": true },
+        { "src": "/assets/(.*)", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true },
+        { "handle": "filesystem" },
+        { "src": "/assets/(.*)", "headers": { "Cache-Control": "no-cache" }, "status": 404 },
+        { "src": "/(?!.*\\.[^/]*$).*", "dest": "/index.html" }
+      ]
+    },
+    "api": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile#api",
+      "functions": {
+        "Dockerfile": { "regions": ["fra1"] }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api", "destination": { "service": "api" } },
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
 }

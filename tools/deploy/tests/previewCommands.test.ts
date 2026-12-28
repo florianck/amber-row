@@ -11,27 +11,12 @@ const cli = join(import.meta.dirname, "../src/cli.ts");
 const fakes = join(import.meta.dirname, "fakes");
 
 const headSha = "7770000000020000000000000000000000000000";
-const firstSha = "7770000000010000000000000000000000000000";
 
 type HostState = {
-  repositories: Record<string, { id: string; tags: string[]; createdAt: number }[]>;
-  pullRequests: Record<string, string[]>;
   comments?: { id: number; issue: number; body: string }[];
   deploys?: { url: string; source?: string; prod: boolean; env: string[]; buildEnv: string[]; meta: string[] }[];
   aliases?: Record<string, string>;
 };
-
-const hosts = (overrides: Partial<HostState> = {}): HostState => ({
-  repositories: {
-    dockerfile: [
-      { id: "img_production", tags: ["c0ffee123456"], createdAt: 1 },
-      { id: "img_pr7_first", tags: ["777000000001"], createdAt: 2 },
-      { id: "img_pr7_head", tags: ["777000000002"], createdAt: 3 },
-    ],
-  },
-  pullRequests: { "7": [firstSha, headSha] },
-  ...overrides,
-});
 
 const previewSettings = {
   NEON_API_KEY: apiKey,
@@ -51,7 +36,7 @@ type DockerRun = { args: string[]; env: Record<string, string> };
 const runPreviewCommand = async (
   args: string[],
   {
-    hostState = hosts(),
+    hostState = {},
     neon = {},
     env = {},
     migrationExitCode = 0,
@@ -279,15 +264,6 @@ describe("deploy-preview command", { concurrency: true }, () => {
     assert.equal(neon.requests.filter((request) => request.endsWith("/operations/op-create")).length, 3);
   });
 
-  test("deletes the pull request's older images and keeps the one just deployed and production's", async () => {
-    const { hosts: after } = await deployPreview();
-
-    assert.deepEqual(
-      after.repositories["dockerfile"]?.map(({ id }) => id),
-      ["img_production", "img_pr7_head"],
-    );
-  });
-
   test("never uses a photo credential anchored to another branch", async () => {
     const { status, output, hosts: after } = await deployPreview({
       neon: {
@@ -330,17 +306,13 @@ describe("remove-preview command", { concurrency: true }, () => {
     return { hostState, neon: { branches: neon.branches, credentials: neon.credentials } };
   };
 
-  test("deletes the Neon branch with its photo bucket branch and every image of the pull request", async () => {
+  test("deletes the Neon branch with its photo bucket branch and the preview address", async () => {
     const { status, output, neon, hosts: after } = await removePreview(await deployed());
 
     assert.equal(status, 0, output);
     assert.deepEqual(
       neon.branches.map(({ name }) => name),
       ["production"],
-    );
-    assert.deepEqual(
-      after.repositories["dockerfile"]?.map(({ id }) => id),
-      ["img_production"],
     );
     assert.deepEqual(after.aliases, {});
   });

@@ -11,21 +11,11 @@ _production_deploy_stages() {
   stage "Function region"
   _production_function_region
 
-  stage "Container image pruning"
-  _production_image_pruning
-
-  stage "A superseded deployment keeps working"
-  _production_superseded_deployment
-
   stage "Cold start after five idle minutes"
   _production_cold_start
 
   stage "Photo sweep, photo CORS and the first Owner"
   _production_sweep_and_first_owner
-}
-
-_served_deployment() {
-  vercel inspect "${1#https://}" --json | jq -r .url
 }
 
 # _production_deploy LABEL re-runs the deploy job and records whether every deploy step succeeded.
@@ -55,7 +45,6 @@ _production_first_deploy() {
     return 1
   fi
   record_check production "--skip-domain and promote on Hobby (ADR-0021)" pass "both steps succeeded"
-  remember FIRST_DEPLOYMENT "$(_served_deployment "$(recall PUBLIC_BASE_URL)")"
   revoke_superseded_photo_keys
 }
 
@@ -70,55 +59,6 @@ _production_function_region() {
   else
     record_check production "fra1 for container functions (ADR-0021)" fail "the function ran in ${region:-an unknown region}"
     reopen ADR-0021 "accept $region and measure the Menu's latency from Germany."
-  fi
-}
-
-_production_image_pruning() {
-  say "One more deploy. Vercel builds a new image for it, so pruning deletes the first deployment's image."
-  _production_deploy "Second deploy"
-  image_pruning_check
-}
-
-# image_pruning_check looks for a deletion in the deploy jobs of the newest CI runs on main.
-image_pruning_check() {
-  local run deleted="" repositories
-  for run in $(main_runs ci.yml 10); do
-    deleted=$(deleted_images "$run")
-    [[ -z "$deleted" ]] || break
-  done
-  repositories=$(vcr_images)
-  if [[ -n "$deleted" && "$(wc -l <<<"$repositories")" -eq 1 ]]; then
-    record_check production "VCR images listed and deleted on Hobby (ADR-0021)" pass \
-      "one VCR repository ($(tr '\n\t' '; ' <<<"$repositories")); run $run: $(head -n1 <<<"$deleted")"
-  elif [[ -n "$deleted" ]]; then
-    record_check production "VCR images listed and deleted on Hobby (ADR-0021)" fail "deploys add images to several repositories: $(tr '\n\t' '; ' <<<"$repositories")"
-    reopen ADR-0021 "prune by hand in the VCR dashboard, and reopen the preview per PR in ADR-0016."
-  else
-    record_check production "VCR images listed and deleted on Hobby (ADR-0021)" pending \
-      "no deploy has deleted an image yet; run the 'later' section after two more merges to main"
-  fi
-}
-
-_production_superseded_deployment() {
-  superseded_deployment_check
-  note "Not provoked: what happens at the 50-image cap. The 'later' section reads the usage page after a week of previews."
-}
-
-superseded_deployment_check() {
-  local first label="Deleting a superseded image keeps its deployment working (ADR-0021)"
-  first=$(recall FIRST_DEPLOYMENT)
-  if [[ "$(check_result production "VCR images listed and deleted on Hobby (ADR-0021)")" != "pass" ]]; then
-    record_check production "$label" pending "no image deleted yet"
-    return 0
-  fi
-  say "Pruning deleted the image of the first deployment. That deployment must still answer."
-  say "Its address is protected by Vercel Authentication, so open it in the browser you use for Vercel:"
-  open_url "https://$first/api/status"
-  if confirm "Does it show the status JSON (version and schema)?"; then
-    record_check production "$label" pass "$first still answers"
-  else
-    record_check production "$label" fail "$first does not answer"
-    reopen ADR-0021 "pruning must keep every image a live deployment still uses."
   fi
 }
 

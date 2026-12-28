@@ -5,18 +5,9 @@ WORKDIR /repo/src/ClientApp
 COPY src/ClientApp/package.json src/ClientApp/package-lock.json ./
 RUN npm ci
 COPY src/ClientApp/ ./
-# A build arg wins; otherwise the version comes from build-version, which a deploy overwrites with the commit
-# because Vercel builds the image without build args.
 ARG BUILD_VERSION=local
-# renovate: datasource=npm depName=@sentry/cli
-ARG SENTRY_CLI_VERSION=3.8.2
-COPY build-version /build-version
-RUN if [ "$BUILD_VERSION" = local ]; then BUILD_VERSION=$(cat /build-version); fi \
- && export BUILD_VERSION \
- && npm run build -- --sourcemap hidden \
- && npx --yes "@sentry/cli@${SENTRY_CLI_VERSION}" sourcemaps inject dist/assets \
- && cp -R dist /source-maps \
- && find dist -name "*.map" -delete
+COPY build-version /repo/build-version
+RUN BUILD_VERSION="$BUILD_VERSION" SOURCE_MAPS_DIR=/source-maps npm run build:release
 
 FROM scratch AS source-maps
 COPY --from=client /source-maps/assets /
@@ -69,11 +60,14 @@ COPY --from=migration-bundle /out/efbundle /efbundle
 USER $APP_UID
 ENTRYPOINT ["/efbundle"]
 
-FROM runtime AS app
+# Vercel runs this stage and serves the frontend from its CDN.
+FROM runtime AS api
 WORKDIR /app
 COPY --from=publish /out ./
-COPY --from=client /repo/src/ClientApp/dist ./wwwroot
 ENV ASPNETCORE_HTTP_PORTS=
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "AmberRow.Api.dll"]
+
+FROM api AS app
+COPY --from=client /repo/src/ClientApp/dist ./wwwroot

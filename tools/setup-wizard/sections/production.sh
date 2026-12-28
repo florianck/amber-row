@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Owner ticket #62: Vercel and Neon projects, the photo bucket, production settings and the first deploy.
 
-register_section production "Production hosting and first deploy" 13 gh jq git curl openssl node npx
+register_section production "Production hosting and first deploy" 11 gh jq git curl openssl node npx
 PRODUCTION_OWNS=(
   VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID NEON_DIRECT_CONNECTION_STRING PUBLIC_BASE_URL
   PHOTO_STORE_SERVICE_URL PHOTO_STORE_BUCKET PHOTO_STORE_ACCESS_KEY PHOTO_STORE_SECRET_KEY
@@ -65,7 +65,7 @@ _production_vercel_project() {
   remember VERCEL_ORG_ID "$VERCEL_ORG_ID"
   remember VERCEL_PROJECT_ID "$VERCEL_PROJECT_ID"
   export VERCEL_ORG_ID VERCEL_PROJECT_ID
-  say "vercel.json already sets the container runtime, the fra1 region and no Git deploys."
+  say "vercel.json already sets the CDN frontend, the API container, the fra1 region and no Git deploys."
   open_url "https://vercel.com/dashboard"
   step "Open the project → Settings → Domains and look up its production address."
   ask_with_default PUBLIC_BASE_URL "https://$VERCEL_PROJECT_NAME.vercel.app" "Production address:"

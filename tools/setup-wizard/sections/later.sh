@@ -1,45 +1,15 @@
 # shellcheck shell=bash
-# The checks of ADR-0021 that need time: image pruning after more deploys, storage after a week, cold start after two idle weeks.
+# The check of ADR-0021 that needs time: cold start after two idle weeks.
 
-register_section later "Checks that need time (results go to #62)" 3 gh jq curl node npx
+register_section later "Checks that need time (results go to #62)" 1 gh jq curl node npx
 IDLE_SECONDS_FOR_COLD_START=$((14 * 24 * 3600))
-SECONDS_BEFORE_STORAGE_CHECK=$((7 * 24 * 3600))
 
 section_later() {
-  stage "Image pruning on later deploys"
-  ensure_github_login
-  ensure_vercel_login
-  if [[ "$(check_result production "VCR images listed and deleted on Hobby (ADR-0021)")" != "pass" ]]; then
-    image_pruning_check
-  fi
-  if [[ "$(check_result production "Deleting a superseded image keeps its deployment working (ADR-0021)")" != "pass" ]]; then
-    superseded_deployment_check
-  fi
-
-  stage "Image storage after a week of previews"
-  _later_storage
-
   stage "Cold start after two idle weeks"
+  ensure_github_login
   _later_cold_start
   finish_section later
   post_checks later 62
-}
-
-_later_storage() {
-  local since label="50-image cap and image storage accounting (ADR-0021)"
-  since=$(recall PREVIEWS_STARTED_AT || true)
-  if [[ -z "$since" ]] || (($(date +%s) - since < SECONDS_BEFORE_STORAGE_CHECK)); then
-    record_check later "$label" pending "due a week after the previews section"
-    return 0
-  fi
-  say "Read whether the container images count against storage, and whether anything is charged."
-  open_url "https://vercel.com/dashboard/usage"
-  if confirm "Is the usage free of charges for image or deployment storage?"; then
-    record_check later "$label" pass "no storage charges after a week of previews"
-  else
-    record_check later "$label" fail "image storage is charged"
-    reopen ADR-0002 "the hosting must stay free."
-  fi
 }
 
 _later_cold_start() {

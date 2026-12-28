@@ -166,29 +166,6 @@ describe("workflow runs", () => {
     assert.equal(run.stdout, "30\n");
   });
 
-  test("lists the newest CI runs on main, newest first", async () => {
-    const run = await runWizard("main_runs ci.yml 2", {
-      replies: [{ command: `${api}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=2`, stdout: { workflow_runs: [{ id: 12 }, { id: 11 }] } }],
-    });
-
-    assert.equal(run.stdout, "12\n11\n");
-  });
-
-  test("names the images the deploy job's pruning deleted", async () => {
-    const run = await runWizard("deleted_images 9", {
-      replies: [
-        { command: `${api}/actions/runs/9/jobs`, stdout: { jobs: [{ id: 41, name: "Deploy to production", steps: [] }] } },
-        {
-          command: `${api}/actions/jobs/41/logs`,
-          stdout:
-            "2026-11-30T10:00:00.0Z Deleting dockerfile img_1 (untagged)\n2026-11-30T10:00:01.0Z 1 images remain in dockerfile.\n",
-        },
-      ],
-    });
-
-    assert.equal(run.stdout, "Deleting dockerfile img_1 (untagged)\n");
-  });
-
   test("names the newest green CI run on main, whose deploy job can run again", async () => {
     const run = await runWizard("latest_green_main_run ci.yml", {
       replies: [{ command: `${api}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1`, stdout: { workflow_runs: [{ id: 15 }] } }],

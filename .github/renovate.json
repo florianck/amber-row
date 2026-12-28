@@ -1,6 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices", ":semanticCommits", ":timezone(Europe/Berlin)", "schedule:weekly", "customManagers:githubActionsVersions"],
+  "customManagers": [
+    {
+      "description": "The @sentry/cli version the release build injects debug IDs with.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^src/ClientApp/scripts/releaseBuild\\.ts$/"],
+      "matchStrings": ["// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nconst \\w+ = \"(?<currentValue>[^\"]+)\";"]
+    }
+  ],
   "lockFileMaintenance": {
     "enabled": true
   },

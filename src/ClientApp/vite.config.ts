@@ -75,7 +75,6 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": apiDuringDevelopment,
-      "/robots.txt": apiDuringDevelopment,
     },
   },
   test: {

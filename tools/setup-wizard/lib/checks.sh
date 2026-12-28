@@ -44,13 +44,6 @@ seconds_to_answer() { status_answer "$1" '%{time_total}'; }
 
 within_seconds() { awk -v seconds="$1" -v limit="$2" 'BEGIN { exit !(seconds <= limit) }'; }
 
-vcr_images() {
-  local repository
-  vercel vcr ls --json | jq -r '.repositories[].name' | while read -r repository; do
-    printf '%s\t%s\n' "$repository" "$(vercel vcr image ls "$repository" --json | jq '.images | length')"
-  done
-}
-
 answers_without_login() {
   [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "${1%/}/api/status")" == "200" ]]
 }

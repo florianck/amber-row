@@ -184,7 +184,7 @@ jobs:
       - name: Install the Vercel CLI
         if: steps.configuration.outputs.configured == 'true'
         run: npm install --global "vercel@$VERCEL_CLI_VERSION"
-      - name: Delete the Neon branch with its photo bucket branch, prune the images and update the comment
+      - name: Delete the Neon branch with its photo bucket branch and update the comment
         id: preview
         if: steps.configuration.outputs.configured == 'true'
         env:

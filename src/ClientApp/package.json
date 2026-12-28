@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:release": "node scripts/buildRelease.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "format": "biome format --write . && prettier --write \"../../**/*.md\"",

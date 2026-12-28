@@ -6,7 +6,7 @@
       "workflows": [
         "deploy"
       ],
-      "purpose": "Vercel access token the deploy job uses to deploy, promote and prune container images."
+      "purpose": "Vercel access token the deploy job uses to deploy and promote."
     },
     {
       "name": "VERCEL_ORG_ID",
