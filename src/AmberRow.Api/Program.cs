@@ -51,7 +51,7 @@ if (PhotoSweepCommand.IsRequestedBy(args))
 app.UseExceptionHandler();
 app.UseCrawlerExclusion();
 app.UseFullResponsesForUnversionedFiles();
-app.UseStaticFiles();
+app.UseStaticFilesCachingFingerprintedAssets();
 app.UseAuthentication();
 app.UseAuthorization();
 if (app.Environment.IsDevelopment())
