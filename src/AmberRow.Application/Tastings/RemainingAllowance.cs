@@ -1,0 +1,5 @@
+namespace AmberRow.Application.Tastings;
+
+using AmberRow.Domain;
+
+public sealed record RemainingAllowance(int Remaining, int Allowance, CalendarMonth Month);

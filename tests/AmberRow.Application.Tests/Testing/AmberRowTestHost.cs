@@ -14,6 +14,7 @@ using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
 using AmberRow.Domain.Autofill;
 using AmberRow.Domain.Cabinets.Events;
+using AmberRow.Domain.Tastings;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -38,6 +39,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public const int Allowance = 3;
     public const int Budget = 5;
+    public const int TastingAllowance = 2;
+    public const int TastingBudget = 3;
     public const string PublicBaseUrl = "https://amber-row.test";
 
     public const string PhotoStoreAccessKey = "amberrow";
@@ -93,6 +96,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
             .AddSingleton(new AutofillLimits(Allowance, Budget))
+            .AddSingleton(new TastingLimits(TastingAllowance, TastingBudget))
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
             .AddSingleton<ICurrentOwner>(CurrentOwner)
@@ -116,21 +120,24 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
         await Services.MigrateDatabase(TestContext.Current.CancellationToken);
 
-        await using (var connection = new NpgsqlConnection(ConnectionString))
-        {
-            await connection.OpenAsync();
-            respawner = await Respawner.CreateAsync(
-                connection,
-                new RespawnerOptions
-                {
-                    DbAdapter = DbAdapter.Postgres,
-                    SchemasToInclude = ["public"],
-                    TablesToIgnore = ["__EFMigrationsHistory"],
-                }
-            );
-        }
+        respawner = await CreateRespawner();
 
         await ResetDatabase();
+    }
+
+    private async Task<Respawner> CreateRespawner()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        return await Respawner.CreateAsync(
+            connection,
+            new RespawnerOptions
+            {
+                DbAdapter = DbAdapter.Postgres,
+                SchemasToInclude = ["public"],
+                TablesToIgnore = ["__EFMigrationsHistory"],
+            }
+        );
     }
 
     public async Task<T> Use<TFeature, T>(Func<TFeature, Task<T>> use)

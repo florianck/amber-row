@@ -17,7 +17,7 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -222,6 +222,42 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasName("pk_cabinets");
 
                     b.ToTable("cabinets", (string)null);
+                });
+
+            modelBuilder.Entity("AmberRow.Domain.Tastings.TastingAllowance", b =>
+                {
+                    b.Property<Guid>("Owner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer")
+                        .HasColumnName("used");
+
+                    b.HasKey("Owner", "Month")
+                        .HasName("pk_tasting_allowances");
+
+                    b.ToTable("tasting_allowances", (string)null);
+                });
+
+            modelBuilder.Entity("AmberRow.Domain.Tastings.TastingBudget", b =>
+                {
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer")
+                        .HasColumnName("used");
+
+                    b.HasKey("Month")
+                        .HasName("pk_tasting_budgets");
+
+                    b.ToTable("tasting_budgets", (string)null);
                 });
 
             modelBuilder.Entity("AmberRow.Infrastructure.Auth.OwnerAccount", b =>

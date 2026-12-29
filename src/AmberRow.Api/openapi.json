@@ -1630,6 +1630,36 @@
         }
       }
     },
+    "/api/tastings/allowance": {
+      "get": {
+        "tags": [
+          "Tastings"
+        ],
+        "operationId": "GetTastingAllowance",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TastingAllowance"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/menus/{cabinetId}": {
       "get": {
         "tags": [
@@ -3126,6 +3156,27 @@
           }
         }
       },
+      "TastingAllowance": {
+        "required": [
+          "remaining",
+          "total",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "string"
+          }
+        }
+      },
       "TextSuggestion": {
         "required": [
           "value",
@@ -3155,6 +3206,9 @@
     },
     {
       "name": "Autofill"
+    },
+    {
+      "name": "Tastings"
     },
     {
       "name": "Menus"

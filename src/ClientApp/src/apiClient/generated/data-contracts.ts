@@ -345,6 +345,14 @@ export interface SuggestedFields {
   finish: null | TextSuggestion;
 }
 
+export interface TastingAllowance {
+  /** @format int32 */
+  remaining: number;
+  /** @format int32 */
+  total: number;
+  month: string;
+}
+
 export interface TextSuggestion {
   value: string;
   source: FieldSource;
