@@ -11,6 +11,7 @@ An Owner with friends at home wants a Tasting from their own Cabinet, with a sen
 
 - `Tastings` is the sixth feature. A Tasting belongs to a Cabinet; its Members may all change it, and it goes with the Cabinet.
 - A Dram has its own identity, its own copy of the facts and texts the guide shows, and an optional link to a Bottle. A Tasting therefore outlives its Bottles, and a Dram from somebody else's Bottle stays possible later. The photo is not copied; it is read from the Bottle while that is in the Cabinet.
+- A save of a Tasting locks its Cabinet first, then the Tasting, then Bottles, and deleting a Cabinet locks it before it removes anything. Another order can deadlock.
 - Claude's texts about a Dram never mention its position or its neighbours, so they stay true when a Member changes the Line-up. The Thread may describe the arc of the evening and is dropped when the Line-up changes. Hints about the position are derived from the stored traits.
 - Claude sees only names, facts and texts of the suitable Bottles and the Wish. It never sees private notes, Stock, photos, usernames or the Cabinet's name. The Wish is not stored.
 - An answer that breaks a rule (wrong number, unknown or repeated Bottle, missing text) is refused as a whole. It is neither repaired nor retried.
@@ -22,7 +23,11 @@ An Owner with friends at home wants a Tasting from their own Cabinet, with a sen
 
 ## Awaiting the owner's decision
 
-Measured with the eval, a suggestion from 8 to 10 Bottles costs about 1.5 to 2.2 US cents and takes 8 to 11 seconds; a larger Cabinet costs more. A Tasting Budget of 60 therefore costs about €1 to €2 a month. With Autofill's Budget unchanged, the total could rise from about €10 to about €11 to €12 a month. That exceeds the amount in ADR-0015 but stays below its €15 backstop. The owner has been told and may decide before this is merged: accept it, lower the Tasting Budget, or lower the Autofill Budget to about 360.
+Measured with the eval, a suggestion from 8 to 10 Bottles costs about 1.5 to 2.2 US cents and takes 8 to 11 seconds. At that size a Tasting Budget of 60 costs about €1 to €2 a month, and with Autofill's Budget unchanged the total rises from about €10 to about €11 to €12.
+
+**Worst case, an estimate that no run has measured:** a suggestion offers at most 100 Bottles, each with up to 400 characters of description and 200 for each of three notes. That is about 40,000 input tokens, or 8 US cents at $2 per million, and about 9.5 US cents with the answer. A Tasting Budget of 60 then costs about $5.70, roughly €5 to €6, and the total reaches about €15 to €16. That is at or above the €15 spend limit of ADR-0015, and once the limit is reached Claude refuses every call for the rest of the month, so Autofill stops too. It takes a Cabinet of about 100 suitable Bottles with full texts, and both Budgets used up.
+
+The total exceeds the amount in ADR-0015 in either case. The owner may decide before this is merged: accept it, lower the Tasting Budget, lower the Autofill Budget, or offer Claude fewer Bottles (40 would bound 60 suggestions at roughly €3).
 
 ## Considered options
 
@@ -36,4 +41,3 @@ Measured with the eval, a suggestion from 8 to 10 Bottles costs about 1.5 to 2.2
 
 - The Budget counts successful suggestions. An answer Claude gave but a rule refused costs money without counting, as for Autofill; the Console limit bounds that.
 - Whether Vercel lets the container finish a request whose client has gone is not documented. If it does not, the reservation of that call stays used and no Tasting appears; the app sends the Member to the list instead of offering a second paid call.
-- Two Members saving the same Line-up at the same moment can make one save fail; trying again works.
