@@ -14,7 +14,7 @@ section_backups() {
   _backups_key_pair
 
   stage "Database connection for the backup"
-  if github_names production | grep -qxF NEON_DIRECT_CONNECTION_STRING; then
+  if github_has production NEON_DIRECT_CONNECTION_STRING; then
     record_check backups "Backup database connection" pass "NEON_DIRECT_CONNECTION_STRING is set in production"
   else
     record_check backups "Backup database connection" fail "NEON_DIRECT_CONNECTION_STRING is missing; run the production section"
