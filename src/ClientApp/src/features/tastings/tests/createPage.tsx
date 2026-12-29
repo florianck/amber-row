@@ -10,7 +10,7 @@ import { aWhisky } from "./byHandPage";
 
 export const whiskies = (count: number) => Array.from({ length: count }, (_, index) => aWhisky(`Whisky ${index + 1}`));
 
-export async function showCreate(
+export function openCreate(
   bottles: ListedBottle[] = whiskies(4),
   allowance: TastingAllowance = aTastingAllowance(),
   queryClient?: QueryClient,
@@ -20,7 +20,15 @@ export async function showCreate(
     path: "/tastings/new?cabinet=c1",
     ...(queryClient === undefined ? {} : { queryClient }),
   });
-  await screen.findByRole("heading", { level: 1, name: "Neues Whisky-Tasting" });
+  return shown;
+}
+
+export async function showCreate(...args: Parameters<typeof openCreate>) {
+  const shown = openCreate(...args);
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Neues Whisky-Tasting",
+  });
   return shown;
 }
 

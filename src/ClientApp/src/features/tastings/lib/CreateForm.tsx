@@ -1,4 +1,5 @@
 import { submitAndFocusFirstInvalidField } from "../../../components/form";
+import { useSuggestion } from "../suggestion";
 import { BottleCountTiles } from "./BottleCountTiles";
 import { SuggestionBar } from "./SuggestionBar";
 import { TastersField } from "./TastersField";
@@ -6,7 +7,9 @@ import { useCreateForm } from "./useCreateForm";
 import { WishField } from "./WishField";
 
 export function CreateForm({ cabinetId, eligible }: { cabinetId: string; eligible: number }) {
-  const { form, suggest, running, most, mayAsk, wishProblem } = useCreateForm(cabinetId, eligible);
+  const flow = useSuggestion();
+  const asked = flow.status === "idle" ? undefined : flow.request.wanted;
+  const { form, most, mayAsk, wishProblem } = useCreateForm(cabinetId, eligible, asked);
   return (
     <form
       noValidate
@@ -36,7 +39,7 @@ export function CreateForm({ cabinetId, eligible }: { cabinetId: string; eligibl
           <WishField value={field.state.value} problem={field.state.meta.errors[0]} onChange={field.handleChange} />
         )}
       </form.Field>
-      <SuggestionBar cabinetId={cabinetId} failure={suggest.error} running={running} />
+      <SuggestionBar cabinetId={cabinetId} flow={flow} />
     </form>
   );
 }

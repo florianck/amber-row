@@ -1,21 +1,12 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { tastingsApi } from "../../apiClient/apiClient";
-import { callApi } from "../../apiClient/appError";
-import type {
-  NewLineUpEntry,
-  NewSuggestedTasting,
-  NewTasting,
-  Tasting,
-} from "../../apiClient/generated/data-contracts";
+import { AppError, callApi } from "../../apiClient/appError";
+import type { NewLineUpEntry, NewTasting, Tasting } from "../../apiClient/generated/data-contracts";
 import { answered, outdated } from "../../state/changes";
 import { forgetShownDram } from "../../state/lastShownDram";
 import { bottleQueries } from "../bottles/bottleQueries";
+import type { SuggestionRequest } from "./suggestionFlow";
 import { tastingQueries } from "./tastingQueries";
-
-interface SuggestionWanted {
-  cabinetId: string;
-  wanted: NewSuggestedTasting;
-}
 
 interface TastingByHand {
   cabinetId: string;
@@ -38,11 +29,15 @@ interface TastingToDelete {
 }
 
 function outdateList(queryClient: QueryClient, cabinetId: string) {
-  return outdated(queryClient, { queryKey: tastingQueries.list(cabinetId).queryKey });
+  return outdated(queryClient, {
+    queryKey: tastingQueries.list(cabinetId).queryKey,
+  });
 }
 
 function outdateDetail(queryClient: QueryClient, tastingId: string) {
-  return outdated(queryClient, { queryKey: tastingQueries.detail(tastingId).queryKey });
+  return outdated(queryClient, {
+    queryKey: tastingQueries.detail(tastingId).queryKey,
+  });
 }
 
 async function cacheTasting(queryClient: QueryClient, changed: Tasting) {
@@ -54,13 +49,20 @@ export const tastingMutations = {
   suggest: (queryClient: QueryClient) =>
     mutationOptions({
       mutationKey: [...tastingQueries.all, "suggest"],
-      mutationFn: ({ cabinetId, wanted }: SuggestionWanted) => callApi(tastingsApi.suggestTasting(cabinetId, wanted)),
+      mutationFn: ({ cabinetId, wanted }: SuggestionRequest) => callApi(tastingsApi.suggestTasting(cabinetId, wanted)),
       onSuccess: (suggested) => cacheTasting(queryClient, suggested),
       // The server may have saved the Tasting although its answer never arrived.
       onSettled: async (_suggested, error, { cabinetId }) => {
         await Promise.all([
           error === null ? null : outdateList(queryClient, cabinetId),
-          outdated(queryClient, { queryKey: tastingQueries.allowance().queryKey }),
+          error instanceof AppError && error.code === "tastings.too-few-bottles"
+            ? outdated(queryClient, {
+                queryKey: bottleQueries.list(cabinetId).queryKey,
+              })
+            : null,
+          outdated(queryClient, {
+            queryKey: tastingQueries.allowance().queryKey,
+          }),
         ]);
       },
     }),
@@ -68,7 +70,10 @@ export const tastingMutations = {
     mutationOptions({
       mutationFn: ({ cabinetId, tasting }: TastingByHand) => callApi(tastingsApi.lineUpTasting(cabinetId, tasting)),
       onSuccess: (linedUp) => cacheTasting(queryClient, linedUp),
-      onError: (_error, { cabinetId }) => outdated(queryClient, { queryKey: bottleQueries.list(cabinetId).queryKey }),
+      onError: (_error, { cabinetId }) =>
+        outdated(queryClient, {
+          queryKey: bottleQueries.list(cabinetId).queryKey,
+        }),
     }),
   setLineUp: (queryClient: QueryClient) =>
     mutationOptions({
@@ -91,7 +96,9 @@ export const tastingMutations = {
       mutationFn: ({ tastingId }: TastingToDelete) => callApi(tastingsApi.deleteTasting(tastingId)),
       onSuccess: async (_deleted, { tastingId, cabinetId }) => {
         forgetShownDram(tastingId);
-        queryClient.removeQueries({ queryKey: tastingQueries.detail(tastingId).queryKey });
+        queryClient.removeQueries({
+          queryKey: tastingQueries.detail(tastingId).queryKey,
+        });
         await outdateList(queryClient, cabinetId);
       },
     }),

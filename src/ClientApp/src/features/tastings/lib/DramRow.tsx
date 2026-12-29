@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { Dram } from "../../../apiClient/generated/data-contracts";
 import { BottleGlyph } from "../../../components/bottle-glyph";
@@ -8,9 +9,10 @@ interface DramRowProps {
   dram: Dram;
   number: number;
   hint: string | undefined;
+  style?: CSSProperties;
 }
 
-export function DramRow({ dram, number, hint }: DramRowProps) {
+export function DramRow({ dram, number, hint, style }: DramRowProps) {
   const { t } = useTranslation(["tastings", "bottles"]);
   const facts = [
     dram.style,
@@ -18,7 +20,11 @@ export function DramRow({ dram, number, hint }: DramRowProps) {
     dram.alcoholByVolume === null ? null : `${formatNumber(dram.alcoholByVolume)} %`,
   ].filter((fact) => fact !== null);
   return (
-    <li data-gone={!dram.available} className="group flex items-center gap-3 border-line/60 py-3 not-first:border-t">
+    <li
+      data-gone={!dram.available}
+      style={style}
+      className="group arrives flex items-center gap-3 border-line/60 py-3 not-first:border-t"
+    >
       <span aria-hidden="true" className="w-4 flex-none text-center font-display text-xl font-bold text-amber">
         {number}
       </span>

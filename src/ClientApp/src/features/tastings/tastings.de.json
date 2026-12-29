@@ -33,7 +33,6 @@
     "wishNoSmoke": "Ohne Rauch",
     "wishScotland": "Nur Schottland",
     "submit": "Tasting vorschlagen",
-    "submitting": "Wird zusammengestellt …",
     "remaining": "Noch {{remaining}} von {{total}} Vorschlägen im {{month}}",
     "byHand": "Lieber selbst zusammenstellen"
   },
@@ -46,7 +45,7 @@
   },
   "waiting": {
     "heading": "Dein Abend wird zusammengestellt …",
-    "duration": "Meist dauert das weniger als eine Minute.",
+    "duration": "Meist dauert das nur wenige Sekunden.",
     "longer": "Heute dauert es etwas länger. Es wird noch gearbeitet.",
     "tipsHeading": "In der Zwischenzeit",
     "tips": {

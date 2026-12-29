@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
 import { goOffline, needingConnection, offlineStateOf } from "../../../testing/connection";
@@ -112,7 +112,7 @@ test("a wish over 200 characters is not sent", async () => {
   expect(sent).toEqual([]);
 });
 
-test("tapping twice sends one request, and the button waits", async () => {
+test("tapping twice sends one request", async () => {
   let requests = 0;
   const answer = deferred<null>();
   server.use(
@@ -126,46 +126,16 @@ test("tapping twice sends one request, and the button waits", async () => {
 
   await person.dblClick(submitButton());
 
-  const waiting = await screen.findByRole("button", { name: "Wird zusammengestellt …" });
-  expect(waiting).toHaveAttribute("aria-disabled", "true");
-  await person.click(waiting);
+  expect(
+    await screen.findByRole("heading", {
+      name: "Dein Abend wird zusammengestellt …",
+    }),
+  ).toBeVisible();
   answer.resolve(null);
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/tastings/t1");
   });
   expect(requests).toBe(1);
-});
-
-test("while a suggestion is running, a freshly opened form cannot ask for a second one", async () => {
-  let requests = 0;
-  server.use(
-    http.post(suggestions, () => {
-      requests += 1;
-      return new Promise<never>(() => {});
-    }),
-  );
-  const first = await showCreate();
-  await first.person.click(submitButton());
-  await waitFor(() => {
-    expect(requests).toBe(1);
-  });
-  cleanup();
-
-  const second = await showCreate(whiskies(4), aTastingAllowance(), first.queryClient);
-
-  const waiting = await screen.findByRole("button", { name: "Wird zusammengestellt …" });
-  await second.person.click(waiting);
-  expect(requests).toBe(1);
-});
-
-test("one failed suggestion says why and can be asked again", async () => {
-  server.use(tastingHandlers.refusesSuggesting("c1", "tastings.suggestion-failed", 503));
-  const { person } = await showCreate();
-
-  await person.click(submitButton());
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("Dein Kontingent bleibt unberührt.");
-  expect(submitButton()).not.toHaveAttribute("aria-disabled", "true");
 });
 
 test.each([

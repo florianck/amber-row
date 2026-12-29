@@ -204,6 +204,22 @@
   }
 }
 
+@utility arrives {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-arriving] & {
+      animation: arrive 0.2s var(--ease-settle) both;
+      animation-delay: calc(var(--arrive) * 120ms);
+    }
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 @utility autofill-sheen-text {
   background:
     linear-gradient(

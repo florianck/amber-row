@@ -1,38 +1,36 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { IconLink } from "../../components/icon-link";
 import { Screen } from "../../components/screen";
-import { bottleQueries } from "../bottles/bottleQueries";
-import { CreateForm } from "./lib/CreateForm";
-import { TooFewBottles } from "./lib/TooFewBottles";
-import { fewestDrams } from "./lib/WhiskyChoice";
-import { suitableBottles } from "./suitableBottles";
+import { CreateContent } from "./lib/CreateContent";
+import { Waiting } from "./lib/Waiting";
+import { useFollowSuggestion } from "./lib/useFollowSuggestion";
+import { useSuggestion } from "./suggestion";
 
 export function CreatePage({ cabinetId }: { cabinetId: string }) {
-  const { t } = useTranslation("tastings");
-  const { data: bottles } = useSuspenseQuery(bottleQueries.list(cabinetId));
-  const { forSuggestion, byHand } = suitableBottles(bottles);
+  const follow = useFollowSuggestion();
   return (
-    <Screen
-      title={t("create.heading")}
-      start={
-        <IconLink
-          render={<Link to="/cabinets/$cabinetId/tastings" params={{ cabinetId }} aria-label={t("list.back")} />}
-        >
-          ‹
-        </IconLink>
-      }
-    >
-      {forSuggestion.length < fewestDrams ? (
-        <TooFewBottles
-          cabinetId={cabinetId}
-          count={forSuggestion.length}
-          offMenu={byHand.length - forSuggestion.length}
-        />
-      ) : (
-        <CreateForm cabinetId={cabinetId} eligible={forSuggestion.length} />
-      )}
+    <div className="contents" ref={follow}>
+      <Stage cabinetId={cabinetId} />
+    </div>
+  );
+}
+
+function Stage({ cabinetId }: { cabinetId: string }) {
+  const { t } = useTranslation("tastings");
+  const flow = useSuggestion();
+  const back = (
+    <IconLink render={<Link to="/cabinets/$cabinetId/tastings" params={{ cabinetId }} aria-label={t("list.back")} />}>
+      ‹
+    </IconLink>
+  );
+  return flow.status === "asking" ? (
+    <Screen start={back}>
+      <Waiting flow={flow} />
+    </Screen>
+  ) : (
+    <Screen title={t("create.heading")} start={back}>
+      <CreateContent cabinetId={cabinetId} interrupted={flow.status === "interrupted" ? flow.request : undefined} />
     </Screen>
   );
 }
