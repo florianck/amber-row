@@ -81,3 +81,7 @@ test("a moved Dram changes its hint", () => {
 test("no hint claims a colour or a Dram without smoke", () => {
   expect(Object.values(texts.hint).join(" ")).not.toMatch(/ohne rauch|unbekannt|farbe|golden|bernstein/iu);
 });
+
+test("a position the Line-up does not have gets no hint", () => {
+  expect(positionHint([dram(), dram()], 2)).toBeUndefined();
+});
