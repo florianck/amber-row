@@ -1,0 +1,17 @@
+namespace AmberRow.Domain.Tastings;
+
+using AmberRow.Domain.Auth;
+using AmberRow.Domain.Cabinets;
+
+public interface ITastingRepository
+{
+    Task<bool> HasMember(CabinetId cabinet, OwnerId owner, CancellationToken cancellationToken);
+
+    Task<Tasting?> Find(TastingId id, CancellationToken cancellationToken);
+
+    void Add(Tasting tasting);
+
+    void Remove(Tasting tasting);
+
+    Task RemoveEveryTastingIn(CabinetId cabinet, CancellationToken cancellationToken);
+}

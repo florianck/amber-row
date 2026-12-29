@@ -36,6 +36,8 @@ internal sealed class AmberRowDbContext(
 
     public DbSet<AutofillBudget> AutofillBudgets => Set<AutofillBudget>();
 
+    public DbSet<Tasting> Tastings => Set<Tasting>();
+
     public DbSet<TastingAllowance> TastingAllowances => Set<TastingAllowance>();
 
     public DbSet<TastingBudget> TastingBudgets => Set<TastingBudget>();
@@ -92,6 +94,12 @@ internal sealed class AmberRowDbContext(
         );
         builder.MapAutofillAllowances();
         builder.MapAutofillBudgets();
+        builder.MapTastings(tasting =>
+            Cabinets.Any(cabinet =>
+                cabinet.Id == tasting.Cabinet
+                && cabinet.Members.Any(member => member.Owner == SignedInOwner)
+            )
+        );
         builder.MapTastingAllowances();
         builder.MapTastingBudgets();
     }

@@ -9,6 +9,8 @@ internal static class TastingsServices
 {
     public static IServiceCollection AddTastingsInfrastructure(this IServiceCollection services)
     {
+        services.AddScoped<ITastingRepository, TastingRepository>();
+        services.AddScoped<IBottleOnOfferReader, BottleOnOfferReader>();
         services.AddScoped<
             ITastingAllowanceAndBudgetRepository,
             TastingAllowanceAndBudgetRepository

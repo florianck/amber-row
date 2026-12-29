@@ -2,9 +2,14 @@ namespace AmberRow.Application.Tastings;
 
 using AmberRow.Domain;
 using AmberRow.Domain.Auth;
+using AmberRow.Domain.Bottles;
+using AmberRow.Domain.Cabinets;
 using AmberRow.Domain.Tastings;
 
 public sealed class Tastings(
+    ITastingRepository tastings,
+    IBottleOnOfferReader bottlesOnOffer,
+    IUnitOfWork unitOfWork,
     ITastingAllowanceAndBudgetRepository allowancesAndBudgets,
     ICurrentOwner currentOwner,
     TimeProvider clock,
@@ -19,6 +24,80 @@ public sealed class Tastings(
             ?? TastingAllowance.Unused(owner, month);
         return new(allowance.RemainingOf(limits.Allowance), limits.Allowance, month);
     }
+
+    public async Task<Result<TastingDetails>> LineUpByHand(
+        CabinetId cabinet,
+        TastingByHand byHand,
+        CancellationToken cancellationToken
+    )
+    {
+        var isMember = await tastings.HasMember(cabinet, SignedInOwner(), cancellationToken);
+        if (Tasting.OpenedByAMember(isMember).IsFailure(out var notAMember))
+        {
+            return notAMember;
+        }
+
+        var found = (await bottlesOnOffer.Of(byHand.Bottles, cancellationToken)).ToDictionary(
+            bottle => bottle.Id
+        );
+        if (!byHand.Bottles.All(found.ContainsKey))
+        {
+            return TastingsErrors.BottleNotSuitable;
+        }
+
+        if (
+            Tasting
+                .ByHand(
+                    cabinet,
+                    isMember,
+                    byHand.Title,
+                    byHand.Tasters,
+                    [.. byHand.Bottles.Select(id => found[id])],
+                    clock.GetUtcNow()
+                )
+                .IsFailure(out var refused, out var tasting)
+        )
+        {
+            return refused;
+        }
+
+        tastings.Add(tasting);
+        await unitOfWork.SaveChanges(cancellationToken);
+        return await Details(tasting, cancellationToken);
+    }
+
+    public async Task<Result<TastingDetails>> Find(
+        TastingId id,
+        CancellationToken cancellationToken
+    ) =>
+        await tastings.Find(id, cancellationToken) is { } tasting
+            ? await Details(tasting, cancellationToken)
+            : TastingsErrors.NotFound;
+
+    public async Task<Result> Delete(TastingId id, CancellationToken cancellationToken)
+    {
+        if (await tastings.Find(id, cancellationToken) is not { } tasting)
+        {
+            return TastingsErrors.NotFound;
+        }
+
+        tastings.Remove(tasting);
+        await unitOfWork.SaveChanges(cancellationToken);
+        return Result.Success;
+    }
+
+    private async Task<TastingDetails> Details(
+        Tasting tasting,
+        CancellationToken cancellationToken
+    ) =>
+        TastingDetails.Of(
+            tasting,
+            await bottlesOnOffer.StillIn(
+                tasting.Cabinet,
+                [.. tasting.Drams.Select(dram => dram.Bottle).OfType<BottleId>()],
+                cancellationToken
+            )
+        );
 
     private OwnerId SignedInOwner() =>
         currentOwner.Id

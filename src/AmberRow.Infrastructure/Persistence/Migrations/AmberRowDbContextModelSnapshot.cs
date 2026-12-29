@@ -224,6 +224,44 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                     b.ToTable("cabinets", (string)null);
                 });
 
+            modelBuilder.Entity("AmberRow.Domain.Tastings.Tasting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("Cabinet")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cabinet_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Tasters")
+                        .HasColumnType("integer")
+                        .HasColumnName("tasters");
+
+                    b.Property<string>("Thread")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("thread");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tastings");
+
+                    b.HasIndex("Cabinet")
+                        .HasDatabaseName("ix_tastings_cabinet_id");
+
+                    b.ToTable("tastings", (string)null);
+                });
+
             modelBuilder.Entity("AmberRow.Domain.Tastings.TastingAllowance", b =>
                 {
                     b.Property<Guid>("Owner")
@@ -508,6 +546,110 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("AmberRow.Domain.Tastings.Tasting", b =>
+                {
+                    b.OwnsMany("AmberRow.Domain.Tastings.Dram", "Drams", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int?>("AgeInYears")
+                                .HasColumnType("integer")
+                                .HasColumnName("age_in_years");
+
+                            b1.Property<decimal?>("AlcoholByVolume")
+                                .HasPrecision(4, 1)
+                                .HasColumnType("numeric(4,1)")
+                                .HasColumnName("alcohol_by_volume");
+
+                            b1.Property<Guid?>("Bottle")
+                                .HasColumnType("uuid")
+                                .HasColumnName("bottle_id");
+
+                            b1.Property<string>("Country")
+                                .HasMaxLength(2)
+                                .HasColumnType("character varying(2)")
+                                .HasColumnName("country");
+
+                            b1.Property<string>("Finish")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("finish");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("name");
+
+                            b1.Property<string>("Nose")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("nose");
+
+                            b1.Property<string>("Palate")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("palate");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Producer")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("producer");
+
+                            b1.Property<string>("Region")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("region");
+
+                            b1.Property<string>("Richness")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("richness");
+
+                            b1.Property<string>("Smoke")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("smoke");
+
+                            b1.Property<string>("Story")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("story");
+
+                            b1.Property<string>("Style")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("style");
+
+                            b1.Property<Guid>("tasting_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("tasting_id");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_drams");
+
+                            b1.HasIndex("Bottle")
+                                .HasDatabaseName("ix_drams_bottle_id");
+
+                            b1.HasIndex("tasting_id")
+                                .HasDatabaseName("ix_drams_tasting_id");
+
+                            b1.ToTable("drams", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("tasting_id")
+                                .HasConstraintName("fk_drams_tastings_tasting_id");
+                        });
+
+                    b.Navigation("Drams");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
