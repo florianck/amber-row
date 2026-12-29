@@ -69,6 +69,19 @@ internal sealed class TastingClub(AmberRowTestHost host)
             )
         );
 
+    public Task<Result<TastingDetails>> SetLineUp(
+        TastingId tasting,
+        params IReadOnlyList<LineUpEntry> lineUp
+    ) =>
+        host.Use<Tastings, Result<TastingDetails>>(tastings =>
+            tastings.SetLineUp(tasting, lineUp, Cancellation)
+        );
+
+    public Task<Result<TastingDetails>> Complete(TastingId tasting, DramId? favourite) =>
+        host.Use<Tastings, Result<TastingDetails>>(tastings =>
+            tastings.Complete(tasting, favourite, Cancellation)
+        );
+
     public Task<Result<TastingDetails>> Find(TastingId tasting) =>
         host.Use<Tastings, Result<TastingDetails>>(tastings =>
             tastings.Find(tasting, Cancellation)

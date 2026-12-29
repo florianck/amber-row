@@ -29,6 +29,10 @@ public sealed record TastingSummary
             Title = tasting.Title,
             Tasters = tasting.Tasters,
             CreatedAt = tasting.CreatedAt,
+            CompletedAt = tasting.CompletedAt,
+            FavouriteName = tasting
+                .Drams.FirstOrDefault(dram => dram.Id == tasting.Favourite)
+                ?.Name,
             Drams =
             [
                 .. tasting.Drams.Select(dram => new DramSummary(

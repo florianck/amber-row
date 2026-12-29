@@ -30,6 +30,17 @@ internal static class TastingsEndpoints
             .WithName("GetTasting")
             .ProducesProblem(StatusCodes.Status404NotFound);
         tastings
+            .MapPut("/tastings/{id:guid}/line-up", SetLineUp)
+            .WithName("SetTastingLineUp")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        tastings
+            .MapPut("/tastings/{id:guid}/completion", Complete)
+            .WithName("CompleteTasting")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        tastings
             .MapDelete("/tastings/{id:guid}", Delete)
             .WithName("DeleteTasting")
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -88,6 +99,40 @@ internal static class TastingsEndpoints
         (await tastings.Find(new TastingId(id), cancellationToken)).Match<
             Results<Ok<Tasting>, ProblemHttpResult>
         >(found => TypedResults.Ok(Tasting.From(found, photos)), error => error.ToProblem());
+
+    private static async Task<Results<Ok<Tasting>, ProblemHttpResult>> SetLineUp(
+        Guid id,
+        NewLineUp lineUp,
+        Application.Tastings.Tastings tastings,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        lineUp.ToDomain().IsFailure(out var invalid, out var entries)
+            ? invalid.ToProblem()
+            : (await tastings.SetLineUp(new TastingId(id), entries, cancellationToken)).Match<
+                Results<Ok<Tasting>, ProblemHttpResult>
+            >(
+                changed => TypedResults.Ok(Tasting.From(changed, photos)),
+                error => error.ToProblem()
+            );
+
+    private static async Task<Results<Ok<Tasting>, ProblemHttpResult>> Complete(
+        Guid id,
+        NewCompletion completion,
+        Application.Tastings.Tastings tastings,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await tastings.Complete(
+                new TastingId(id),
+                completion.FavouriteDramId is { } favourite ? new DramId(favourite) : null,
+                cancellationToken
+            )
+        ).Match<Results<Ok<Tasting>, ProblemHttpResult>>(
+            completed => TypedResults.Ok(Tasting.From(completed, photos)),
+            error => error.ToProblem()
+        );
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
         Guid id,

@@ -32,6 +32,10 @@ public sealed class Tasting
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    public DateTimeOffset? CompletedAt { get; private set; }
+
+    public DramId? Favourite { get; private set; }
+
     public IReadOnlyList<Dram> Drams => [.. drams.OrderBy(dram => dram.Position)];
 
     public static Result OpenedByAMember(bool isMember) =>
@@ -42,10 +46,7 @@ public sealed class Tasting
         var refusedTasters = tasters is < MinimumTasters or > MaximumTasters
             ? TastingsErrors.TastersOutOfRange
             : null;
-        var refusedCount = dramCount is < MinimumDrams or > MaximumDrams
-            ? TastingsErrors.BottleCountOutOfRange
-            : null;
-        return (refusedTasters ?? refusedCount) is { } refused ? refused : Result.Success;
+        return refusedTasters is { } refused ? refused : CanHold(dramCount);
     }
 
     public static Result<Tasting> ByHand(
@@ -77,13 +78,7 @@ public sealed class Tasting
             return TastingsErrors.BottleRepeated;
         }
 
-        var planned = bottles.Select(bottle => new PlannedDram(bottle)
-        {
-            Story = bottle.Description,
-            Nose = bottle.Nose,
-            Palate = bottle.Palate,
-            Finish = bottle.Finish,
-        });
+        var planned = bottles.Select(Copied);
         return bottles.All(bottle => bottle.Cabinet == cabinet && bottle.MayBeChosenByHand)
             ? Planned(cabinet, title, thread: null, tasters, planned, now)
             : TastingsErrors.BottleNotSuitable;
@@ -134,6 +129,106 @@ public sealed class Tasting
                 now
             );
     }
+
+    public Result SetLineUp(
+        IReadOnlyList<LineUpEntry> entries,
+        IReadOnlyList<BottleOnOffer> bottles
+    )
+    {
+        if (CompletedAt is not null)
+        {
+            return TastingsErrors.AlreadyCompleted;
+        }
+
+        if (CanHold(entries.Count).IsFailure(out var wrongSize))
+        {
+            return wrongSize;
+        }
+
+        if (LinedUp(entries, bottles).IsFailure(out var refused, out var after))
+        {
+            return refused;
+        }
+
+        var before = Drams;
+        if (after.SequenceEqual(before))
+        {
+            return Result.Success;
+        }
+
+        Thread = null;
+        drams.RemoveAll(dram => !after.Contains(dram));
+        for (var position = 0; position < after.Count; position++)
+        {
+            after[position].MoveTo(position);
+        }
+
+        drams.AddRange(after.Except(drams));
+        return Result.Success;
+    }
+
+    public Result Complete(DramId? favourite, DateTimeOffset now)
+    {
+        if (favourite is { } chosen && drams.All(dram => dram.Id != chosen))
+        {
+            return TastingsErrors.FavouriteUnknown;
+        }
+
+        CompletedAt ??= now;
+        Favourite = favourite ?? Favourite;
+        return Result.Success;
+    }
+
+    private Result<List<Dram>> LinedUp(
+        IReadOnlyList<LineUpEntry> entries,
+        IReadOnlyList<BottleOnOffer> bottles
+    )
+    {
+        var kept = drams.ToDictionary(dram => dram.Id);
+        var suitable = bottles
+            .Where(bottle => bottle.Cabinet == Cabinet && bottle.MayBeChosenByHand)
+            .ToDictionary(bottle => bottle.Id);
+        var after = new List<Dram>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (entry.Dram is { } id)
+            {
+                if (!kept.TryGetValue(id, out var dram))
+                {
+                    return TastingsErrors.DramGone;
+                }
+
+                after.Add(dram);
+            }
+            else if (entry.Bottle is { } wanted && suitable.TryGetValue(wanted, out var bottle))
+            {
+                after.Add(Dram.Of(Copied(bottle), after.Count));
+            }
+            else
+            {
+                return TastingsErrors.BottleNotSuitable;
+            }
+        }
+
+        var poured = after.Select(dram => dram.Bottle).OfType<BottleId>().ToArray();
+        return after.Distinct().Count() != after.Count || poured.Distinct().Count() != poured.Length
+            ? TastingsErrors.BottleRepeated
+            : after;
+    }
+
+    private static Result CanHold(int dramCount) =>
+        dramCount is < MinimumDrams or > MaximumDrams
+            ? TastingsErrors.BottleCountOutOfRange
+            : Result.Success;
+
+    private static PlannedDram Copied(BottleOnOffer bottle) =>
+        new(bottle)
+        {
+            Story = bottle.Description,
+            Nose = bottle.Nose,
+            Palate = bottle.Palate,
+            Finish = bottle.Finish,
+        };
 
     private static Tasting Planned(
         CabinetId cabinet,

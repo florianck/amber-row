@@ -34,6 +34,8 @@ public sealed record TastingDetails
             Thread = tasting.Thread,
             Tasters = tasting.Tasters,
             CreatedAt = tasting.CreatedAt,
+            CompletedAt = tasting.CompletedAt,
+            FavouriteDram = tasting.Favourite,
             Drams =
             [
                 .. tasting.Drams.Select(dram =>

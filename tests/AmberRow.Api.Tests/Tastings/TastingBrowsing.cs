@@ -66,6 +66,28 @@ internal static class TastingBrowsing
     public static Task<HttpResponseMessage> Read(HttpClient browser, Guid tasting) =>
         browser.GetAsync(Uri($"/api/tastings/{tasting}"), Cancellation);
 
+    public static Task<HttpResponseMessage> SetLineUp(
+        HttpClient browser,
+        Guid tasting,
+        params object?[] drams
+    ) =>
+        browser.PutAsJsonAsync(
+            Uri($"/api/tastings/{tasting}/line-up"),
+            new { drams },
+            Cancellation
+        );
+
+    public static Task<HttpResponseMessage> Complete(
+        HttpClient browser,
+        Guid tasting,
+        Guid? favouriteDramId = null
+    ) =>
+        browser.PutAsJsonAsync(
+            Uri($"/api/tastings/{tasting}/completion"),
+            new { favouriteDramId },
+            Cancellation
+        );
+
     public static Task<HttpResponseMessage> Discard(HttpClient browser, Guid tasting) =>
         browser.DeleteAsync(Uri($"/api/tastings/{tasting}"), Cancellation);
 

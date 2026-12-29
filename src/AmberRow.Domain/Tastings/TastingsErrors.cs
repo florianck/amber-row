@@ -20,6 +20,15 @@ public static class TastingsErrors
 
     public static Error BottleNotSuitable => new("tastings.bottle-not-suitable", ErrorKind.Invalid);
 
+    public static Error LineUpEntryInvalid =>
+        new("tastings.line-up-entry-invalid", ErrorKind.Invalid);
+
+    public static Error FavouriteUnknown => new("tastings.favourite-unknown", ErrorKind.Invalid);
+
+    public static Error DramGone => new("tastings.dram-gone", ErrorKind.Conflict);
+
+    public static Error AlreadyCompleted => new("tastings.already-completed", ErrorKind.Conflict);
+
     public static Error SuggestionFailed =>
         new("tastings.suggestion-failed", ErrorKind.Unavailable);
 }

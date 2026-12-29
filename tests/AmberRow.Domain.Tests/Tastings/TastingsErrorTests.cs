@@ -25,6 +25,14 @@ public sealed class TastingsErrorTests
             { TastingsErrors.BottleRepeated, "tastings.bottle-repeated", ErrorKind.Invalid },
             { TastingsErrors.BottleNotSuitable, "tastings.bottle-not-suitable", ErrorKind.Invalid },
             {
+                TastingsErrors.LineUpEntryInvalid,
+                "tastings.line-up-entry-invalid",
+                ErrorKind.Invalid
+            },
+            { TastingsErrors.FavouriteUnknown, "tastings.favourite-unknown", ErrorKind.Invalid },
+            { TastingsErrors.DramGone, "tastings.dram-gone", ErrorKind.Conflict },
+            { TastingsErrors.AlreadyCompleted, "tastings.already-completed", ErrorKind.Conflict },
+            {
                 TastingsErrors.SuggestionFailed,
                 "tastings.suggestion-failed",
                 ErrorKind.Unavailable

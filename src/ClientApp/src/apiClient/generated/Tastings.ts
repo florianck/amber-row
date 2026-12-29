@@ -12,6 +12,8 @@
 
 import type {
   ListedTasting,
+  NewCompletion,
+  NewLineUp,
   NewTasting,
   ProblemDetails,
   Tasting,
@@ -99,6 +101,46 @@ export class Tastings<SecurityDataType = unknown> {
     this.http.request<void, ProblemDetails>({
       path: `/api/tastings/${id}`,
       method: "DELETE",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Tastings
+   * @name SetTastingLineUp
+   * @request PUT:/api/tastings/{id}/line-up
+   */
+  setTastingLineUp = (
+    id: string,
+    data: NewLineUp,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Tasting, ProblemDetails>({
+      path: `/api/tastings/${id}/line-up`,
+      method: "PUT",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Tastings
+   * @name CompleteTasting
+   * @request PUT:/api/tastings/{id}/completion
+   */
+  completeTasting = (
+    id: string,
+    data: NewCompletion,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Tasting, ProblemDetails>({
+      path: `/api/tastings/${id}/completion`,
+      method: "PUT",
+      body: data,
+      type: "application/json",
+      format: "json",
       ...params,
     });
 }

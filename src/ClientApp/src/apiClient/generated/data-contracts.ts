@@ -305,6 +305,22 @@ export interface NewCabinet {
   name: string;
 }
 
+export interface NewCompletion {
+  /** @format uuid */
+  favouriteDramId?: null | string;
+}
+
+export interface NewLineUp {
+  drams?: null | NewLineUpEntry[];
+}
+
+export interface NewLineUpEntry {
+  /** @format uuid */
+  dramId?: null | string;
+  /** @format uuid */
+  bottleId?: null | string;
+}
+
 export interface NewRecoveryCode {
   recoveryCode: string;
 }

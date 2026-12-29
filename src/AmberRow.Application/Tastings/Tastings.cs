@@ -102,6 +102,50 @@ public sealed class Tastings(
             ? await Details(tasting, cancellationToken)
             : TastingsErrors.NotFound;
 
+    public async Task<Result<TastingDetails>> SetLineUp(
+        TastingId id,
+        IReadOnlyList<LineUpEntry> lineUp,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await tastings.Find(id, cancellationToken) is not { } tasting)
+        {
+            return TastingsErrors.NotFound;
+        }
+
+        var found = await bottlesOnOffer.Of(
+            [.. lineUp.Select(entry => entry.Bottle).OfType<BottleId>()],
+            cancellationToken
+        );
+        if (tasting.SetLineUp(lineUp, found).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return await Details(tasting, cancellationToken);
+    }
+
+    public async Task<Result<TastingDetails>> Complete(
+        TastingId id,
+        DramId? favourite,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await tastings.Find(id, cancellationToken) is not { } tasting)
+        {
+            return TastingsErrors.NotFound;
+        }
+
+        if (tasting.Complete(favourite, clock.GetUtcNow()).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await unitOfWork.SaveChanges(cancellationToken);
+        return await Details(tasting, cancellationToken);
+    }
+
     public async Task<Result> Delete(TastingId id, CancellationToken cancellationToken)
     {
         if (await tastings.Find(id, cancellationToken) is not { } tasting)

@@ -41,6 +41,11 @@ internal static class TastingsModel
             tasting.HasIndex(stored => stored.Cabinet);
             tasting.Property(stored => stored.Title).HasMaxLength(Tasting.TitleMaximumLength);
             tasting.Property(stored => stored.Thread).HasMaxLength(Tasting.ThreadMaximumLength);
+            tasting.Property(stored => stored.CompletedAt);
+            tasting
+                .Property(stored => stored.Favourite)
+                .HasConversion(DramConverter())
+                .HasColumnName("favourite_dram_id");
             tasting.OwnsMany(stored => stored.Drams, MapDrams);
             tasting.HasQueryFilter(
                 OwnerColumns.MembershipFilter,
@@ -83,6 +88,12 @@ internal static class TastingsModel
         drams.Property(stored => stored.Palate).HasMaxLength(Dram.NoteMaximumLength);
         drams.Property(stored => stored.Finish).HasMaxLength(Dram.NoteMaximumLength);
     }
+
+    private static ValueConverter<DramId?, Guid?> DramConverter() =>
+        new(
+            id => id == null ? null : id.Value.Value,
+            value => value == null ? null : new DramId(value.Value)
+        );
 
     private static ValueConverter<BottleId?, Guid?> BottleConverter() =>
         new(

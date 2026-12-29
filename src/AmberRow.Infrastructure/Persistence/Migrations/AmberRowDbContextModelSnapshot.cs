@@ -234,9 +234,17 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("cabinet_id");
 
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<Guid?>("Favourite")
+                        .HasColumnType("uuid")
+                        .HasColumnName("favourite_dram_id");
 
                     b.Property<int>("Tasters")
                         .HasColumnType("integer")
