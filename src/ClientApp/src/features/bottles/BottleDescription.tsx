@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
-import { Kicker } from "../../components/ornament";
+import { Kicker, SectionHeading } from "../../components/ornament";
 import { TopBar } from "../../components/top-bar";
 import { countryName } from "../../i18n/countries";
 import { formatNumber } from "../../i18n/numbers";
@@ -86,12 +86,7 @@ function TastingNotes({ bottle }: { bottle: DescribedBottle }) {
       )}
       {notes.length === 0 ? null : (
         <section aria-labelledby="tasting-heading" className="mt-6 text-left">
-          <h2
-            id="tasting-heading"
-            className="flex items-center gap-3 font-sc text-[13px] font-semibold uppercase tracking-sc text-amber before:h-px before:flex-1 before:bg-linear-to-r before:from-transparent before:via-brass before:to-transparent after:h-px after:flex-1 after:bg-linear-to-r after:from-transparent after:via-brass after:to-transparent"
-          >
-            {t("page.tasting")}
-          </h2>
+          <SectionHeading id="tasting-heading">{t("page.tasting")}</SectionHeading>
           <dl>
             {notes.map(({ note, text }) => (
               <div key={note}>

@@ -14,6 +14,7 @@ import { Route as BottlesNewRouteImport } from './../routes/bottles.new'
 import { Route as CabinetsCabinetIdRouteImport } from './../routes/cabinets.$cabinetId'
 import { Route as CabinetsNewRouteImport } from './../routes/cabinets.new'
 import { Route as MenuCabinetIdRouteImport } from './../routes/menu.$cabinetId'
+import { Route as TastingsTastingIdRouteImport } from './../routes/tastings.$tastingId'
 import { Route as BottlesBottleIdEditRouteImport } from './../routes/bottles.$bottleId_.edit'
 import { Route as BottlesNewCameraRouteImport } from './../routes/bottles.new_.camera'
 import { Route as CabinetsCabinetIdIndexRouteImport } from './../routes/cabinets.$cabinetId.index'
@@ -76,6 +77,11 @@ const MenuCabinetIdRoute = MenuCabinetIdRouteImport.update({
   path: '/menu/$cabinetId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TastingsTastingIdRoute = TastingsTastingIdRouteImport.update({
+  id: '/tastings/$tastingId',
+  path: '/tastings/$tastingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BottlesBottleIdEditRoute = BottlesBottleIdEditRouteImport.update({
   id: '/bottles/$bottleId_/edit',
   path: '/bottles/$bottleId/edit',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
   '/menu/$cabinetId': typeof MenuCabinetIdRoute
+  '/tastings/$tastingId': typeof TastingsTastingIdRoute
   '/bottles/$bottleId/edit': typeof BottlesBottleIdEditRoute
   '/bottles/new/camera': typeof BottlesNewCameraRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/bottles/new': typeof BottlesNewRoute
   '/cabinets/new': typeof CabinetsNewRoute
   '/menu/$cabinetId': typeof MenuCabinetIdRoute
+  '/tastings/$tastingId': typeof TastingsTastingIdRoute
   '/bottles/$bottleId/edit': typeof BottlesBottleIdEditRoute
   '/bottles/new/camera': typeof BottlesNewCameraRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
   '/menu/$cabinetId': typeof MenuCabinetIdRoute
+  '/tastings/$tastingId': typeof TastingsTastingIdRoute
   '/bottles/$bottleId_/edit': typeof BottlesBottleIdEditRoute
   '/bottles/new_/camera': typeof BottlesNewCameraRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
     | '/menu/$cabinetId'
+    | '/tastings/$tastingId'
     | '/bottles/$bottleId/edit'
     | '/bottles/new/camera'
     | '/cabinets/$cabinetId/menu'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/bottles/new'
     | '/cabinets/new'
     | '/menu/$cabinetId'
+    | '/tastings/$tastingId'
     | '/bottles/$bottleId/edit'
     | '/bottles/new/camera'
     | '/cabinets/$cabinetId/menu'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
     | '/menu/$cabinetId'
+    | '/tastings/$tastingId'
     | '/bottles/$bottleId_/edit'
     | '/bottles/new_/camera'
     | '/cabinets/$cabinetId/menu'
@@ -236,6 +248,7 @@ export interface RootRouteChildren {
   CabinetsCabinetIdRoute: typeof CabinetsCabinetIdRouteWithChildren
   CabinetsNewRoute: typeof CabinetsNewRoute
   MenuCabinetIdRoute: typeof MenuCabinetIdRoute
+  TastingsTastingIdRoute: typeof TastingsTastingIdRoute
   BottlesBottleIdEditRoute: typeof BottlesBottleIdEditRoute
   BottlesNewCameraRoute: typeof BottlesNewCameraRoute
   CabinetsCabinetIdSettingsRoute: typeof CabinetsCabinetIdSettingsRoute
@@ -321,6 +334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuCabinetIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tastings/$tastingId': {
+      id: '/tastings/$tastingId'
+      path: '/tastings/$tastingId'
+      fullPath: '/tastings/$tastingId'
+      preLoaderRoute: typeof TastingsTastingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/bottles/$bottleId_/edit': {
       id: '/bottles/$bottleId_/edit'
       path: '/bottles/$bottleId/edit'
@@ -391,6 +411,7 @@ const rootRouteChildren: RootRouteChildren = {
   CabinetsCabinetIdRoute: CabinetsCabinetIdRouteWithChildren,
   CabinetsNewRoute: CabinetsNewRoute,
   MenuCabinetIdRoute: MenuCabinetIdRoute,
+  TastingsTastingIdRoute: TastingsTastingIdRoute,
   BottlesBottleIdEditRoute: BottlesBottleIdEditRoute,
   BottlesNewCameraRoute: BottlesNewCameraRoute,
   CabinetsCabinetIdSettingsRoute: CabinetsCabinetIdSettingsRoute,

@@ -90,6 +90,7 @@
   },
   "tasting": {
     "kicker": "Whisky-Tasting",
+    "back": "Zurück zum Barschrank",
     "tasters_one": "{{count}} Person",
     "tasters_other": "{{count}} Personen",
     "pour": "je 2 cl",
