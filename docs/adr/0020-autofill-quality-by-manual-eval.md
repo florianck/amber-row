@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, eval extended to Tasting Suggestions by ADR-0030
 ---
 
 # Autofill quality is measured by a manual eval, never by a PR gate

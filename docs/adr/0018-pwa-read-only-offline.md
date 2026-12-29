@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, persisted root keys extended by `tastings` in ADR-0030
 ---
 
 # The PWA works read-only offline from a persisted Query cache

@@ -1,0 +1,39 @@
+---
+status: accepted, total monthly cost awaiting the owner's decision
+amends: the second kind of call on the Operator's key in ADR-0003, the five features and the project count of ADR-0009, the places for state in ADR-0011, the scope of ADR-0012, the total spend of ADR-0015, the persisted root keys of ADR-0018, the eval of ADR-0020
+---
+
+# Claude suggests a Tasting, code orders it
+
+An Owner with friends at home wants a Tasting from their own Cabinet, with a sensible order and something to say about each spirit. Smoke and cask influence decide that order, and a Bottle does not record them. So Claude picks the Bottles, estimates smoke and richness, and writes the texts in one call. A Domain rule then sorts the Drams, because the order must be testable and must not change from one answer to the next.
+
+## Decisions
+
+- `Tastings` is the sixth feature. A Tasting belongs to a Cabinet; its Members may all change it, and it goes with the Cabinet.
+- A Dram has its own identity, its own copy of the facts and texts the guide shows, and an optional link to a Bottle. A Tasting therefore outlives its Bottles, and a Dram from somebody else's Bottle stays possible later. The photo is not copied; it is read from the Bottle while that is in the Cabinet.
+- Claude's texts about a Dram never mention its position or its neighbours, so they stay true when a Member changes the Line-up. The Thread may describe the arc of the evening and is dropped when the Line-up changes. Hints about the position are derived from the stored traits.
+- Claude sees only names, facts and texts of the suitable Bottles and the Wish. It never sees private notes, Stock, photos, usernames or the Cabinet's name. The Wish is not stored.
+- An answer that breaks a rule (wrong number, unknown or repeated Bottle, missing text) is refused as a whole. It is neither repaired nor retried.
+- Tasting Suggestions have their own Allowance (10 per Owner and month) and Budget (60 a month), reserved and released like Autofill's, so an evening never uses up the Autofills. Lining up by hand always works.
+- Once a suggestion is reserved, the call no longer follows the request's cancellation: if the phone goes to sleep, the Tasting is saved all the same.
+- `tastings` is persisted for reading offline. The Dram being shown is in the URL. The last one shown is also kept in `localStorage`, because a phone that ends the installed app loses the URL.
+- A Tasting's texts are plain German columns, not texts per language: its Members read them on one evening, and Guests never see them.
+- The manual eval also covers Tasting Suggestions, through a second console, `tools/tasting-eval`, in the same workflow.
+
+## Awaiting the owner's decision
+
+Estimated at 3 to 6 ct per suggestion, a Tasting Budget of 60 costs about €2 to €4 a month. With Autofill's Budget unchanged, the total could rise from about €10 to about €12 to €14 a month. That exceeds the amount in ADR-0015 but stays below its €15 backstop. The owner has been told and may decide before this is merged: accept it, lower the Tasting Budget, or lower the Autofill Budget to about 320.
+
+## Considered options
+
+- **Claude also decides the order:** one rule less in code, but the order could not be tested and would not hold after a change.
+- **Code also selects the Bottles:** it cannot honour a Wish, and it knows neither smoke nor cask.
+- **A second call that writes the texts after sorting:** twice the wait and nearly twice the cost for sentences the UI can derive.
+- **Sharing Autofill's Budget:** would keep the total exact, but ties two features together, and one evening could keep others from adding Bottles.
+- **Reading Dram data live from the Bottle:** a past Tasting would change or vanish with its Bottles.
+
+## Consequences
+
+- The Budget counts successful suggestions. An answer Claude gave but a rule refused costs money without counting, as for Autofill; the Console limit bounds that.
+- Whether Vercel lets the container finish a request whose client has gone is not documented. If it does not, the reservation of that call stays used and no Tasting appears; the app sends the Member to the list instead of offering a second paid call.
+- Two Members saving the same Line-up at the same moment can make one save fail; trying again works.

@@ -92,6 +92,52 @@ _Avoid_: Flavour profile, review, rating
 The language a Bottle's texts were written in. They always exist in it, and a translation that is missing falls back to it.
 _Avoid_: Default language, original language, locale
 
+### Tasting
+
+**Tasting** (Tasting, in the UI "Whisky-Tasting"):
+A planned or **Completed** evening on which people try several spirits from one **Cabinet** in a set order.
+_Avoid_: Verkostung, event, session
+
+**Dram** (Probe):
+One position in a **Tasting**: a spirit and what to say about it. It outlives the **Bottle** it was poured from.
+_Avoid_: Pour, sample, item
+
+**Line-up** (Reihenfolge):
+A **Tasting**'s **Drams** in order, 2 to 6 of them.
+_Avoid_: Flight, list, menu
+
+**Tasting Suggestion** (Tasting-Vorschlag):
+Claude's proposal of which **Bottles** to try and what to say about them, made from the Cabinet's whiskies and an optional **Wish**. Members may change its **Line-up**.
+_Avoid_: Autofill, recommendation
+
+**Thread** (Roter Faden):
+The sentence or two that tie a suggested **Line-up** together. It goes when the Line-up changes.
+_Avoid_: Description, theme, story
+
+**Wish** (Wunsch):
+The optional sentence telling Claude what a **Tasting** should be like. It is not kept.
+_Avoid_: Prompt, filter
+
+**Taster** (Teilnehmer):
+Someone at a **Tasting**. Tasters are only counted, never named.
+_Avoid_: Guest, participant
+
+**Favourite** (Favorit des Abends):
+The one **Dram** the **Tasters** agreed they liked best.
+_Avoid_: Winner, rating
+
+**Completed** (Abgeschlossen):
+The state of a **Tasting** that has taken place. Its **Line-up** no longer changes.
+_Avoid_: Finished, done
+
+**Tasting Allowance** (Tasting-Kontingent):
+How many **Tasting Suggestions** an **Owner** may use in one calendar month, separate from the **Autofill Allowance**. One that failed does not count.
+_Avoid_: Quota, credits, limit
+
+**Tasting Budget** (Tasting-Budget):
+How many **Tasting Suggestions** all **Owners** together may use in one calendar month.
+_Avoid_: Global quota, cap, spend limit
+
 ### Menu
 
 **Menu** (Karte):

@@ -1,3 +1,7 @@
+---
+status: accepted, a Tasting's texts exempted by ADR-0030
+---
+
 # Bottle texts are stored per language from v1
 
 v1 is German only, but a Menu in several languages is expected later, so a Bottle's translatable texts (description and Tasting Notes) are stored per language from the start. Each Bottle has a Source Language, in v1 always `de`, that it always has a complete set of texts in and that every lookup falls back to. Everything else is not translated. Proper names (name, producer, Style, region) stay as written. Structured values are rendered by the UI: the Spirit Category is an enum with i18n keys, the country is an ISO 3166-1 alpha-2 code, and numbers are formatted per locale.
