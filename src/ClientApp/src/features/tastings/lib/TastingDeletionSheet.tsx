@@ -19,7 +19,11 @@ export function TastingDeletionSheet({ tasting }: { tasting: Tasting }) {
       {
         onSuccess: () => {
           toasts.add({ title: t("deletion.deleted") });
-          void navigate({ to: "/cabinets/$cabinetId", params: { cabinetId: tasting.cabinetId }, replace: true });
+          void navigate({
+            to: "/cabinets/$cabinetId/tastings",
+            params: { cabinetId: tasting.cabinetId },
+            replace: true,
+          });
         },
       },
     );

@@ -16,7 +16,7 @@ test("offline, the Tasting stays readable but cannot be deleted", async () => {
   expect(offlineStateOf(screen.getByRole("button", { name: "Tasting löschen" }))).toEqual(needingConnection);
 });
 
-test("deleting asks first, then leads back to the Cabinet and forgets the step", async () => {
+test("deleting asks first, then leads back to the list and forgets the step", async () => {
   const deleted: string[] = [];
   rememberShownDram("t1", 2);
   const { person, router } = await showTasting();
@@ -29,7 +29,7 @@ test("deleting asks first, then leads back to the Cabinet and forgets the step",
   await person.click(within(sheet).getByRole("button", { name: "Endgültig löschen" }));
 
   await waitFor(() => {
-    expect(router.state.location.pathname).toBe("/cabinets/c1");
+    expect(router.state.location.pathname).toBe("/cabinets/c1/tastings");
   });
   expect(deleted).toEqual(["t1"]);
   expect(lastShownDram("t1")).toBeUndefined();

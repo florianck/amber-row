@@ -93,8 +93,8 @@ test("the preparation tells how much each bottle needs for all Tasters", async (
   }
 });
 
-test("leads back to the Cabinet", async () => {
+test("leads back to the Cabinet's Tastings", async () => {
   await showTasting();
 
-  expect(screen.getByRole("link", { name: "Zurück zum Barschrank" })).toHaveAttribute("href", "/cabinets/c1");
+  expect(screen.getByRole("link", { name: "Zurück zu den Tastings" })).toHaveAttribute("href", "/cabinets/c1/tastings");
 });

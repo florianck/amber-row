@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CabinetBottles } from "../features/bottles/CabinetBottles";
 import { bottleQueries } from "../features/bottles/bottleQueries";
+import { TastingEntryCard } from "../features/tastings/TastingEntryCard";
 import { cachedFirst } from "../state/cachedFirst";
 
 export const Route = createFileRoute("/cabinets/$cabinetId/")({
@@ -10,5 +11,5 @@ export const Route = createFileRoute("/cabinets/$cabinetId/")({
 
 function Bottles() {
   const { cabinetId } = Route.useParams();
-  return <CabinetBottles cabinetId={cabinetId} />;
+  return <CabinetBottles cabinetId={cabinetId} tastingEntry={<TastingEntryCard cabinetId={cabinetId} />} />;
 }

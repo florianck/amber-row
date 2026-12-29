@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ListedBottle } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "./bottleQueries";
@@ -50,7 +51,12 @@ function Finished({ bottles }: { bottles: ListedBottle[] }) {
   );
 }
 
-export function CabinetBottles({ cabinetId }: { cabinetId: string }) {
+interface CabinetBottlesProps {
+  cabinetId: string;
+  tastingEntry?: ReactNode;
+}
+
+export function CabinetBottles({ cabinetId, tastingEntry }: CabinetBottlesProps) {
   const { t } = useTranslation("bottles");
   const { data: bottles } = useSuspenseQuery(bottleQueries.list(cabinetId));
   if (bottles.length === 0) {
@@ -65,6 +71,7 @@ export function CabinetBottles({ cabinetId }: { cabinetId: string }) {
   return (
     <div className="pb-6">
       <p className="px-5 pt-0.5 text-[13px] text-muted">{t("list.onMenu", { count: onMenu.length })}</p>
+      {tastingEntry}
       {groups.map((group) => (
         <section key={group.category} aria-labelledby={`category-${group.category}`}>
           <RuleHeading id={`category-${group.category}`}>{t(`spiritCategory.${group.category}`)}</RuleHeading>

@@ -16,7 +16,9 @@ export function TastingPage({ tastingId }: { tastingId: string }) {
   return (
     <Screen
       start={
-        <IconLink render={<Link to="/cabinets/$cabinetId" params={{ cabinetId }} aria-label={t("tasting.back")} />}>
+        <IconLink
+          render={<Link to="/cabinets/$cabinetId/tastings" params={{ cabinetId }} aria-label={t("list.back")} />}
+        >
           ‹
         </IconLink>
       }

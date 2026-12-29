@@ -22,6 +22,22 @@ test("an empty Cabinet offers one way forward: adding the first Bottle", async (
   );
 });
 
+test("the way to a Tasting stands above the Bottles, also when none is on the Menu", async () => {
+  server.use(bottleHandlers.list("c1", [aListedBottle({ id: "b1", onMenu: false })]));
+  renderWithProviders(<CabinetBottles cabinetId="c1" tastingEntry={<p>Weg zum Tasting</p>} />);
+
+  const entry = await screen.findByText("Weg zum Tasting");
+  expect(entry.compareDocumentPosition(screen.getByRole("link"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+test("an empty Cabinet offers no way to a Tasting", async () => {
+  server.use(bottleHandlers.list("c1", []));
+  renderWithProviders(<CabinetBottles cabinetId="c1" tastingEntry={<p>Weg zum Tasting</p>} />);
+
+  expect(await screen.findByRole("heading", { name: "Noch keine Flaschen" })).toBeVisible();
+  expect(screen.queryByText("Weg zum Tasting")).not.toBeInTheDocument();
+});
+
 test("the Bottles are listed under one heading per Spirit Category, in the fixed order", async () => {
   server.use(
     bottleHandlers.list("c1", [

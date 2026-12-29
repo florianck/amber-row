@@ -6,6 +6,7 @@
   "list": {
     "heading": "Whisky-Tastings",
     "back": "Zurück zu den Tastings",
+    "toCabinet": "Zurück zum Barschrank",
     "create": "Neues Whisky-Tasting",
     "planned": "Geplant",
     "past": "Bisherige Abende",
@@ -90,7 +91,6 @@
   },
   "tasting": {
     "kicker": "Whisky-Tasting",
-    "back": "Zurück zum Barschrank",
     "tasters_one": "{{count}} Person",
     "tasters_other": "{{count}} Personen",
     "pour": "je 2 cl",
