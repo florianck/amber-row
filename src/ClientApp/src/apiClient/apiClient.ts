@@ -6,6 +6,7 @@ import { ErrorReporting } from "./generated/ErrorReporting";
 import { HttpClient } from "./generated/http-client";
 import { Menus } from "./generated/Menus";
 import { Status } from "./generated/Status";
+import { Tastings } from "./generated/Tastings";
 
 let answered = (): void => {};
 
@@ -25,3 +26,4 @@ export const cabinetsApi = new Cabinets(httpClient);
 export const errorReportingApi = new ErrorReporting(httpClient);
 export const menusApi = new Menus(httpClient);
 export const statusApi = new Status(httpClient);
+export const tastingsApi = new Tastings(httpClient);

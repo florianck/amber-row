@@ -9,7 +9,7 @@ const sevenDays = 7 * 24 * 60 * 60 * 1000;
 const cabinets = ["cabinets", "list"] as const;
 const bottles = ["bottles", "list", "zuhause"] as const;
 const me = ["auth", "me"] as const;
-type Key = readonly ["cabinets" | "bottles" | "auth" | "menus", ...string[]];
+type Key = readonly ["cabinets" | "bottles" | "auth" | "menus" | "tastings", ...string[]];
 
 afterEach(() => {
   vi.useRealTimers();
@@ -68,7 +68,16 @@ test("a reload brings back the Cabinets and Bottles the Owner loaded", async () 
   expect(reopened.getQueryData(bottles)).toEqual(["loaded bottles/list/zuhause"]);
 });
 
-test("nothing but Cabinets and Bottles is written to the device, so neither auth nor the Guest Menu", async () => {
+test("a reload brings back a Tasting the Owner opened, to be read at the table", async () => {
+  const tasting = ["tastings", "detail", "t1"] as const;
+  await aDeviceThatLoaded(cabinets, tasting);
+
+  const reopened = await afterAReload();
+
+  expect(reopened.getQueryData(tasting)).toEqual(["loaded tastings/detail/t1"]);
+});
+
+test("nothing but Cabinets, Bottles and Tastings is written to the device, so neither auth nor the Guest Menu", async () => {
   await aDeviceThatLoaded(cabinets, me, ["auth", "invitations"], ["menus", "detail", "zuhause"], bottles);
 
   expect(await storedKeys()).toEqual([JSON.stringify(cabinets), JSON.stringify(bottles)]);

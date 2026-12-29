@@ -4,12 +4,14 @@ import { callApi } from "../../apiClient/appError";
 import type { Credentials, Owner, OwnerRegistration, PasswordReset } from "../../apiClient/generated/data-contracts";
 import { answered, outdated } from "../../state/changes";
 import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
+import { forgetShownDram } from "../../state/lastShownDram";
 import { offlineCache } from "../../state/offlineCache";
 import { cabinetQueries } from "../cabinets/cabinetQueries";
 import { authQueries } from "./authQueries";
 
 async function forgetThePreviousOwner(): Promise<void> {
   forgetOpenedCabinet();
+  forgetShownDram();
   await offlineCache.forget();
 }
 

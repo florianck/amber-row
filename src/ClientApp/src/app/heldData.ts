@@ -3,13 +3,15 @@ import { AppError, whenSignedOut } from "../apiClient/appError";
 import { authQueries } from "../features/auth/authQueries";
 import { bottleQueries } from "../features/bottles/bottleQueries";
 import { cabinetQueries } from "../features/cabinets/cabinetQueries";
+import { tastingQueries } from "../features/tastings/tastingQueries";
 import { outdated } from "../state/changes";
 import { forgetOpenedCabinet } from "../state/lastOpenedCabinet";
+import { forgetShownDram } from "../state/lastShownDram";
 import { offlineCache } from "../state/offlineCache";
 
 type CachedQuery = Pick<Query, "getObserversCount" | "queryKey">;
 
-const ownersData = new Set<unknown>(["autofill", "bottles", "cabinets"]);
+const ownersData = new Set<unknown>(["autofill", "bottles", "cabinets", "tastings"]);
 
 function isMe({ queryKey }: { queryKey: QueryKey }): boolean {
   const [rootKey, name] = authQueries.me().queryKey;
@@ -33,6 +35,7 @@ function followTheSession(queryClient: QueryClient, reload: () => void): (event:
 
   async function letGo(): Promise<void> {
     forgetOpenedCabinet();
+    forgetShownDram();
     queryClient.removeQueries({ predicate: (query) => !isMe(query) });
     await offlineCache.forget();
     reload();
@@ -75,6 +78,8 @@ async function removeWhatIsGone(queryClient: QueryClient, query: CachedQuery, re
   await Promise.all([
     outdated(queryClient, { queryKey: cabinetQueries.lists() }),
     outdated(queryClient, { queryKey: bottleQueries.lists() }),
+    outdated(queryClient, { queryKey: tastingQueries.lists() }),
+    outdated(queryClient, { queryKey: tastingQueries.details() }),
   ]);
   if (shown) {
     reload();
