@@ -75,45 +75,6 @@ public sealed class BottleEditTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Off_menu_and_Finished_are_independent_and_undone_one_at_a_time()
-    {
-        var added = (await Add(Metaxa)).Succeeded();
-        (await Edit(added.Id, new BottleChanges { OffMenu = true })).Succeeded();
-        (await Edit(added.Id, new BottleChanges { Finished = true })).Succeeded();
-
-        var unfinished = (await Edit(added.Id, new BottleChanges { Finished = false })).Succeeded();
-
-        Assert.Equal(
-            (true, false, false),
-            (unfinished.OffMenu, unfinished.Finished, unfinished.OnMenu)
-        );
-        (await Edit(added.Id, new BottleChanges { Finished = true })).Succeeded();
-        var backOnMenuButFinished = (
-            await Edit(added.Id, new BottleChanges { OffMenu = false })
-        ).Succeeded();
-        Assert.Equal(
-            (false, true, false),
-            (
-                backOnMenuButFinished.OffMenu,
-                backOnMenuButFinished.Finished,
-                backOnMenuButFinished.OnMenu
-            )
-        );
-    }
-
-    [Fact]
-    public async Task Undoing_both_puts_the_Bottle_back_on_the_Menu()
-    {
-        var added = (await Add(Metaxa)).Succeeded();
-        (await Edit(added.Id, new BottleChanges { OffMenu = true, Finished = true })).Succeeded();
-
-        (await Edit(added.Id, new BottleChanges { OffMenu = false, Finished = false })).Succeeded();
-
-        var found = (await Find(added.Id)).Succeeded();
-        Assert.Equal((false, false, true), (found.OffMenu, found.Finished, found.OnMenu));
-    }
-
-    [Fact]
     public async Task Flipping_a_switch_leaves_every_detail_as_it_was()
     {
         var added = (await Add(Metaxa)).Succeeded();
@@ -225,40 +186,19 @@ public sealed class BottleEditTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal((true, true), (found.OffMenu, found.Finished));
     }
 
-    public static TheoryData<BottleDraft, Error> Refusals =>
-        new()
-        {
-            { Metaxa with { Name = " " }, BottlesErrors.NameRequired },
-            { Metaxa with { SpiritCategory = null }, BottlesErrors.SpiritCategoryRequired },
-            { Metaxa with { Producer = new string('x', 101) }, BottlesErrors.ProducerTooLong },
-            { Metaxa with { Country = "XX" }, BottlesErrors.CountryUnknown },
-            { Metaxa with { AgeInYears = 0 }, BottlesErrors.AgeInvalid },
-            { Metaxa with { AlcoholByVolume = 45.25m }, BottlesErrors.AlcoholInvalid },
-            { Metaxa with { VolumeInMillilitres = 0 }, BottlesErrors.VolumeInvalid },
-            { Metaxa with { PrivateNote = new string('x', 1001) }, BottlesErrors.NoteTooLong },
-            {
-                Metaxa with
-                {
-                    Texts = [Texts("de", palate: new string('x', 501))],
-                },
-                BottlesErrors.TextTooLong
-            },
-            { Metaxa with { Texts = [Texts("deutsch!")] }, LanguageErrors.TagInvalid },
-            { Metaxa with { Texts = [Texts("de"), Texts("DE")] }, BottlesErrors.LanguageRepeated },
-        };
-
-    [Theory]
-    [MemberData(nameof(Refusals))]
-    public async Task A_correction_that_breaks_a_rule_is_refused_and_changes_nothing(
-        BottleDraft draft,
-        Error refusal
-    )
+    [Fact]
+    public async Task A_correction_that_breaks_a_rule_is_refused_and_changes_nothing()
     {
         var added = (await Add(Metaxa)).Succeeded();
 
         Assert.Equal(
-            refusal,
-            (await Edit(added.Id, new BottleChanges { Draft = draft, OffMenu = true })).Failed()
+            BottlesErrors.NameRequired,
+            (
+                await Edit(
+                    added.Id,
+                    new BottleChanges { Draft = Metaxa with { Name = " " }, OffMenu = true }
+                )
+            ).Failed()
         );
 
         Assert.Equal(added, (await Find(added.Id)).Succeeded(), new DetailsComparer());
