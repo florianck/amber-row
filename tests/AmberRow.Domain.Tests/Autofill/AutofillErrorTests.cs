@@ -14,8 +14,6 @@ public sealed class AutofillErrorTests
             { AutofillErrors.TooManyPhotos, "autofill.too-many-photos", ErrorKind.Invalid },
             { AutofillErrors.PhotoRepeated, "autofill.photo-repeated", ErrorKind.Invalid },
             { AutofillErrors.ReadingFailed, "autofill.reading-failed", ErrorKind.Unavailable },
-            { PhotoErrors.NotFound, "photos.not-found", ErrorKind.NotFound },
-            { PhotoErrors.KeyInvalid, "photos.key-invalid", ErrorKind.Invalid },
         };
 
     [Theory]

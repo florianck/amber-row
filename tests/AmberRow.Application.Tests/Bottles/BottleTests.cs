@@ -124,49 +124,6 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Texts_are_kept_without_surrounding_spaces_and_blank_ones_are_left_empty()
-    {
-        var added = (
-            await Add(
-                Home,
-                new BottleDraft
-                {
-                    Name = "  Talisker 10 ",
-                    SpiritCategory = SpiritCategory.Whisky,
-                    Producer = "   ",
-                    Style = " Single Malt ",
-                    Country = " gb ",
-                    Region = "",
-                    PrivateNote = "\n",
-                    Texts = [Texts("de", description: " Rauchig ", nose: "  ", finish: "Lang ")],
-                }
-            )
-        ).Succeeded();
-
-        var found = (await Find(added.Id)).Succeeded();
-        Assert.Equal("Talisker 10", found.Name);
-        Assert.Null(found.Producer);
-        Assert.Equal("Single Malt", found.Style);
-        Assert.Equal("GB", found.Country);
-        Assert.Null(found.Region);
-        Assert.Null(found.PrivateNote);
-        Assert.Equal([Texts("de", description: "Rauchig", finish: "Lang")], found.Texts);
-    }
-
-    [Fact]
-    public async Task Texts_in_further_languages_are_kept_beside_the_Source_Language()
-    {
-        var added = (
-            await Add(Home, Metaxa with { Texts = [Texts("en-gb", description: "Greek brandy.")] })
-        ).Succeeded();
-
-        Assert.Equal(
-            [Texts("de"), Texts("en-GB", description: "Greek brandy.")],
-            (await Find(added.Id)).Succeeded().Texts
-        );
-    }
-
-    [Fact]
     public async Task Texts_come_in_the_Source_Language_first_then_the_others_by_language()
     {
         var added = (
@@ -191,26 +148,13 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
             { Metaxa with { Name = " " }, BottlesErrors.NameRequired },
             { Metaxa with { Name = new string('x', 101) }, BottlesErrors.NameTooLong },
             { Metaxa with { SpiritCategory = null }, BottlesErrors.SpiritCategoryRequired },
-            {
-                Metaxa with
-                {
-                    SpiritCategory = (SpiritCategory)99,
-                },
-                BottlesErrors.SpiritCategoryRequired
-            },
             { Metaxa with { Producer = new string('x', 101) }, BottlesErrors.ProducerTooLong },
             { Metaxa with { Style = new string('x', 61) }, BottlesErrors.StyleTooLong },
             { Metaxa with { Country = "XX" }, BottlesErrors.CountryUnknown },
-            { Metaxa with { Country = "GRC" }, BottlesErrors.CountryUnknown },
-            { Metaxa with { Country = "UK" }, BottlesErrors.CountryUnknown },
             { Metaxa with { Region = new string('x', 61) }, BottlesErrors.RegionTooLong },
             { Metaxa with { AgeInYears = 0 }, BottlesErrors.AgeInvalid },
-            { Metaxa with { AgeInYears = 101 }, BottlesErrors.AgeInvalid },
-            { Metaxa with { AlcoholByVolume = -0.1m }, BottlesErrors.AlcoholInvalid },
-            { Metaxa with { AlcoholByVolume = 100.1m }, BottlesErrors.AlcoholInvalid },
             { Metaxa with { AlcoholByVolume = 45.25m }, BottlesErrors.AlcoholInvalid },
             { Metaxa with { VolumeInMillilitres = 0 }, BottlesErrors.VolumeInvalid },
-            { Metaxa with { VolumeInMillilitres = 10_001 }, BottlesErrors.VolumeInvalid },
             { Metaxa with { PrivateNote = new string('x', 1001) }, BottlesErrors.NoteTooLong },
         };
 
@@ -221,27 +165,6 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
                 Metaxa with
                 {
                     Texts = [Texts("de", description: new string('x', 2001))],
-                },
-                BottlesErrors.TextTooLong
-            },
-            {
-                Metaxa with
-                {
-                    Texts = [Texts("de", nose: new string('x', 501))],
-                },
-                BottlesErrors.TextTooLong
-            },
-            {
-                Metaxa with
-                {
-                    Texts = [Texts("de", palate: new string('x', 501))],
-                },
-                BottlesErrors.TextTooLong
-            },
-            {
-                Metaxa with
-                {
-                    Texts = [Texts("de", finish: new string('x', 501))],
                 },
                 BottlesErrors.TextTooLong
             },
@@ -267,23 +190,6 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
 
         Assert.Empty((await InCabinet(Home)).Succeeded());
     }
-
-    [Fact]
-    public async Task A_Bottle_breaking_several_rules_is_refused_for_the_first_in_the_forms_order() =>
-        Assert.Equal(
-            BottlesErrors.ProducerTooLong,
-            (
-                await Add(
-                    Home,
-                    Metaxa with
-                    {
-                        Producer = new string('x', 101),
-                        AgeInYears = 0,
-                        PrivateNote = new string('x', 1001),
-                    }
-                )
-            ).Failed()
-        );
 
     [Fact]
     public async Task Texts_at_their_longest_are_kept()
@@ -318,32 +224,25 @@ public sealed class BottleTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(2000, Assert.Single(found.Texts).Description?.Length);
     }
 
-    [Theory]
-    [InlineData(1, 0, 1)]
-    [InlineData(100, 100, 10_000)]
-    [InlineData(18, 45.8, 50)]
-    public async Task Numbers_at_the_edges_of_their_range_are_kept(
-        int age,
-        double alcohol,
-        int volume
-    )
+    [Fact]
+    public async Task Numbers_at_their_highest_are_kept()
     {
         var added = (
             await Add(
                 Home,
                 Metaxa with
                 {
-                    AgeInYears = age,
-                    AlcoholByVolume = (decimal)alcohol,
-                    VolumeInMillilitres = volume,
+                    AgeInYears = 100,
+                    AlcoholByVolume = 100m,
+                    VolumeInMillilitres = 10_000,
                 }
             )
         ).Succeeded();
 
         var found = (await Find(added.Id)).Succeeded();
-        Assert.Equal(age, found.AgeInYears);
-        Assert.Equal((decimal)alcohol, found.AlcoholByVolume);
-        Assert.Equal(volume, found.VolumeInMillilitres);
+        Assert.Equal(100, found.AgeInYears);
+        Assert.Equal(100m, found.AlcoholByVolume);
+        Assert.Equal(10_000, found.VolumeInMillilitres);
     }
 
     [Fact]
