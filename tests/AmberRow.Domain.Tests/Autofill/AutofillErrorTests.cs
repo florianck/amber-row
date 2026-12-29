@@ -10,6 +10,9 @@ public sealed class AutofillErrorTests
         {
             { AutofillErrors.AllowanceUsedUp, "autofill.allowance-used-up", ErrorKind.Conflict },
             { AutofillErrors.BudgetUsedUp, "autofill.budget-used-up", ErrorKind.Conflict },
+            { AutofillErrors.PhotoRequired, "autofill.photo-required", ErrorKind.Invalid },
+            { AutofillErrors.TooManyPhotos, "autofill.too-many-photos", ErrorKind.Invalid },
+            { AutofillErrors.PhotoRepeated, "autofill.photo-repeated", ErrorKind.Invalid },
             { AutofillErrors.ReadingFailed, "autofill.reading-failed", ErrorKind.Unavailable },
             { PhotoErrors.NotFound, "photos.not-found", ErrorKind.NotFound },
             { PhotoErrors.KeyInvalid, "photos.key-invalid", ErrorKind.Invalid },

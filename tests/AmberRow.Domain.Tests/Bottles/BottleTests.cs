@@ -83,6 +83,33 @@ public sealed class BottleTests
     }
 
     [Fact]
+    public void A_corrected_Stock_replaces_the_old_one_before_the_next_bottle_is_opened()
+    {
+        var bottle = Added(Cointreau with { Stock = 4 });
+
+        Assert.True(
+            bottle
+                .Change(
+                    new BottleChanges { Draft = Cointreau with { Stock = 6 }, OpenNext = true },
+                    movedByAMemberOfTheTarget: false
+                )
+                .IsSuccess
+        );
+        Assert.Equal(5, bottle.Stock);
+
+        Assert.True(
+            bottle
+                .Change(
+                    new BottleChanges { Draft = Cointreau with { Stock = 1 }, OpenNext = true },
+                    movedByAMemberOfTheTarget: false
+                )
+                .IsFailure(out var refused)
+        );
+        Assert.Equal(BottlesErrors.NoNextBottle, refused);
+        Assert.Equal(5, bottle.Stock);
+    }
+
+    [Fact]
     public void A_Bottle_with_a_Stock_of_1_has_no_next_bottle_to_open()
     {
         var bottle = Added(Cointreau);
