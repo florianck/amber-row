@@ -20,10 +20,10 @@ export function TastingRow({ tasting }: { tasting: ListedTasting }) {
       <Link
         to="/tastings/$tastingId"
         params={{ tastingId: tasting.id }}
-        className="flex items-center gap-3 py-2.5 focus-visible:shadow-focus"
+        className="flex items-center gap-3 py-3 focus-visible:shadow-focus"
       >
-        <Thumbnails drams={tasting.drams} />
         <span className="min-w-0 flex-1 wrap-break-word">
+          <Thumbnails drams={tasting.drams} />
           <span className="block text-[15.5px]/snug font-semibold">{tasting.title}</span>{" "}
           <span className="mt-0.5 block text-[12.5px] text-muted">{facts.join(" · ")}</span>
         </span>
