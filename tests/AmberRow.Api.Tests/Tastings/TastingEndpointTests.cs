@@ -170,7 +170,7 @@ public sealed class TastingEndpointTests(PostgresServer postgres, PhotoStoreServ
     [Fact]
     public async Task Listing_takes_as_many_queries_for_three_Tastings_as_for_one()
     {
-        await using var app = await StartApp();
+        await using var app = await postgres.StartApp(photoStore: photoStore);
         var queries = new ConcurrentQueue<string>();
         await using var observed = app.WithWebHostBuilder(builder =>
             builder.ConfigureLogging(logging =>

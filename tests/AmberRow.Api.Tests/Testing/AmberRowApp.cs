@@ -2,6 +2,7 @@ namespace AmberRow.Api.Tests.Testing;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -23,8 +24,10 @@ public sealed class AmberRowApp(
     public IEnumerable<KeyValuePair<string, string>> Settings { get; init; } = [];
 
     public HttpClient CreateBrowser() =>
-        CreateClient(
-            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+        CreateDefaultClient(
+            new Uri("https://localhost"),
+            new RedirectHandler(),
+            new BrowserCookies(clock ?? TimeProvider.System)
         );
 
     // Every app has a database of its own, so its pooled connections would only sit idle and use up the server's connection limit.
