@@ -69,14 +69,12 @@ _production_cold_start() {
     record_check production "Cold start after 5 idle minutes (ADR-0021)" fail "production's status endpoint did not answer; see above"
     return 0
   fi
-  remember COLD_START_CHECKED_AT "$(date +%s)"
   if within_seconds "$seconds" "$COLD_START_LIMIT_SECONDS"; then
     record_check production "Cold start after 5 idle minutes (ADR-0021)" pass "${seconds} s"
   else
     record_check production "Cold start after 5 idle minutes (ADR-0021)" fail "${seconds} s, over ${COLD_START_LIMIT_SECONDS} s"
     reopen ADR-0021 "a daily cron request keeps production warm."
   fi
-  note "Leave production without traffic for two weeks, then run the 'later' section."
 }
 
 _production_sweep_and_first_owner() {
