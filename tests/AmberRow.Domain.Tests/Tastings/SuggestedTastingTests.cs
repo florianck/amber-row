@@ -134,6 +134,7 @@ public sealed class SuggestedTastingTests
     [Theory]
     [InlineData(0, 2, "tastings.tasters-out-of-range")]
     [InlineData(21, 2, "tastings.tasters-out-of-range")]
+    [InlineData(0, 7, "tastings.tasters-out-of-range")]
     [InlineData(4, 1, "tastings.bottle-count-out-of-range")]
     [InlineData(4, 7, "tastings.bottle-count-out-of-range")]
     public void What_was_asked_for_has_to_be_within_the_limits(
