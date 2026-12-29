@@ -11,7 +11,7 @@ export function NewBottleHeader({ cabinetId }: { cabinetId: string }) {
   return (
     <FormHeader
       heading={t("form.heading")}
-      subheading={t("form.inCabinet", { cabinet: cabinet.name })}
+      subheading={cabinet === null ? "" : t("form.inCabinet", { cabinet: cabinet.name })}
       close={
         <IconLink render={<Link to="/cabinets/$cabinetId" params={{ cabinetId }} aria-label={t("form.close")} />}>
           ✕

@@ -115,6 +115,7 @@ test("a Bottle the other Member deleted says so at the next tap and leaves the l
   const { anna, zuhause } = await shareZuhauseWithAnna(page, browser);
   await page.goto(`/cabinets/${zuhause}`);
   const bottle = await addABottleByHand(page, "Talisker 10", "Whisky");
+  await anna.clock.install();
   await anna.goto(`/cabinets/${zuhause}`);
   const row = anna.getByRole("link", { name: /Talisker 10/u });
   await row.click();
@@ -122,6 +123,8 @@ test("a Bottle the other Member deleted says so at the next tap and leaves the l
   await anna.getByRole("link", { name: "Zurück zum Barschrank" }).click();
   await expect(row).toBeVisible();
   await page.evaluate((id) => fetch(`/api/bottles/${id}`, { method: "DELETE" }), bottle);
+  // A tap asks again only for what was answered more than 5 seconds ago.
+  await anna.clock.fastForward("00:06");
 
   await row.click();
 

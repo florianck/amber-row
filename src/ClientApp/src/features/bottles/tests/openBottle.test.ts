@@ -5,8 +5,8 @@ import { AppError } from "../../../apiClient/appError";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
-import { bottleQueries } from "../bottleQueries";
-import { openBottle } from "../openBottle";
+import { openBottle, openCurrentBottle } from "../openBottle";
+import { answeredAWhileAgo, watchRequests } from "../../../testing/taps";
 
 test("opening a Bottle loads it", async () => {
   const bottle = aBottle({ id: "b1" });
@@ -15,7 +15,7 @@ test("opening a Bottle loads it", async () => {
 
   await openBottle(queryClient, "b1");
 
-  expect(queryClient.getQueryData(bottleQueries.detail("b1").queryKey)).toEqual(bottle);
+  expect(queryClient.getQueryData(["bottles", "detail", "b1"])).toEqual(bottle);
 });
 
 test("a Bottle the server does not find is not found", async () => {
@@ -32,11 +32,30 @@ test("any other failure stays a failure", async () => {
   await expect(openBottle(createTestQueryClient(), "b2")).rejects.toEqual(new AppError(500, undefined));
 });
 
-test("a Bottle seen before opens at once, while the server is asked again", async () => {
+test("a Bottle seen in an earlier visit opens at once, while the server is asked again", async () => {
   server.use(http.get("*/api/bottles/b1", () => delay("infinite")));
   const queryClient = createTestQueryClient();
-  queryClient.setQueryData(bottleQueries.detail("b1").queryKey, aBottle({ id: "b1" }));
+  queryClient.setQueryData(["bottles", "detail", "b1"], aBottle({ id: "b1" }), { updatedAt: 0 });
 
   await expect(openBottle(queryClient, "b1")).resolves.toBeUndefined();
-  expect(queryClient.getQueryState(bottleQueries.detail("b1").queryKey)?.fetchStatus).toBe("fetching");
+  expect(queryClient.getQueryState(["bottles", "detail", "b1"])?.fetchStatus).toBe("fetching");
+});
+
+test("the edit form waits for the current Bottle", async () => {
+  server.use(bottleHandlers.detail(aBottle({ id: "b1", name: "Renamed elsewhere" })));
+  const queryClient = answeredAWhileAgo([["bottles", "detail", "b1"], aBottle({ id: "b1" })]);
+
+  await openCurrentBottle(queryClient, "b1");
+
+  expect(queryClient.getQueryData(["bottles", "detail", "b1"])).toMatchObject({ name: "Renamed elsewhere" });
+});
+
+test("the edit form opens at once on a Bottle answered a moment ago", async () => {
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(["bottles", "detail", "b1"], aBottle({ id: "b1" }));
+  const asked = watchRequests();
+
+  await openCurrentBottle(queryClient, "b1");
+
+  expect(asked).toEqual([]);
 });

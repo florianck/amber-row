@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { server } from "../../../testing/server";
-import { bottleHandlers } from "../bottleHandlers";
+import { bottleHandlers, aBottle } from "../bottleHandlers";
 import { renderEdit, save } from "./editBottlePage";
+import { bottleQueries } from "../bottleQueries";
 
 const shownOnMenu = () => screen.getByRole("switch", { name: "Auf der Karte zeigen" });
 const finished = () => screen.getByRole("switch", { name: "Ausgetrunken" });
@@ -221,4 +222,25 @@ test("a refusal of one field is marked at that field on the edit page too", asyn
   expect(region).toHaveAccessibleDescription("Höchstens 60 Zeichen.");
   expect(region).toHaveFocus();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a change from elsewhere fills an untouched form, and never replaces what was typed", async () => {
+  const { person, queryClient } = renderEdit();
+  const name = await screen.findByRole("textbox", { name: "Name" });
+  const changeElsewhere = (region: string) => {
+    act(() => {
+      queryClient.setQueryData(bottleQueries.detail("b1").queryKey, aBottle({ id: "b1", cabinetId: "c1", region }));
+    });
+  };
+
+  changeElsewhere("Piräus");
+  await waitFor(() => {
+    expect(screen.getByRole("textbox", { name: "Region" })).toHaveValue("Piräus");
+  });
+
+  await person.type(name, " Grand Olympian");
+  changeElsewhere("Samos");
+
+  expect(name).toHaveValue("Metaxa 12 Stars Grand Olympian");
+  expect(screen.getByRole("textbox", { name: "Region" })).toHaveValue("Piräus");
 });

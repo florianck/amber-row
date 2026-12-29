@@ -74,7 +74,23 @@ Variant A ran in `iad1` although `vercel.json` had `"regions": ["fra1"]`. The re
 Both are in the schema at <https://openapi.vercel.sh/vercel.json> and in the source of `@vercel/container`, not in the documentation.
 
 - **`affinity: {"mode": "strict"}`** routes requests with the same `x-vercel-affinity-id` to one instance. The ID cannot be added by a route transform (`FUNCTION_AFFINITY_FORBIDDEN`; a header sent by the client was not tried), so it needs a gateway function in front. That gateway is metered while it waits (the same test cost 6 to 7 times as much as A2, about 0.05 against 0.008 GB-h), and the one container is replaced every 5 minutes with seconds of `503`. **measured**
-- **`maxConcurrency`** (1 to 8192 requests per instance) needs an opt-in to a beta with different, unpublished pricing. Never enabled, so whether it helps or costs money is open. Ask Vercel support first.
+- **`maxConcurrency`** (1 to 8192 requests per instance) is an upper limit per instance, not a packing target, and does not help. It needs an opt-in to a beta with different, unpublished pricing. **measured, documented**
+
+### `maxConcurrency` test, 2026-12-29
+
+Throwaway project, preview deployments only, `fra1`, the .NET probe image of the experiment above, opted in with `VERCEL_BETA_MAX_CONCURRENCY=1`. The control is the same service without the setting. "Started" counts the start log lines. **measured**
+
+| Run | `maxConcurrency: 100` | Control |
+| --- | --- | --- |
+| 20 parallel requests, cold | 20 started, 7 used, median 4.2 s | 20 started, 8 used (run of 2026-12-28; that day's control was still warm, so not comparable) |
+| 20 parallel, warm | 3 used, peak 6 per instance | 3 used, peak 7 (3 requests blocked) |
+| Click pattern 1 (84 requests, 45 s, 1.8/s) | 3 started | 3 started (5 requests blocked) |
+| Click pattern 2 (77 requests, 40 s, 1.9/s) | 4 started | 3 started (19 requests blocked) |
+
+- The setting is applied: beside one 8 s request on a warm instance, 4 short requests shared that instance with `100`; with `1`, the two that got through went to two new instances. **measured**
+- The default is not 1: without the setting, short requests ran beside a slow one too. **measured**
+- Vercel starts further containers although a running one has room. **measured**
+- Limits: few runs. Vercel's bot check (`403`, "Security Checkpoint") blocked some requests, more on the control than with `100`, so the control had slightly less load. The price was not seen. The test's own use is estimated at under 1.5 GB-h. **measured, assumed**
 
 ## Quota calculation
 
@@ -93,6 +109,7 @@ All inputs are **assumed**:
 - Bad: 3 sessions a day x 10 min, 200 scans, 60 deploys, 30 bot visits.
 - Extra instances per session (expected/bad): one container 8/10, CDN 3/6, also one request at start 0.2/1.
 - n instances per scan/deploy/bot visit: one container 9/52/41, CDN 2/4/3, one request at start 1/2/1.
+- The column "Also one API request at start" is a forecast for behaviour that [ADR-0028](../adr/0028-each-query-states-its-freshness.md) replaced with caching.
 - A warm instance takes 3 to 5 parallel requests. If it does not, the result stays close to "Frontend on the CDN".
 - At 2 instead of 3 sessions a day the bad case with one request at start is 310.
 - Active CPU (quota 4 h), at 5 s per start: about 6 h before, 0.5 h at the end (bad case 2 h).
@@ -109,12 +126,12 @@ Quota in other words: 360 GB-h are 180 hours of a single 2 GB instance.
 - **Cloud Run, Azure, Koyeb:** need a card (`2026-11-01-free-hosting.md`).
 - **Caching the Guest Menu on the CDN, a bot rule, the `nopagereadaloud` opt-out:** save little once the files are off the container; kept in reserve.
 
-**Render is the fallback** for the API, with the frontend and the address staying on Vercel through a rewrite. It is the only option here with a hard cap, if a free service indeed runs a single instance. Against it: 0.1 CPU, 512 MB, sleep after 15 idle minutes, up to about a minute to wake, which is why ADR-0002 rejected it. Sources disagree on whether it wants a card; the November research says no. None of this was checked on Render's own pages. **assumed**
+**Render is the fallback** for the API, with the frontend and the address staying on Vercel through a rewrite. It is the only option here with a hard cap, if a free service indeed runs a single instance. Against it: 0.1 CPU, 512 MB, sleep after 15 idle minutes, up to about a minute to wake, which is why ADR-0002 rejected it. Sources disagree on whether it wants a card; the November research says no. None of this was checked on Render's own pages. **assumed** Since [ADR-0029](../adr/0029-stay-on-vercel-with-a-dated-exit.md) it is one of two candidates for the API; newer figures are in [2026-12-29-vercel-container-cases-and-alternatives.md](2026-12-29-vercel-container-cases-and-alternatives.md).
 
 ## Open
 
 - Whether boot and idle time count against the quota by design: the measurements say they are metered, the pricing page says otherwise. Worth a support ticket with these numbers.
-- What `maxConcurrency` does and costs.
+- What `maxConcurrency` costs.
 - How many requests a warm instance takes at most.
 - Whether a warm instance takes the requests that follow the first answer, or more containers start for them.
 - A paused team does not resume by itself. **assumed**
@@ -127,16 +144,27 @@ First production deploy with the frontend on the CDN, 2026-12-28. **measured**
 - No static path appears in the runtime logs. `/api` runs in `fra1`.
 - The CDN names scripts `application/javascript`, where Kestrel says `text/javascript`. It also adds `ETag`, a `Last-Modified` of the response time, and `access-control-allow-origin: *` on the app shell. A request for `/sw.js` with an outdated `ETag` is answered 200 even with a later `If-Modified-Since`.
 - The six API requests arrived in parallel, one container each. The next deploy (19:56 UTC, only CI changed) did the same: 6 `Application started` lines within 0.1 s. **measured**
-- Since then the app has one API request answered before it sends the next, at start and on return (ADR-0027). The end-to-end tests hold the order. Production has no `Sentry__PwaDsn`, and its build tells the app so, so a signed-out visit asks `auth/me` and then `status`, and a Guest Menu only the menu. **measured** (production answers `dsn: null`).
+- From then until ADR-0028 the app had one API request answered before it sent the next, at start and on return (ADR-0027); the start still asks `auth/me` first. The end-to-end tests hold the order. Production has no `Sentry__PwaDsn`, and its build tells the app so, so a signed-out visit asks `auth/me` and then `status`, and a Guest Menu only the menu. **measured** (production answers `dsn: null`).
 - The automatic visitor after the deploy of that change (21:10 UTC) started **2 containers**, one for the `auth/me` of each of its two visits; the `status` that followed started none. A signed-out visit at least 6 minutes after the last traffic sent `auth/me` (3.3 s, cold), then `status` (0.3 s), and started **1 container**. **measured**
 - Vercel's default firewall answered the asset requests of a headless Chrome in a data centre with `403` and `x-vercel-mitigated: challenge`, after some of its visits and not others. No custom rule is configured and no attack was reported; a module script cannot solve a challenge, so such a visit stays blank. `curl` fetched all 63 assets. **measured**; whether a person's browser can meet this is **assumed** unlikely.
+
+### Phone tests
+
+| Test | API requests | Container starts |
+| --- | --- | --- |
+| 1, about 4 min | 246 | 5: 3 cold at opening, 2 prewarmed later |
+| 2, about 100 s, current version | 87 | 5: 1 cold at opening, 4 prewarmed within the next 9 s at 1 to 5 requests per second |
+
+- Every start line had its own timestamp, and Vercel's start types gave the same 5. **measured**
+- Test 1 still requested `/api/error-reporting` at opening, so it apparently ran a cached older version of the app. **measured**; the cause is **assumed**.
 
 ## Early warning
 
 - `GET /v1/billing/charges` answers `404 costs_not_found` for this team, which the vendor documents as normal for Hobby without billing: <https://vercel.com/docs/platforms/multi-project-platforms/team-per-tenant>. **measured, documented**
 - `vercel billing usage` reads Hobby differently: the included amounts from `/v1/billing/pricing`, the used ones from `/v1/usage-metrics/query`, over the last 30 days. CLI 68.1.0 has this, 68.0.0 does not. **measured** in the CLI's code.
 - The pipeline's token may read it: the first run of `.github/workflows/usage.yml` reported 36 % of the limit on 2026-12-28, the day 360.4 GB-h had been used. It runs daily and fails from 50 % and 75 % of the included amount, not of the limit, and when it cannot read the usage. **measured**
-- Vercel can raise the limit that pauses a team for a while (`hobbyBlockThresholdModifier` in the CLI's code), which would explain the 36 %. **assumed**; the next run logs both percentages.
+- The first run that logged both percentages reported 107 % of the included amount and 36 % of the limit. **measured**
+- Vercel can raise the limit that pauses a team for a while (`hobbyBlockThresholdModifier` in the CLI's code), which would explain the gap. **assumed**
 - Fallback: Vercel's own usage e-mails.
 
 ## How to measure again
@@ -145,3 +173,7 @@ First production deploy with the frontend on the CDN, 2026-12-28. **measured**
 2. Within the hour (Hobby keeps runtime logs that long), count the `Application started` lines of the container and see which request paths they belong to. No static path may appear.
 3. The same day, read provisioned memory on the usage page. Hobby shows detailed observability for only a short window, and older data and billing data were refused through the API.
 4. Target for a session: at most 2 instances and 0.6 GB-h. For a deploy: at most 1 instance.
+
+## Others with the same problem
+
+No proven fix on the container runtime was found. Comparable cases, Vercel's statements and hosting alternatives: [2026-12-29-vercel-container-cases-and-alternatives.md](2026-12-29-vercel-container-cases-and-alternatives.md).

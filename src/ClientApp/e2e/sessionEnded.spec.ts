@@ -27,11 +27,14 @@ function keptOnTheDevice(page: Page): Promise<string> {
 }
 
 test("a session ended elsewhere leads to signing in and leaves nothing on the device", async ({ page, context }) => {
+  await page.clock.install();
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
   await addABottleByHand(page, "Talisker 10", "Whisky");
   await expect.poll(() => keptOnTheDevice(page)).toContain("Talisker 10");
   await context.clearCookies();
+  // A tap asks again only for what was answered more than 5 seconds ago.
+  await page.clock.fastForward("00:06");
 
   await page.getByRole("link", { name: /Talisker 10/u }).click();
 

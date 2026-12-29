@@ -2,7 +2,7 @@ import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { cabinetsApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { Bottle, Member } from "../../apiClient/generated/data-contracts";
-import { answered, outdated } from "../../state/changes";
+import { outdated } from "../../state/changes";
 import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
 import { authQueries } from "../auth/authQueries";
 import { bottleQueries } from "../bottles/bottleQueries";
@@ -23,16 +23,12 @@ export const cabinetMutations = {
   create: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: (name: string) => callApi(cabinetsApi.createCabinet({ name })),
-      onSuccess: async (cabinet) => {
-        await answered(queryClient, cabinetQueries.detail(cabinet.id).queryKey, cabinet);
-        await outdated(queryClient, { queryKey: cabinetQueries.lists() });
-      },
+      onSuccess: () => outdated(queryClient, { queryKey: cabinetQueries.lists() }),
     }),
   rename: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: ({ id, name }: Renaming) => callApi(cabinetsApi.renameCabinet(id, { name })),
       onSuccess: async (cabinet) => {
-        await answered(queryClient, cabinetQueries.detail(cabinet.id).queryKey, cabinet);
         await Promise.all([
           outdateCabinetsAndInvitations(queryClient),
           outdated(queryClient, { queryKey: menuQueries.detail(cabinet.id).queryKey }),
@@ -71,7 +67,7 @@ async function outdateCabinetsAndInvitations(queryClient: QueryClient) {
 }
 
 function forgetCabinet(queryClient: QueryClient, id: string) {
-  queryClient.removeQueries({ queryKey: cabinetQueries.detail(id).queryKey });
+  queryClient.removeQueries({ queryKey: cabinetQueries.members(id).queryKey });
   queryClient.removeQueries({ queryKey: bottleQueries.list(id).queryKey });
   queryClient.removeQueries({ queryKey: menuQueries.detail(id).queryKey });
   queryClient.removeQueries({ queryKey: menuQueries.link(id).queryKey });

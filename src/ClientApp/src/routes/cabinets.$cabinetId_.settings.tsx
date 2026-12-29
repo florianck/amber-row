@@ -24,6 +24,7 @@ function CabinetSettings() {
     ...bottleQueries.list(cabinetId),
     // Query aborts the loader's refresh when the screen before this one unmounts, and the count must be right.
     refetchOnMount: onlineManager.isOnline() && "always",
+    refetchOnWindowFocus: false,
   });
   return (
     <CabinetSettingsPage

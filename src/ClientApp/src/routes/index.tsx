@@ -11,7 +11,7 @@ import { loadCabinets } from "../features/cabinets/openCabinet";
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
     if (onlineManager.isOnline() && (await cachedFirst(context.queryClient, authQueries.me())) === null) {
-      await context.queryClient.query({ ...statusQueries.current(), staleTime: "static" });
+      await context.queryClient.query(statusQueries.current());
       return;
     }
     const cabinet = cabinetToOpen(await loadCabinets(context.queryClient));

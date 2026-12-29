@@ -10,5 +10,6 @@ export const statusQueries = {
     queryOptions({
       queryKey: [...all, "current"] as const,
       queryFn: ({ signal }) => callApi(statusApi.getStatus({ signal })),
+      staleTime: "static",
     }),
 };

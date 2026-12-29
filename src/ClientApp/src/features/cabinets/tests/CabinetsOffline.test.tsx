@@ -11,7 +11,7 @@ import { aCabinet, aMember, cabinetHandlers } from "../cabinetHandlers";
 const home = aCabinet({ id: "c1", name: "Zuhause" });
 
 test("offline, a Cabinet can be neither renamed nor deleted", async () => {
-  server.use(cabinetHandlers.detail(home), cabinetHandlers.members("c1"));
+  server.use(cabinetHandlers.list([home]), cabinetHandlers.members("c1"));
   renderWithProviders(<CabinetSettingsPage cabinetId="c1" bottleCount={2} />, { path: "/cabinets/c1/settings" });
   await screen.findByRole("button", { name: "Speichern" });
 
@@ -23,7 +23,7 @@ test("offline, a Cabinet can be neither renamed nor deleted", async () => {
 
 test("offline, no Member can leave or be removed", async () => {
   server.use(
-    cabinetHandlers.detail(home),
+    cabinetHandlers.list([home]),
     cabinetHandlers.members("c1", [
       aMember({ ownerId: "o1" }),
       aMember({ ownerId: "o2", username: "anna", isYou: false }),
@@ -47,7 +47,7 @@ test("offline, no new Cabinet can be created", async () => {
 });
 
 test("offline, the switcher still switches Cabinets but does not lead to a new one", async () => {
-  server.use(cabinetHandlers.detail(home), cabinetHandlers.list([home, aCabinet({ id: "c2", name: "Büro" })]));
+  server.use(cabinetHandlers.list([home, aCabinet({ id: "c2", name: "Büro" })]));
   const { person } = renderWithProviders(
     <CabinetShell cabinetId="c1" account={null} addBottle={null}>
       <p>Inhalt</p>

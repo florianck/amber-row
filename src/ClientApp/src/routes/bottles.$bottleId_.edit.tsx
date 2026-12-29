@@ -11,13 +11,17 @@ import { EmptyFieldsAutofill } from "../features/autofill/EmptyFieldsAutofill";
 import { BottleNotFound } from "../features/bottles/BottleNotFound";
 import { bottleQueries } from "../features/bottles/bottleQueries";
 import { EditBottlePage, forgetEditBottlePage } from "../features/bottles/EditBottlePage";
-import { openBottle } from "../features/bottles/openBottle";
+import { openCurrentBottle } from "../features/bottles/openBottle";
 import { loadCabinets } from "../features/cabinets/openCabinet";
 
 export const Route = createFileRoute("/bottles/$bottleId_/edit")({
   beforeLoad: ({ context }) => onlyWhenSignedIn(context.queryClient),
-  loader: ({ context, params }) =>
-    Promise.all([openBottle(context.queryClient, params.bottleId), loadCabinets(context.queryClient)]),
+  loader: {
+    handler: ({ context, params }) =>
+      Promise.all([openCurrentBottle(context.queryClient, params.bottleId), loadCabinets(context.queryClient)]),
+    // By default the router shows a preloaded screen at once and runs its loader behind it.
+    staleReloadMode: "blocking",
+  },
   onLeave: () => {
     forgetAutofill();
     forgetEditBottlePage();

@@ -1,11 +1,16 @@
+import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { askAgain } from "../../../state/freshness";
+import { bottleQueries } from "../../bottles/bottleQueries";
+import { menuQueries } from "../../menus/menuQueries";
 
 const activeTab = { className: "text-amber-hi" };
 
 export function BottomBar({ cabinetId, addBottle }: { cabinetId: string; addBottle: ReactNode }) {
   const { t } = useTranslation("cabinets");
+  const queryClient = useQueryClient();
   return (
     <nav
       aria-label={t("shell.navigation")}
@@ -15,6 +20,9 @@ export function BottomBar({ cabinetId, addBottle }: { cabinetId: string; addBott
         to="/cabinets/$cabinetId"
         params={{ cabinetId }}
         activeOptions={{ exact: true }}
+        onClick={() => {
+          askAgain(queryClient, bottleQueries.list(cabinetId));
+        }}
         activeProps={activeTab}
         className="flex min-h-11 flex-col items-center justify-center gap-0.75 text-[11.5px] font-semibold text-muted focus-visible:shadow-focus"
       >
@@ -27,6 +35,9 @@ export function BottomBar({ cabinetId, addBottle }: { cabinetId: string; addBott
       <Link
         to="/cabinets/$cabinetId/menu"
         params={{ cabinetId }}
+        onClick={() => {
+          askAgain(queryClient, menuQueries.detail(cabinetId));
+        }}
         activeProps={activeTab}
         className="flex min-h-11 flex-col items-center justify-center gap-0.75 text-[11.5px] font-semibold text-muted focus-visible:shadow-focus"
       >

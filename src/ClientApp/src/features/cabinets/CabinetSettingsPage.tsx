@@ -17,6 +17,9 @@ export function CabinetSettingsPage({ cabinetId, bottleCount, invitations = null
   const { t } = useTranslation("cabinets");
   const { data: cabinet } = useSuspenseQuery(cabinetQueries.detail(cabinetId));
   const { data: members = [] } = useQuery(cabinetQueries.members(cabinetId));
+  if (cabinet === null) {
+    return null;
+  }
   return (
     <CabinetScreen
       back={<BackToCabinet to="/cabinets/$cabinetId" params={{ cabinetId }} />}

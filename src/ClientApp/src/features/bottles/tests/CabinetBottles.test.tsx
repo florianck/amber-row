@@ -3,7 +3,9 @@ import { expect, test } from "vitest";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { CabinetBottles } from "../CabinetBottles";
-import { aListedBottle, bottleHandlers } from "../bottleHandlers";
+import { aListedBottle, bottleHandlers, aBottle } from "../bottleHandlers";
+import { bottleQueries } from "../bottleQueries";
+import { answeredAWhileAgo, watchRequests } from "../../../testing/taps";
 
 test("an empty Cabinet offers one way forward: adding the first Bottle", async () => {
   server.use(bottleHandlers.list("c1", []));
@@ -181,4 +183,18 @@ test("a Cabinet with only Finished Bottles shows no empty sections", async () =>
   expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
   expect(screen.getByRole("group", { name: /^Ausgetrunken\s?1$/u })).toContainElement(screen.getByText("Ausgetrunken"));
   expect(screen.getByText("Ausgetrunken")).toBeVisible();
+});
+
+test("tapping a Bottle asks for it again behind the page", async () => {
+  server.use(bottleHandlers.detail(aBottle({ id: "b1" })));
+  const queryClient = answeredAWhileAgo(
+    [bottleQueries.list("c1").queryKey, [aListedBottle({ id: "b1", name: "Talisker 10" })]],
+    [bottleQueries.detail("b1").queryKey, aBottle({ id: "b1" })],
+  );
+  const asked = watchRequests();
+  const { person } = renderWithProviders(<CabinetBottles cabinetId="c1" />, { queryClient });
+
+  await person.click(await screen.findByRole("link", { name: /Talisker 10/u }));
+
+  expect(asked).toEqual(["/api/bottles/b1"]);
 });
