@@ -108,22 +108,21 @@ public sealed class Tastings(
         CancellationToken cancellationToken
     )
     {
-        if (await tastings.Find(id, cancellationToken) is not { } tasting)
-        {
-            return TastingsErrors.NotFound;
-        }
-
-        var found = await bottlesOnOffer.Of(
-            [.. lineUp.Select(entry => entry.Bottle).OfType<BottleId>()],
+        var changed = await tastings.Change(
+            id,
+            async tasting =>
+                tasting.SetLineUp(
+                    lineUp,
+                    await bottlesOnOffer.Of(
+                        [.. lineUp.Select(entry => entry.Bottle).OfType<BottleId>()],
+                        cancellationToken
+                    )
+                ),
             cancellationToken
         );
-        if (tasting.SetLineUp(lineUp, found).IsFailure(out var refused))
-        {
-            return refused;
-        }
-
-        await unitOfWork.SaveChanges(cancellationToken);
-        return await Details(tasting, cancellationToken);
+        return changed.IsFailure(out var refused, out var saved)
+            ? refused
+            : await Details(saved, cancellationToken);
     }
 
     public async Task<Result<TastingDetails>> Complete(
@@ -132,30 +131,28 @@ public sealed class Tastings(
         CancellationToken cancellationToken
     )
     {
-        if (await tastings.Find(id, cancellationToken) is not { } tasting)
-        {
-            return TastingsErrors.NotFound;
-        }
-
-        if (tasting.Complete(favourite, clock.GetUtcNow()).IsFailure(out var refused))
-        {
-            return refused;
-        }
-
-        await unitOfWork.SaveChanges(cancellationToken);
-        return await Details(tasting, cancellationToken);
+        var changed = await tastings.Change(
+            id,
+            tasting => Task.FromResult(tasting.Complete(favourite, clock.GetUtcNow())),
+            cancellationToken
+        );
+        return changed.IsFailure(out var refused, out var completed)
+            ? refused
+            : await Details(completed, cancellationToken);
     }
 
     public async Task<Result> Delete(TastingId id, CancellationToken cancellationToken)
     {
-        if (await tastings.Find(id, cancellationToken) is not { } tasting)
-        {
-            return TastingsErrors.NotFound;
-        }
-
-        tastings.Remove(tasting);
-        await unitOfWork.SaveChanges(cancellationToken);
-        return Result.Success;
+        var deleted = await tastings.Change(
+            id,
+            tasting =>
+            {
+                tastings.Remove(tasting);
+                return Task.FromResult(Result.Success);
+            },
+            cancellationToken
+        );
+        return deleted.IsFailure(out var refused, out _) ? refused : Result.Success;
     }
 
     private async Task<TastingDetails> Details(

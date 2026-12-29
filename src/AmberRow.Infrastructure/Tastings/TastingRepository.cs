@@ -1,5 +1,6 @@
 namespace AmberRow.Infrastructure.Tastings;
 
+using AmberRow.Domain;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Cabinets;
 using AmberRow.Domain.Tastings;
@@ -21,6 +22,32 @@ internal sealed class TastingRepository(AmberRowDbContext db) : ITastingReposito
 
     public Task<Tasting?> Find(TastingId id, CancellationToken cancellationToken) =>
         db.Tastings.SingleOrDefaultAsync(tasting => tasting.Id == id, cancellationToken);
+
+    public async Task<Result<Tasting>> Change(
+        TastingId id,
+        Func<Tasting, Task<Result>> change,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM tastings WHERE id = {id.Value} FOR UPDATE",
+            cancellationToken
+        );
+        if (await Find(id, cancellationToken) is not { } tasting)
+        {
+            return TastingsErrors.NotFound;
+        }
+
+        if ((await change(tasting)).IsFailure(out var refused))
+        {
+            return refused;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return tasting;
+    }
 
     public async Task<IReadOnlyList<Tasting>> InCabinet(
         CabinetId cabinet,
