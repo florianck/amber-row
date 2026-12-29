@@ -11,4 +11,6 @@ internal sealed class AnthropicOptions
     public string Model { get; set; } = "claude-sonnet-5-6";
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    public TimeSpan TastingTimeout { get; set; } = TimeSpan.FromSeconds(90);
 }
