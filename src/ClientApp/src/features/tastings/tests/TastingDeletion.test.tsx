@@ -30,6 +30,7 @@ test("deleting asks first, then leads back to the list and forgets the step", as
 
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/cabinets/c1/tastings");
+    expect(router.history.length).toBe(1);
   });
   expect(deleted).toEqual(["t1"]);
   expect(lastShownDram("t1")).toBeUndefined();

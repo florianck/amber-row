@@ -13,7 +13,7 @@ export function TastingList({ cabinetId }: { cabinetId: string }) {
   const planned = tastings.filter((tasting) => tasting.completedAt === null);
   const past = tastings
     .filter((tasting) => tasting.completedAt !== null)
-    .toSorted((one, other) => Date.parse(other.completedAt ?? "") - Date.parse(one.completedAt ?? ""));
+    .toSorted((one, other) => Date.parse(String(other.completedAt)) - Date.parse(String(one.completedAt)));
   return (
     <Screen
       title={t("list.heading")}

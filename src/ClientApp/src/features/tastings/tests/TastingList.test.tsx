@@ -64,7 +64,8 @@ test("past evenings alone leave no planned section", async () => {
 test("without any Tasting the list invites to the first one", async () => {
   await showList([]);
 
-  expect(screen.getByRole("heading", { level: 2, name: "Heute kommen Freunde?" })).toBeVisible();
+  const invitation = screen.getByRole("region", { name: "Heute kommen Freunde?" });
+  expect(invitation.querySelectorAll('svg[data-state="full"]')).toHaveLength(3);
   expect(screen.getByText(/^Such dir aus, wie viele Flaschen/u)).toBeVisible();
   expect(screen.queryByRole("region", { name: "Geplant" })).not.toBeInTheDocument();
 });
