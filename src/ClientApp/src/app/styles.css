@@ -42,6 +42,11 @@
   --color-warning: #f2c94c;
   --color-ok: #9fcf8a;
   --color-on-amber: #1d1308;
+  --color-dram-1: #f0cf86;
+  --color-dram-2: #e8b55c;
+  --color-dram-3: #d98f3a;
+  --color-dram-4: #c06a2e;
+  --color-dram-5: #a04a2a;
   --color-glow: rgb(226 162 76 / 0.32);
 
   --radius-field: 14px;
@@ -73,6 +78,7 @@
   --animate-autofill-sweep: autofill-sweep 1.1s ease-out both;
   --animate-autofill-badge: autofill-badge 0.5s var(--ease-settle) both;
   --animate-autofill-settle: autofill-settle 1.6s ease-out both;
+  --animate-glass-fill: glass-fill 7.2s var(--ease-settle) infinite both;
 
   @keyframes navigation-pending-appear {
     from {
@@ -92,6 +98,17 @@
   @keyframes autofill-orbit {
     to {
       rotate: 1turn;
+    }
+  }
+
+  @keyframes glass-fill {
+    0%,
+    100% {
+      transform: translateY(46px);
+    }
+    33%,
+    75% {
+      transform: translateY(0);
     }
   }
 
