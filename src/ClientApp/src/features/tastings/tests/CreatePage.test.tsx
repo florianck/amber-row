@@ -30,6 +30,7 @@ test("Off-menu, Finished and other spirits are not counted", async () => {
   ]);
 
   expect(tiles()).toHaveLength(1);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("the hint about all Bottles appears only when every suitable one is chosen", async () => {
@@ -172,6 +173,7 @@ test.each([
   [3, "true"],
 ])("%i remaining suggestions are shown, few: %s", async (remaining, few) => {
   await showCreate(whiskies(4), aTastingAllowance({ remaining }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
   const line = await screen.findByText(`Noch ${remaining} von 10 Vorschlägen im Dezember`);
   expect(line).toHaveAttribute("data-few", few);
@@ -206,6 +208,7 @@ test.each([
   expect(await screen.findByText(message)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Tasting vorschlagen" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Selbst zusammenstellen" })).toBeVisible();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(tile(2)).toBeChecked();
   expect(screen.getByText("5")).toBeVisible();
 });
@@ -220,6 +223,15 @@ test("offline, the form stays readable and nothing can be started", async () => 
   expect(offlineStateOf(screen.getByRole("button", { name: "Lieber selbst zusammenstellen" }))).toEqual(
     needingConnection,
   );
+});
+
+test("offline with the Allowance used up, choosing by hand waits for the connection", async () => {
+  await showCreate(whiskies(4), aTastingAllowance({ remaining: 0 }));
+  await screen.findByRole("link", { name: "Selbst zusammenstellen" });
+
+  goOffline();
+
+  expect(offlineStateOf(screen.getByRole("button", { name: "Selbst zusammenstellen" }))).toEqual(needingConnection);
 });
 
 test.each([
