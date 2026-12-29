@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addABottleByHand } from "./bottles";
+import { addABottleByHand, addABottleThroughTheApi } from "./bottles";
 import { removeEveryOwner } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
 import { expect, test } from "./test";
@@ -76,4 +76,19 @@ test("deleting the only Cabinet leads back to creating a first one", async ({ pa
   await deletion.getByRole("button", { name: "Endgültig löschen" }).click();
 
   await expect(page.getByRole("heading", { name: "Lege deinen ersten Barschrank an" })).toBeVisible();
+});
+
+test("the number of Bottles about to be deleted is right, though one was added elsewhere", async ({ page }) => {
+  await registerTheFirstOwner(page);
+  await createTheFirstCabinet(page, "Zuhause");
+  const home = idIn(page);
+  await addABottleByHand(page, "Talisker 10", "Whisky");
+  // A refresh of the list still on its way would answer for the settings too.
+  await page.reload();
+  await expect(page.getByRole("link", { name: /Talisker 10/u })).toBeVisible();
+  await addABottleThroughTheApi(page, home, { name: "Metaxa 12 Stars", spiritCategory: "whisky" });
+
+  await openSettingsOf(page, "Zuhause");
+
+  await expect(page.getByRole("region", { name: "Barschrank löschen" })).toContainText("mit allen 2 Flaschen.");
 });

@@ -1,3 +1,4 @@
+import { onlineManager, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CabinetInvitations } from "../features/auth/CabinetInvitations";
 import { onlyWhenSignedIn } from "../features/auth/authGuards";
@@ -11,8 +12,7 @@ export const Route = createFileRoute("/cabinets/$cabinetId_/settings")({
   beforeLoad: ({ context }) => onlyWhenSignedIn(context.queryClient),
   loader: async ({ context, params }) => {
     await openCabinet(context.queryClient, params.cabinetId);
-    const bottles = await cachedFirst(context.queryClient, bottleQueries.list(params.cabinetId));
-    return { bottleCount: bottles.length };
+    await cachedFirst(context.queryClient, bottleQueries.list(params.cabinetId));
   },
   notFoundComponent: CabinetNotFound,
   component: CabinetSettings,
@@ -20,11 +20,15 @@ export const Route = createFileRoute("/cabinets/$cabinetId_/settings")({
 
 function CabinetSettings() {
   const { cabinetId } = Route.useParams();
-  const { bottleCount } = Route.useLoaderData();
+  const { data: bottles } = useSuspenseQuery({
+    ...bottleQueries.list(cabinetId),
+    // Query aborts the loader's refresh when the screen before this one unmounts, and the count must be right.
+    refetchOnMount: onlineManager.isOnline() && "always",
+  });
   return (
     <CabinetSettingsPage
       cabinetId={cabinetId}
-      bottleCount={bottleCount}
+      bottleCount={bottles.length}
       invitations={<CabinetInvitations cabinetId={cabinetId} />}
     />
   );

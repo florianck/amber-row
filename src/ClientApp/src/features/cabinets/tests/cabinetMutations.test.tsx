@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderMutation } from "../../../testing/renderMutation";
 import { server } from "../../../testing/server";
+import { authQueries } from "../../auth/authQueries";
 import { aBottle, aListedBottle, bottleHandlers } from "../../bottles/bottleHandlers";
 import { bottleQueries } from "../../bottles/bottleQueries";
 import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
@@ -15,7 +16,11 @@ test("creating a Cabinet caches it and refetches the list that now holds it", as
   queryClient.setQueryData(cabinetQueries.list().queryKey, []);
   const { result } = renderMutation(queryClient, cabinetMutations.create(queryClient));
 
+  queryClient.setQueryData(bottleQueries.list("c2").queryKey, []);
+
   await expect(result.current.mutateAsync("Zuhause")).resolves.toEqual(home);
+
+  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
 
   expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(home);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
@@ -104,4 +109,26 @@ test("a refused deletion keeps everything cached", async () => {
   expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(office);
   expect(queryClient.getQueryData(bottleQueries.list("c1").queryKey)).toEqual([aListedBottle({ id: "b1" })]);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(false);
+});
+
+test("renaming a Cabinet marks the sent Invitations, which show its name", async () => {
+  server.use(cabinetHandlers.renamesAsNamed());
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.invitations().queryKey, []);
+  const { result } = renderMutation(queryClient, cabinetMutations.rename(queryClient));
+
+  await result.current.mutateAsync({ id: "c1", name: "Werkstatt" });
+
+  expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
+});
+
+test("deleting a Cabinet marks the sent Invitations, as the server withdraws those into it", async () => {
+  server.use(cabinetHandlers.deletes("c1"));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.invitations().queryKey, []);
+  const { result } = renderMutation(queryClient, cabinetMutations.delete(queryClient));
+
+  await result.current.mutateAsync("c1");
+
+  expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
 });

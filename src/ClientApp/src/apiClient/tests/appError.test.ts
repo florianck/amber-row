@@ -1,9 +1,9 @@
 import { isNotFound } from "@tanstack/react-router";
 import { HttpResponse, http } from "msw";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { server } from "../../testing/server";
 import { authApi } from "../apiClient";
-import { AppError, callApi, orNotFound, problemMessageFrom } from "../appError";
+import { AppError, callApi, orNotFound, problemMessageFrom, whenSignedOut } from "../appError";
 
 const credentials = { username: "florian", password: "correct horse battery" };
 
@@ -70,4 +70,26 @@ test.each([
   ["not an app error", new TypeError("Failed to fetch")],
 ])("a problem with %s is unexpected", (_, error) => {
   expect(problemMessageFrom(messages, error)).toBe("errors.unexpected");
+});
+
+function unauthorized(code: string) {
+  return HttpResponse.json(
+    { status: 401, title: "Unauthorized", code },
+    { status: 401, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
+test("a signed-out answer is reported, a wrong password is not", async () => {
+  const signedOut = vi.fn<() => void>();
+  whenSignedOut(signedOut);
+  server.use(
+    http.post("*/api/auth/sign-in", () => unauthorized("auth.credentials-wrong")),
+    http.get("*/api/auth/me", () => unauthorized("auth.signed-out")),
+  );
+
+  await callApi(authApi.signIn(credentials)).catch(() => null);
+  expect(signedOut).not.toHaveBeenCalled();
+
+  await callApi(authApi.getMe()).catch(() => null);
+  expect(signedOut).toHaveBeenCalledOnce();
 });

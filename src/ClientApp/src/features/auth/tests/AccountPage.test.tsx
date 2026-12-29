@@ -278,7 +278,7 @@ test("signing out forgets everything cached and leads to the start page", async 
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/");
   });
-  expect(queryClient.getQueryData(authQueries.me().queryKey)).toBeUndefined();
+  expect(queryClient.getQueryData(authQueries.me().queryKey)).toBeNull();
 });
 
 test("while signing out the button says so", async () => {

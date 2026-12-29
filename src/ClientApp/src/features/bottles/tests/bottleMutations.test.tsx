@@ -1,24 +1,11 @@
-import { type QueryClient, QueryClientProvider, type UseMutationOptions, useMutation } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
+import { renderMutation } from "../../../testing/renderMutation";
 import { server } from "../../../testing/server";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
 import { bottleMutations } from "../bottleMutations";
 import { bottleQueries } from "../bottleQueries";
 import { aPhoto, fakeBrowserPhotos } from "./fakePhotos";
-
-function renderMutation<Result, Variables>(
-  queryClient: QueryClient,
-  options: UseMutationOptions<Result, Error, Variables>,
-) {
-  return renderHook(() => useMutation(options), {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    ),
-  });
-}
 
 test("adding a Bottle caches it and refetches only its Cabinet's list", async () => {
   const added = aBottle({ id: "b1", cabinetId: "c1" });
