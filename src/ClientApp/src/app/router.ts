@@ -2,6 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { reportCaughtError } from "../features/errorReporting/errorReporting";
 import { NotLoadedOffline } from "../features/offline/NotLoadedOffline";
+import { watchHeldData } from "./heldData";
 import { queryClient } from "./queryClient";
 import { routeTree } from "./routeTree.gen";
 
@@ -18,6 +19,8 @@ export const router = createRouter({
     }
   },
 });
+
+watchHeldData(queryClient, () => void router.invalidate());
 
 declare module "@tanstack/react-router" {
   interface Register {

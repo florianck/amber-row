@@ -2,7 +2,9 @@ import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { cabinetsApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
 import type { Bottle, Member } from "../../apiClient/generated/data-contracts";
+import { answered, outdated } from "../../state/changes";
 import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
+import { authQueries } from "../auth/authQueries";
 import { bottleQueries } from "../bottles/bottleQueries";
 import { menuQueries } from "../menus/menuQueries";
 import { cabinetQueries } from "./cabinetQueries";
@@ -22,18 +24,18 @@ export const cabinetMutations = {
     mutationOptions({
       mutationFn: (name: string) => callApi(cabinetsApi.createCabinet({ name })),
       onSuccess: async (cabinet) => {
-        queryClient.setQueryData(cabinetQueries.detail(cabinet.id).queryKey, cabinet);
-        await queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() });
+        await answered(queryClient, cabinetQueries.detail(cabinet.id).queryKey, cabinet);
+        await outdated(queryClient, { queryKey: cabinetQueries.lists() });
       },
     }),
   rename: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: ({ id, name }: Renaming) => callApi(cabinetsApi.renameCabinet(id, { name })),
       onSuccess: async (cabinet) => {
-        queryClient.setQueryData(cabinetQueries.detail(cabinet.id).queryKey, cabinet);
+        await answered(queryClient, cabinetQueries.detail(cabinet.id).queryKey, cabinet);
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() }),
-          queryClient.invalidateQueries({ queryKey: menuQueries.detail(cabinet.id).queryKey }),
+          outdateCabinetsAndInvitations(queryClient),
+          outdated(queryClient, { queryKey: menuQueries.detail(cabinet.id).queryKey }),
         ]);
       },
     }),
@@ -42,7 +44,7 @@ export const cabinetMutations = {
       mutationFn: (id: string) => callApi(cabinetsApi.deleteCabinet(id)),
       onSuccess: async (_deleted, id) => {
         forgetCabinet(queryClient, id);
-        await queryClient.invalidateQueries({ queryKey: cabinetQueries.lists() });
+        await outdateCabinetsAndInvitations(queryClient);
       },
     }),
   endMembership: (queryClient: QueryClient) =>
@@ -51,18 +53,22 @@ export const cabinetMutations = {
         callApi(cabinetsApi.endCabinetMembership(cabinetId, member.ownerId)),
       onSuccess: async (_ended, { cabinetId, member }) => {
         if (!member.isYou) {
-          await queryClient.invalidateQueries({ queryKey: cabinetQueries.members(cabinetId).queryKey });
+          await outdated(queryClient, { queryKey: cabinetQueries.members(cabinetId).queryKey });
           return;
         }
         forgetCabinet(queryClient, cabinetId);
         forgetOpenedCabinet(cabinetId);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: cabinetQueries.all }),
-          queryClient.invalidateQueries({ queryKey: bottleQueries.all }),
-        ]);
+        await outdateCabinetsAndInvitations(queryClient);
       },
     }),
 };
+
+async function outdateCabinetsAndInvitations(queryClient: QueryClient) {
+  await Promise.all([
+    outdated(queryClient, { queryKey: cabinetQueries.lists() }),
+    outdated(queryClient, { queryKey: authQueries.invitations().queryKey }),
+  ]);
+}
 
 function forgetCabinet(queryClient: QueryClient, id: string) {
   queryClient.removeQueries({ queryKey: cabinetQueries.detail(id).queryKey });

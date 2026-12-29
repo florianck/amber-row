@@ -3,6 +3,7 @@ import { cabinetToOpen, rememberOpenedCabinet } from "../../../state/lastOpenedC
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderMutation } from "../../../testing/renderMutation";
 import { server } from "../../../testing/server";
+import { authQueries } from "../../auth/authQueries";
 import { bottleQueries } from "../../bottles/bottleQueries";
 import { aCabinet, aMember, cabinetHandlers } from "../cabinetHandlers";
 import { cabinetMutations } from "../cabinetMutations";
@@ -10,7 +11,7 @@ import { cabinetQueries } from "../cabinetQueries";
 
 const somethingElse = ["menus", "neither cabinets nor bottles"] as const;
 
-test("leaving a Cabinet forgets it, its Bottles and that it was opened last, and refetches what remains", async () => {
+test("leaving a Cabinet forgets it, its Bottles and that it was opened last, and refetches the list", async () => {
   const office = aCabinet({ id: "c1", name: "Büro" });
   const home = aCabinet({ id: "c2", name: "Zuhause" });
   const you = aMember({ ownerId: "o1", isYou: true });
@@ -29,7 +30,7 @@ test("leaving a Cabinet forgets it, its Bottles and that it was opened last, and
   expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toBeUndefined();
   expect(queryClient.getQueryData(bottleQueries.list("c1").queryKey)).toBeUndefined();
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
-  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
   expect(cabinetToOpen([home, office])).toEqual(home);
   expect(queryClient.getQueryState(somethingElse)?.isInvalidated).toBe(false);
 });
@@ -60,4 +61,15 @@ test("removing another Member refetches the Members and keeps the Cabinet", asyn
   expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(office);
   expect(queryClient.getQueryState(cabinetQueries.detail("c1").queryKey)?.isInvalidated).toBe(false);
   expect(queryClient.getQueryState(cabinetQueries.members("c1").queryKey)?.isInvalidated).toBe(true);
+});
+
+test("leaving a Cabinet marks the sent Invitations, as yours into it are withdrawn", async () => {
+  server.use(cabinetHandlers.endsMembership("c1", "o1"));
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(authQueries.invitations().queryKey, []);
+  const { result } = renderMutation(queryClient, cabinetMutations.endMembership(queryClient));
+
+  await result.current.mutateAsync({ cabinetId: "c1", member: aMember({ ownerId: "o1", isYou: true }) });
+
+  expect(queryClient.getQueryState(authQueries.invitations().queryKey)?.isInvalidated).toBe(true);
 });

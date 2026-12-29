@@ -13,6 +13,12 @@ export class AppError extends Error {
   }
 }
 
+let signedOut = (): void => {};
+
+export function whenSignedOut(listener: () => void): void {
+  signedOut = listener;
+}
+
 export async function callApi<Body>(request: Promise<HttpResponse<Body>>): Promise<Body> {
   return (await callApiForResponse(request)).data;
 }
@@ -21,7 +27,14 @@ export async function callApiForResponse<Answer extends Response>(request: Promi
   try {
     return await request;
   } catch (thrown) {
-    throw thrown instanceof Response ? new AppError(thrown.status, await problemCodeOf(thrown)) : thrown;
+    if (!(thrown instanceof Response)) {
+      throw thrown;
+    }
+    const code = await problemCodeOf(thrown);
+    if (code === "auth.signed-out") {
+      signedOut();
+    }
+    throw new AppError(thrown.status, code);
   }
 }
 

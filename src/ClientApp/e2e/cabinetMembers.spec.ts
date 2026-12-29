@@ -110,3 +110,23 @@ test("a Member who deletes their account leaves the shared Cabinet with every Bo
   await page.goto(`/menu/${zuhause}`);
   await expect(page.getByText("Talisker 10").first()).toBeVisible();
 });
+
+test("a Bottle the other Member deleted says so at the next tap and leaves the list", async ({ page, browser }) => {
+  const { anna, zuhause } = await shareZuhauseWithAnna(page, browser);
+  await page.goto(`/cabinets/${zuhause}`);
+  const bottle = await addABottleByHand(page, "Talisker 10", "Whisky");
+  await anna.goto(`/cabinets/${zuhause}`);
+  const row = anna.getByRole("link", { name: /Talisker 10/u });
+  await row.click();
+  await expect(anna.getByRole("heading", { level: 1, name: "Talisker 10" })).toBeVisible();
+  await anna.getByRole("link", { name: "Zurück zum Barschrank" }).click();
+  await expect(row).toBeVisible();
+  await page.evaluate((id) => fetch(`/api/bottles/${id}`, { method: "DELETE" }), bottle);
+
+  await row.click();
+
+  await expect(anna.getByRole("heading", { name: "Diese Flasche gibt es nicht" })).toBeVisible();
+  await anna.goBack();
+  await expect(anna.getByRole("heading", { level: 1, name: "Zuhause" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

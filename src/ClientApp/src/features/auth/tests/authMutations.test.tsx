@@ -20,6 +20,11 @@ function aClientWithThePreviousOwnersQueries() {
   return queryClient;
 }
 
+function expectNobodyAndNothingElse(queryClient: QueryClient) {
+  expect(queryClient.getQueryData(authQueries.me().queryKey)).toBeNull();
+  expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
+}
+
 function renderMutation<Data, Variables>(
   queryClient: QueryClient,
   options: UseMutationOptions<Data, Error, Variables>,
@@ -53,12 +58,12 @@ test("a refused sign-in keeps everything as it was", async () => {
   expect(queryClient.getQueryData(authQueries.me().queryKey)).toEqual(anOwner({ username: "florian" }));
 });
 
-test("registering starts the new Owner's session like signing in", async () => {
-  server.use(authHandlers.registers(), authHandlers.signedIn(anOwner({ username: "niko" })));
+test("registering knows the Owner without asking", async () => {
+  server.use(authHandlers.registers(aRegistration({ owner: anOwner({ username: "niko" }) })));
   const queryClient = aClientWithThePreviousOwnersQueries();
   const { result } = renderMutation(queryClient, authMutations.register(queryClient));
 
-  await expect(result.current.mutateAsync(registration)).resolves.toEqual(aRegistration());
+  await expect(result.current.mutateAsync(registration)).resolves.toMatchObject({ owner: { username: "niko" } });
 
   expect(queryClient.getQueryData(previousOwnersCabinets)).toBeUndefined();
   expect(queryClient.getQueryData(authQueries.me().queryKey)).toEqual(anOwner({ username: "niko" }));
@@ -66,7 +71,7 @@ test("registering starts the new Owner's session like signing in", async () => {
 
 test("the recovery code is never kept in the cache once its screen is gone", async () => {
   const recoveryCode = "7KQ2M-X9D4P-HT3VW-R8N6B";
-  server.use(authHandlers.registers(aRegistration({ recoveryCode })), authHandlers.signedIn());
+  server.use(authHandlers.registers(aRegistration({ recoveryCode })));
   const queryClient = createTestQueryClient();
   const { result, unmount } = renderMutation(queryClient, authMutations.register(queryClient));
   await result.current.mutateAsync(registration);
@@ -86,7 +91,7 @@ test("the recovery code is never kept in the cache once its screen is gone", asy
   });
 });
 
-test("signing out ends the session on the server and clears the whole cache", async () => {
+test("after signing out nobody is signed in, without asking, and nothing else is cached", async () => {
   let signedOut = false;
   server.use(
     http.post("*/api/auth/sign-out", () => {
@@ -99,7 +104,7 @@ test("signing out ends the session on the server and clears the whole cache", as
 
   await result.current.mutateAsync();
 
-  expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  expectNobodyAndNothingElse(queryClient);
   expect(signedOut).toBe(true);
 });
 
@@ -110,7 +115,6 @@ test("registering with an Invitation sends its token instead of a bootstrap code
       sent = await request.json();
       return HttpResponse.json(aRegistration());
     }),
-    authHandlers.signedIn(),
   );
   const queryClient = createTestQueryClient();
   const { result } = renderMutation(queryClient, authMutations.register(queryClient));
@@ -200,7 +204,7 @@ test("deleting the account sends the typed username and then clears the whole ca
   await result.current.mutateAsync("florian");
 
   expect(sent).toEqual({ username: "florian" });
-  expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  expectNobodyAndNothingElse(queryClient);
 });
 
 test("a refused account deletion keeps everything as it was", async () => {

@@ -58,7 +58,7 @@ jobs:
           - shard: state-offline-cache-3
             mutate: "src/state/offlineCache.ts:103-149"
           - shard: state-rest
-            mutate: "src/state/cachedFirst.ts,src/state/cachedFirst.tsx,src/state/createReducerStore.ts,src/state/createReducerStore.tsx,src/state/lastOpenedCabinet.ts,src/state/lastOpenedCabinet.tsx,src/state/oneRequestFirst.ts,src/state/oneRequestFirst.tsx"
+            mutate: "src/state/cachedFirst.ts,src/state/cachedFirst.tsx,src/state/changes.ts,src/state/changes.tsx,src/state/createReducerStore.ts,src/state/createReducerStore.tsx,src/state/lastOpenedCabinet.ts,src/state/lastOpenedCabinet.tsx,src/state/oneRequestFirst.ts,src/state/oneRequestFirst.tsx"
           - shard: small-features
             mutate: "src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx"
     defaults:

@@ -25,4 +25,4 @@ The container also served the static files. A cold visitor requests about 60 fil
 
 ## Considered options
 
-`maxConcurrency`, strict function affinity and another host for the API were rejected for now. Render is the fallback if the quota still does not suffice. The research document has the reasons.
+`maxConcurrency`, strict function affinity and another host for the API were rejected for now. Render is the fallback if the quota still does not suffice (amended by [ADR-0029](0029-stay-on-vercel-with-a-dated-exit.md)). The research document has the reasons.
