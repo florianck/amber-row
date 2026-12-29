@@ -14,7 +14,7 @@ internal sealed partial class ClaudeTastingAdvisor(
     ILogger<ClaudeTastingAdvisor> logger
 ) : ITastingAdvisor
 {
-    private const string Effort = "low";
+    private const string Effort = "medium";
 
     // Thinking counts towards this limit too.
     private const int MaximumAnswerTokens = 8000;

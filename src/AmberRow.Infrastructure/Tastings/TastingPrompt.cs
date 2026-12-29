@@ -42,8 +42,9 @@ internal static class TastingPrompt
         Write title, thread, story, nose, palate and finish in German, and address the group informally as "ihr".
         title is a short name for the evening, at most 60 characters.
         thread is one or two sentences about what connects these whiskies, at most 300 characters. It may describe an arc from gentle to intense.
-        Neither title nor thread names a bottle, a distillery, a number or a position.
+        Neither title nor thread names a bottle, a distillery, a position or a number, not even how many whiskies or styles there are.
         story is two or three sentences about this bottle to read aloud, at most 500 characters.
+        Every sentence of a story gives a concrete fact or something to notice; leave out filler and flowery phrases.
         nose, palate and finish are each one short question that invites the group to discover something, e.g. "Findet ihr Vanille?", at most 150 characters.
         Build those questions on the bottle's own tasting notes where it has them.
         story, nose, palate and finish never use position words such as first, next, last or finally.
