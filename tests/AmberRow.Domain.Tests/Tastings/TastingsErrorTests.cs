@@ -10,6 +10,25 @@ public sealed class TastingsErrorTests
         {
             { TastingsErrors.AllowanceUsedUp, "tastings.allowance-used-up", ErrorKind.Conflict },
             { TastingsErrors.BudgetUsedUp, "tastings.budget-used-up", ErrorKind.Conflict },
+            { TastingsErrors.NotFound, "tastings.not-found", ErrorKind.NotFound },
+            { TastingsErrors.TitleInvalid, "tastings.title-invalid", ErrorKind.Invalid },
+            {
+                TastingsErrors.TastersOutOfRange,
+                "tastings.tasters-out-of-range",
+                ErrorKind.Invalid
+            },
+            {
+                TastingsErrors.BottleCountOutOfRange,
+                "tastings.bottle-count-out-of-range",
+                ErrorKind.Invalid
+            },
+            { TastingsErrors.BottleRepeated, "tastings.bottle-repeated", ErrorKind.Invalid },
+            { TastingsErrors.BottleNotSuitable, "tastings.bottle-not-suitable", ErrorKind.Invalid },
+            {
+                TastingsErrors.SuggestionFailed,
+                "tastings.suggestion-failed",
+                ErrorKind.Unavailable
+            },
         };
 
     [Theory]
