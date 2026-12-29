@@ -77,6 +77,7 @@ jobs:
       - name: Build the EF Core migration bundle
         run: |
           dotnet tool restore
+          dotnet restore src/AmberRow.Infrastructure
           dotnet ef migrations bundle \
             --project src/AmberRow.Infrastructure \
             --startup-project src/AmberRow.Infrastructure \

@@ -93,6 +93,14 @@ describe("the preview workflow", () => {
     );
   });
 
+  test("restores the packages before it builds the migration bundle, which fails in a fresh checkout otherwise", () => {
+    const commands = (jobs.build?.steps ?? []).map((step) => step.run ?? "").join("\n");
+    const restore = commands.indexOf("dotnet restore src/AmberRow.Infrastructure");
+
+    assert.ok(restore >= 0);
+    assert.ok(restore < commands.indexOf("dotnet ef migrations bundle"));
+  });
+
   test("never runs code of the pull request where a secret is: the deploy tooling comes from the base branch", () => {
     for (const job of Object.values(jobs).filter((candidate) => JSON.stringify(candidate).includes("secrets."))) {
       const atTheRoot = checkouts(job).filter((step) => step.with?.["path"] === undefined);
