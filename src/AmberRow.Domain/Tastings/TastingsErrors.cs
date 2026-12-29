@@ -25,6 +25,10 @@ public static class TastingsErrors
 
     public static Error FavouriteUnknown => new("tastings.favourite-unknown", ErrorKind.Invalid);
 
+    public static Error WishTooLong => new("tastings.wish-too-long", ErrorKind.Invalid);
+
+    public static Error TooFewBottles => new("tastings.too-few-bottles", ErrorKind.Conflict);
+
     public static Error DramGone => new("tastings.dram-gone", ErrorKind.Conflict);
 
     public static Error AlreadyCompleted => new("tastings.already-completed", ErrorKind.Conflict);

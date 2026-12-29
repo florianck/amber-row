@@ -23,10 +23,16 @@ internal sealed class BottleOnOfferReader(AmberRowDbContext db) : IBottleOnOffer
         CancellationToken cancellationToken
     ) => Offers($"{SelectOffers} WHERE b.cabinet_id = {{0}}", cabinet.Value, cancellationToken);
 
-    public Task<IReadOnlyList<BottleOnOffer>> Of(
+    public Task<IReadOnlyList<BottleOnOffer>> KeptUntilSaved(
         IReadOnlyCollection<BottleId> bottles,
         CancellationToken cancellationToken
-    ) => Offers($"{SelectOffers} WHERE b.id = ANY({{0}})", Values(bottles), cancellationToken);
+    ) =>
+        // Holds off only a delete, until the caller's transaction ends.
+        Offers(
+            $"{SelectOffers} WHERE b.id = ANY({{0}}) FOR KEY SHARE OF b",
+            Values(bottles),
+            cancellationToken
+        );
 
     public async Task<IReadOnlyList<BottleOnTheShelf>> StillIn(
         CabinetId cabinet,

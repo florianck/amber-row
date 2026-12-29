@@ -60,7 +60,22 @@ internal sealed class TastingRepository(AmberRowDbContext db) : ITastingReposito
             .ThenBy(tasting => tasting.Id)
             .ToListAsync(cancellationToken);
 
-    public void Add(Tasting tasting) => db.Tastings.Add(tasting);
+    public async Task<Result<Tasting>> Add(
+        Func<Task<Result<Tasting>>> plan,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if ((await plan()).IsFailure(out var refused, out var tasting))
+        {
+            return refused;
+        }
+
+        db.Tastings.Add(tasting);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return tasting;
+    }
 
     public void Remove(Tasting tasting) => db.Tastings.Remove(tasting);
 

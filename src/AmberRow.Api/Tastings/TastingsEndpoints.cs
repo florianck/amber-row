@@ -2,6 +2,7 @@ namespace AmberRow.Api.Tastings;
 
 using AmberRow.Api.Photos;
 using AmberRow.Api.Problems;
+using AmberRow.Application.Tastings;
 using AmberRow.Domain.Cabinets;
 using AmberRow.Domain.Tastings;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -25,6 +26,13 @@ internal static class TastingsEndpoints
             .WithName("LineUpTasting")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+        tastings
+            .MapPost("/cabinets/{cabinetId:guid}/tastings/suggested", Suggest)
+            .WithName("SuggestTasting")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         tastings
             .MapGet("/tastings/{id:guid}", Get)
             .WithName("GetTasting")
@@ -82,13 +90,26 @@ internal static class TastingsEndpoints
                 cancellationToken
             )
         ).Match<Results<Created<Tasting>, ProblemHttpResult>>(
-            lined =>
-                TypedResults.Created(
-                    $"/api/tastings/{lined.Id.Value}",
-                    Tasting.From(lined, photos)
-                ),
+            lined => Created(lined, photos),
             error => error.ToProblem()
         );
+
+    private static async Task<Results<Created<Tasting>, ProblemHttpResult>> Suggest(
+        Guid cabinetId,
+        NewSuggestedTasting request,
+        Application.Tastings.Tastings tastings,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await tastings.Suggest(new CabinetId(cabinetId), request.ToDomain(), cancellationToken)
+        ).Match<Results<Created<Tasting>, ProblemHttpResult>>(
+            suggested => Created(suggested, photos),
+            error => error.ToProblem()
+        );
+
+    private static Created<Tasting> Created(TastingDetails tasting, PhotoAddresses photos) =>
+        TypedResults.Created($"/api/tastings/{tasting.Id.Value}", Tasting.From(tasting, photos));
 
     private static async Task<Results<Ok<Tasting>, ProblemHttpResult>> Get(
         Guid id,

@@ -325,6 +325,14 @@ export interface NewRecoveryCode {
   recoveryCode: string;
 }
 
+export interface NewSuggestedTasting {
+  /** @format int32 */
+  bottleCount?: null | number;
+  /** @format int32 */
+  tasters?: null | number;
+  wish?: null | string;
+}
+
 export interface NewTasting {
   /** @maxLength 80 */
   title?: null | string;

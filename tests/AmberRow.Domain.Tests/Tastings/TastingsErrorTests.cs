@@ -30,6 +30,8 @@ public sealed class TastingsErrorTests
                 ErrorKind.Invalid
             },
             { TastingsErrors.FavouriteUnknown, "tastings.favourite-unknown", ErrorKind.Invalid },
+            { TastingsErrors.WishTooLong, "tastings.wish-too-long", ErrorKind.Invalid },
+            { TastingsErrors.TooFewBottles, "tastings.too-few-bottles", ErrorKind.Conflict },
             { TastingsErrors.DramGone, "tastings.dram-gone", ErrorKind.Conflict },
             { TastingsErrors.AlreadyCompleted, "tastings.already-completed", ErrorKind.Conflict },
             {

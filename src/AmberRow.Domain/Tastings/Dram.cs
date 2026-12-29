@@ -45,6 +45,8 @@ public sealed class Dram
 
     public string? Finish { get; private set; }
 
+    internal void Unlink() => Bottle = null;
+
     internal void MoveTo(int position) => Position = position;
 
     internal static Dram Of(PlannedDram planned, int position) =>

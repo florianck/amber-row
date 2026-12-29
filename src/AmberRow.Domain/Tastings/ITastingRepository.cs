@@ -17,7 +17,10 @@ public interface ITastingRepository
         CancellationToken cancellationToken
     );
 
-    void Add(Tasting tasting);
+    Task<Result<Tasting>> Add(
+        Func<Task<Result<Tasting>>> plan,
+        CancellationToken cancellationToken
+    );
 
     void Remove(Tasting tasting);
 

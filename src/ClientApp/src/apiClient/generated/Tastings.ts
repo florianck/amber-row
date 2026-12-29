@@ -14,6 +14,7 @@ import type {
   ListedTasting,
   NewCompletion,
   NewLineUp,
+  NewSuggestedTasting,
   NewTasting,
   ProblemDetails,
   Tasting,
@@ -70,6 +71,26 @@ export class Tastings<SecurityDataType = unknown> {
   ) =>
     this.http.request<Tasting, ProblemDetails>({
       path: `/api/cabinets/${cabinetId}/tastings`,
+      method: "POST",
+      body: data,
+      type: "application/json",
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags Tastings
+   * @name SuggestTasting
+   * @request POST:/api/cabinets/{cabinetId}/tastings/suggested
+   */
+  suggestTasting = (
+    cabinetId: string,
+    data: NewSuggestedTasting,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Tasting, ProblemDetails>({
+      path: `/api/cabinets/${cabinetId}/tastings/suggested`,
       method: "POST",
       body: data,
       type: "application/json",

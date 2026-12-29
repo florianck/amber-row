@@ -10,6 +10,7 @@ using Amazon.S3.Model;
 using AmberRow.Application;
 using AmberRow.Application.Autofill;
 using AmberRow.Application.ErrorReporting;
+using AmberRow.Application.Tastings;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
 using AmberRow.Domain.Autofill;
@@ -62,6 +63,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public FakeLabelReader LabelReader { get; } = new();
 
+    public FakeTastingAdvisor TastingAdvisor { get; } = new();
+
     public RecordedDomainEvents DomainEvents { get; } = new();
 
     public SignedInOwner CurrentOwner { get; } = new();
@@ -106,6 +109,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             // made hashing most of these tests' time; one iteration stores and checks passwords the same way.
             .Configure<PasswordHasherOptions>(options => options.IterationCount = 1)
             .AddSingleton<ILabelReader>(LabelReader)
+            .AddSingleton<ITastingAdvisor>(TastingAdvisor)
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
             .AddScoped<IInTransactionHandler<CabinetDeleted>, RecordingHandler<CabinetDeleted>>()
@@ -154,6 +158,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
         Clock.Reset();
         LabelReader.Reset();
+        TastingAdvisor.Reset();
         DomainEvents.Reset();
         SignOut();
     }

@@ -5,15 +5,17 @@ using AmberRow.Domain.Auth;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
 using AmberRow.Domain.Tastings;
+using Microsoft.Extensions.Logging;
 
-public sealed class Tastings(
+public sealed partial class Tastings(
     ITastingRepository tastings,
     IBottleOnOfferReader bottlesOnOffer,
-    IUnitOfWork unitOfWork,
     ITastingAllowanceAndBudgetRepository allowancesAndBudgets,
+    ITastingAdvisor advisor,
     ICurrentOwner currentOwner,
     TimeProvider clock,
-    TastingLimits limits
+    TastingLimits limits,
+    ILogger<Tastings> logger
 )
 {
     public async Task<RemainingAllowance> Allowance(CancellationToken cancellationToken)
@@ -23,6 +25,73 @@ public sealed class Tastings(
         var allowance = await allowancesAndBudgets.FindAllowance(owner, month, cancellationToken)
             ?? TastingAllowance.Unused(owner, month);
         return new(allowance.RemainingOf(limits.Allowance), limits.Allowance, month);
+    }
+
+    public async Task<Result<TastingDetails>> Suggest(
+        CabinetId cabinet,
+        TastingRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var owner = SignedInOwner();
+        var isMember = await tastings.HasMember(cabinet, owner, cancellationToken);
+        if (Tasting.OpenedByAMember(isMember).IsFailure(out var notAMember))
+        {
+            return notAMember;
+        }
+
+        var wish = string.IsNullOrWhiteSpace(request.Wish) ? null : request.Wish.Trim();
+        if (Accepted(request, wish).IsFailure(out var unacceptable))
+        {
+            return unacceptable;
+        }
+
+        BottleOnOffer[] suitable =
+        [
+            .. (await bottlesOnOffer.InCabinet(cabinet, cancellationToken)).Where(bottle =>
+                bottle.IsSuitableForASuggestion
+            ),
+        ];
+        if (Tasting.CanBePouredFrom(suitable.Length, request.BottleCount).IsFailure(out var tooFew))
+        {
+            return tooFew;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var month = CalendarMonth.Of(clock.GetUtcNow());
+        // Not cancellable: a cancellation that arrives during the commit would keep the reservation.
+        if (
+            (
+                await allowancesAndBudgets.Change(
+                    owner,
+                    month,
+                    (allowance, budget) => allowance.Reserve(limits, budget),
+                    CancellationToken.None
+                )
+            ).IsFailure(out var usedUp, out _)
+        )
+        {
+            return usedUp;
+        }
+
+        Result<Tasting> suggested;
+        try
+        {
+            suggested = await AskAndSave(cabinet, request, wish, suitable);
+        }
+        catch
+        {
+            await Release(owner, month);
+            throw;
+        }
+
+        if (suggested.IsFailure(out var failed, out var tasting))
+        {
+            await Release(owner, month);
+            return failed;
+        }
+
+        return await Details(tasting, CancellationToken.None);
     }
 
     public async Task<Result<TastingDetails>> LineUpByHand(
@@ -37,33 +106,35 @@ public sealed class Tastings(
             return notAMember;
         }
 
-        var found = (await bottlesOnOffer.Of(byHand.Bottles, cancellationToken)).ToDictionary(
-            bottle => bottle.Id
+        var lined = await tastings.Add(
+            () => PlanByHand(cabinet, isMember, byHand, cancellationToken),
+            cancellationToken
         );
-        if (!byHand.Bottles.All(found.ContainsKey))
-        {
-            return TastingsErrors.BottleNotSuitable;
-        }
+        return lined.IsFailure(out var refused, out var tasting)
+            ? refused
+            : await Details(tasting, cancellationToken);
+    }
 
-        if (
-            Tasting
-                .ByHand(
-                    cabinet,
-                    isMember,
-                    byHand.Title,
-                    byHand.Tasters,
-                    [.. byHand.Bottles.Select(id => found[id])],
-                    clock.GetUtcNow()
-                )
-                .IsFailure(out var refused, out var tasting)
-        )
-        {
-            return refused;
-        }
-
-        tastings.Add(tasting);
-        await unitOfWork.SaveChanges(cancellationToken);
-        return await Details(tasting, cancellationToken);
+    private async Task<Result<Tasting>> PlanByHand(
+        CabinetId cabinet,
+        bool byAMember,
+        TastingByHand byHand,
+        CancellationToken cancellationToken
+    )
+    {
+        var found = (
+            await bottlesOnOffer.KeptUntilSaved(byHand.Bottles, cancellationToken)
+        ).ToDictionary(bottle => bottle.Id);
+        return byHand.Bottles.All(found.ContainsKey)
+            ? Tasting.ByHand(
+                cabinet,
+                byAMember,
+                byHand.Title,
+                byHand.Tasters,
+                [.. byHand.Bottles.Select(id => found[id])],
+                clock.GetUtcNow()
+            )
+            : TastingsErrors.BottleNotSuitable;
     }
 
     public async Task<Result<IReadOnlyList<TastingSummary>>> InCabinet(
@@ -113,7 +184,7 @@ public sealed class Tastings(
             async tasting =>
                 tasting.SetLineUp(
                     lineUp,
-                    await bottlesOnOffer.Of(
+                    await bottlesOnOffer.KeptUntilSaved(
                         [.. lineUp.Select(entry => entry.Bottle).OfType<BottleId>()],
                         cancellationToken
                     )
@@ -154,6 +225,79 @@ public sealed class Tastings(
         );
         return deleted.IsFailure(out var refused, out _) ? refused : Result.Success;
     }
+
+    private static Result Accepted(TastingRequest request, string? wish) =>
+        Tasting.CanBeSetFor(request.Tasters, request.BottleCount).IsFailure(out var wrongSize)
+            ? wrongSize
+            : Tasting.CanBeWished(wish);
+
+    // Takes no cancellation: the call is paid for, and the Tasting it gives is found in the list.
+    private async Task<Result<Tasting>> AskAndSave(
+        CabinetId cabinet,
+        TastingRequest request,
+        string? wish,
+        IReadOnlyList<BottleOnOffer> suitable
+    )
+    {
+        var asked = await advisor.Suggest(
+            suitable,
+            request.BottleCount,
+            wish,
+            CancellationToken.None
+        );
+        if (asked.IsFailure(out var unanswered, out var suggestion))
+        {
+            return unanswered;
+        }
+
+        if (
+            Tasting
+                .Suggested(
+                    cabinet,
+                    request.Tasters,
+                    request.BottleCount,
+                    suitable,
+                    suggestion,
+                    clock.GetUtcNow()
+                )
+                .IsFailure(out var refused, out var tasting)
+        )
+        {
+            LogRefusedSuggestion(
+                logger,
+                Tasting.RuleBrokenBy(suggestion, cabinet, request.BottleCount, suitable)
+            );
+            return refused;
+        }
+
+        return await tastings.Add(() => KeepingWhatIsLeft(tasting), CancellationToken.None);
+    }
+
+    // A Bottle can be deleted while Claude answers. The suggestion is paid for and every Dram has its own copy.
+    private async Task<Result<Tasting>> KeepingWhatIsLeft(Tasting tasting)
+    {
+        tasting.UnlinkBottlesOtherThan(
+            await bottlesOnOffer.KeptUntilSaved(
+                [.. tasting.Drams.Select(dram => dram.Bottle).OfType<BottleId>()],
+                CancellationToken.None
+            )
+        );
+        return tasting;
+    }
+
+    private Task Release(OwnerId owner, CalendarMonth month) =>
+        allowancesAndBudgets.Change(
+            owner,
+            month,
+            (allowance, budget) => allowance.Release(budget),
+            CancellationToken.None
+        );
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "A Tasting Suggestion was refused: it breaks the rule {Rule}."
+    )]
+    private static partial void LogRefusedSuggestion(ILogger logger, SuggestionRule? rule);
 
     private async Task<TastingDetails> Details(
         Tasting tasting,

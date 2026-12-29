@@ -36,6 +36,17 @@ internal sealed class HeldWrites : IAsyncDisposable
     public Task DeleteEveryTasting() =>
         Execute(new NpgsqlCommand("DELETE FROM tastings", holder, transaction));
 
+    public Task DeleteBottle(Guid bottle)
+    {
+        var delete = new NpgsqlCommand(
+            "DELETE FROM bottles WHERE id = @bottle",
+            holder,
+            transaction
+        );
+        delete.Parameters.AddWithValue("bottle", bottle);
+        return Execute(delete);
+    }
+
     public async Task UntilBlocked(int sessions, Task writer)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);

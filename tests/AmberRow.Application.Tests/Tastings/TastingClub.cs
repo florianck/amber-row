@@ -69,6 +69,16 @@ internal sealed class TastingClub(AmberRowTestHost host)
             )
         );
 
+    public Task<Result<TastingDetails>> Suggest(
+        CabinetId cabinet,
+        int count,
+        int tasters = 4,
+        string? wish = null
+    ) =>
+        host.Use<Tastings, Result<TastingDetails>>(tastings =>
+            tastings.Suggest(cabinet, new TastingRequest(count, tasters, wish), Cancellation)
+        );
+
     public Task<Result<TastingDetails>> SetLineUp(
         TastingId tasting,
         params IReadOnlyList<LineUpEntry> lineUp

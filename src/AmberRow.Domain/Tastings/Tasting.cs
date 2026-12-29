@@ -7,6 +7,7 @@ public sealed class Tasting
 {
     public const int TitleMaximumLength = 80;
     public const int ThreadMaximumLength = 500;
+    public const int WishMaximumLength = 200;
     public const int MinimumTasters = 1;
     public const int MaximumTasters = 20;
     public const int MinimumDrams = 2;
@@ -47,6 +48,56 @@ public sealed class Tasting
             ? TastingsErrors.TastersOutOfRange
             : null;
         return refusedTasters is { } refused ? refused : CanHold(dramCount);
+    }
+
+    public static Result CanBeWished(string? wish) =>
+        wish?.Length > WishMaximumLength ? TastingsErrors.WishTooLong : Result.Success;
+
+    public static Result CanBePouredFrom(int suitableBottles, int count) =>
+        suitableBottles < count ? TastingsErrors.TooFewBottles : Result.Success;
+
+    public static SuggestionRule? RuleBrokenBy(
+        TastingSuggestion suggestion,
+        CabinetId cabinet,
+        int count,
+        IReadOnlyList<BottleOnOffer> offered
+    )
+    {
+        var suitable = Suitable(cabinet, offered);
+        var poured = new HashSet<BottleId>();
+        foreach (var dram in suggestion.Drams)
+        {
+            if (dram.Bottle is not { } id || !suitable.ContainsKey(id))
+            {
+                return SuggestionRule.OnlyOfferedBottles;
+            }
+
+            if (!IsUsable(dram))
+            {
+                return SuggestionRule.EveryDramDescribed;
+            }
+
+            if (!poured.Add(id))
+            {
+                return SuggestionRule.NoBottleTwice;
+            }
+        }
+
+        return poured.Count != count
+            ? SuggestionRule.AsManyDramsAsAsked
+            : RuleBrokenByTexts(suggestion);
+    }
+
+    private static SuggestionRule? RuleBrokenByTexts(TastingSuggestion suggestion)
+    {
+        SuggestionRule? brokenByTitle = IsFilledUpTo(suggestion.Title, TitleMaximumLength)
+            ? null
+            : SuggestionRule.TitleOfAllowedLength;
+        SuggestionRule? brokenByThread =
+            suggestion.Thread.Trim().Length > ThreadMaximumLength
+                ? SuggestionRule.ThreadOfAllowedLength
+                : null;
+        return brokenByTitle ?? brokenByThread;
     }
 
     public static Result<Tasting> ByHand(
@@ -98,36 +149,30 @@ public sealed class Tasting
             return wrongSize;
         }
 
-        var suitable = offered
-            .Where(bottle => bottle.Cabinet == cabinet && bottle.IsSuitableForASuggestion)
-            .ToDictionary(bottle => bottle.Id);
-        var chosen = new Dictionary<BottleId, PlannedDram>();
-        foreach (var dram in suggestion.Drams)
+        if (RuleBrokenBy(suggestion, cabinet, count, offered) is not null)
         {
-            if (
-                dram.Bottle is not { } id
-                || !suitable.TryGetValue(id, out var bottle)
-                || !IsUsable(dram)
-                || !chosen.TryAdd(id, Planned(bottle, dram))
-            )
-            {
-                return TastingsErrors.SuggestionFailed;
-            }
+            return TastingsErrors.SuggestionFailed;
         }
 
-        return
-            chosen.Count != count
-            || !IsFilledUpTo(suggestion.Title, TitleMaximumLength)
-            || suggestion.Thread.Trim().Length > ThreadMaximumLength
-            ? TastingsErrors.SuggestionFailed
-            : Planned(
-                cabinet,
-                suggestion.Title,
-                Trimmed(suggestion.Thread),
-                tasters,
-                chosen.Values,
-                now
-            );
+        var suitable = Suitable(cabinet, offered);
+        return Planned(
+            cabinet,
+            suggestion.Title,
+            Trimmed(suggestion.Thread),
+            tasters,
+            suggestion.Drams.Select(dram =>
+                Planned(
+                    suitable[
+                        dram.Bottle
+                            ?? throw new InvalidOperationException(
+                                "A checked suggestion names the Bottle of every Dram."
+                            )
+                    ],
+                    dram
+                )
+            ),
+            now
+        );
     }
 
     public Result SetLineUp(
@@ -165,6 +210,15 @@ public sealed class Tasting
 
         drams.AddRange(after.Except(drams));
         return Result.Success;
+    }
+
+    public void UnlinkBottlesOtherThan(IReadOnlyList<BottleOnOffer> stillThere)
+    {
+        var kept = stillThere.Select(bottle => (BottleId?)bottle.Id).ToHashSet();
+        foreach (var dram in drams.Where(dram => !kept.Contains(dram.Bottle)))
+        {
+            dram.Unlink();
+        }
     }
 
     public Result Complete(DramId? favourite, DateTimeOffset now)
@@ -215,6 +269,14 @@ public sealed class Tasting
             ? TastingsErrors.BottleRepeated
             : after;
     }
+
+    private static Dictionary<BottleId, BottleOnOffer> Suitable(
+        CabinetId cabinet,
+        IReadOnlyList<BottleOnOffer> offered
+    ) =>
+        offered
+            .Where(bottle => bottle.Cabinet == cabinet && bottle.IsSuitableForASuggestion)
+            .ToDictionary(bottle => bottle.Id);
 
     private static Result CanHold(int dramCount) =>
         dramCount is < MinimumDrams or > MaximumDrams

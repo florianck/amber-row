@@ -11,7 +11,7 @@ public interface IBottleOnOfferReader
         CancellationToken cancellationToken
     );
 
-    Task<IReadOnlyList<BottleOnOffer>> Of(
+    Task<IReadOnlyList<BottleOnOffer>> KeptUntilSaved(
         IReadOnlyCollection<BottleId> bottles,
         CancellationToken cancellationToken
     );
