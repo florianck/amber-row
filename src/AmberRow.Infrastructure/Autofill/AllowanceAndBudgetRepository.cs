@@ -14,7 +14,7 @@ internal sealed class AllowanceAndBudgetRepository(
 {
     public Task<AutofillAllowance?> FindAllowance(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         CancellationToken cancellationToken
     ) =>
         db
@@ -26,7 +26,7 @@ internal sealed class AllowanceAndBudgetRepository(
 
     public Task<Result<T>> Change<T>(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
@@ -34,7 +34,7 @@ internal sealed class AllowanceAndBudgetRepository(
 
     public Task Change(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Action<AutofillAllowance, AutofillBudget> change,
         CancellationToken cancellationToken
     ) =>
@@ -51,7 +51,7 @@ internal sealed class AllowanceAndBudgetRepository(
 
     private async Task<Result<T>> Locked<T>(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )

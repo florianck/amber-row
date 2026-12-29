@@ -31,7 +31,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 
     private static readonly byte[] Webp = "RIFF\0\0\0\0WEBP"u8.ToArray();
 
-    private static readonly AutofillMonth November = AutofillMonth.Of(new DateOnly(2026, 11, 1));
+    private static readonly CalendarMonth November = CalendarMonth.Of(new DateOnly(2026, 11, 1));
 
     private OwnerId? florian;
 
@@ -233,7 +233,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(AutofillErrors.AllowanceUsedUp, (await Suggest(photo)).Failed());
 
         host.Clock.SetTo(new DateTimeOffset(2026, 11, 30, 23, 0, 0, TimeSpan.Zero));
-        var december = AutofillMonth.Of(new DateOnly(2026, 12, 1));
+        var december = CalendarMonth.Of(new DateOnly(2026, 12, 1));
         Assert.Equal(new RemainingAllowance(3, 3, december), await Allowance());
         Assert.Equal(
             new RemainingAllowance(2, 3, december),

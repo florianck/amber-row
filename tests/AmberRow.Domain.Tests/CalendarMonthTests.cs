@@ -1,8 +1,6 @@
-namespace AmberRow.Domain.Tests.Autofill;
+namespace AmberRow.Domain.Tests;
 
-using AmberRow.Domain.Autofill;
-
-public sealed class AutofillMonthTests
+public sealed class CalendarMonthTests
 {
     public static TheoryData<DateTimeOffset, string> Instants =>
         new()
@@ -22,19 +20,19 @@ public sealed class AutofillMonthTests
     public void The_month_turns_at_midnight_in_Berlin_in_summer_and_in_winter(
         DateTimeOffset instant,
         string month
-    ) => Assert.Equal(month, AutofillMonth.Of(instant).ToString());
+    ) => Assert.Equal(month, CalendarMonth.Of(instant).ToString());
 
     [Fact]
     public void Any_day_belongs_to_the_month_that_starts_on_the_first() =>
         Assert.Equal(
             new DateOnly(2026, 11, 1),
-            AutofillMonth.Of(new DateOnly(2026, 11, 30)).FirstDay
+            CalendarMonth.Of(new DateOnly(2026, 11, 30)).FirstDay
         );
 
     [Fact]
     public void Two_days_of_one_month_are_the_same_month() =>
         Assert.Equal(
-            AutofillMonth.Of(new DateOnly(2026, 11, 2)),
-            AutofillMonth.Of(new DateOnly(2026, 11, 29))
+            CalendarMonth.Of(new DateOnly(2026, 11, 2)),
+            CalendarMonth.Of(new DateOnly(2026, 11, 29))
         );
 }

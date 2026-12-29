@@ -5,7 +5,7 @@ using AmberRow.Domain.Autofill;
 
 public sealed class AutofillAllowanceTests
 {
-    private static readonly AutofillMonth November = AutofillMonth.Of(new DateOnly(2026, 11, 1));
+    private static readonly CalendarMonth November = CalendarMonth.Of(new DateOnly(2026, 11, 1));
 
     private readonly AutofillBudget budget = AutofillBudget.Unused(November);
 

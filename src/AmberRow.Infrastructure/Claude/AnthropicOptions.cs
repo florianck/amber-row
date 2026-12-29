@@ -1,4 +1,4 @@
-namespace AmberRow.Infrastructure.Autofill;
+namespace AmberRow.Infrastructure.Claude;
 
 internal sealed class AnthropicOptions
 {
