@@ -81,12 +81,28 @@ const migrate = ({ migrationBundle, migrationRuntime }: PreviewSource, connectio
   console.log(output);
 };
 
+// The branch copies production's counters, which can already exceed a preview's Autofill Budget.
+const resetAutofillUsage = (uriWithoutPassword: string, password: string): void => {
+  run(
+    "psql",
+    [
+      "--no-psqlrc",
+      "--quiet",
+      "--set=ON_ERROR_STOP=1",
+      `--dbname=${uriWithoutPassword}`,
+      "--command=TRUNCATE autofill_budgets, autofill_allowances",
+    ],
+    { env: { PATH: process.env["PATH"], HOME: process.env["HOME"], PGPASSWORD: password } },
+  );
+};
+
 export const deployPreview = async (settings: PreviewSettings, source: PreviewSource): Promise<void> => {
   const { neon, database, role } = settings;
   const { pullRequest, commit } = source;
   const host = previewHost(settings.aliasPrefix, pullRequest);
   const name = previewBranchName(pullRequest);
-  const branch = refuseProduction((await findBranch(neon, name)) ?? (await createBranchFromDefault(neon, name)));
+  const existing = await findBranch(neon, name);
+  const branch = refuseProduction(existing ?? (await createBranchFromDefault(neon, name)));
   const password = await resetRolePassword(neon, branch, role);
   maskInGitHubLog(password);
   const connectionUriOf = async (pooled: boolean) => withPassword(await connectionUri(neon, branch, { database, role, pooled }), password);
@@ -95,6 +111,9 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
   const storage = await objectStorageEndpoint(neon, branch);
   const photos = await storageCredential(neon, branch, photoCredentialName);
   maskInGitHubLog(photos.secretKey);
+  if (existing === undefined) {
+    resetAutofillUsage(withPassword(direct, ""), password);
+  }
   console.log(`Migrating the Neon branch ${name} (${branch.id}).`);
   migrate(source, npgsqlConnectionString(withPassword(direct, "")), password);
   // Vercel builds the image without build args, so the Dockerfile reads the version from this file.

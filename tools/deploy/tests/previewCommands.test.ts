@@ -31,7 +31,7 @@ const previewSettings = {
 const migrationBundle = "/runner/temp/migration-bundle/efbundle";
 const migrationRuntime = "preview-migration-runtime";
 
-type DockerRun = { args: string[]; env: Record<string, string> };
+type CommandRun = { args: string[]; env: Record<string, string> };
 
 const runPreviewCommand = async (
   args: string[],
@@ -71,7 +71,8 @@ const runPreviewCommand = async (
       status,
       output,
       calls: readFileSync(calls, "utf8").split("\n").filter(Boolean),
-      dockerRuns: linesOf(join(directory, "docker.jsonl")).map((line) => JSON.parse(line) as DockerRun),
+      dockerRuns: linesOf(join(directory, "docker.jsonl")).map((line) => JSON.parse(line) as CommandRun),
+      psqlRuns: linesOf(join(directory, "psql.jsonl")).map((line) => JSON.parse(line) as CommandRun),
       hosts: JSON.parse(readFileSync(stateFile, "utf8")) as HostState,
       neon: fakeNeon.state,
     };
@@ -170,10 +171,34 @@ describe("deploy-preview command", { concurrency: true }, () => {
     );
   });
 
-  test("never hands a secret to a command as an argument", async () => {
-    const { calls, dockerRuns, neon } = await deployPreview({ env: { VERCEL_TOKEN: "vercel-token", GH_TOKEN: "gh-token" } });
+  test("starts a new preview with unused Autofills, on the preview's own branch", async () => {
+    const { status, output, psqlRuns, neon } = await deployPreview({ env: { VERCEL_TOKEN: "vercel-token" } });
 
-    const argumentLists = [...calls, ...dockerRuns.map(({ args }) => args.join(" "))];
+    assert.equal(status, 0, output);
+    const [reset] = psqlRuns;
+    assert.equal(psqlRuns.length, 1);
+    assert.ok(reset?.args.includes("--command=TRUNCATE autofill_budgets, autofill_allowances"));
+    assert.ok(
+      reset?.args.includes(
+        "--dbname=postgresql://amberrow_owner@ep-br-1.eu-central-1.aws.neon.tech/amberrow?sslmode=require&channel_binding=require",
+      ),
+    );
+    assert.deepEqual(Object.keys(reset?.env ?? {}).sort(), ["HOME", "PATH", "PGPASSWORD"]);
+    assert.equal(reset?.env["PGPASSWORD"], previewPassword(neon));
+  });
+
+  test("keeps counting a preview's Autofills on the next push", async () => {
+    const first = await deployPreview();
+    const second = await deployPreview({ hostState: first.hosts, neon: { branches: first.neon.branches, credentials: first.neon.credentials } });
+
+    assert.equal(second.status, 0, second.output);
+    assert.deepEqual(second.psqlRuns, []);
+  });
+
+  test("never hands a secret to a command as an argument", async () => {
+    const { calls, dockerRuns, psqlRuns, neon } = await deployPreview({ env: { VERCEL_TOKEN: "vercel-token", GH_TOKEN: "gh-token" } });
+
+    const argumentLists = [...calls, ...[...dockerRuns, ...psqlRuns].map(({ args }) => args.join(" "))];
     for (const secret of [previewPassword(neon), productionPassword, "nsk_1", apiKey, "vercel-token", "gh-token"]) {
       assert.deepEqual(
         argumentLists.filter((call) => call.includes(secret)),
