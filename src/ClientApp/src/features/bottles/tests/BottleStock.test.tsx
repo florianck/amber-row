@@ -1,8 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
+import { goOffline, needsConnection, offlineStateOf } from "../../../testing/connection";
 import { server } from "../../../testing/server";
 import { aBottle, bottleHandlers } from "../bottleHandlers";
 import { renderBottlePage } from "./bottlePage";
+import { deferred } from "./fakePhotos";
 import { renderEdit, save } from "./editBottlePage";
 
 const stock = () => screen.getByRole("textbox", { name: "Bestand" });
@@ -49,6 +52,53 @@ test("with a next bottle left, Nächste öffnen replaces Ausgetrunken and opens 
   expect(await screen.findByText("Nächste Flasche geöffnet")).toBeVisible();
   expect(received).toEqual([{ openNext: true }]);
   expect(stock()).toHaveValue("3");
+});
+
+test("when no next bottle is left, Nächste öffnen says so and the Stock stays", async () => {
+  const { person } = renderEdit({ stock: 4 });
+  server.use(bottleHandlers.refusesEditing("b1", "bottles.no-next-bottle"));
+
+  await person.click(await screen.findByRole("button", { name: "Nächste öffnen" }));
+
+  expect(await screen.findByText("Es ist keine Flasche mehr da, die du öffnen kannst.")).toBeVisible();
+  expect(stock()).toHaveValue("4");
+});
+
+test("while the next bottle is being opened, Nächste öffnen cannot be pressed again", async () => {
+  const { person, received } = renderEdit({ stock: 4 });
+  const answered = deferred();
+  server.use(
+    http.patch("*/api/bottles/b1", async ({ request }) => {
+      received.push(await request.json());
+      await answered.promise;
+      return HttpResponse.json(aBottle({ id: "b1", cabinetId: "c1", stock: 3 }));
+    }),
+  );
+
+  const openNext = await screen.findByRole("button", { name: "Nächste öffnen" });
+  await person.click(openNext);
+  await waitFor(() => {
+    expect(openNext).toHaveAttribute("aria-disabled", "true");
+  });
+  await person.click(openNext);
+  answered.resolve();
+
+  expect(await screen.findByText("Nächste Flasche geöffnet")).toBeVisible();
+  expect(received).toEqual([{ openNext: true }]);
+});
+
+test("offline, Nächste öffnen needs the connection and still explains the remaining bottles", async () => {
+  const { person, received } = renderEdit({ stock: 4 });
+  const openNext = await screen.findByRole("button", { name: "Nächste öffnen" });
+
+  goOffline();
+  await person.click(openNext);
+
+  expect(offlineStateOf(openNext)).toEqual({
+    disabled: "true",
+    hints: ["Noch 4 Flaschen, die geöffnete mitgezählt. Sie bleibt auf der Karte.", needsConnection],
+  });
+  expect(received).toEqual([]);
 });
 
 test("with the last bottle open, Ausgetrunken works as before", async () => {

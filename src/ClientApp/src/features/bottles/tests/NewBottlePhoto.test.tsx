@@ -157,6 +157,8 @@ test("photos beyond three are refused with a clear German message", async () => 
   await act(() => takeNewBottlePhotos([aPhoto("front.jpg"), aPhoto("back.jpg")]));
   const { person } = renderPage();
 
+  await screen.findByRole("img", { name: "Dein Foto 2 der Flasche" });
+  expect(within(photoArea()).getByRole("button", { name: "Foto hinzufügen" })).toBeVisible();
   await person.upload(await screen.findByLabelText("Foto hinzufügen"), [aPhoto("detail.jpg"), aPhoto("fourth.jpg")]);
 
   expect(await within(photoArea()).findByRole("alert")).toHaveTextContent("Eine Flasche hat höchstens drei Fotos.");
