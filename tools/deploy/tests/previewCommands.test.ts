@@ -187,6 +187,18 @@ describe("deploy-preview command", { concurrency: true }, () => {
     assert.equal(reset?.env["PGPASSWORD"], previewPassword(neon));
   });
 
+  test("starts a new preview with unused tasting suggestions, also while production has no tasting tables yet", async () => {
+    const { status, output, psqlRuns } = await deployPreview();
+
+    assert.equal(status, 0, output);
+    assert.ok(
+      psqlRuns[0]?.args.includes(
+        "--command=DO $$ BEGIN IF to_regclass('tasting_budgets') IS NOT NULL THEN " +
+          "TRUNCATE tasting_budgets, tasting_allowances; END IF; END $$",
+      ),
+    );
+  });
+
   test("keeps counting a preview's Autofills on the next push", async () => {
     const first = await deployPreview();
     const second = await deployPreview({ hostState: first.hosts, neon: { branches: first.neon.branches, credentials: first.neon.credentials } });
@@ -214,7 +226,7 @@ describe("deploy-preview command", { concurrency: true }, () => {
     assert.equal(after.deploys?.[0]?.source, pullRequestSource);
   });
 
-  test("deploys a preview with its own address, database, photo bucket branch and an Autofill Budget of 10", async () => {
+  test("deploys a preview with its own address, database, photo bucket branch and Budgets of 10", async () => {
     const { status, output, hosts: after, neon, pullRequestSource } = await deployPreview();
 
     assert.equal(status, 0, output);
@@ -226,6 +238,7 @@ describe("deploy-preview command", { concurrency: true }, () => {
         `Password="${previewPassword(neon)}";SSL Mode=Require;Channel Binding=Require`,
       PublicBaseUrl: "https://amber-row-pr-7.vercel.app",
       Autofill__Budget: "10",
+      Tastings__Budget: "10",
       PhotoStore__ServiceUrl: "https://br-1.storage.neon.test",
       PhotoStore__Bucket: "photos",
       PhotoStore__AccessKey: "nak_1",

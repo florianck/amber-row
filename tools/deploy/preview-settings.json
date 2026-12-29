@@ -86,13 +86,13 @@
       "name": "Anthropic__ApiKey",
       "location": "vercel-preview",
       "optional": true,
-      "purpose": "A Claude API key for previews, from a workspace with a low spend limit. Without it Autofill fails gracefully in previews."
+      "purpose": "A Claude API key for previews, from a workspace with a low spend limit. Without it Autofill and tasting suggestions fail gracefully in previews."
     },
     {
       "name": "Anthropic__Model",
       "location": "vercel-preview",
       "optional": true,
-      "purpose": "The Claude Sonnet model id Autofill calls, needed with Anthropic__ApiKey."
+      "purpose": "The Claude Sonnet model id Autofill and tasting suggestions call, needed with Anthropic__ApiKey."
     },
     {
       "name": "Sentry__Dsn",
@@ -111,6 +111,7 @@
     "ConnectionStrings__AmberRow",
     "PublicBaseUrl",
     "Autofill__Budget",
+    "Tastings__Budget",
     "PhotoStore__ServiceUrl",
     "PhotoStore__Bucket",
     "PhotoStore__AccessKey",
