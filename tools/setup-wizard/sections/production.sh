@@ -134,7 +134,7 @@ _production_photo_bucket() {
   put_vercel_value production PhotoStore__Bucket "$bucket"
   put_vercel_value production PhotoStore__PublicBaseUrl "${endpoint%/}/$bucket"
   mapfile -t origins < <(_photo_origins)
-  if vercel_names production | grep -qxF PhotoStore__SecretKey && cors_allows "${endpoint%/}/$bucket/cors-check" "${origins[0]}" &&
+  if vercel_has production PhotoStore__SecretKey && cors_allows "${endpoint%/}/$bucket/cors-check" "${origins[0]}" &&
     ! confirm "The bucket keys are set already. Issue new ones?"; then
     return 0
   fi
@@ -190,7 +190,7 @@ _production_github_environment() {
   put_github_variable production VERCEL_ORG_ID "$(recall VERCEL_ORG_ID)"
   put_github_variable production VERCEL_PROJECT_ID "$(recall VERCEL_PROJECT_ID)"
   put_github_variable production PUBLIC_BASE_URL "$(recall PUBLIC_BASE_URL)"
-  if github_names production | grep -qxF VERCEL_TOKEN && ! confirm "VERCEL_TOKEN is set already. Replace it?"; then
+  if github_has production VERCEL_TOKEN && ! confirm "VERCEL_TOKEN is set already. Replace it?"; then
     return 0
   fi
   open_url "https://vercel.com/account/settings/tokens"
@@ -205,9 +205,9 @@ _production_vercel_settings() {
   put_vercel_value production PORT 8080
   put_vercel_value production PublicBaseUrl "$public_base_url"
   put_vercel_value production Autofill__Allowance "$DEFAULT_AUTOFILL_ALLOWANCE"
-  vercel_names production | grep -qxF Autofill__Budget || put_vercel_value production Autofill__Budget "$DEFAULT_AUTOFILL_BUDGET"
+  vercel_has production Autofill__Budget || put_vercel_value production Autofill__Budget "$DEFAULT_AUTOFILL_BUDGET"
   note "Autofill Budget starts at $DEFAULT_AUTOFILL_BUDGET Autofills a month; the Claude section sets it to about €10 worth."
-  if ! vercel_names production | grep -qxF Auth__BootstrapCode || confirm "The bootstrap code is set already. Replace it?"; then
+  if ! vercel_has production Auth__BootstrapCode || confirm "The bootstrap code is set already. Replace it?"; then
     say "The bootstrap code registers the first Owner. Create a long random password in your password manager,"
     say "save it there as 'Amber Row bootstrap code', and paste it here. The wizard never shows or saves it."
     ask_secret_into "Paste the bootstrap code:" "put_vercel_secret production Auth__BootstrapCode"

@@ -41,7 +41,7 @@ _previews_github_environment() {
   put_github_variable preview NEON_ROLE_NAME "$(recall NEON_ROLE_NAME)"
   put_github_variable preview PHOTO_STORE_BUCKET "$(recall PHOTO_STORE_BUCKET_NAME)"
   put_github_variable preview PREVIEW_ALIAS_PREFIX "$(recall VERCEL_PROJECT_NAME)"
-  if ! github_names preview | grep -qxF VERCEL_TOKEN || confirm "VERCEL_TOKEN is set for previews already. Replace it?"; then
+  if ! github_has preview VERCEL_TOKEN || confirm "VERCEL_TOKEN is set for previews already. Replace it?"; then
     say "Vercel has no token for one project only: this one can do on your Hobby account what you can."
     say "Only the preview workflow's own tooling from main uses it, never a pull request's code (ADR-0016)."
     open_url "https://vercel.com/account/settings/tokens"
@@ -49,7 +49,7 @@ _previews_github_environment() {
     note "When it expires, previews fail; create a new one and run this section again. Delete the old one there."
     ask_secret_into "Paste the Vercel token for previews:" "put_github_secret preview VERCEL_TOKEN"
   fi
-  if ! github_names preview | grep -qxF NEON_API_KEY || confirm "NEON_API_KEY is set for previews already. Replace it?"; then
+  if ! github_has preview NEON_API_KEY || confirm "NEON_API_KEY is set for previews already. Replace it?"; then
     put_preview_neon_api_key
   fi
   { github_names preview; github_names repository; } |
@@ -83,7 +83,7 @@ turn_off_vercel_authentication() { vercel project protection disable "$1" --sso 
 
 _previews_vercel_settings() {
   put_vercel_value preview PORT 8080
-  if ! vercel_names preview | grep -qxF Auth__BootstrapCode || confirm "The preview bootstrap code is set already. Replace it?"; then
+  if ! vercel_has preview Auth__BootstrapCode || confirm "The preview bootstrap code is set already. Replace it?"; then
     say "Previews get their own bootstrap code. Create another one in your password manager"
     say "('Amber Row preview bootstrap code') and paste it here."
     ask_secret_into "Paste the preview bootstrap code:" "put_vercel_secret preview Auth__BootstrapCode"

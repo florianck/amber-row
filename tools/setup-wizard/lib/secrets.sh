@@ -30,7 +30,7 @@ _put_vercel() {
   fi
   # The CLI can answer with an action_required JSON instead of setting the variable, so look it up afterwards.
   if ! answer=$(printf '%s' "$value" | vercel env add "$name" --environment "$target" --force --yes "$kind" 2>&1) ||
-    ! vercel_names "$target" | grep -qxF "$name"; then
+    ! vercel_has "$target" "$name"; then
     printf 'Setting the Vercel %s variable %s failed:\n%s\n' "$target" "$name" "$answer" >&2
     return 1
   fi
@@ -51,6 +51,13 @@ github_names() {
   { gh api "$base/secrets?per_page=100" 2>/dev/null || true; } | jq -r '.secrets[]?.name'
   { gh api "$base/variables?per_page=100" 2>/dev/null || true; } | jq -r '.variables[]?.name'
 }
+
+# grep -q exits at the first match; under pipefail the listing it stops with SIGPIPE would then count as "not found".
+_lists() { grep -xF -- "$1" >/dev/null; }
+
+github_has() { github_names "$1" | _lists "$2"; }
+
+vercel_has() { vercel_names "$1" | _lists "$2"; }
 
 # ask_secret_into "Prompt" "sink command"... reads a secret hidden and pipes it into every sink.
 ask_secret_into() {

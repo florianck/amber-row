@@ -127,6 +127,30 @@ describe("GitHub names", () => {
   });
 });
 
+describe("looking up a setting", () => {
+  const environment = "gh api repos/florianck/amber-row/environments/production";
+  const replies = [
+    { command: `${environment}/secrets`, stdout: { secrets: [{ name: "VERCEL_TOKEN" }] } },
+    { command: `${environment}/variables`, stdout: { variables: [{ name: "PUBLIC_BASE_URL" }] } },
+    listing("PORT", "Auth__BootstrapCode"),
+  ];
+  const lookUp = (command: string) => runWizard(`set -euo pipefail; if ${command}; then echo set; else echo missing; fi`, { replies });
+
+  for (const [command, answer] of [
+    ["github_has production VERCEL_TOKEN", "set"],
+    ["github_has production PUBLIC_BASE_URL", "set"],
+    ["github_has production VERCEL", "missing"],
+    ["vercel_has production PORT", "set"],
+    ["vercel_has production Auth__Bootstrap", "missing"],
+  ] as const) {
+    test(`${command}: ${answer}`, async () => {
+      const run = await lookUp(command);
+
+      assert.equal(run.stdout, `${answer}\n`, run.stderr);
+    });
+  }
+});
+
 describe("asking for a secret", () => {
   test("hands the pasted secret to every destination and keeps it off the screen", async () => {
     const run = await runWizard("ask_secret_into 'Paste the token:' 'put_github_secret production VERCEL_TOKEN' 'put_github_secret preview VERCEL_TOKEN'", {
