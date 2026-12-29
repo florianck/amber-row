@@ -22,6 +22,7 @@ import { Route as CabinetsCabinetIdMenuRouteImport } from './../routes/cabinets.
 import { Route as CabinetsCabinetIdSettingsRouteImport } from './../routes/cabinets.$cabinetId_.settings'
 import { Route as CabinetsCabinetIdTastingsRouteImport } from './../routes/cabinets.$cabinetId_.tastings'
 import { Route as MenuCabinetIdBottleIdRouteImport } from './../routes/menu.$cabinetId_.$bottleId'
+import { Route as TastingsNewIndexRouteImport } from './../routes/tastings.new.index'
 import { Route as TastingsNewByHandRouteImport } from './../routes/tastings.new.by-hand'
 
 const IndexRoute = IndexRouteImport.update({
@@ -121,6 +122,11 @@ const MenuCabinetIdBottleIdRoute = MenuCabinetIdBottleIdRouteImport.update({
   path: '/menu/$cabinetId/$bottleId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TastingsNewIndexRoute = TastingsNewIndexRouteImport.update({
+  id: '/tastings/new/',
+  path: '/tastings/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TastingsNewByHandRoute = TastingsNewByHandRouteImport.update({
   id: '/tastings/new/by-hand',
   path: '/tastings/new/by-hand',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/menu/$cabinetId/$bottleId': typeof MenuCabinetIdBottleIdRoute
   '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
+  '/tastings/new/': typeof TastingsNewIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/menu/$cabinetId/$bottleId': typeof MenuCabinetIdBottleIdRoute
   '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdIndexRoute
+  '/tastings/new': typeof TastingsNewIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/menu/$cabinetId_/$bottleId': typeof MenuCabinetIdBottleIdRoute
   '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
+  '/tastings/new/': typeof TastingsNewIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/menu/$cabinetId/$bottleId'
     | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId/'
+    | '/tastings/new/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/menu/$cabinetId/$bottleId'
     | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId'
+    | '/tastings/new'
   id:
     | '__root__'
     | '/'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/menu/$cabinetId_/$bottleId'
     | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId/'
+    | '/tastings/new/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -280,6 +292,7 @@ export interface RootRouteChildren {
   CabinetsCabinetIdTastingsRoute: typeof CabinetsCabinetIdTastingsRoute
   MenuCabinetIdBottleIdRoute: typeof MenuCabinetIdBottleIdRoute
   TastingsNewByHandRoute: typeof TastingsNewByHandRoute
+  TastingsNewIndexRoute: typeof TastingsNewIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -417,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuCabinetIdBottleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tastings/new/': {
+      id: '/tastings/new/'
+      path: '/tastings/new'
+      fullPath: '/tastings/new/'
+      preLoaderRoute: typeof TastingsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tastings/new/by-hand': {
       id: '/tastings/new/by-hand'
       path: '/tastings/new/by-hand'
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   CabinetsCabinetIdTastingsRoute: CabinetsCabinetIdTastingsRoute,
   MenuCabinetIdBottleIdRoute: MenuCabinetIdBottleIdRoute,
   TastingsNewByHandRoute: TastingsNewByHandRoute,
+  TastingsNewIndexRoute: TastingsNewIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

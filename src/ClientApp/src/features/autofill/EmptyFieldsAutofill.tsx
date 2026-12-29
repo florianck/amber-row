@@ -7,7 +7,7 @@ import { useConnection } from "../../components/connection";
 import { readStoredPhotos, useAutofill } from "./autofill";
 import { AutofillPanel } from "./AutofillPanel";
 import { autofillQueries } from "./autofillQueries";
-import { monthsOf } from "./lib/months";
+import { monthsOf } from "../../i18n/months";
 
 function useHint(photos: string[], allowance: AutofillAllowance | undefined) {
   const { t } = useTranslation("autofill");

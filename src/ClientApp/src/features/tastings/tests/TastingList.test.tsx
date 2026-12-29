@@ -118,7 +118,7 @@ test.each([
 
   expect(screen.getByRole("link", { name: "Neues Whisky-Tasting" })).toHaveAttribute(
     "href",
-    "/tastings/new/by-hand?cabinet=c1",
+    "/tastings/new?cabinet=c1",
   );
 });
 

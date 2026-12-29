@@ -15,7 +15,7 @@ export function CreateTasting({ cabinetId }: { cabinetId: string }) {
           {t("list.create")}
         </ActionNeedingConnection>
       ) : (
-        <Link to="/tastings/new/by-hand" search={{ cabinet: cabinetId }} className={look}>
+        <Link to="/tastings/new" search={{ cabinet: cabinetId }} className={look}>
           {t("list.create")}
         </Link>
       )}
