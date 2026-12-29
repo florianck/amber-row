@@ -15,6 +15,17 @@ public sealed class AutofillAllowanceTests
     private static AutofillLimits Limits(int allowance, int budget = 100) => new(allowance, budget);
 
     [Fact]
+    public void An_unused_Allowance_belongs_to_its_Owner_and_month_and_an_unused_Budget_to_its_month()
+    {
+        var florian = new OwnerId(Guid.NewGuid());
+
+        var allowance = AutofillAllowance.Unused(florian, November);
+
+        Assert.Equal((florian, November, 0), (allowance.Owner, allowance.Month, allowance.Used));
+        Assert.Equal((November, 0), (budget.Month, budget.Used));
+    }
+
+    [Fact]
     public void Each_reservation_leaves_one_less_and_uses_the_Budget_too()
     {
         var allowance = Unused();

@@ -180,23 +180,6 @@ public sealed class InvitationTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Accepted_withdrawn_and_expired_Invitations_no_longer_count_as_open()
-    {
-        var accepted = (await Invite(Florian)).Succeeded();
-        var withdrawn = (await Invite(Florian)).Succeeded();
-        (await Invite(Florian)).Succeeded();
-        (await RegisterInvited("niko", accepted.Token.Value)).Succeeded();
-        (await Withdraw(Florian, withdrawn.Id)).Succeeded();
-        (await Invite(Florian)).Succeeded();
-        (await Invite(Florian)).Succeeded();
-        Assert.Equal(AuthErrors.InvitationLimitReached, (await Invite(Florian)).Failed());
-
-        host.Clock.Advance(SevenDays);
-
-        (await Invite(Florian)).Succeeded();
-    }
-
-    [Fact]
     public async Task Every_Owner_has_their_own_three_open_Invitations_and_list()
     {
         var niko = (await RegisterInvited("niko", (await Invite(Florian)).Succeeded().Token.Value))

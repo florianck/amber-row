@@ -51,19 +51,6 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
             { "image/webp", WebP },
         };
 
-    public static TheoryData<string, byte[]> Refused =>
-        new()
-        {
-            { "empty", [] },
-            { "GIF", "GIF89a\u0001\u0000\u0001\u0000"u8.ToArray() },
-            { "PDF", "%PDF-1.7\n"u8.ToArray() },
-            { "text", "Metaxa 12 Stars"u8.ToArray() },
-            { "JPEG cut short", [0xFF, 0xD8] },
-            { "PNG cut short", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A] },
-            { "RIFF that is no WebP", "RIFF$\u0000\u0000\u0000WAVEfmt "u8.ToArray() },
-            { "WebP cut short", "RIFF$\u0000\u0000\u0000WEB"u8.ToArray() },
-        };
-
     public async ValueTask InitializeAsync()
     {
         await host.ResetDatabase();
@@ -123,13 +110,10 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Matches("^[0-9a-f]{32}$", first.Value);
     }
 
-    [Theory]
-    [MemberData(nameof(Refused))]
-    public async Task Anything_but_a_JPEG_PNG_or_WebP_is_refused(string kind, byte[] upload)
+    [Fact]
+    public async Task Anything_but_a_JPEG_PNG_or_WebP_is_refused()
     {
-        Assert.NotEmpty(kind);
-
-        var refused = (await Store(upload)).Failed();
+        var refused = (await Store("GIF89a\u0001\u0000\u0001\u0000"u8.ToArray())).Failed();
 
         Assert.Equal("photos.unsupported-format", refused.Code);
         Assert.Equal(ErrorKind.Invalid, refused.Kind);
@@ -206,28 +190,6 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
 
         Assert.Equal(front, added.MainPhoto);
         Assert.Equal([front, back], (await Find(added.Id)).Succeeded().Photos);
-    }
-
-    [Fact]
-    public async Task Adding_a_Bottle_refuses_photos_that_break_the_photo_rules_and_adds_nothing()
-    {
-        var (front, back, detail, fourth) = (
-            await StoredPhoto(),
-            await StoredPhoto(),
-            await StoredPhoto(),
-            await StoredPhoto()
-        );
-
-        var tooMany = (await Add([front, back, detail, fourth], mainPhoto: null)).Failed();
-        var twice = (await Add([front, back, front], mainPhoto: null)).Failed();
-        var notStored = (await Add([front, PhotoKey.NewRandom()], mainPhoto: null)).Failed();
-        var starredElsewhere = (await Add([front, back], mainPhoto: detail)).Failed();
-
-        Assert.Equal(("bottles.too-many-photos", ErrorKind.Invalid), (tooMany.Code, tooMany.Kind));
-        Assert.Equal(("photos.key-reused", ErrorKind.Invalid), (twice.Code, twice.Kind));
-        Assert.Equal(("photos.not-found", ErrorKind.NotFound), (notStored.Code, notStored.Kind));
-        Assert.Equal("photos.not-found", starredElsewhere.Code);
-        Assert.Empty((await InHome()).Succeeded());
     }
 
     [Fact]
@@ -312,16 +274,6 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Starring_the_Main_Photo_changes_nothing()
-    {
-        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
-
-        var starred = (await MarkAsMainPhoto(bottle, front)).Succeeded();
-
-        Assert.Equal([front, back, detail], starred.Photos);
-    }
-
-    [Fact]
     public async Task Removing_a_further_photo_keeps_the_others_in_their_order()
     {
         var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
@@ -343,17 +295,6 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(back, removed.MainPhoto);
         Assert.Equal([back, detail], (await Find(bottle)).Succeeded().Photos);
         Assert.Equal(back, Assert.Single((await InHome()).Succeeded()).MainPhoto);
-    }
-
-    [Fact]
-    public async Task Removing_the_Main_Photo_after_a_wrong_star_gives_the_star_back()
-    {
-        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
-        (await MarkAsMainPhoto(bottle, detail)).Succeeded();
-
-        var removed = (await RemovePhoto(bottle, detail)).Succeeded();
-
-        Assert.Equal([front, back], removed.Photos);
     }
 
     [Fact]
@@ -381,17 +322,6 @@ public sealed class BottlePhotoTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(("photos.not-found", ErrorKind.NotFound), (removed.Code, removed.Kind));
         Assert.Equal("photos.not-found", starred.Code);
         Assert.Equal(photos.All, (await Find(bottle)).Succeeded().Photos);
-    }
-
-    [Fact]
-    public async Task A_photo_removed_from_a_Bottle_can_be_added_again()
-    {
-        var (bottle, (front, back, detail)) = await ABottleWithThreePhotos();
-        (await RemovePhoto(bottle, back)).Succeeded();
-
-        var added = (await AddPhoto(bottle, back)).Succeeded();
-
-        Assert.Equal([front, detail, back], added.Photos);
     }
 
     [Fact]

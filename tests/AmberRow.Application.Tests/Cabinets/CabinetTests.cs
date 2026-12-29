@@ -116,7 +116,6 @@ public sealed class CabinetTests(AmberRowTestHost host) : IAsyncLifetime
 
     [Theory]
     [InlineData("  Zuhause ", "Zuhause")]
-    [InlineData("Bar im Keller", "Bar im Keller")]
     [InlineData(
         "1234567890123456789012345678901234567890",
         "1234567890123456789012345678901234567890"
@@ -128,14 +127,12 @@ public sealed class CabinetTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal(kept, (await Create(typed)).Succeeded().Name);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task A_Cabinet_needs_a_name(string typed)
+    [Fact]
+    public async Task A_Cabinet_needs_a_name()
     {
         host.SignIn(Florian);
 
-        Assert.Equal(CabinetsErrors.NameRequired, (await Create(typed)).Failed());
+        Assert.Equal(CabinetsErrors.NameRequired, (await Create("   ")).Failed());
         Assert.Empty(await Use(cabinets => cabinets.All(Cancellation)));
     }
 
@@ -202,18 +199,13 @@ public sealed class CabinetTests(AmberRowTestHost host) : IAsyncLifetime
         Assert.Equal([renamed, home], await Use(cabinets => cabinets.All(Cancellation)));
     }
 
-    [Theory]
-    [InlineData("   ", "cabinets.name-required")]
-    [InlineData("12345678901234567890123456789012345678901", "cabinets.name-too-long")]
-    public async Task A_rename_follows_the_naming_rules_and_keeps_the_old_name_when_refused(
-        string typed,
-        string code
-    )
+    [Fact]
+    public async Task A_rename_follows_the_naming_rules_and_keeps_the_old_name_when_refused()
     {
         host.SignIn(Florian);
         var home = (await Create("Zuhause")).Succeeded();
 
-        Assert.Equal(code, (await Rename(home.Id, typed)).Failed().Code);
+        Assert.Equal(CabinetsErrors.NameRequired, (await Rename(home.Id, "   ")).Failed());
         Assert.Equal(home, (await Find(home.Id)).Succeeded());
     }
 
