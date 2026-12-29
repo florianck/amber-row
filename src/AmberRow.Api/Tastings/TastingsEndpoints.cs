@@ -1,5 +1,9 @@
 namespace AmberRow.Api.Tastings;
 
+using AmberRow.Api.Photos;
+using AmberRow.Api.Problems;
+using AmberRow.Domain.Cabinets;
+using AmberRow.Domain.Tastings;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 internal static class TastingsEndpoints
@@ -7,11 +11,28 @@ internal static class TastingsEndpoints
     public static IEndpointRouteBuilder MapTastingsEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var tastings = endpoints
-            .MapGroup("/api/tastings")
+            .MapGroup("/api")
             .WithTags("Tastings")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
-        tastings.MapGet("/allowance", Allowance).WithName("GetTastingAllowance");
+        tastings.MapGet("/tastings/allowance", Allowance).WithName("GetTastingAllowance");
+        tastings
+            .MapGet("/cabinets/{cabinetId:guid}/tastings", List)
+            .WithName("ListTastings")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        tastings
+            .MapPost("/cabinets/{cabinetId:guid}/tastings", LineUpByHand)
+            .WithName("LineUpTasting")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        tastings
+            .MapGet("/tastings/{id:guid}", Get)
+            .WithName("GetTasting")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        tastings
+            .MapDelete("/tastings/{id:guid}", Delete)
+            .WithName("DeleteTasting")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
 
@@ -19,4 +40,61 @@ internal static class TastingsEndpoints
         Application.Tastings.Tastings tastings,
         CancellationToken cancellationToken
     ) => TypedResults.Ok(TastingAllowance.From(await tastings.Allowance(cancellationToken)));
+
+    private static async Task<Results<Ok<ListedTasting[]>, ProblemHttpResult>> List(
+        Guid cabinetId,
+        Application.Tastings.Tastings tastings,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (await tastings.InCabinet(new CabinetId(cabinetId), cancellationToken)).Match<
+            Results<Ok<ListedTasting[]>, ProblemHttpResult>
+        >(
+            listed =>
+                TypedResults.Ok(
+                    listed.Select(summary => ListedTasting.From(summary, photos)).ToArray()
+                ),
+            error => error.ToProblem()
+        );
+
+    private static async Task<Results<Created<Tasting>, ProblemHttpResult>> LineUpByHand(
+        Guid cabinetId,
+        NewTasting tasting,
+        Application.Tastings.Tastings tastings,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await tastings.LineUpByHand(
+                new CabinetId(cabinetId),
+                tasting.ToDomain(),
+                cancellationToken
+            )
+        ).Match<Results<Created<Tasting>, ProblemHttpResult>>(
+            lined =>
+                TypedResults.Created(
+                    $"/api/tastings/{lined.Id.Value}",
+                    Tasting.From(lined, photos)
+                ),
+            error => error.ToProblem()
+        );
+
+    private static async Task<Results<Ok<Tasting>, ProblemHttpResult>> Get(
+        Guid id,
+        Application.Tastings.Tastings tastings,
+        PhotoAddresses photos,
+        CancellationToken cancellationToken
+    ) =>
+        (await tastings.Find(new TastingId(id), cancellationToken)).Match<
+            Results<Ok<Tasting>, ProblemHttpResult>
+        >(found => TypedResults.Ok(Tasting.From(found, photos)), error => error.ToProblem());
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
+        Guid id,
+        Application.Tastings.Tastings tastings,
+        CancellationToken cancellationToken
+    ) =>
+        (await tastings.Delete(new TastingId(id), cancellationToken)).IsFailure(out var refused)
+            ? refused.ToProblem()
+            : TypedResults.NoContent();
 }

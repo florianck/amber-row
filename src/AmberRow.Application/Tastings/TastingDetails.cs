@@ -17,6 +17,10 @@ public sealed record TastingDetails
 
     public required DateTimeOffset CreatedAt { get; init; }
 
+    public DateTimeOffset? CompletedAt { get; init; }
+
+    public DramId? FavouriteDram { get; init; }
+
     public required IReadOnlyList<DramDetails> Drams { get; init; }
 
     internal static TastingDetails Of(Tasting tasting, IReadOnlyList<BottleOnTheShelf> shelf)

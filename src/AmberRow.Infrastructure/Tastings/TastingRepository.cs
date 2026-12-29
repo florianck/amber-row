@@ -22,6 +22,17 @@ internal sealed class TastingRepository(AmberRowDbContext db) : ITastingReposito
     public Task<Tasting?> Find(TastingId id, CancellationToken cancellationToken) =>
         db.Tastings.SingleOrDefaultAsync(tasting => tasting.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Tasting>> InCabinet(
+        CabinetId cabinet,
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .Tastings.AsNoTracking()
+            .Where(tasting => tasting.Cabinet == cabinet)
+            .OrderByDescending(tasting => tasting.CreatedAt)
+            .ThenBy(tasting => tasting.Id)
+            .ToListAsync(cancellationToken);
+
     public void Add(Tasting tasting) => db.Tastings.Add(tasting);
 
     public void Remove(Tasting tasting) => db.Tastings.Remove(tasting);

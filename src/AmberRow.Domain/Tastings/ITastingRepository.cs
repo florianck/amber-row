@@ -9,6 +9,8 @@ public interface ITastingRepository
 
     Task<Tasting?> Find(TastingId id, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Tasting>> InCabinet(CabinetId cabinet, CancellationToken cancellationToken);
+
     void Add(Tasting tasting);
 
     void Remove(Tasting tasting);

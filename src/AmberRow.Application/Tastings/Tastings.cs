@@ -66,6 +66,34 @@ public sealed class Tastings(
         return await Details(tasting, cancellationToken);
     }
 
+    public async Task<Result<IReadOnlyList<TastingSummary>>> InCabinet(
+        CabinetId cabinet,
+        CancellationToken cancellationToken
+    )
+    {
+        var isMember = await tastings.HasMember(cabinet, SignedInOwner(), cancellationToken);
+        if (Tasting.OpenedByAMember(isMember).IsFailure(out var notAMember))
+        {
+            return notAMember;
+        }
+
+        var stored = await tastings.InCabinet(cabinet, cancellationToken);
+        var shelf = (
+            await bottlesOnOffer.StillIn(
+                cabinet,
+                [
+                    .. stored
+                        .SelectMany(tasting => tasting.Drams)
+                        .Select(dram => dram.Bottle)
+                        .OfType<BottleId>(),
+                ],
+                cancellationToken
+            )
+        ).ToDictionary(bottle => bottle.Id);
+        TastingSummary[] listed = [.. stored.Select(tasting => TastingSummary.Of(tasting, shelf))];
+        return listed;
+    }
+
     public async Task<Result<TastingDetails>> Find(
         TastingId id,
         CancellationToken cancellationToken

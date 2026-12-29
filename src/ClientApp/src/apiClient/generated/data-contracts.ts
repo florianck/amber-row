@@ -20,6 +20,10 @@ export type SpiritCategory =
   | "liqueur"
   | "other";
 
+export type Smoke = "none" | "light" | "clear";
+
+export type Richness = "light" | "medium" | "rich";
+
 export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
 export type FieldSource = "label" | "model-knowledge";
@@ -126,6 +130,30 @@ export interface Credentials {
   password: string;
 }
 
+export interface Dram {
+  /** @format uuid */
+  id: string;
+  /** @format uuid */
+  bottleId: null | string;
+  available: boolean;
+  photoUrl: null | string;
+  name: string;
+  producer: null | string;
+  style: null | string;
+  country: null | string;
+  region: null | string;
+  /** @format int32 */
+  ageInYears: null | number;
+  /** @format double */
+  alcoholByVolume: null | number;
+  smoke: null | Smoke;
+  richness: null | Richness;
+  story: null | string;
+  nose: null | string;
+  palate: null | string;
+  finish: null | string;
+}
+
 export interface ErrorReportingSettings {
   dsn: null | string;
   environment: string;
@@ -175,6 +203,25 @@ export interface ListedBottle {
   finished: boolean;
   onMenu: boolean;
   photoUrl: null | string;
+}
+
+export interface ListedDram {
+  name: string;
+  photoUrl: null | string;
+}
+
+export interface ListedTasting {
+  /** @format uuid */
+  id: string;
+  title: string;
+  /** @format int32 */
+  tasters: number;
+  /** @format date-time */
+  createdAt: string;
+  /** @format date-time */
+  completedAt: null | string;
+  drams: ListedDram[];
+  favouriteName: null | string;
 }
 
 export interface Member {
@@ -262,6 +309,14 @@ export interface NewRecoveryCode {
   recoveryCode: string;
 }
 
+export interface NewTasting {
+  /** @maxLength 80 */
+  title?: null | string;
+  /** @format int32 */
+  tasters?: null | number;
+  bottleIds?: null | string[];
+}
+
 export interface NumberSuggestion {
   /** @format double */
   value: number;
@@ -343,6 +398,24 @@ export interface SuggestedFields {
   nose: null | TextSuggestion;
   palate: null | TextSuggestion;
   finish: null | TextSuggestion;
+}
+
+export interface Tasting {
+  /** @format uuid */
+  id: string;
+  /** @format uuid */
+  cabinetId: string;
+  title: string;
+  thread: null | string;
+  /** @format int32 */
+  tasters: number;
+  /** @format date-time */
+  createdAt: string;
+  /** @format date-time */
+  completedAt: null | string;
+  /** @format uuid */
+  favouriteDramId: null | string;
+  drams: Dram[];
 }
 
 export interface TastingAllowance {
