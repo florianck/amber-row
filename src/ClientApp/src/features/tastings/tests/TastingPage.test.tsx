@@ -72,7 +72,7 @@ test("a Tasting made by hand says so and advises where smoky whiskies go", async
 });
 
 test("a suggested Tasting whose thread was dropped is not taken for one made by hand", async () => {
-  await showTasting(aTasting({ thread: null }));
+  await showTasting(aTasting({ thread: null, drams: [aDram({ id: "d1", smoke: null }), aDram({ id: "d2" })] }));
 
   expect(screen.queryByText("Von Hand zusammengestellt")).not.toBeInTheDocument();
 });
@@ -82,7 +82,15 @@ test("the preparation tells how much each bottle needs for all Tasters", async (
 
   expect(screen.getByRole("heading", { level: 2, name: "Vorbereitung" })).toBeVisible();
   expect(screen.getByText("Ist in jeder Flasche genug? Ihr braucht je 14 cl.")).toBeVisible();
-  expect(screen.getByText("Klärt, wie alle ohne eigenes Auto nach Hause kommen")).toBeVisible();
+  for (const step of [
+    "Ein Glas pro Person, am besten bauchig und oben enger",
+    "Wasser zum Trinken und ein paar Tropfen für den Whisky",
+    "Brot oder milde Cracker, nichts Scharfes",
+    "Vorher etwas essen",
+    "Klärt, wie alle ohne eigenes Auto nach Hause kommen",
+  ]) {
+    expect(screen.getByText(step)).toBeVisible();
+  }
 });
 
 test("leads back to the Cabinet", async () => {
