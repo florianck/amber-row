@@ -130,6 +130,7 @@
     "up": "{{name}} nach oben",
     "down": "{{name}} nach unten",
     "moved": "{{name}}, jetzt Platz {{number}} von {{total}}",
+    "removed": "{{name}} entfernt",
     "swap": "Austauschen",
     "swapLabel": "{{name}} austauschen",
     "remove": "Entfernen",

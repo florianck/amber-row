@@ -77,6 +77,7 @@ export const tastingMutations = {
     }),
   setLineUp: (queryClient: QueryClient) =>
     mutationOptions({
+      mutationKey: [...tastingQueries.all, "set-line-up"],
       mutationFn: ({ tastingId, drams }: ChangedLineUp) => callApi(tastingsApi.setTastingLineUp(tastingId, { drams })),
       onSuccess: (changed) => cacheTasting(queryClient, changed),
       onError: (_error, { tastingId }) => outdateDetail(queryClient, tastingId),

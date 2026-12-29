@@ -98,3 +98,18 @@ test("leads back to the Cabinet's Tastings", async () => {
 
   expect(screen.getByRole("link", { name: "Zurück zu den Tastings" })).toHaveAttribute("href", "/cabinets/c1/tastings");
 });
+
+test("a planned Tasting leads to changing its Line-up", async () => {
+  await showTasting();
+
+  expect(screen.getByRole("link", { name: "Flaschen und Reihenfolge ändern" })).toHaveAttribute(
+    "href",
+    "/tastings/t1/line-up",
+  );
+});
+
+test("a completed Tasting can no longer be changed", async () => {
+  await showTasting(aTasting({ completedAt: "2026-12-02T20:00:00Z" }));
+
+  expect(screen.queryByRole("link", { name: "Flaschen und Reihenfolge ändern" })).not.toBeInTheDocument();
+});
