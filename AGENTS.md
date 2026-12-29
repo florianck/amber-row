@@ -9,6 +9,8 @@ Worked on only in Claude Code cloud sessions: every GitHub operation (issues, PR
 - `docs/adr/`: decisions. Read the ones touching your area; if your work contradicts one, say so explicitly.
 - `CODING_STANDARDS.md`: judgement rules the reviewer enforces, including when a comment or document may exist (code documents itself). Mechanical rules are checks, not text.
 
+`learn/` is for humans only: secondary sources in German that explain the project to the owner and may be out of date. Never use them as a source; read the code, the workflows and the ADRs. Write or update a page only when the owner asks, and then set the commit at its top to the one you checked it against.
+
 ## Workflow
 
 - Required checks are never weakened, skipped or bypassed.
