@@ -45,7 +45,7 @@ _previews_github_environment() {
     say "Vercel has no token for one project only: this one can do on your Hobby account what you can."
     say "Only the preview workflow's own tooling from main uses it, never a pull request's code (ADR-0016)."
     open_url "https://vercel.com/account/settings/tokens"
-    step "Create Token → name amber-row-previews, scope your Hobby account, expiry 90 days → Create → copy."
+    step "Create Token → name amber-row-previews, scope Full Account (a team-scoped token cannot set the preview's address), expiry 90 days → Create → copy."
     note "When it expires, previews fail; create a new one and run this section again. Delete the old one there."
     ask_secret_into "Paste the Vercel token for previews:" "put_github_secret preview VERCEL_TOKEN"
   fi
