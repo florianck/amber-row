@@ -22,7 +22,7 @@ An Owner with friends at home wants a Tasting from their own Cabinet, with a sen
 
 ## Awaiting the owner's decision
 
-Estimated at 3 to 6 ct per suggestion, a Tasting Budget of 60 costs about €2 to €4 a month. With Autofill's Budget unchanged, the total could rise from about €10 to about €12 to €14 a month. That exceeds the amount in ADR-0015 but stays below its €15 backstop. The owner has been told and may decide before this is merged: accept it, lower the Tasting Budget, or lower the Autofill Budget to about 320.
+Measured with the eval, a suggestion from 8 to 10 Bottles costs about 1.5 to 2.2 US cents and takes 8 to 11 seconds; a larger Cabinet costs more. A Tasting Budget of 60 therefore costs about €1 to €2 a month. With Autofill's Budget unchanged, the total could rise from about €10 to about €11 to €12 a month. That exceeds the amount in ADR-0015 but stays below its €15 backstop. The owner has been told and may decide before this is merged: accept it, lower the Tasting Budget, or lower the Autofill Budget to about 360.
 
 ## Considered options
 

@@ -101,7 +101,7 @@ public sealed class ClaudeTastingAdvisorTests(AnthropicStub stub)
     }
 
     [Fact]
-    public async Task The_request_asks_the_configured_model_for_the_schema_with_low_effort()
+    public async Task The_request_asks_the_configured_model_for_the_schema_with_medium_effort()
     {
         Suggested(await Suggest([Ardbeg, Glenfiddich, Macallan]));
 
@@ -109,7 +109,7 @@ public sealed class ClaudeTastingAdvisorTests(AnthropicStub stub)
         Assert.Equal(Model, body.GetProperty("model").GetString());
         Assert.Equal(8000, body.GetProperty("max_tokens").GetInt32());
         var output = body.GetProperty("output_config");
-        Assert.Equal("low", output.GetProperty("effort").GetString());
+        Assert.Equal("medium", output.GetProperty("effort").GetString());
         Assert.Equal("json_schema", output.GetProperty("format").GetProperty("type").GetString());
         var schema = output.GetProperty("format").GetProperty("schema");
         Assert.Equal("title thread drams", Required(schema));
