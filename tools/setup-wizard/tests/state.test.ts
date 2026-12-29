@@ -59,23 +59,13 @@ describe("closable owner tickets", () => {
     const home = newHome();
     await runWizard('record_check production "fra1" fail "iad1"; finish_section production', { home });
 
-    const run = await runWizard('record_check production "fra1" pass "fra1"; finish_section later; closable_tickets', { home });
+    const run = await runWizard('record_check production "fra1" pass "fra1"; closable_tickets', { home });
 
     assert.match(run.stdout, /^#62 Owner setup: production hosting and first deploy$/m);
   });
 
-  test("the production ticket waits for the checks that need time", async () => {
-    const run = await runWizard(`
-      finish_section production
-      record_check later "Cold start after two idle weeks (ADR-0021)" pending "due 2026-12-14"
-      finish_section later
-      closable_tickets`);
-
-    assert.doesNotMatch(run.stdout, /^#62/m);
-  });
-
   test("a section finished with a pending check is not closable yet", async () => {
-    const run = await runWizard('record_check later "Cold start after two idle weeks" pending "due 2026-12-14"; finish_section later; closable_tickets');
+    const run = await runWizard('record_check production "Second deploy" pending "not run yet"; finish_section production; closable_tickets');
 
     assert.doesNotMatch(run.stdout, /^#/m);
   });

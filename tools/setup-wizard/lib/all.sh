@@ -37,6 +37,4 @@ load_sections() {
   source "$WIZARD_LIBRARY/../sections/backups.sh"
   # shellcheck source=tools/setup-wizard/sections/sentry.sh
   source "$WIZARD_LIBRARY/../sections/sentry.sh"
-  # shellcheck source=tools/setup-wizard/sections/later.sh
-  source "$WIZARD_LIBRARY/../sections/later.sh"
 }

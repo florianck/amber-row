@@ -19,7 +19,11 @@ Each of these is checked on the first real deploys, before any feature work depe
 | --- | --- | --- |
 | `--skip-domain` and `vercel promote` work on Hobby. | The first production deploy. | Deploy with `vercel deploy --prod` after the migration. The old version then runs against the new schema for a moment, which expand/contract already allows. |
 | `regions: ["fra1"]` applies to container functions. | Read the function region of the first deployment. | Accept `iad1` and measure the Menu's latency from Germany. |
-| The container's cold start is acceptable for a Guest scanning the QR code, also after two idle weeks in production. | Time the first request after 5 minutes and after two weeks without traffic. | A daily cron request keeps production warm. |
+| The container's cold start is acceptable for a Guest scanning the QR code. | Time the first request after 5 idle minutes. | A daily cron request keeps production warm. |
+
+All three held on production. The first request after 5 idle minutes took 2.9 seconds.
+
+A fourth check, the cold start after two idle weeks, was dropped by the owner on 2026-12-29 without being measured. It needs two weeks in which nobody opens the app, and since ADR-0027 only the data waits for the container. If a start after a long pause turns out slow, the daily cron request is the remedy.
 
 ## Considered options
 

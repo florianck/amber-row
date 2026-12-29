@@ -45,7 +45,7 @@ describe("setup wizard", () => {
     assert.equal(status, 0);
     assert.deepEqual(
       output.trim().split("\n").map((line) => line.split(/\s+/u)[0]),
-      ["repository", "production", "claude", "previews", "backups", "sentry", "later"],
+      ["repository", "production", "claude", "previews", "backups", "sentry"],
     );
     assert.match(output, /production\s+#62/u);
   });

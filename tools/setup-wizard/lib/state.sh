@@ -6,7 +6,7 @@ CHECKS_FILE="${STATE_FILE%.env}-checks.tsv"
 ENV_FILE="$STATE_FILE"
 mkdir -p "$(dirname "$STATE_FILE")"
 
-SECTIONS=(repository production claude previews backups sentry later)
+SECTIONS=(repository production claude previews backups sentry)
 declare -gA SECTION_TITLE=() SECTION_STAGES=() SECTION_COMMANDS=()
 declare -gA SECTION_TICKET=(
   [repository]="#61 Owner setup: repository settings"
@@ -65,14 +65,10 @@ check_table() {
   _checks_of "$1" | awk -F'\t' '{ printf "| %s | %s | %s |\n", $2, $3, $4 }'
 }
 
-# ADR-0021's checks that need time belong to #62 too.
-declare -gA SECTION_ALSO_NEEDS=([production]=later)
-
 closable_tickets() {
   local section
   for section in "${SECTIONS[@]}"; do
-    if [[ -n "${SECTION_TICKET[$section]:-}" ]] && section_passed "$section" &&
-      { [[ -z "${SECTION_ALSO_NEEDS[$section]:-}" ]] || section_passed "${SECTION_ALSO_NEEDS[$section]}"; }; then
+    if [[ -n "${SECTION_TICKET[$section]:-}" ]] && section_passed "$section"; then
       printf '%s\n' "${SECTION_TICKET[$section]}"
     fi
   done
