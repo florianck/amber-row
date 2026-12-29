@@ -95,12 +95,12 @@ describe("workflow runs", () => {
   });
 
   test("passes workflow inputs", async () => {
-    const run = await runWizard("dispatch_workflow autofill-eval.yml model=claude-sonnet-5-5", {
+    const run = await runWizard("dispatch_workflow autofill-eval.yml model=claude-sonnet-5-6", {
       replies: [{ command: `${api}/actions/workflows/autofill-eval.yml/runs`, outputs: [{ workflow_runs: [] }, { workflow_runs: [{ id: 3 }] }] }],
     });
 
     assert.equal(run.stdout, "3\n");
-    assert.ok(run.calls.some((call) => commandLine(call).endsWith("dispatches --method POST -f ref=main -f inputs[model]=claude-sonnet-5-5")));
+    assert.ok(run.calls.some((call) => commandLine(call).endsWith("dispatches --method POST -f ref=main -f inputs[model]=claude-sonnet-5-6")));
   });
 
   test("waits until a run is completed and succeeds only when it succeeded", async () => {

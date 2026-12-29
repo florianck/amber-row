@@ -4,8 +4,8 @@
 register_section claude "Claude key and first Autofill eval" 7 gh jq node npx
 CLAUDE_OWNS=(Anthropic__ApiKey Anthropic__Model)
 HANDLED_SETTINGS+=("${CLAUDE_OWNS[@]}")
-DEFAULT_CLAUDE_MODEL=claude-sonnet-5-5
-EVAL_CASES_WANTED=10
+DEFAULT_CLAUDE_MODEL=claude-sonnet-5-6
+EVAL_CASES_WANTED=5
 AUTOFILL_BUDGET_EUROS=10
 
 autofill_budget_for() {
