@@ -57,6 +57,7 @@ describe("Markdown allowlist", () => {
     "docs/agents/issue-tracker.md",
     "docs/runbooks/restore-a-backup.md",
     "docs/wiki/usage-budget.md",
+    "learn/setup.md",
     ".claude/skills/tdd/SKILL.md",
   ];
   for (const path of allowed) {
