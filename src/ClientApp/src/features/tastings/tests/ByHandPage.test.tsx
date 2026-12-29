@@ -233,3 +233,46 @@ test("Back leads to the Cabinet's Tastings", async () => {
 
   expect(screen.getByRole("link", { name: "Zurück zu den Tastings" })).toHaveAttribute("href", "/cabinets/c1/tastings");
 });
+
+test("each Whisky is told apart by its photo or a drawn bottle, and by its style", async () => {
+  await showByHand([aWhisky("Ardbeg", { photoUrl: "http://localhost:9000/a", style: "Single Malt" }), aWhisky("Oban")]);
+
+  const choice = screen.getByRole("group", { name: "Welche Flaschen?" });
+  const [pictured, drawn] = within(choice).getAllByRole("listitem");
+  expect(pictured?.querySelector("img")).toHaveAttribute("src", "http://localhost:9000/a");
+  expect(drawn?.querySelector("img")).toBeNull();
+  expect(drawn?.querySelector("svg")).toBeInTheDocument();
+  expect(box("Ardbeg")).toHaveAccessibleName("Ardbeg Single Malt");
+  expect(box("Oban")).toHaveAccessibleName("Oban");
+});
+
+test("unticking a Whisky takes only that one out of the Tasting", async () => {
+  const sent: unknown[] = [];
+  server.use(tastingHandlers.linesUp(aTasting(), sent));
+  const { person } = await showByHand();
+  for (const name of ["Ardbeg", "Balvenie", "Caol Ila", "Balvenie"]) {
+    await person.click(box(name));
+  }
+
+  await person.click(submitButton());
+
+  await waitFor(() => {
+    expect(sent).toEqual([{ title: "Whisky-Tasting", tasters: 4, bottleIds: ["Ardbeg", "Caol Ila"] }]);
+  });
+});
+
+test("a title of 80 characters is accepted", async () => {
+  const sent: unknown[] = [];
+  server.use(tastingHandlers.linesUp(aTasting(), sent));
+  const { person } = await showByHand();
+  await person.click(box("Ardbeg"));
+  await person.click(box("Balvenie"));
+  await person.clear(screen.getByRole("textbox", { name: "Titel" }));
+  await person.type(screen.getByRole("textbox", { name: "Titel" }), "x".repeat(80));
+
+  await person.click(submitButton());
+
+  await waitFor(() => {
+    expect(sent).toHaveLength(1);
+  });
+});
