@@ -9,6 +9,7 @@ import type {
 } from "../../apiClient/generated/data-contracts";
 import { answered, outdated } from "../../state/changes";
 import { forgetShownDram } from "../../state/lastShownDram";
+import { bottleQueries } from "../bottles/bottleQueries";
 import { tastingQueries } from "./tastingQueries";
 
 interface SuggestionWanted {
@@ -67,6 +68,7 @@ export const tastingMutations = {
     mutationOptions({
       mutationFn: ({ cabinetId, tasting }: TastingByHand) => callApi(tastingsApi.lineUpTasting(cabinetId, tasting)),
       onSuccess: (linedUp) => cacheTasting(queryClient, linedUp),
+      onError: (_error, { cabinetId }) => outdated(queryClient, { queryKey: bottleQueries.list(cabinetId).queryKey }),
     }),
   setLineUp: (queryClient: QueryClient) =>
     mutationOptions({

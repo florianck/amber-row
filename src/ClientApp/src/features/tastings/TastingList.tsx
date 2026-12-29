@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { IconLink } from "../../components/icon-link";
 import { Screen } from "../../components/screen";
+import { CreateTasting } from "./lib/CreateTasting";
 import { NoTastings } from "./lib/NoTastings";
 import { TastingSection } from "./lib/TastingSection";
 import { tastingQueries } from "./tastingQueries";
@@ -26,6 +27,7 @@ export function TastingList({ cabinetId }: { cabinetId: string }) {
       {tastings.length === 0 ? <NoTastings /> : null}
       <TastingSection id="planned-tastings" heading={t("list.planned")} tastings={planned} />
       <TastingSection id="past-tastings" heading={t("list.past")} tastings={past} />
+      <CreateTasting cabinetId={cabinetId} />
     </Screen>
   );
 }

@@ -22,6 +22,7 @@ import { Route as CabinetsCabinetIdMenuRouteImport } from './../routes/cabinets.
 import { Route as CabinetsCabinetIdSettingsRouteImport } from './../routes/cabinets.$cabinetId_.settings'
 import { Route as CabinetsCabinetIdTastingsRouteImport } from './../routes/cabinets.$cabinetId_.tastings'
 import { Route as MenuCabinetIdBottleIdRouteImport } from './../routes/menu.$cabinetId_.$bottleId'
+import { Route as TastingsNewByHandRouteImport } from './../routes/tastings.new.by-hand'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -120,6 +121,11 @@ const MenuCabinetIdBottleIdRoute = MenuCabinetIdBottleIdRouteImport.update({
   path: '/menu/$cabinetId/$bottleId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TastingsNewByHandRoute = TastingsNewByHandRouteImport.update({
+  id: '/tastings/new/by-hand',
+  path: '/tastings/new/by-hand',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/cabinets/$cabinetId/settings': typeof CabinetsCabinetIdSettingsRoute
   '/cabinets/$cabinetId/tastings': typeof CabinetsCabinetIdTastingsRoute
   '/menu/$cabinetId/$bottleId': typeof MenuCabinetIdBottleIdRoute
+  '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/cabinets/$cabinetId/settings': typeof CabinetsCabinetIdSettingsRoute
   '/cabinets/$cabinetId/tastings': typeof CabinetsCabinetIdTastingsRoute
   '/menu/$cabinetId/$bottleId': typeof MenuCabinetIdBottleIdRoute
+  '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdIndexRoute
 }
 export interface FileRoutesById {
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/cabinets/$cabinetId_/settings': typeof CabinetsCabinetIdSettingsRoute
   '/cabinets/$cabinetId_/tastings': typeof CabinetsCabinetIdTastingsRoute
   '/menu/$cabinetId_/$bottleId': typeof MenuCabinetIdBottleIdRoute
+  '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId/settings'
     | '/cabinets/$cabinetId/tastings'
     | '/menu/$cabinetId/$bottleId'
+    | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId/settings'
     | '/cabinets/$cabinetId/tastings'
     | '/menu/$cabinetId/$bottleId'
+    | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId'
   id:
     | '__root__'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId_/settings'
     | '/cabinets/$cabinetId_/tastings'
     | '/menu/$cabinetId_/$bottleId'
+    | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId/'
   fileRoutesById: FileRoutesById
 }
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   CabinetsCabinetIdSettingsRoute: typeof CabinetsCabinetIdSettingsRoute
   CabinetsCabinetIdTastingsRoute: typeof CabinetsCabinetIdTastingsRoute
   MenuCabinetIdBottleIdRoute: typeof MenuCabinetIdBottleIdRoute
+  TastingsNewByHandRoute: typeof TastingsNewByHandRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -404,6 +417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuCabinetIdBottleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tastings/new/by-hand': {
+      id: '/tastings/new/by-hand'
+      path: '/tastings/new/by-hand'
+      fullPath: '/tastings/new/by-hand'
+      preLoaderRoute: typeof TastingsNewByHandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -438,6 +458,7 @@ const rootRouteChildren: RootRouteChildren = {
   CabinetsCabinetIdSettingsRoute: CabinetsCabinetIdSettingsRoute,
   CabinetsCabinetIdTastingsRoute: CabinetsCabinetIdTastingsRoute,
   MenuCabinetIdBottleIdRoute: MenuCabinetIdBottleIdRoute,
+  TastingsNewByHandRoute: TastingsNewByHandRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -91,6 +91,8 @@ export const tastingHandlers = {
     http.post(`*/api/cabinets/${cabinetId}/tastings/suggested`, () => HttpResponse.error()),
   linesUp: (tasting: Tasting = aTasting(), received: unknown[] = []) =>
     http.post(`*/api/cabinets/${tasting.cabinetId}/tastings`, answersWith(tasting, received, 201)),
+  refusesLiningUp: (cabinetId: string, code: string, status = 409) =>
+    http.post(`*/api/cabinets/${cabinetId}/tastings`, () => problem(status, code)),
   setsLineUp: (tasting: Tasting = aTasting(), received: unknown[] = []) =>
     http.put(`*/api/tastings/${tasting.id}/line-up`, answersWith(tasting, received)),
   refusesLineUp: (id: string, code: string, status = 409) =>

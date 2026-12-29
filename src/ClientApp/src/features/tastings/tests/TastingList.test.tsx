@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { ListedTasting } from "../../../apiClient/generated/data-contracts";
-import { goOffline } from "../../../testing/connection";
+import { goOffline, needingConnection, offlineStateOf } from "../../../testing/connection";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { TastingList } from "../TastingList";
@@ -108,4 +108,25 @@ test("offline, the list held on the device stays readable", async () => {
   goOffline();
 
   expect(rowsOf("Geplant")).toHaveLength(1);
+});
+
+test.each([
+  ["without any Tasting", []],
+  ["with Tastings", [aListedTasting()]],
+])("%s a new one can be started", async (_case, tastings) => {
+  await showList(tastings);
+
+  expect(screen.getByRole("link", { name: "Neues Whisky-Tasting" })).toHaveAttribute(
+    "href",
+    "/tastings/new/by-hand?cabinet=c1",
+  );
+});
+
+test("offline, no new Tasting can be started", async () => {
+  await showList([]);
+
+  goOffline();
+
+  expect(screen.queryByRole("link", { name: "Neues Whisky-Tasting" })).not.toBeInTheDocument();
+  expect(offlineStateOf(screen.getByRole("button", { name: "Neues Whisky-Tasting" }))).toEqual(needingConnection);
 });
