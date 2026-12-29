@@ -147,7 +147,8 @@
     "heading": "Flasche auswählen",
     "explanation": "Alle Whiskys, die noch nicht dabei sind.",
     "offMenu": "Nicht auf der Karte",
-    "empty": "Alle Whiskys aus diesem Barschrank sind schon dabei."
+    "empty": "Alle Whiskys aus diesem Barschrank sind schon dabei.",
+    "cancel": "Abbrechen"
   },
   "guide": {
     "close": "Tasting verlassen",

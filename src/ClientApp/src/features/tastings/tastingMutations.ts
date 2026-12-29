@@ -80,7 +80,11 @@ export const tastingMutations = {
       mutationKey: [...tastingQueries.all, "set-line-up"],
       mutationFn: ({ tastingId, drams }: ChangedLineUp) => callApi(tastingsApi.setTastingLineUp(tastingId, { drams })),
       onSuccess: (changed) => cacheTasting(queryClient, changed),
-      onError: (_error, { tastingId }) => outdateDetail(queryClient, tastingId),
+      onError: (_error, { tastingId }) =>
+        Promise.all([
+          outdateDetail(queryClient, tastingId),
+          outdated(queryClient, { queryKey: bottleQueries.lists() }),
+        ]),
     }),
   complete: (queryClient: QueryClient) =>
     mutationOptions({

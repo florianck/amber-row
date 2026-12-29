@@ -13,6 +13,8 @@ interface DramRowProps {
   number: number;
   hint: string | undefined;
   style?: CSSProperties;
+  note?: string | undefined;
+  goneAction?: ReactNode;
   children?: ReactNode;
 }
 
@@ -33,7 +35,7 @@ function DramPicture({ photoUrl }: { photoUrl: ShownDram["photoUrl"] }) {
   );
 }
 
-export function DramRow({ dram, number, hint, style, children }: DramRowProps) {
+export function DramRow({ dram, number, hint, style, note, goneAction, children }: DramRowProps) {
   const { t } = useTranslation(["tastings", "bottles"]);
   const nameId = useId();
   const editable = children !== undefined;
@@ -64,11 +66,15 @@ export function DramRow({ dram, number, hint, style, children }: DramRowProps) {
           {dram.name}
         </p>
         {facts.length === 0 ? null : <p className="mt-0.5 text-[12.5px] text-muted">{facts.join(" · ")}</p>}
+        {note === undefined ? null : <p className="mt-1 text-[12.5px] text-muted">{note}</p>}
         {hint === undefined ? null : <p className="mt-1 font-classic text-[17px]/tight text-amber-hi italic">{hint}</p>}
         {dram.available ? null : (
-          <p className="mt-1.5 inline-block rounded-pill border border-danger/40 px-2.5 py-0.5 text-[12px] text-danger">
-            {t("tasting.gone")}
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3">
+            <p className="rounded-pill border border-danger/40 px-2.5 py-0.5 text-[12px] text-danger">
+              {t("tasting.gone")}
+            </p>
+            {goneAction}
+          </div>
         )}
       </div>
       {children}

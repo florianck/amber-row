@@ -1,6 +1,6 @@
 import type { Tasting } from "../../apiClient/generated/data-contracts";
 import { createReducerStore } from "../../state/createReducerStore";
-import { type LineUpChange, type LineUpState, isChanged, lineUpDraft } from "./lineUpDraft";
+import { type DraftDram, type LineUpChange, type LineUpState, isChanged, lineUpDraft } from "./lineUpDraft";
 
 export interface Announcement {
   key: "lineUp.moved" | "lineUp.removed";
@@ -14,7 +14,7 @@ interface Editing {
 
 interface Edit {
   tasting: Tasting;
-  change: LineUpChange & { id: string };
+  change: LineUpChange;
 }
 
 const untouched: Editing = { draft: null, announcement: null };
@@ -27,8 +27,10 @@ function editing({ draft }: Editing, made: Edit | "dropped"): Editing {
   const before =
     draft?.tastingId === tasting.id ? draft : { tastingId: tasting.id, saved: tasting.drams, drams: tasting.drams };
   const after = { ...before, ...lineUpDraft(before, change) };
-  const place = after.drams.findIndex((dram) => dram.id === change.id);
-  const dram = after.drams[place] ?? before.drams.find(({ id }) => id === change.id);
+  const concerned = (dram: DraftDram) =>
+    "bottle" in change ? dram.bottleId === change.bottle.bottleId : dram.id === change.id;
+  const place = after.drams.findIndex(concerned);
+  const dram = after.drams[place] ?? before.drams.find(concerned);
   return {
     draft: isChanged(after) ? after : null,
     announcement:

@@ -64,6 +64,22 @@ test("a Dram whose Bottle is gone says so", async () => {
   expect(gone).toBeVisible();
 });
 
+test("a Dram whose Bottle is gone links to the editor to swap it", async () => {
+  await showTasting(aTasting({ drams: [aDram({ id: "d1" }), aDram({ id: "d2", bottleId: null, available: false })] }));
+
+  const swap = screen.getByRole("link", { name: /austauschen$/u });
+  expect(swap).toHaveTextContent("Austauschen");
+  expect(swap).toHaveAttribute("href", "/tastings/t1/line-up");
+});
+
+test("a completed Tasting offers no swap", async () => {
+  await showTasting(
+    aTasting({ completedAt: "2026-12-01T20:00:00Z", drams: [aDram({ bottleId: null, available: false })] }),
+  );
+
+  expect(screen.queryByRole("link", { name: /austauschen$/u })).not.toBeInTheDocument();
+});
+
 test("a Tasting made by hand says so and advises where smoky whiskies go", async () => {
   await showTasting(aTasting({ thread: null, drams: [aDram({ smoke: null, richness: null })] }));
 

@@ -5,6 +5,7 @@ import type { Tasting } from "../../../apiClient/generated/data-contracts";
 import { Button } from "../../../components/button";
 import type { DraftDram } from "../lineUpDraft";
 import { edit } from "../lineUpEditing";
+import { SwapButton } from "./BottlePickerSheet";
 import { DramRow } from "./DramRow";
 
 interface LineUpCardProps {
@@ -37,7 +38,7 @@ function remove(button: HTMLButtonElement, index: number, change: () => void) {
   }
 }
 
-export function LineUpCard({ tasting, dram, number, total, minimumId }: LineUpCardProps) {
+function MoveButtons({ tasting, dram, number, total }: Omit<LineUpCardProps, "minimumId">) {
   const { t } = useTranslation("tastings");
   const { id, name } = dram;
   const step = (by: -1 | 1) => (event: MouseEvent<HTMLButtonElement>) => {
@@ -46,28 +47,40 @@ export function LineUpCard({ tasting, dram, number, total, minimumId }: LineUpCa
     });
   };
   return (
-    <DramRow dram={dram} number={number} hint={undefined}>
-      <div className="flex basis-full gap-2">
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={t("lineUp.up", { name })}
-          disabled={number === 1}
-          onClick={step(-1)}
-          className="scroll-mb-40"
-        >
-          ↑
-        </Button>
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={t("lineUp.down", { name })}
-          disabled={number === total}
-          onClick={step(1)}
-          className="scroll-mb-40"
-        >
-          ↓
-        </Button>
+    <>
+      <Button
+        variant="secondary"
+        size="icon"
+        aria-label={t("lineUp.up", { name })}
+        disabled={number === 1}
+        onClick={step(-1)}
+        className="scroll-mb-40"
+      >
+        ↑
+      </Button>
+      <Button
+        variant="secondary"
+        size="icon"
+        aria-label={t("lineUp.down", { name })}
+        disabled={number === total}
+        onClick={step(1)}
+        className="scroll-mb-40"
+      >
+        ↓
+      </Button>
+    </>
+  );
+}
+
+export function LineUpCard({ tasting, dram, number, total, minimumId }: LineUpCardProps) {
+  const { t } = useTranslation("tastings");
+  const { id, name } = dram;
+  const note = "isNew" in dram ? t("lineUp.noText") : undefined;
+  return (
+    <DramRow dram={dram} number={number} hint={undefined} note={note}>
+      <div className="flex basis-full flex-wrap gap-1.5">
+        <MoveButtons tasting={tasting} dram={dram} number={number} total={total} />
+        <SwapButton dramId={id} place={number - 1} name={name} />
         <Button
           variant="danger"
           size="sm"
@@ -79,7 +92,7 @@ export function LineUpCard({ tasting, dram, number, total, minimumId }: LineUpCa
               edit(tasting, { type: "removed", id });
             });
           }}
-          className="ml-auto scroll-mb-40"
+          className="ml-auto scroll-mb-40 px-3"
         >
           {t("lineUp.remove")}
         </Button>
