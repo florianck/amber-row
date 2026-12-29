@@ -6,6 +6,7 @@ using AmberRow.Application.Tests.Testing;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
 using AmberRow.Domain.Cabinets;
+using Microsoft.Extensions.DependencyInjection;
 
 public sealed class CabinetInvitationTests(AmberRowTestHost host) : IAsyncLifetime
 {
@@ -353,6 +354,50 @@ public sealed class CabinetInvitationTests(AmberRowTestHost host) : IAsyncLifeti
                 )
             ).Failed()
         );
+    }
+
+    [Fact]
+    public async Task An_acceptance_whose_Cabinet_is_gone_or_whose_sender_is_no_Member_adds_nobody()
+    {
+        var anna = await club.RegisterInvited(florian, "anna");
+        var gone = new InvitationAccepted(
+            new InvitationId(Guid.NewGuid()),
+            florian,
+            anna,
+            new CabinetId(Guid.NewGuid())
+        );
+        var senderGone = new InvitationAccepted(
+            new InvitationId(Guid.NewGuid()),
+            Sender: null,
+            anna,
+            home
+        );
+        var senderNoMember = new InvitationAccepted(
+            new InvitationId(Guid.NewGuid()),
+            niko,
+            anna,
+            home
+        );
+
+        foreach (var acceptance in new[] { gone, senderGone, senderNoMember })
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => React(acceptance));
+        }
+
+        Assert.Empty(await club.CabinetsOf(anna));
+    }
+
+    private async Task React(InvitationAccepted acceptance)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        foreach (
+            var handler in scope.ServiceProvider.GetServices<
+                IInTransactionHandler<InvitationAccepted>
+            >()
+        )
+        {
+            await handler.Handle(acceptance, Cancellation);
+        }
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
