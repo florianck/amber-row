@@ -7,6 +7,13 @@ on:
         description: Claude model id to evaluate; empty uses the adapter's default
         required: false
         default: ""
+      eval:
+        description: Which adapter to evaluate
+        type: choice
+        options:
+          - autofill
+          - tasting
+        default: autofill
 
 concurrency:
   group: autofill-eval
@@ -36,5 +43,8 @@ jobs:
         with:
           global-json-file: global.json
       - name: Read the eval photos through the real Autofill adapter
-        if: env.ANTHROPIC_API_KEY != ''
+        if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'autofill'
         run: dotnet run --project tools/autofill-eval --configuration Release -- eval/autofill
+      - name: Suggest Tastings through the real Tasting adapter
+        if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'tasting'
+        run: dotnet run --project tools/tasting-eval --configuration Release -- eval/tasting
