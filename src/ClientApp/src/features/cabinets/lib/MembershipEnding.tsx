@@ -26,15 +26,10 @@ export function MembershipEnding({ cabinetId, member, connection, wide = false, 
   const navigate = useNavigate();
   const ending = useMutation(cabinetMutations.endMembership(useQueryClient()));
   const end = () => {
-    ending.mutate(
-      { cabinetId, member },
-      {
-        onSuccess: () => {
-          if (member.isYou) {
-            void navigate({ to: "/" });
-          }
-        },
-      },
+    // Leaving unmounts the page once the list no longer holds the Cabinet, and Query then drops mutate's own callbacks.
+    void ending.mutateAsync({ cabinetId, member }).then(
+      () => (member.isYou ? navigate({ to: "/" }) : null),
+      () => null,
     );
   };
   const busy = ending.isPending || (member.isYou && ending.isSuccess);

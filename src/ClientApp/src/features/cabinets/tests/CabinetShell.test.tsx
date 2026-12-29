@@ -1,15 +1,17 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { HttpResponse, http } from "msw";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { CabinetShell } from "../CabinetShell";
 import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
+import { answeredAWhileAgo, watchRequests } from "../../../testing/taps";
 
 const home = aCabinet({ id: "c1", name: "Zuhause" });
 const office = aCabinet({ id: "c2", name: "Büro" });
 
 function renderShell(path = "/cabinets/c1") {
-  server.use(cabinetHandlers.detail(home), cabinetHandlers.list([office, home]));
+  server.use(cabinetHandlers.list([office, home]));
   return renderWithProviders(
     <CabinetShell
       cabinetId="c1"
@@ -88,4 +90,62 @@ test("choosing another Cabinet closes the sheet and opens that Cabinet", async (
     expect(router.state.location.pathname).toBe("/cabinets/c2");
   });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a Cabinet no longer in the Owner's list says so", async () => {
+  server.use(cabinetHandlers.list([office]));
+  renderWithProviders(
+    <CabinetShell cabinetId="c1" account={null} addBottle={null}>
+      <p>Inhalt</p>
+    </CabinetShell>,
+  );
+
+  expect(await screen.findByRole("heading", { name: "Diesen Barschrank gibt es nicht" })).toBeVisible();
+});
+
+async function openTheShell() {
+  const queryClient = answeredAWhileAgo(
+    [
+      ["cabinets", "list"],
+      [office, home],
+    ],
+    [["cabinets", "detail", "c1", "members"], []],
+    [["bottles", "list", "c1"], []],
+    [["bottles", "list", "c2"], []],
+    [["menus", "detail", "c1"], {}],
+  );
+  server.use(http.get("*/api/*", () => new HttpResponse(null, { status: 503 })));
+  const asked = watchRequests();
+  const { person } = renderWithProviders(
+    <CabinetShell cabinetId="c1" account={null} addBottle={null}>
+      <p>Inhalt</p>
+    </CabinetShell>,
+    { queryClient, path: "/cabinets/c1" },
+  );
+  await screen.findByRole("navigation", { name: "Barschrank" });
+  return { person, asked };
+}
+
+test.each([
+  ["Flaschen, though already there,", "Flaschen", "/api/cabinets/c1/bottles"],
+  ["Karte", "Karte", "/api/menus/c1"],
+])("tapping the tab %s asks again behind the page", async (_, tab, path) => {
+  const { person, asked } = await openTheShell();
+  expect(asked).toEqual([]);
+
+  await person.click(screen.getByRole("link", { name: tab }));
+
+  expect(asked).toEqual([path]);
+});
+
+test.each([
+  ["a Cabinet", "Büro", "/api/cabinets/c2/bottles"],
+  ["the settings", "Einstellungen von „Zuhause“", "/api/cabinets/c1/members"],
+])("choosing %s in the switcher asks again for what it opens", async (_, choice, path) => {
+  const { person, asked } = await openTheShell();
+  await person.click(screen.getByRole("button", { name: "Zuhause" }));
+
+  await person.click(await screen.findByRole("link", { name: new RegExp(choice, "u") }));
+
+  expect(asked).toEqual([path]);
 });

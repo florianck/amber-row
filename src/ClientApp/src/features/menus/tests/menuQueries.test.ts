@@ -3,6 +3,7 @@ import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
 import { aMenu, aMenuBottle, aMenuLink, menuHandlers } from "../menuHandlers";
 import { menuQueries } from "../menuQueries";
+import { freshnessOf } from "../../../testing/freshnessOf";
 
 const metaxa = aMenuBottle({ id: "b1" });
 const menu = aMenu({ sections: [{ spiritCategory: "brandy-and-cognac", bottles: [metaxa] }] });
@@ -27,4 +28,12 @@ test("a Bottle is found on its Menu, a Bottle not on it is not", async () => {
 
   await expect(queryClient.query(menuQueries.bottle("c1", "b1"))).resolves.toEqual(metaxa);
   await expect(queryClient.query(menuQueries.bottle("c1", "b2"))).resolves.toBeNull();
+});
+
+test.each([
+  ["a Menu", menuQueries.detail("c1"), { staleTime: 60_000, refetchOnReturn: true }],
+  ["a Bottle on its Menu", menuQueries.bottle("c1", "b1"), { staleTime: 60_000, refetchOnReturn: true }],
+  ["a Menu link", menuQueries.link("c1"), { staleTime: "static", refetchOnReturn: false }],
+])("how long %s is fresh and whether a return to the app asks again", (_, options, freshness) => {
+  expect(freshnessOf(options)).toEqual(freshness);
 });

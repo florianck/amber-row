@@ -6,6 +6,7 @@ import { watchSavedFiles } from "../../../testing/savedFiles";
 import { server } from "../../../testing/server";
 import { MenuSharing } from "../MenuSharing";
 import { aMenu, aMenuBottle, aMenuLink, menuHandlers } from "../menuHandlers";
+import { answeredAWhileAgo, watchRequests } from "../../../testing/taps";
 
 const address = "https://amber-row.vercel.app/menu/c1";
 
@@ -122,4 +123,18 @@ test("a download in progress says so, and a failed one asks to try again", async
   expect(screen.getByRole("button", { name: /Gedruckte Karte/u })).toHaveAttribute("aria-busy", "true");
   expect(await screen.findByText("Das hat nicht geklappt. Versuch es bitte noch einmal.")).toBeVisible();
   expect(screen.getByRole("button", { name: /Gedruckte Karte/u })).toHaveAttribute("aria-busy", "false");
+});
+
+test("opening the Menu as a Guest asks for it again", async () => {
+  server.use(menuHandlers.menu("c1"));
+  const queryClient = answeredAWhileAgo(
+    [["menus", "detail", "c1"], aMenu({ cabinetName: "Zuhause" })],
+    [["menus", "link", "c1"], aMenuLink("c1")],
+  );
+  const asked = watchRequests();
+  const { person } = renderWithProviders(<MenuSharing cabinetId="c1" />, { queryClient });
+
+  await person.click(await screen.findByRole("link", { name: /Als Gast ansehen/u }));
+
+  expect(asked).toEqual(["/api/menus/c1"]);
 });

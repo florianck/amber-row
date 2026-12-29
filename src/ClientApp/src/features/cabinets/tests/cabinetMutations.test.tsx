@@ -9,7 +9,7 @@ import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
 import { cabinetMutations } from "../cabinetMutations";
 import { cabinetQueries } from "../cabinetQueries";
 
-test("creating a Cabinet caches it and refetches the list that now holds it", async () => {
+test("creating a Cabinet marks the list that now holds it", async () => {
   const home = aCabinet({ id: "c1", name: "Zuhause" });
   server.use(cabinetHandlers.createsAsNamed("c1"), cabinetHandlers.list([home]));
   const queryClient = createTestQueryClient();
@@ -22,7 +22,6 @@ test("creating a Cabinet caches it and refetches the list that now holds it", as
 
   expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
 
-  expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(home);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
 });
 
@@ -37,17 +36,15 @@ test("a refused Cabinet changes nothing cached", async () => {
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(false);
 });
 
-test("renaming a Cabinet caches the new name and refetches the lists", async () => {
+test("renaming a Cabinet marks the list", async () => {
   const renamed = aCabinet({ id: "c1", name: "Werkstatt" });
   server.use(cabinetHandlers.renamesAsNamed());
   const queryClient = createTestQueryClient();
-  queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, aCabinet({ id: "c1", name: "Büro" }));
   queryClient.setQueryData(cabinetQueries.list().queryKey, [aCabinet({ id: "c1", name: "Büro" })]);
   const { result } = renderMutation(queryClient, cabinetMutations.rename(queryClient));
 
   await expect(result.current.mutateAsync({ id: "c1", name: "Werkstatt" })).resolves.toEqual(renamed);
 
-  expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(renamed);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
 });
 
@@ -55,7 +52,6 @@ test("a refused rename keeps the cached name", async () => {
   const office = aCabinet({ id: "c1", name: "Büro" });
   server.use(cabinetHandlers.refusesRename("c1", "cabinets.name-too-long"));
   const queryClient = createTestQueryClient();
-  queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, office);
   queryClient.setQueryData(cabinetQueries.list().queryKey, [office]);
   const { result } = renderMutation(queryClient, cabinetMutations.rename(queryClient));
 
@@ -63,7 +59,7 @@ test("a refused rename keeps the cached name", async () => {
     code: "cabinets.name-too-long",
   });
 
-  expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(office);
+  expect(queryClient.getQueryData(cabinetQueries.list().queryKey)).toEqual([office]);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(false);
 });
 
@@ -73,8 +69,8 @@ test("deleting a Cabinet forgets it and its Bottles and refetches the list witho
   server.use(cabinetHandlers.deletes("c1"), bottleHandlers.notFound("gone"));
   const queryClient = createTestQueryClient();
   await expect(queryClient.query(bottleQueries.detail("gone"))).rejects.toMatchObject({ status: 404 });
-  queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, office);
-  queryClient.setQueryData(cabinetQueries.detail("c2").queryKey, home);
+  queryClient.setQueryData(cabinetQueries.members("c1").queryKey, []);
+  queryClient.setQueryData(cabinetQueries.members("c2").queryKey, []);
   queryClient.setQueryData(cabinetQueries.list().queryKey, [office, home]);
   queryClient.setQueryData(bottleQueries.list("c1").queryKey, [aListedBottle({ id: "b1" })]);
   queryClient.setQueryData(bottleQueries.list("c2").queryKey, [aListedBottle({ id: "b2" })]);
@@ -84,13 +80,13 @@ test("deleting a Cabinet forgets it and its Bottles and refetches the list witho
 
   await result.current.mutateAsync("c1");
 
-  expect(queryClient.getQueryState(cabinetQueries.detail("c1").queryKey)).toBeUndefined();
+  expect(queryClient.getQueryState(cabinetQueries.members("c1").queryKey)).toBeUndefined();
   expect(queryClient.getQueryState(bottleQueries.list("c1").queryKey)).toBeUndefined();
   expect(queryClient.getQueryState(bottleQueries.detail("b1").queryKey)).toBeUndefined();
-  expect(queryClient.getQueryData(cabinetQueries.detail("c2").queryKey)).toEqual(home);
+  expect(queryClient.getQueryData(cabinetQueries.members("c2").queryKey)).toEqual([]);
   expect(queryClient.getQueryData(bottleQueries.list("c2").queryKey)).toEqual([aListedBottle({ id: "b2" })]);
   expect(queryClient.getQueryData(bottleQueries.detail("b2").queryKey)).toEqual(aBottle({ id: "b2", cabinetId: "c2" }));
-  expect(queryClient.getQueryState(cabinetQueries.detail("c2").queryKey)?.isInvalidated).toBe(false);
+  expect(queryClient.getQueryState(cabinetQueries.members("c2").queryKey)?.isInvalidated).toBe(false);
   expect(queryClient.getQueryState(bottleQueries.list("c2").queryKey)?.isInvalidated).toBe(false);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(true);
 });
@@ -99,14 +95,12 @@ test("a refused deletion keeps everything cached", async () => {
   const office = aCabinet({ id: "c1", name: "Büro" });
   server.use(cabinetHandlers.refusesDeletion("c1"));
   const queryClient = createTestQueryClient();
-  queryClient.setQueryData(cabinetQueries.detail("c1").queryKey, office);
   queryClient.setQueryData(cabinetQueries.list().queryKey, [office]);
   queryClient.setQueryData(bottleQueries.list("c1").queryKey, [aListedBottle({ id: "b1" })]);
   const { result } = renderMutation(queryClient, cabinetMutations.delete(queryClient));
 
   await expect(result.current.mutateAsync("c1")).rejects.toMatchObject({ code: "cabinets.not-found" });
 
-  expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(office);
   expect(queryClient.getQueryData(bottleQueries.list("c1").queryKey)).toEqual([aListedBottle({ id: "b1" })]);
   expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.isInvalidated).toBe(false);
 });

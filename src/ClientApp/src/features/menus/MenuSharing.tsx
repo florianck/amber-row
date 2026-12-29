@@ -1,6 +1,7 @@
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { askAgain } from "../../state/freshness";
 import { PrintedMenuDownloads } from "./lib/PrintedMenuDownloads";
 import { QrCode } from "./lib/QrCode";
 import { menuQueries } from "./menuQueries";
@@ -27,6 +28,25 @@ function OptionText({ label, hint }: { label: string; hint: string }) {
   );
 }
 
+function AsGuest({ cabinetId }: { cabinetId: string }) {
+  const { t } = useTranslation("menus");
+  const queryClient = useQueryClient();
+  return (
+    <Link
+      to="/menu/$cabinetId"
+      params={{ cabinetId }}
+      search={{ preview: true }}
+      onClick={() => {
+        askAgain(queryClient, menuQueries.detail(cabinetId));
+      }}
+      className={option}
+    >
+      <OptionIcon>◉</OptionIcon>
+      <OptionText label={t("sharing.asGuest")} hint={t("sharing.asGuestHint")} />
+    </Link>
+  );
+}
+
 export function MenuSharing({ cabinetId }: { cabinetId: string }) {
   const { t } = useTranslation("menus");
   const { data: menu } = useSuspenseQuery(menuQueries.detail(cabinetId));
@@ -49,10 +69,7 @@ export function MenuSharing({ cabinetId }: { cabinetId: string }) {
       </figure>
       <ul className="mx-5 mt-2.5 overflow-hidden rounded-card border border-line bg-surface">
         <li className="border-line not-first:border-t">
-          <Link to="/menu/$cabinetId" params={{ cabinetId }} search={{ preview: true }} className={option}>
-            <OptionIcon>◉</OptionIcon>
-            <OptionText label={t("sharing.asGuest")} hint={t("sharing.asGuestHint")} />
-          </Link>
+          <AsGuest cabinetId={cabinetId} />
         </li>
         <li className="border-line not-first:border-t">
           <button

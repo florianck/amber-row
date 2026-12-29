@@ -5,7 +5,6 @@ import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
 import { NewCabinetPage } from "../NewCabinetPage";
 import { aCabinet, cabinetHandlers } from "../cabinetHandlers";
-import { cabinetQueries } from "../cabinetQueries";
 
 test("a new Owner is asked to name their first Cabinet", async () => {
   renderWithProviders(<NewCabinetPage occasion="first" account={<a href="/account">Konto</a>} />, {
@@ -30,7 +29,7 @@ test("the Owner names the Cabinet and lands in it, the button busy until then", 
       return HttpResponse.json(aCabinet({ id: "c1", name: "Zuhause" }), { status: 201 });
     }),
   );
-  const { person, router, queryClient } = renderWithProviders(<NewCabinetPage occasion="first" account={null} />, {
+  const { person, router } = renderWithProviders(<NewCabinetPage occasion="first" account={null} />, {
     path: "/cabinets/new",
   });
 
@@ -41,9 +40,6 @@ test("the Owner names the Cabinet and lands in it, the button busy until then", 
     expect(router.state.location.pathname).toBe("/cabinets/c1");
   });
   expect(sent).toEqual({ name: "Zuhause" });
-  expect(queryClient.getQueryData(cabinetQueries.detail("c1").queryKey)).toEqual(
-    aCabinet({ id: "c1", name: "Zuhause" }),
-  );
   expect(screen.getByRole("button", { name: "Wird angelegt …" })).toHaveAttribute("aria-disabled", "true");
 });
 

@@ -1,6 +1,7 @@
 import { type Query, type QueryClient, defaultShouldDehydrateQuery, onlineManager } from "@tanstack/react-query";
 import type { PersistedClient, Persister, PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import { createStore, del, get, set } from "idb-keyval";
+import { freshFor } from "./freshness";
 
 declare global {
   interface ImportMetaEnv {
@@ -15,19 +16,12 @@ function isReadableOffline(query: Query): boolean {
   return readableOffline.some((rootKey) => rootKey === query.queryKey[0]);
 }
 
-function followTheBrowsersConnection(beforeOnline: () => Promise<void>): void {
+function followTheBrowsersConnection(): void {
   onlineManager.setEventListener((setOnline) => {
-    let connected = navigator.onLine;
     const online = () => {
-      connected = true;
-      void onceAsked();
-    };
-    const onceAsked = async () => {
-      await beforeOnline();
-      setOnline(connected);
+      setOnline(true);
     };
     const offline = () => {
-      connected = false;
       setOnline(false);
     };
     setOnline(navigator.onLine);
@@ -117,18 +111,18 @@ const persistOptions = {
 
 export const offlineCache = {
   persistOptions,
-  keepReadableOffline: (
-    queryClient: QueryClient,
-    beforeOnline: () => Promise<void> = () => Promise.resolve(),
-  ): void => {
-    followTheBrowsersConnection(beforeOnline);
+  keepReadableOffline: (queryClient: QueryClient): void => {
+    followTheBrowsersConnection();
     const defaults = queryClient.getDefaultOptions();
     queryClient.setDefaultOptions({
       ...defaults,
       queries: {
         ...defaults.queries,
         networkMode: "always",
-        staleTime: () => (onlineManager.isOnline() ? 0 : Number.POSITIVE_INFINITY),
+        staleTime: freshFor(0),
+        refetchOnWindowFocus: false,
+        // With networkMode "always" Query turns this off by default.
+        refetchOnReconnect: true,
       },
       mutations: { ...defaults.mutations, networkMode: "always" },
     });

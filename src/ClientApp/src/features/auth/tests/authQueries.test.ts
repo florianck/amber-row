@@ -5,6 +5,7 @@ import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { server } from "../../../testing/server";
 import { aReceivedInvitation, anInvitation, anOwner, authHandlers } from "../authHandlers";
 import { authQueries } from "../authQueries";
+import { freshnessOf } from "../../../testing/freshnessOf";
 
 test("me is the signed-in Owner", async () => {
   server.use(authHandlers.signedIn(anOwner({ username: "niko" })));
@@ -41,4 +42,13 @@ test("the received invitations name who invited the signed-in Owner", async () =
 
   await expect(createTestQueryClient().query(authQueries.receivedInvitations())).resolves.toEqual(received);
   expect(authQueries.receivedInvitations().queryKey).toEqual(["auth", "receivedInvitations"]);
+});
+
+test.each([
+  ["me", authQueries.me(), { staleTime: 300_000, refetchOnReturn: false, gcTime: Number.POSITIVE_INFINITY }],
+  ["the sent Invitations", authQueries.invitations(), { staleTime: 30_000, refetchOnReturn: true }],
+  ["the received Invitations", authQueries.receivedInvitations(), { staleTime: 300_000, refetchOnReturn: false }],
+  ["a looked-up Invitation", authQueries.invitationLookup("t"), { staleTime: 60_000, refetchOnReturn: false }],
+])("how long %s is fresh and whether a return to the app asks again", (_, options, freshness) => {
+  expect(freshnessOf(options)).toEqual(freshness);
 });

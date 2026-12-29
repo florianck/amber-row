@@ -62,10 +62,10 @@ test("offline, no Owner is shown, as the server cannot be asked", async () => {
   await expect(ownerToShow(createTestQueryClient())).resolves.toBeNull();
 });
 
-test("a page for Owners lets an Owner already known to be signed in through at once, while the server is asked again", async () => {
+test("a page for Owners lets an Owner known from before this visit through at once, while the server is asked again", async () => {
   server.use(http.get("*/api/auth/me", () => delay("infinite")));
   const queryClient = createTestQueryClient();
-  queryClient.setQueryData(authQueries.me().queryKey, anOwner());
+  queryClient.setQueryData(authQueries.me().queryKey, anOwner(), { updatedAt: 0 });
 
   await expect(onlyWhenSignedIn(queryClient)).resolves.toBeUndefined();
   expect(queryClient.getQueryState(authQueries.me().queryKey)?.fetchStatus).toBe("fetching");

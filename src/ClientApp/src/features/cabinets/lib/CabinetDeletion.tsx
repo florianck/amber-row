@@ -45,11 +45,11 @@ function ConfirmedDeletion({ cabinetId, name }: Pick<CabinetDeletionProps, "cabi
   const form = useAppForm({
     defaultValues: { name: "" },
     onSubmit: () => {
-      deletion.mutate(cabinetId, {
-        onSuccess: () => {
-          void navigate({ to: "/" });
-        },
-      });
+      // The page unmounts once the list no longer holds the Cabinet, and Query then drops mutate's own callbacks.
+      void deletion.mutateAsync(cabinetId).then(
+        () => navigate({ to: "/" }),
+        () => null,
+      );
     },
   });
   const leaving = deletion.isPending || deletion.isSuccess;

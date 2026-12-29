@@ -42,7 +42,7 @@ export function renderPage() {
   fill = null;
   reading.reset();
   announced = [];
-  server.use(cabinetHandlers.detail(aCabinet({ id: "c1", name: "Zuhause" })));
+  server.use(cabinetHandlers.list([aCabinet({ id: "c1", name: "Zuhause" })]));
   return renderWithProviders(
     <>
       <Toasts />

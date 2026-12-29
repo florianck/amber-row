@@ -59,13 +59,28 @@ test("data a change made outdated is fetched before it is shown", async () => {
   ).resolves.toEqual(["Laphroaig", "Metaxa"]);
 });
 
-test("online, data kept on the device from an earlier visit is fetched before it is shown", async () => {
+test("data kept on the device from an earlier visit shows at once and is refreshed", async () => {
   const queryClient = aClientReadableOffline();
   queryClient.setQueryData(bottles, ["Laphroaig"], { updatedAt: 0 });
 
   await expect(
     cachedFirst(queryClient, { queryKey: bottles, queryFn: () => Promise.resolve(["Metaxa"]) }),
-  ).resolves.toEqual(["Metaxa"]);
+  ).resolves.toEqual(["Laphroaig"]);
+
+  await waitFor(() => {
+    expect(queryClient.getQueryData(bottles)).toEqual(["Metaxa"]);
+  });
+});
+
+test("fresh data is read without asking", async () => {
+  const queryClient = aClientReadableOffline();
+  queryClient.setQueryData(bottles, ["Laphroaig"]);
+  const fetchBottles = aServerThatNeverAnswers();
+
+  await expect(
+    cachedFirst(queryClient, { queryKey: bottles, queryFn: fetchBottles, staleTime: 60_000 }),
+  ).resolves.toEqual(["Laphroaig"]);
+  expect(fetchBottles).not.toHaveBeenCalled();
 });
 
 test("offline, data kept on the device from an earlier visit is read", async () => {

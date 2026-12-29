@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { QueryObserver, focusManager, onlineManager } from "@tanstack/react-query";
 import { waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, test, vi } from "vitest";
@@ -91,4 +91,40 @@ test("the connection is taken from the browser, also when the app starts offline
   });
   globalThis.dispatchEvent(new Event("offline"));
   expect(onlineManager.isOnline()).toBe(false);
+});
+
+test("after a reconnect the mounted data is refreshed, on a return to the app only if the query says so", async () => {
+  const queryClient = aClientReadableOffline();
+  queryClient.mount();
+  queryClient.setQueryData(bottles, ["Laphroaig"]);
+  const fetchBottles = vi.fn<() => Promise<string[]>>(() => Promise.resolve(["fresh"]));
+  const leave = new QueryObserver(queryClient, {
+    queryKey: bottles,
+    queryFn: fetchBottles,
+    staleTime: Infinity,
+  }).subscribe(() => {});
+  const stale = vi.fn<() => Promise<string[]>>(() => Promise.resolve(["fresh"]));
+  const leaveStale = new QueryObserver(queryClient, {
+    queryKey: ["bottles", "list", "büro"],
+    queryFn: stale,
+  }).subscribe(() => {});
+  await waitFor(() => {
+    expect(stale).toHaveBeenCalledOnce();
+  });
+
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+  expect(stale).toHaveBeenCalledOnce();
+
+  goOffline();
+  onlineManager.setOnline(true);
+  await waitFor(() => {
+    expect(stale).toHaveBeenCalledTimes(2);
+  });
+  expect(fetchBottles).not.toHaveBeenCalled();
+
+  focusManager.setFocused(undefined);
+  leave();
+  leaveStale();
+  queryClient.unmount();
 });

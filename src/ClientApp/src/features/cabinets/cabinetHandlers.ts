@@ -22,8 +22,6 @@ function problem(status: number, code: string) {
 
 export const cabinetHandlers = {
   list: (cabinets: Cabinet[] = []) => http.get("*/api/cabinets", () => HttpResponse.json(cabinets)),
-  detail: (cabinet: Cabinet = aCabinet()) => http.get(`*/api/cabinets/${cabinet.id}`, () => HttpResponse.json(cabinet)),
-  notFound: (id: string) => http.get(`*/api/cabinets/${id}`, () => problem(404, "cabinets.not-found")),
   createsAsNamed: (id = aCabinet().id) =>
     http.post("*/api/cabinets", async ({ request }) => {
       const body: unknown = await request.json();

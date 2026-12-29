@@ -84,8 +84,9 @@ test("the number of Bottles about to be deleted is right, though one was added e
   const home = idIn(page);
   await addABottleByHand(page, "Talisker 10", "Whisky");
   // A refresh of the list still on its way would answer for the settings too.
+  const listed = page.waitForResponse(/\/bottles$/u);
   await page.reload();
-  await expect(page.getByRole("link", { name: /Talisker 10/u })).toBeVisible();
+  await listed;
   await addABottleThroughTheApi(page, home, { name: "Metaxa 12 Stars", spiritCategory: "whisky" });
 
   await openSettingsOf(page, "Zuhause");

@@ -15,7 +15,7 @@ const anna = aMember({ ownerId: "o2", username: "anna", isYou: false });
 const ben = aMember({ ownerId: "o3", username: "ben", isYou: false });
 
 function renderSettings(bottleCount = 3, members: Member[] = [florian]) {
-  server.use(cabinetHandlers.detail(office), cabinetHandlers.members("c2", members));
+  server.use(cabinetHandlers.list([office]), cabinetHandlers.members("c2", members));
   return renderWithProviders(
     <CabinetSettingsPage cabinetId="c2" bottleCount={bottleCount} invitations={<p>Einladungen</p>} />,
     { path: "/cabinets/c2/settings" },
@@ -51,9 +51,7 @@ test("the Owner renames the Cabinet and is back in it", async () => {
     expect(router.state.location.pathname).toBe("/cabinets/c2");
   });
   expect(sent).toEqual({ name: "Werkstatt" });
-  expect(queryClient.getQueryData(cabinetQueries.detail("c2").queryKey)).toEqual(
-    aCabinet({ id: "c2", name: "Werkstatt" }),
-  );
+  expect(queryClient.getQueryState(cabinetQueries.list().queryKey)?.dataUpdateCount).toBe(2);
 });
 
 test("an empty or too long name is not sent", async () => {
