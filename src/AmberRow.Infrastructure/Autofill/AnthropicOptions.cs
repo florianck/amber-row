@@ -8,7 +8,7 @@ internal sealed class AnthropicOptions
 
     public string? ApiKey { get; set; }
 
-    public string Model { get; set; } = "claude-sonnet-5-5";
+    public string Model { get; set; } = "claude-sonnet-5-6";
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 }

@@ -4,7 +4,7 @@ status: accepted
 
 # Autofill quality is measured by a manual eval, never by a PR gate
 
-The Autofill prompt decides how much typing Autofill saves, and a prompt change can silently make it worse. So the repo holds a fixed eval set: about 10 photos of the owner's own Bottles, each with the expected fields. A `workflow_dispatch` job sends them through the real Autofill adapter and reports, per field, whether the answer matches, is marked "Ergänzt", or is "Nicht erkannt". The eval runs before a PR that changes the prompt or the model is approved, and once before the first Autofill PR is merged.
+The Autofill prompt decides how much typing Autofill saves, and a prompt change can silently make it worse. So the repo holds a fixed eval set: a handful of photos of the owner's own Bottles (at least 5; the owner lowered this from about 10 on 2026-12-29), each with the expected fields. A `workflow_dispatch` job sends them through the real Autofill adapter and reports, per field, whether the answer matches, is marked "Ergänzt", or is "Nicht erkannt". The eval runs before a PR that changes the prompt or the model is approved, and once before the first Autofill PR is merged.
 
 ## Considered options
 
