@@ -31,6 +31,10 @@ internal sealed class TastingRepository(AmberRowDbContext db) : ITastingReposito
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM cabinets WHERE id = (SELECT cabinet_id FROM tastings WHERE id = {id.Value}) FOR KEY SHARE",
+            cancellationToken
+        );
+        await db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM tastings WHERE id = {id.Value} FOR UPDATE",
             cancellationToken
         );
@@ -61,11 +65,22 @@ internal sealed class TastingRepository(AmberRowDbContext db) : ITastingReposito
             .ToListAsync(cancellationToken);
 
     public async Task<Result<Tasting>> Add(
+        CabinetId cabinet,
         Func<Task<Result<Tasting>>> plan,
         CancellationToken cancellationToken
     )
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var kept = await db
+            .Database.SqlQuery<int>(
+                $"SELECT 1 AS \"Value\" FROM cabinets WHERE id = {cabinet.Value} FOR KEY SHARE"
+            )
+            .ToListAsync(cancellationToken);
+        if (kept.Count == 0)
+        {
+            return TastingsErrors.NotFound;
+        }
+
         if ((await plan()).IsFailure(out var refused, out var tasting))
         {
             return refused;

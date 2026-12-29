@@ -36,6 +36,9 @@ internal sealed class HeldWrites : IAsyncDisposable
     public Task DeleteEveryTasting() =>
         Execute(new NpgsqlCommand("DELETE FROM tastings", holder, transaction));
 
+    public Task LockEveryTasting() =>
+        Execute(new NpgsqlCommand("SELECT 1 FROM tastings FOR UPDATE", holder, transaction));
+
     public Task DeleteBottle(Guid bottle)
     {
         var delete = new NpgsqlCommand(

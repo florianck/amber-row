@@ -19,7 +19,6 @@ internal sealed partial class ClaudeTastingAdvisor(
     // Thinking counts towards this limit too.
     private const int MaximumAnswerTokens = 8000;
 
-    // Bounds what one suggestion can cost.
     private const int MaximumOfferedBottles = 100;
 
     public async Task<Result<TastingSuggestion>> Suggest(

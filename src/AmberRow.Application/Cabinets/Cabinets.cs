@@ -50,21 +50,28 @@ public sealed class Cabinets(
         return new CabinetSummary(cabinet.Id, cabinet.Name.Value);
     }
 
-    public async Task<Result> Delete(CabinetId id, CancellationToken cancellationToken)
+    public Task<Result> Delete(CabinetId id, CancellationToken cancellationToken)
     {
-        if (await cabinets.Find(id, cancellationToken) is not { } cabinet)
-        {
-            return CabinetsErrors.NotFound;
-        }
+        var signedIn = SignedInOwner();
+        return cabinets.ChangeMembership(
+            id,
+            found =>
+            {
+                if (found is not { } cabinet)
+                {
+                    return CabinetsErrors.NotFound;
+                }
 
-        if (cabinet.Delete(SignedInOwner()).IsFailure(out var refused))
-        {
-            return refused;
-        }
+                if (cabinet.Delete(signedIn).IsFailure(out var refused))
+                {
+                    return refused;
+                }
 
-        cabinets.Remove(cabinet);
-        await unitOfWork.SaveChanges(cancellationToken);
-        return Result.Success;
+                cabinets.Remove(cabinet);
+                return Result.Success;
+            },
+            cancellationToken
+        );
     }
 
     public Task<IReadOnlyList<CabinetSummary>> All(CancellationToken cancellationToken) =>

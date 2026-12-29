@@ -30,9 +30,10 @@ internal sealed class TastingAllowanceAndBudgetRepository(
         Func<TastingAllowance, TastingBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
-        where T : notnull => Locked(owner, month, change, cancellationToken);
+        where T : notnull =>
+        Locked(owner, month, change, createsAllowance: true, cancellationToken);
 
-    public Task Change(
+    public Task GiveBack(
         OwnerId owner,
         CalendarMonth month,
         Action<TastingAllowance, TastingBudget> change,
@@ -46,6 +47,7 @@ internal sealed class TastingAllowanceAndBudgetRepository(
                 change(allowance, budget);
                 return (Result<bool>)true;
             },
+            createsAllowance: false,
             cancellationToken
         );
 
@@ -53,6 +55,7 @@ internal sealed class TastingAllowanceAndBudgetRepository(
         OwnerId owner,
         CalendarMonth month,
         Func<TastingAllowance, TastingBudget, Result<T>> change,
+        bool createsAllowance,
         CancellationToken cancellationToken
     )
         where T : notnull
@@ -60,10 +63,14 @@ internal sealed class TastingAllowanceAndBudgetRepository(
         await using var scope = scopes.CreateAsyncScope();
         var own = scope.ServiceProvider.GetRequiredService<AmberRowDbContext>();
         await using var transaction = await own.Database.BeginTransactionAsync(cancellationToken);
-        await own.Database.ExecuteSqlAsync(
-            $"INSERT INTO tasting_allowances (owner_id, month, used) VALUES ({owner.Value}, {month.FirstDay}, 0) ON CONFLICT DO NOTHING",
-            cancellationToken
-        );
+        if (createsAllowance)
+        {
+            await own.Database.ExecuteSqlAsync(
+                $"INSERT INTO tasting_allowances (owner_id, month, used) VALUES ({owner.Value}, {month.FirstDay}, 0) ON CONFLICT DO NOTHING",
+                cancellationToken
+            );
+        }
+
         await own.Database.ExecuteSqlAsync(
             $"INSERT INTO tasting_budgets (month, used) VALUES ({month.FirstDay}, 0) ON CONFLICT DO NOTHING",
             cancellationToken
@@ -72,7 +79,8 @@ internal sealed class TastingAllowanceAndBudgetRepository(
             .TastingAllowances.FromSql(
                 $"SELECT * FROM tasting_allowances WHERE owner_id = {owner.Value} AND month = {month.FirstDay} FOR UPDATE"
             )
-            .SingleAsync(cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? TastingAllowance.Unused(owner, month);
         var budget = await own
             .TastingBudgets.FromSql(
                 $"SELECT * FROM tasting_budgets WHERE month = {month.FirstDay} FOR UPDATE"

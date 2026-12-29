@@ -18,6 +18,7 @@ public interface ITastingRepository
     );
 
     Task<Result<Tasting>> Add(
+        CabinetId cabinet,
         Func<Task<Result<Tasting>>> plan,
         CancellationToken cancellationToken
     );

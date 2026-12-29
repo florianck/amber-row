@@ -237,7 +237,7 @@ public sealed class TastingSuggestionTests(AmberRowTestHost host) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task A_Tasting_that_cannot_be_saved_is_not_charged()
+    public async Task A_Cabinet_deleted_while_Claude_answers_is_not_found_and_nothing_is_charged()
     {
         await TwoWhiskies();
         var answer = new TaskCompletionSource();
@@ -249,7 +249,7 @@ public sealed class TastingSuggestionTests(AmberRowTestHost host) : IAsyncLifeti
 
         answer.SetResult();
 
-        await Assert.ThrowsAnyAsync<Exception>(() => suggesting);
+        Assert.Equal(TastingsErrors.NotFound, (await suggesting).Failed());
         await NothingIsCharged();
     }
 

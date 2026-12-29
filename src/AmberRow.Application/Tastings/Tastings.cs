@@ -107,6 +107,7 @@ public sealed partial class Tastings(
         }
 
         var lined = await tastings.Add(
+            cabinet,
             () => PlanByHand(cabinet, isMember, byHand, cancellationToken),
             cancellationToken
         );
@@ -122,6 +123,11 @@ public sealed partial class Tastings(
         CancellationToken cancellationToken
     )
     {
+        if (Tasting.CanHold(byHand.Bottles.Count).IsFailure(out var wrongSize))
+        {
+            return wrongSize;
+        }
+
         var found = (
             await bottlesOnOffer.KeptUntilSaved(byHand.Bottles, cancellationToken)
         ).ToDictionary(bottle => bottle.Id);
@@ -185,7 +191,9 @@ public sealed partial class Tastings(
                 tasting.SetLineUp(
                     lineUp,
                     await bottlesOnOffer.KeptUntilSaved(
-                        [.. lineUp.Select(entry => entry.Bottle).OfType<BottleId>()],
+                        Tasting.CanHold(lineUp.Count).IsSuccess
+                            ? [.. lineUp.Select(entry => entry.Bottle).OfType<BottleId>()]
+                            : [],
                         cancellationToken
                     )
                 ),
@@ -231,7 +239,6 @@ public sealed partial class Tastings(
             ? wrongSize
             : Tasting.CanBeWished(wish);
 
-    // Takes no cancellation: the call is paid for, and the Tasting it gives is found in the list.
     private async Task<Result<Tasting>> AskAndSave(
         CabinetId cabinet,
         TastingRequest request,
@@ -270,10 +277,13 @@ public sealed partial class Tastings(
             return refused;
         }
 
-        return await tastings.Add(() => KeepingWhatIsLeft(tasting), CancellationToken.None);
+        return await tastings.Add(
+            cabinet,
+            () => KeepingWhatIsLeft(tasting),
+            CancellationToken.None
+        );
     }
 
-    // A Bottle can be deleted while Claude answers. The suggestion is paid for and every Dram has its own copy.
     private async Task<Result<Tasting>> KeepingWhatIsLeft(Tasting tasting)
     {
         tasting.UnlinkBottlesOtherThan(
@@ -286,7 +296,7 @@ public sealed partial class Tastings(
     }
 
     private Task Release(OwnerId owner, CalendarMonth month) =>
-        allowancesAndBudgets.Change(
+        allowancesAndBudgets.GiveBack(
             owner,
             month,
             (allowance, budget) => allowance.Release(budget),

@@ -94,7 +94,7 @@ public sealed class Tasting
             ? null
             : SuggestionRule.TitleOfAllowedLength;
         SuggestionRule? brokenByThread =
-            suggestion.Thread.Trim().Length > ThreadMaximumLength
+            !IsStorable(suggestion.Thread) || suggestion.Thread.Trim().Length > ThreadMaximumLength
                 ? SuggestionRule.ThreadOfAllowedLength
                 : null;
         return brokenByTitle ?? brokenByThread;
@@ -278,7 +278,7 @@ public sealed class Tasting
             .Where(bottle => bottle.Cabinet == cabinet && bottle.IsSuitableForASuggestion)
             .ToDictionary(bottle => bottle.Id);
 
-    private static Result CanHold(int dramCount) =>
+    public static Result CanHold(int dramCount) =>
         dramCount is < MinimumDrams or > MaximumDrams
             ? TastingsErrors.BottleCountOutOfRange
             : Result.Success;
@@ -331,7 +331,10 @@ public sealed class Tasting
         );
 
     private static bool IsFilledUpTo(string text, int maximumLength) =>
-        Trimmed(text) is { } filled && filled.Length <= maximumLength;
+        Trimmed(text) is { } filled && filled.Length <= maximumLength && IsStorable(filled);
+
+    // Postgres stores no NUL character in a text.
+    private static bool IsStorable(string text) => !text.Contains('\0', StringComparison.Ordinal);
 
     private static string? Trimmed(string text) =>
         string.IsNullOrWhiteSpace(text) ? null : text.Trim();

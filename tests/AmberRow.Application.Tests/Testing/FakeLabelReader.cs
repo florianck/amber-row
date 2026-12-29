@@ -40,6 +40,13 @@ public sealed class FakeLabelReader : ILabelReader
             return reading;
         };
 
+    public void FailsWhen(Task released) =>
+        answer = async () =>
+        {
+            await released;
+            return AutofillErrors.ReadingFailed;
+        };
+
     public Task ReadsStarted(int count)
     {
         lock (read)

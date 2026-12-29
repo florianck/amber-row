@@ -18,7 +18,7 @@ public interface ITastingAllowanceAndBudgetRepository
     )
         where T : notnull;
 
-    Task Change(
+    Task GiveBack(
         OwnerId owner,
         CalendarMonth month,
         Action<TastingAllowance, TastingBudget> change,

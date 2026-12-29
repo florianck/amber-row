@@ -18,7 +18,7 @@ public interface IAllowanceAndBudgetRepository
     )
         where T : notnull;
 
-    Task Change(
+    Task GiveBack(
         OwnerId owner,
         CalendarMonth month,
         Action<AutofillAllowance, AutofillBudget> change,

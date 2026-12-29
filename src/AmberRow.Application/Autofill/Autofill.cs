@@ -120,7 +120,7 @@ public sealed class Autofill(
     }
 
     private Task ReleaseEvenIfTheRequestIsCancelled(OwnerId owner, CalendarMonth month) =>
-        allowancesAndBudgets.Change(
+        allowancesAndBudgets.GiveBack(
             owner,
             month,
             (allowance, budget) => allowance.Release(budget),

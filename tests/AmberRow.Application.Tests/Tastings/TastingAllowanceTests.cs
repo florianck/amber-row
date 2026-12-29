@@ -47,7 +47,7 @@ public sealed class TastingAllowanceTests(AmberRowTestHost host) : IAsyncLifetim
         Assert.Equal(new RemainingAllowance(1, 2, November), await Allowance());
 
         await Repository(repository =>
-            repository.Change(
+            repository.GiveBack(
                 Florian,
                 November,
                 (allowance, budget) => allowance.Release(budget),
