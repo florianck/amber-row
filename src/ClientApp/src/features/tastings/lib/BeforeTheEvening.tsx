@@ -5,7 +5,7 @@ import { StartTasting } from "./StartTasting";
 export function BeforeTheEvening({ tasting }: { tasting: Tasting }) {
   return (
     <>
-      {tasting.completedAt === null ? <StartTasting tastingId={tasting.id} /> : null}
+      {tasting.completedAt === null ? <StartTasting tastingId={tasting.id} count={tasting.drams.length} /> : null}
       <Preparation tasters={tasting.tasters} />
     </>
   );

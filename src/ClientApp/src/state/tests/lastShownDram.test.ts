@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { forgetShownDram, lastShownDram, rememberShownDram } from "../lastShownDram";
 
 afterEach(() => {
@@ -57,3 +57,20 @@ test.each(["not json", "null", "3", '{"tasting":"t1"}', '{"tasting":"t1","dram":
     }).not.toThrow();
   },
 );
+
+test.each(["getItem", "setItem", "removeItem"] as const)("storage refusing %s breaks nothing", (method) => {
+  rememberShownDram("t1", 2);
+  const refused = vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+    throw new DOMException("denied", "SecurityError");
+  });
+  onTestFinished(() => {
+    refused.mockRestore();
+  });
+
+  expect(() => {
+    rememberShownDram("t1", 3);
+    lastShownDram("t1");
+    forgetShownDram("t1");
+    forgetShownDram();
+  }).not.toThrow();
+});

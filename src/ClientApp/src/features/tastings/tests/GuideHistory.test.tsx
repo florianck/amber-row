@@ -1,8 +1,12 @@
 import { screen, waitFor } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { server } from "../../../testing/server";
 import { tastingHandlers } from "../tastingHandlers";
 import { anEvening, heading, openAt, showGuide, overview } from "./guidePage";
+
+afterEach(() => {
+  localStorage.clear();
+});
 
 async function reaches(name: RegExp) {
   await waitFor(() => {

@@ -3,6 +3,7 @@ import type { Dram } from "../../../apiClient/generated/data-contracts";
 import { BottleGlyph } from "../../../components/bottle-glyph";
 import { Kicker } from "../../../components/ornament";
 import { Photo } from "../../../components/photo";
+import { rememberShownDram } from "../../../state/lastShownDram";
 import { positionHint } from "../positionHint";
 import { GuideFacts } from "./GuideFacts";
 import { GuideNotes } from "./GuideNotes";
@@ -69,19 +70,27 @@ interface GuideDramProps {
   dram: Dram;
   number: number;
   place: string;
+  resumableIn: string | undefined;
 }
 
-export function GuideDram({ drams, dram, number, place }: GuideDramProps) {
+export function GuideDram({ drams, dram, number, place, resumableIn }: GuideDramProps) {
   const { t } = useTranslation("tastings");
   const hint = positionHint(drams, number - 1);
+  const rememberTheStep = (content: HTMLElement | null) => {
+    if (content !== null && resumableIn !== undefined) {
+      rememberShownDram(resumableIn, number);
+    }
+  };
   return (
     <div ref={takeTheDram} className="px-5 pt-1 pb-2">
-      <Bottle dram={dram} place={place} hint={hint && t(hint)} />
-      <GuideNotes dram={dram} />
-      <p className="mt-5 text-center text-[13.5px]/relaxed text-balance text-muted">
-        {t("guide.ritual")}
-        {number < drams.length ? <span className="block">{t("guide.waterBreak")}</span> : null}
-      </p>
+      <div ref={rememberTheStep}>
+        <Bottle dram={dram} place={place} hint={hint && t(hint)} />
+        <GuideNotes dram={dram} />
+        <p className="mt-5 text-center text-[13.5px]/relaxed text-balance text-muted">
+          {t("guide.ritual")}
+          {number < drams.length ? <span className="block">{t("guide.waterBreak")}</span> : null}
+        </p>
+      </div>
     </div>
   );
 }
