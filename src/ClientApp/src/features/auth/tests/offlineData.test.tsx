@@ -2,10 +2,13 @@ import { persistQueryClientSave } from "@tanstack/react-query-persist-client";
 import { expect, test } from "vitest";
 import { offlineCache } from "../../../state/offlineCache";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
+import { forgetOfflineDataAfterEach } from "../../../testing/forgetOfflineDataAfterEach";
 import { renderMutation } from "../../../testing/renderMutation";
 import { server } from "../../../testing/server";
 import { anOwner, authHandlers } from "../authHandlers";
 import { authMutations } from "../authMutations";
+
+forgetOfflineDataAfterEach();
 
 const credentials = { username: "niko", password: "correct horse battery" };
 

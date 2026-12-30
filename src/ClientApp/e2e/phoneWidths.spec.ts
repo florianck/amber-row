@@ -4,10 +4,8 @@ import { resetClaude } from "./anthropicStub";
 import { addABottleThroughTheApi, chooseSpiritCategory } from "./bottles";
 import { removeEveryOwner, resetTheBudget } from "./database";
 import { createTheFirstCabinet, registerTheFirstOwner } from "./onboarding";
+import { expectNoSidewaysScrolling, phone, phoneWidths } from "./phones";
 import { expect, test } from "./test";
-
-const phoneWidths = [320, 360, 390, 430];
-const phone = { width: 360, height: 780 };
 
 const longCabinetName = "Wohnzimmerbarschrankmitglastürenimkeller";
 const longBottleName =
@@ -30,19 +28,6 @@ test.beforeEach(async () => {
   await resetTheBudget();
   await resetClaude();
 });
-
-async function expectNoSidewaysScrolling(page: Page, screen: string) {
-  for (const width of phoneWidths) {
-    await page.setViewportSize({ width, height: phone.height });
-    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }));
-    expect.soft(innerWidth, `${screen} at ${width.toString()} px zooms out`).toBe(width);
-    expect.soft(scrollWidth, `${screen} at ${width.toString()} px scrolls sideways`).toBeLessThanOrEqual(innerWidth);
-  }
-  await page.setViewportSize(phone);
-}
 
 const addABottle = (page: Page) =>
   page.getByRole("navigation", { name: "Barschrank" }).getByRole("button", { name: "Flasche hinzufügen" });

@@ -2,6 +2,7 @@ namespace AmberRow.Infrastructure.Autofill;
 
 using AmberRow.Application.Autofill;
 using AmberRow.Domain.Autofill;
+using AmberRow.Infrastructure.Claude;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

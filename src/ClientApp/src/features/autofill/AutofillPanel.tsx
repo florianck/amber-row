@@ -7,7 +7,7 @@ import { useConnection } from "../../components/connection";
 import { isReading, retryAutofill, useAutofill } from "./autofill";
 import type { AutofillFlow } from "./autofillFlow";
 import { autofillQueries } from "./autofillQueries";
-import { monthsOf } from "./lib/months";
+import { monthsOf } from "../../i18n/months";
 
 const fewLeft = 3;
 

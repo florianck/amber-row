@@ -6,10 +6,12 @@ using AmberRow.Domain.Auth;
 using AmberRow.Domain.Autofill;
 using AmberRow.Domain.Bottles;
 using AmberRow.Domain.Cabinets;
+using AmberRow.Domain.Tastings;
 using AmberRow.Infrastructure.Auth;
 using AmberRow.Infrastructure.Autofill;
 using AmberRow.Infrastructure.Bottles;
 using AmberRow.Infrastructure.Cabinets;
+using AmberRow.Infrastructure.Tastings;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +35,12 @@ internal sealed class AmberRowDbContext(
     public DbSet<AutofillAllowance> AutofillAllowances => Set<AutofillAllowance>();
 
     public DbSet<AutofillBudget> AutofillBudgets => Set<AutofillBudget>();
+
+    public DbSet<Tasting> Tastings => Set<Tasting>();
+
+    public DbSet<TastingAllowance> TastingAllowances => Set<TastingAllowance>();
+
+    public DbSet<TastingBudget> TastingBudgets => Set<TastingBudget>();
 
     // EF Core reads a query filter's context members anew for every query, so each request sees its own Owner.
     private OwnerId? SignedInOwner => currentOwner.Id;
@@ -86,6 +94,14 @@ internal sealed class AmberRowDbContext(
         );
         builder.MapAutofillAllowances();
         builder.MapAutofillBudgets();
+        builder.MapTastings(tasting =>
+            Cabinets.Any(cabinet =>
+                cabinet.Id == tasting.Cabinet
+                && cabinet.Members.Any(member => member.Owner == SignedInOwner)
+            )
+        );
+        builder.MapTastingAllowances();
+        builder.MapTastingBudgets();
     }
 
     Task IUnitOfWork.SaveChanges(CancellationToken cancellationToken) =>

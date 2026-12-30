@@ -1,6 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider, createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
+import {
+  type AnyRoute,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { type ReactNode, Suspense } from "react";
@@ -13,14 +19,11 @@ interface RenderOptions {
   path?: string;
 }
 
-export function renderWithProviders(
-  ui: ReactNode,
+export function renderRoutes(
+  routeTree: AnyRoute,
   { queryClient = createTestQueryClient(), path = "/" }: RenderOptions = {},
 ) {
-  const router = createRouter({
-    routeTree: createRootRoute({ component: () => <Suspense>{ui}</Suspense> }),
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) });
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
@@ -29,4 +32,8 @@ export function renderWithProviders(
     </I18nextProvider>,
   );
   return { queryClient, router, person: userEvent.setup() };
+}
+
+export function renderWithProviders(ui: ReactNode, options?: RenderOptions) {
+  return renderRoutes(createRootRoute({ component: () => <Suspense>{ui}</Suspense> }), options);
 }

@@ -88,14 +88,14 @@ _previews_vercel_settings() {
     say "('Amber Row preview bootstrap code') and paste it here."
     ask_secret_into "Paste the preview bootstrap code:" "put_vercel_secret preview Auth__BootstrapCode"
   fi
-  say "Previews may use a Claude key from a workspace with a low spend limit, or none: then Autofill fails gracefully."
+  say "Previews may use a Claude key from a workspace with a low spend limit, or none: then Autofill and tasting suggestions fail gracefully."
   if confirm "Give previews a Claude key?"; then
     open_url "https://console.anthropic.com/settings/workspaces"
     step "Create workspace amber-row-previews with a low monthly spend limit → API keys → Create key → copy."
     ask_secret_into "Paste the preview Claude key:" "put_vercel_secret preview Anthropic__ApiKey"
     put_vercel_value preview Anthropic__Model "$(recall CLAUDE_MODEL || echo "$DEFAULT_CLAUDE_MODEL")"
   fi
-  note "The preview workflow sets the Autofill Budget of 10 and the per-preview settings itself."
+  note "The preview workflow sets the Autofill and Tasting Budgets of 10 and the per-preview settings itself."
   vercel_names preview | require_settings previews "$PREVIEW_SETTINGS" vercel-preview PORT Auth__BootstrapCode
 }
 

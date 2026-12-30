@@ -4,7 +4,7 @@ using AmberRow.Domain.Auth;
 
 public sealed class AutofillAllowance
 {
-    private AutofillAllowance(OwnerId owner, AutofillMonth month, int used)
+    private AutofillAllowance(OwnerId owner, CalendarMonth month, int used)
     {
         Owner = owner;
         Month = month;
@@ -13,11 +13,11 @@ public sealed class AutofillAllowance
 
     public OwnerId Owner { get; private set; }
 
-    public AutofillMonth Month { get; private set; }
+    public CalendarMonth Month { get; private set; }
 
     public int Used { get; private set; }
 
-    public static AutofillAllowance Unused(OwnerId owner, AutofillMonth month) =>
+    public static AutofillAllowance Unused(OwnerId owner, CalendarMonth month) =>
         new(owner, month, used: 0);
 
     public int RemainingOf(int allowance) => Math.Max(0, allowance - Used);

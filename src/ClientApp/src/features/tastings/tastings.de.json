@@ -1,0 +1,199 @@
+{
+  "entry": {
+    "title": "Whisky-Tasting",
+    "explanation": "Ein Abend mit deinen eigenen Flaschen"
+  },
+  "list": {
+    "heading": "Whisky-Tastings",
+    "back": "Zurück zu den Tastings",
+    "toCabinet": "Zurück zum Barschrank",
+    "create": "Neues Whisky-Tasting",
+    "planned": "Geplant",
+    "past": "Bisherige Abende",
+    "drams_one": "{{count}} Probe",
+    "drams_other": "{{count}} Proben",
+    "favourite": "Favorit: {{name}}",
+    "empty": {
+      "heading": "Heute kommen Freunde?",
+      "explanation": "Such dir aus, wie viele Flaschen ihr probieren wollt. Die Auswahl, die Reihenfolge und die passenden Worte dazu bekommst du vorgeschlagen."
+    }
+  },
+  "create": {
+    "heading": "Neues Whisky-Tasting",
+    "bottleCount": "Wie viele Flaschen?",
+    "allBottles": "Das sind alle passenden Whiskys in diesem Barschrank. Vorgeschlagen werden Reihenfolge und Texte.",
+    "tasters": "Wie viele seid ihr?",
+    "fewerTasters": "Eine Person weniger",
+    "moreTasters": "Eine Person mehr",
+    "pour": "Je 2 cl – pro Flasche werden {{amount}} cl gebraucht.",
+    "wish": "Wunsch für den Abend (optional)",
+    "wishPlaceholder": "Zum Beispiel: Mein Bruder mag keinen Rauch.",
+    "wishExamples": "Beispiele für Wünsche",
+    "wishBeginners": "Für Einsteiger",
+    "wishNoSmoke": "Ohne Rauch",
+    "wishScotland": "Nur Schottland",
+    "wishFull": "Für weitere Beispiele reicht der Platz nicht: Der Wunsch darf höchstens 200 Zeichen lang sein.",
+    "submit": "Tasting vorschlagen",
+    "remaining": "Noch {{remaining}} von {{total}} Vorschlägen im {{month}}",
+    "byHand": "Lieber selbst zusammenstellen"
+  },
+  "tooFew": {
+    "heading": "Dafür braucht es zwei Whiskys",
+    "explanation_zero": "In diesem Barschrank steht noch kein passender Whisky.",
+    "explanation_one": "In diesem Barschrank steht erst ein passender Whisky.",
+    "offMenu": "Whiskys, die nicht auf der Karte stehen, werden nicht vorgeschlagen. Du kannst sie aber selbst auswählen.",
+    "addBottle": "Flasche hinzufügen"
+  },
+  "waiting": {
+    "heading": "Dein Abend wird zusammengestellt …",
+    "duration": "Meist dauert das nur wenige Sekunden.",
+    "longer": "Heute dauert es etwas länger. Es wird noch gearbeitet.",
+    "tipsHeading": "In der Zwischenzeit",
+    "tips": {
+      "water": "Stell schon mal Wasser auf den Tisch.",
+      "glasses": "Such die Gläser zusammen. Am besten bauchige, die oben enger werden.",
+      "bread": "Etwas Brot dazu neutralisiert den Gaumen.",
+      "food": "Haben alle schon etwas gegessen?"
+    },
+    "putAway": "Falls der Bildschirm ausgeht, schau danach in der Liste nach deinem Tasting.",
+    "done": "Dein Vorschlag ist da."
+  },
+  "errors": {
+    "suggestionFailed": "Das hat gerade nicht geklappt. Dein Kontingent bleibt unberührt.",
+    "retry": "Erneut versuchen",
+    "byHand": "Selbst zusammenstellen",
+    "interrupted": "Die Verbindung war kurz weg. Vielleicht ist dein Tasting trotzdem fertig.",
+    "lookInList": "In der Liste nachsehen",
+    "allowanceUsedUp": "Deine Tasting-Vorschläge für {{month}} sind aufgebraucht – ab 1. {{nextMonth}} gibt es neue. Du kannst das Tasting selbst zusammenstellen.",
+    "budgetUsedUp": "Die Tasting-Vorschläge aller Besitzer für {{month}} sind aufgebraucht – ab 1. {{nextMonth}} gibt es neue. Dein eigenes Kontingent bleibt unberührt. Du kannst das Tasting selbst zusammenstellen.",
+    "allowanceUsedUpUnknown": "Deine Tasting-Vorschläge sind aufgebraucht. Du kannst das Tasting selbst zusammenstellen.",
+    "budgetUsedUpUnknown": "Die Tasting-Vorschläge aller Besitzer sind aufgebraucht. Dein eigenes Kontingent bleibt unberührt. Du kannst das Tasting selbst zusammenstellen.",
+    "dramGone": "Jemand hat das Tasting gerade geändert. Hier ist der neue Stand.",
+    "alreadyCompleted": "Dieses Tasting ist schon abgeschlossen.",
+    "bottleNotSuitable": "Eine Flasche ist nicht mehr verfügbar. Wähl bitte eine andere.",
+    "unexpected": "Das hat nicht geklappt. Versuch es bitte noch einmal.",
+    "bottleCount": "Ein Tasting braucht zwei bis sechs Flaschen.",
+    "bottleRepeated": "Jede Flasche kann nur einmal dabei sein.",
+    "favouriteUnknown": "Diese Probe gehört nicht mehr zum Tasting. Wähl bitte einen anderen Favoriten.",
+    "lineUpEntryInvalid": "Die Reihenfolge konnte so nicht gespeichert werden. Lade die Seite neu und versuch es noch einmal.",
+    "notFound": "Dieses Tasting gibt es nicht mehr.",
+    "tasters": "Gib eine Zahl von 1 bis 20 Personen an.",
+    "tooFewBottles": "Für so viele Proben gibt es nicht genug passende Whiskys.",
+    "wishTooLong": "Der Wunsch darf höchstens 200 Zeichen lang sein."
+  },
+  "byHand": {
+    "heading": "Selbst zusammenstellen",
+    "title": "Titel",
+    "titleDefault": "Whisky-Tasting",
+    "titleInvalid": "Gib dem Tasting einen Titel mit höchstens 80 Zeichen.",
+    "bottles": "Welche Flaschen?",
+    "selected": "Ausgewählt: {{count}} von höchstens {{max}}",
+    "atLeastTwo": "Wähle mindestens zwei Flaschen.",
+    "submit": "Tasting anlegen",
+    "submitting": "Wird angelegt …"
+  },
+  "tasting": {
+    "kicker": "Whisky-Tasting",
+    "tasters_one": "{{count}} Person",
+    "tasters_other": "{{count}} Personen",
+    "pour": "je 2 cl",
+    "lineUp": "Reihenfolge",
+    "madeByHand": "Von Hand zusammengestellt",
+    "gone": "Nicht mehr im Barschrank",
+    "swapGone": "Austauschen",
+    "change": "Flaschen und Reihenfolge ändern",
+    "start": "Tasting starten",
+    "resume": "Weiter bei Probe {{number}}",
+    "notFound": {
+      "heading": "Dieses Tasting gibt es nicht",
+      "explanation": "Vielleicht wurde es gelöscht, oder der Link ist unvollständig."
+    }
+  },
+  "preparation": {
+    "heading": "Vorbereitung",
+    "level": "Ist in jeder Flasche genug? Ihr braucht je {{amount}} cl.",
+    "glasses": "Ein Glas pro Person, am besten bauchig und oben enger",
+    "water": "Wasser zum Trinken und ein paar Tropfen für den Whisky",
+    "snacks": "Brot oder milde Cracker, nichts Scharfes",
+    "food": "Vorher etwas essen",
+    "wayHome": "Klärt, wie alle ohne eigenes Auto nach Hause kommen"
+  },
+  "hint": {
+    "opener": "Ein guter Einstieg",
+    "smokyFinale": "Rauch wirkt lange nach, deshalb zum Schluss",
+    "strongFinale": "Kräftig im Alkohol, deshalb zum Schluss",
+    "smokeArrives": "Jetzt kommt Rauch dazu",
+    "richer": "Voller als die Probe davor",
+    "stronger": "Kräftiger als die Probe davor",
+    "smoky": "Deutlich rauchig"
+  },
+  "lineUp": {
+    "heading": "Flaschen und Reihenfolge",
+    "advice": "Rauchige und sehr kräftige Whiskys kommen am besten ans Ende.",
+    "up": "{{name}} nach oben",
+    "down": "{{name}} nach unten",
+    "moved": "{{name}}, jetzt Platz {{number}} von {{total}}",
+    "removed": "{{name}} entfernt",
+    "swap": "Austauschen",
+    "swapLabel": "{{name}} austauschen",
+    "remove": "Entfernen",
+    "removeLabel": "{{name}} entfernen",
+    "add": "Flasche hinzufügen",
+    "minimum": "Ein Tasting braucht mindestens zwei Flaschen.",
+    "maximum": "Mehr als sechs Flaschen sind zu viel für einen Abend.",
+    "noText": "Ohne vorbereiteten Text",
+    "save": "Speichern",
+    "saving": "Wird gespeichert …",
+    "threadGoes": "Nach einer Änderung entfällt der Einleitungstext, weil er zur alten Reihenfolge gehört."
+  },
+  "picker": {
+    "heading": "Flasche auswählen",
+    "explanation": "Alle Whiskys, die noch nicht dabei sind.",
+    "offMenu": "Nicht auf der Karte",
+    "empty": "Alle Whiskys aus diesem Barschrank sind schon dabei.",
+    "cancel": "Abbrechen"
+  },
+  "guide": {
+    "close": "Tasting verlassen",
+    "progress": "Fortschritt",
+    "position": "Probe {{number}} von {{total}}",
+    "dram": "Probe {{number}}: {{name}}",
+    "discover": "Was entdeckt ihr?",
+    "discoverHint": "Erst selbst riechen und probieren, dann aufklappen.",
+    "genericNose": "Woran erinnert euch der Duft: Obst, Gewürze oder etwas ganz anderes?",
+    "genericPalate": "Süß, würzig oder kräftig: Was schmeckt ihr zuerst?",
+    "genericFinish": "Wie lange bleibt der Geschmack?",
+    "ritual": "Erst pur probieren, dann mit einem Tropfen Wasser.",
+    "waterBreak": "Vor der nächsten Probe: ein Schluck Wasser.",
+    "previous": "Vorherige Probe",
+    "backToTasting": "Zurück zum Tasting",
+    "next": "Weiter zu Probe {{number}}",
+    "toFavourite": "Zum Favoriten",
+    "toOverview": "Zurück zur Übersicht"
+  },
+  "favourite": {
+    "kicker": "Zum Abschluss",
+    "heading": "Welcher war euer Favorit?",
+    "explanation": "Einigt euch auf einen. Danach ist das Tasting abgeschlossen.",
+    "submit": "Favorit festhalten",
+    "none": "Ohne Favorit abschließen",
+    "submitting": "Wird festgehalten …",
+    "place": "Probe {{number}}"
+  },
+  "past": {
+    "favourite": "Favorit des Abends",
+    "justDone": "Schön war’s.",
+    "lineUp": "Das habt ihr probiert",
+    "emptied": "Flasche leer geworden? Öffne sie und markiere sie als ausgetrunken.",
+    "readAgain": "Texte noch einmal lesen"
+  },
+  "deletion": {
+    "open": "Tasting löschen",
+    "title": "Tasting löschen?",
+    "description": "„{{title}}“ verschwindet endgültig. Deine Flaschen bleiben im Barschrank.",
+    "confirm": "Endgültig löschen",
+    "deleting": "Wird gelöscht …",
+    "cancel": "Abbrechen",
+    "deleted": "Tasting gelöscht"
+  }
+}

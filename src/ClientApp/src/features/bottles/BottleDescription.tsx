@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
-import { Kicker } from "../../components/ornament";
+import { type Fact, FactList } from "../../components/facts";
+import { Kicker, SectionHeading } from "../../components/ornament";
 import { TopBar } from "../../components/top-bar";
 import { countryName } from "../../i18n/countries";
 import { formatNumber } from "../../i18n/numbers";
@@ -25,12 +26,6 @@ export interface DescribedBottle
   nose: string | null;
   palate: string | null;
   finish: string | null;
-}
-
-interface Fact {
-  key: string;
-  value: string;
-  label: string;
 }
 
 function useFacts(bottle: DescribedBottle): Fact[] {
@@ -59,19 +54,7 @@ function useFacts(bottle: DescribedBottle): Fact[] {
 
 function Facts({ bottle }: { bottle: DescribedBottle }) {
   const facts = useFacts(bottle);
-  return facts.length === 0 ? null : (
-    <dl className="mt-4.5 grid auto-cols-auto grid-flow-col border-y border-line">
-      {facts.map((fact) => (
-        <div
-          key={fact.key}
-          className="flex flex-col-reverse px-1 py-2.75 [overflow-wrap:anywhere] not-first:border-l not-first:border-line"
-        >
-          <dt className="font-sc text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{fact.label}</dt>
-          <dd className="text-base font-semibold text-amber-hi">{fact.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <FactList facts={facts} />;
 }
 
 function TastingNotes({ bottle }: { bottle: DescribedBottle }) {
@@ -86,12 +69,7 @@ function TastingNotes({ bottle }: { bottle: DescribedBottle }) {
       )}
       {notes.length === 0 ? null : (
         <section aria-labelledby="tasting-heading" className="mt-6 text-left">
-          <h2
-            id="tasting-heading"
-            className="flex items-center gap-3 font-sc text-[13px] font-semibold uppercase tracking-sc text-amber before:h-px before:flex-1 before:bg-linear-to-r before:from-transparent before:via-brass before:to-transparent after:h-px after:flex-1 after:bg-linear-to-r after:from-transparent after:via-brass after:to-transparent"
-          >
-            {t("page.tasting")}
-          </h2>
+          <SectionHeading id="tasting-heading">{t("page.tasting")}</SectionHeading>
           <dl>
             {notes.map(({ note, text }) => (
               <div key={note}>

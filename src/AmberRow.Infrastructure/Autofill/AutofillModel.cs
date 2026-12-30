@@ -1,5 +1,6 @@
 namespace AmberRow.Infrastructure.Autofill;
 
+using AmberRow.Domain;
 using AmberRow.Domain.Autofill;
 using AmberRow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ internal static class AutofillModel
                 .HasColumnName("owner_id");
             allowance
                 .Property(stored => stored.Month)
-                .HasConversion(month => month.FirstDay, firstDay => AutofillMonth.Of(firstDay))
+                .HasConversion(month => month.FirstDay, firstDay => CalendarMonth.Of(firstDay))
                 .HasColumnName("month");
             allowance.Property(stored => stored.Used).HasColumnName("used");
         });
@@ -33,7 +34,7 @@ internal static class AutofillModel
             budget.HasKey(stored => stored.Month);
             budget
                 .Property(stored => stored.Month)
-                .HasConversion(month => month.FirstDay, firstDay => AutofillMonth.Of(firstDay))
+                .HasConversion(month => month.FirstDay, firstDay => CalendarMonth.Of(firstDay))
                 .HasColumnName("month");
             budget.Property(stored => stored.Used).HasColumnName("used");
         });

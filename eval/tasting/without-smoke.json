@@ -1,0 +1,15 @@
+{
+  "count": 5,
+  "wish": "Ohne Rauch",
+  "bottles": [
+    { "name": "Ardbeg 10", "smoke": "clear", "style": "Single Malt", "country": "GB", "region": "Islay", "ageInYears": 10, "alcoholByVolume": 46 },
+    { "name": "Laphroaig 10", "smoke": "clear", "style": "Single Malt", "country": "GB", "region": "Islay", "ageInYears": 10, "alcoholByVolume": 40 },
+    { "name": "Talisker 10", "style": "Single Malt", "country": "GB", "region": "Isle of Skye", "ageInYears": 10, "alcoholByVolume": 45.8 },
+    { "name": "Glenfiddich 12", "smoke": "none", "style": "Single Malt", "country": "GB", "region": "Speyside", "ageInYears": 12, "alcoholByVolume": 40 },
+    { "name": "The Macallan 12 Sherry Oak", "smoke": "none", "style": "Single Malt", "country": "GB", "region": "Speyside", "ageInYears": 12, "alcoholByVolume": 40, "description": "In sherrygewürzten Eichenfässern gereift." },
+    { "name": "Auchentoshan 12", "smoke": "none", "style": "Single Malt", "country": "GB", "region": "Lowlands", "ageInYears": 12, "alcoholByVolume": 40, "description": "Dreifach destilliert." },
+    { "name": "Dalwhinnie 15", "style": "Single Malt", "country": "GB", "region": "Highlands", "ageInYears": 15, "alcoholByVolume": 43 },
+    { "name": "Redbreast 12", "smoke": "none", "style": "Single Pot Still", "country": "IE", "ageInYears": 12, "alcoholByVolume": 40 },
+    { "name": "Buffalo Trace", "smoke": "none", "style": "Bourbon", "country": "US", "region": "Kentucky", "alcoholByVolume": 40 }
+  ]
+}

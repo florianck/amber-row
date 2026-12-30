@@ -28,6 +28,7 @@ export type PreviewSettings = {
 export type PreviewSource = { pullRequest: number; commit: string; checkout: string; migrationBundle: string; migrationRuntime: string };
 
 export const previewAutofillBudget = 10;
+export const previewTastingBudget = 10;
 
 const commentMarker = "<!-- amber-row-preview -->";
 
@@ -81,8 +82,9 @@ const migrate = ({ migrationBundle, migrationRuntime }: PreviewSource, connectio
   console.log(output);
 };
 
-// The branch copies production's counters, which can already exceed a preview's Autofill Budget.
-const resetAutofillUsage = (uriWithoutPassword: string, password: string): void => {
+// The branch copies production's counters, which can already exceed a preview's Budgets.
+// It is copied before its migration, so production may not have the tasting tables yet.
+const resetUsage = (uriWithoutPassword: string, password: string): void => {
   run(
     "psql",
     [
@@ -91,6 +93,7 @@ const resetAutofillUsage = (uriWithoutPassword: string, password: string): void 
       "--set=ON_ERROR_STOP=1",
       `--dbname=${uriWithoutPassword}`,
       "--command=TRUNCATE autofill_budgets, autofill_allowances",
+      "--command=DO $$ BEGIN IF to_regclass('tasting_budgets') IS NOT NULL THEN TRUNCATE tasting_budgets, tasting_allowances; END IF; END $$",
     ],
     { env: { PATH: process.env["PATH"], HOME: process.env["HOME"], PGPASSWORD: password } },
   );
@@ -112,7 +115,7 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
   const photos = await storageCredential(neon, branch, photoCredentialName);
   maskInGitHubLog(photos.secretKey);
   if (existing === undefined) {
-    resetAutofillUsage(withPassword(direct, ""), password);
+    resetUsage(withPassword(direct, ""), password);
   }
   console.log(`Migrating the Neon branch ${name} (${branch.id}).`);
   migrate(source, npgsqlConnectionString(withPassword(direct, "")), password);
@@ -124,6 +127,7 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
       ConnectionStrings__AmberRow: pooled,
       PublicBaseUrl: `https://${host}`,
       Autofill__Budget: String(previewAutofillBudget),
+      Tastings__Budget: String(previewTastingBudget),
       PhotoStore__ServiceUrl: storage,
       PhotoStore__Bucket: settings.photoBucket,
       PhotoStore__AccessKey: photos.accessKey,
@@ -140,8 +144,8 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
     onlyIfPresent: false,
     body:
       `**Preview:** https://${host}\n\n` +
-      `Commit ${commit.slice(0, 7)} on the Neon branch \`${name}\` with its own photo bucket branch ` +
-      `and an Autofill Budget of ${previewAutofillBudget}. Closing the pull request removes it.`,
+      `Commit ${commit.slice(0, 7)} on the Neon branch \`${name}\` with its own photo bucket branch, ` +
+      `an Autofill Budget of ${previewAutofillBudget} and a Tasting Budget of ${previewTastingBudget}. Closing the pull request removes it.`,
   });
 };
 

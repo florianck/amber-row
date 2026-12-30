@@ -29,7 +29,7 @@ public sealed class Autofill(
             return unreadable;
         }
 
-        var month = AutofillMonth.Of(clock.GetUtcNow());
+        var month = CalendarMonth.Of(clock.GetUtcNow());
         if (
             (
                 await allowancesAndBudgets.Change(
@@ -53,7 +53,7 @@ public sealed class Autofill(
     public async Task<RemainingAllowance> Allowance(CancellationToken cancellationToken)
     {
         var owner = SignedInOwner();
-        var month = AutofillMonth.Of(clock.GetUtcNow());
+        var month = CalendarMonth.Of(clock.GetUtcNow());
         var allowance = await allowancesAndBudgets.FindAllowance(owner, month, cancellationToken)
             ?? AutofillAllowance.Unused(owner, month);
         return new(allowance.RemainingOf(limits.Allowance), limits.Allowance, month);
@@ -96,7 +96,7 @@ public sealed class Autofill(
     private async Task<Result<LabelReading>> ReadOrRelease(
         IReadOnlyList<Photo> photos,
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         CancellationToken cancellationToken
     )
     {
@@ -119,8 +119,8 @@ public sealed class Autofill(
         return reading;
     }
 
-    private Task ReleaseEvenIfTheRequestIsCancelled(OwnerId owner, AutofillMonth month) =>
-        allowancesAndBudgets.Change(
+    private Task ReleaseEvenIfTheRequestIsCancelled(OwnerId owner, CalendarMonth month) =>
+        allowancesAndBudgets.GiveBack(
             owner,
             month,
             (allowance, budget) => allowance.Release(budget),

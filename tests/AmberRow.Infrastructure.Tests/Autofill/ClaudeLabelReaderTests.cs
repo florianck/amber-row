@@ -112,6 +112,22 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
     }
 
     [Fact]
+    public async Task A_success_logs_both_token_counts_and_no_content()
+    {
+        var logs = new List<string>();
+
+        Read(await ReadJpeg(logs: logs));
+
+        var success = Assert.Single(logs);
+        Assert.Contains("1500 input tokens", success, StringComparison.Ordinal);
+        Assert.Contains("420 output tokens", success, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lagavulin", success, StringComparison.Ordinal);
+        Assert.DoesNotContain("record_bottle", success, StringComparison.Ordinal);
+        Assert.DoesNotContain(Convert.ToBase64String(Jpeg), success, StringComparison.Ordinal);
+        Assert.DoesNotContain(ApiKey, success, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Claude_not_answering_in_time_is_a_failed_reading()
     {
         await stub.Answers("timeout");

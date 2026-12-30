@@ -36,7 +36,7 @@ pre-commit:
     - name: frontend lint
       root: src/ClientApp/
       glob: "src/ClientApp/**/*.{ts,tsx}"
-      run: npx oxlint {staged_files}
+      run: npx oxlint --no-error-on-unmatched-pattern {staged_files}
 
     - name: frontend dependencies
       root: src/ClientApp/

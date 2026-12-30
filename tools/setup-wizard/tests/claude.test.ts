@@ -5,7 +5,7 @@ import { runWizard } from "./wizard.ts";
 
 describe("Claude model", () => {
   test("the wizard suggests the model the Autofill adapter uses by default", async () => {
-    const options = await readFile(new URL("../../../src/AmberRow.Infrastructure/Autofill/AnthropicOptions.cs", import.meta.url), "utf8");
+    const options = await readFile(new URL("../../../src/AmberRow.Infrastructure/Claude/AnthropicOptions.cs", import.meta.url), "utf8");
     const adapterDefault = /string Model .* = "([^"]+)"/.exec(options)?.[1];
 
     const run = await runWizard('load_sections; echo "$DEFAULT_CLAUDE_MODEL"');

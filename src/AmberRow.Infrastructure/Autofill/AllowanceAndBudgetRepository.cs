@@ -14,7 +14,7 @@ internal sealed class AllowanceAndBudgetRepository(
 {
     public Task<AutofillAllowance?> FindAllowance(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         CancellationToken cancellationToken
     ) =>
         db
@@ -26,15 +26,16 @@ internal sealed class AllowanceAndBudgetRepository(
 
     public Task<Result<T>> Change<T>(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
-        where T : notnull => Locked(owner, month, change, cancellationToken);
+        where T : notnull =>
+        Locked(owner, month, change, createsAllowance: true, cancellationToken);
 
-    public Task Change(
+    public Task GiveBack(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Action<AutofillAllowance, AutofillBudget> change,
         CancellationToken cancellationToken
     ) =>
@@ -46,13 +47,15 @@ internal sealed class AllowanceAndBudgetRepository(
                 change(allowance, budget);
                 return (Result<bool>)true;
             },
+            createsAllowance: false,
             cancellationToken
         );
 
     private async Task<Result<T>> Locked<T>(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Func<AutofillAllowance, AutofillBudget, Result<T>> change,
+        bool createsAllowance,
         CancellationToken cancellationToken
     )
         where T : notnull
@@ -60,10 +63,14 @@ internal sealed class AllowanceAndBudgetRepository(
         await using var scope = scopes.CreateAsyncScope();
         var own = scope.ServiceProvider.GetRequiredService<AmberRowDbContext>();
         await using var transaction = await own.Database.BeginTransactionAsync(cancellationToken);
-        await own.Database.ExecuteSqlAsync(
-            $"INSERT INTO autofill_allowances (owner_id, month, used) VALUES ({owner.Value}, {month.FirstDay}, 0) ON CONFLICT DO NOTHING",
-            cancellationToken
-        );
+        if (createsAllowance)
+        {
+            await own.Database.ExecuteSqlAsync(
+                $"INSERT INTO autofill_allowances (owner_id, month, used) VALUES ({owner.Value}, {month.FirstDay}, 0) ON CONFLICT DO NOTHING",
+                cancellationToken
+            );
+        }
+
         await own.Database.ExecuteSqlAsync(
             $"INSERT INTO autofill_budgets (month, used) VALUES ({month.FirstDay}, 0) ON CONFLICT DO NOTHING",
             cancellationToken
@@ -72,7 +79,8 @@ internal sealed class AllowanceAndBudgetRepository(
             .AutofillAllowances.FromSql(
                 $"SELECT * FROM autofill_allowances WHERE owner_id = {owner.Value} AND month = {month.FirstDay} FOR UPDATE"
             )
-            .SingleAsync(cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? AutofillAllowance.Unused(owner, month);
         var budget = await own
             .AutofillBudgets.FromSql(
                 $"SELECT * FROM autofill_budgets WHERE month = {month.FirstDay} FOR UPDATE"

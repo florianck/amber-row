@@ -94,8 +94,9 @@ test("opened without a photo, the first photos added on the form start Autofill 
   });
 });
 
-test("when every brought photo is refused, the next photos the Owner adds start Autofill", () => {
-  server.use(autofillHandlers.suggests());
+test("when every brought photo is refused, the next photos the Owner adds start Autofill", async () => {
+  const received: unknown[] = [];
+  server.use(autofillHandlers.suggests(aSuggestion(), received));
   const { photos, flow } = follow(aPhotoWatch([uploading("label.pdf")]));
   act(() => {
     photos.show(refused("label.pdf"));
@@ -107,6 +108,9 @@ test("when every brought photo is refused, the next photos the Owner adds start 
   });
 
   expect(flow.current).toEqual({ status: "reading", photos: [key] });
+  await waitFor(() => {
+    expect(received).toEqual([{ photos: [key] }]);
+  });
 });
 
 test("removing every brought photo while it uploads leaves nothing to read", () => {

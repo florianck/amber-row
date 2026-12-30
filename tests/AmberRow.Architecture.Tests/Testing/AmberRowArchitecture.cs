@@ -20,7 +20,7 @@ internal static class AmberRowArchitecture
     [
         new("Domain", Domain, Shared: []),
         new("Application", Application, Shared: []),
-        new("Infrastructure", Infrastructure, Shared: ["Persistence", "Photos"]),
+        new("Infrastructure", Infrastructure, Shared: ["Claude", "Persistence", "Photos"]),
         new("Api", Api, Shared: ["Crawlers", "Hosting", "Photos", "Problems"]),
     ];
 

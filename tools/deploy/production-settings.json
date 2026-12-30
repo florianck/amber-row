@@ -133,7 +133,7 @@
     {
       "name": "Anthropic__Model",
       "location": "vercel-production",
-      "purpose": "The Claude Sonnet model id Autofill calls."
+      "purpose": "The Claude Sonnet model id Autofill and tasting suggestions call."
     },
     {
       "name": "Autofill__Allowance",
@@ -144,6 +144,18 @@
       "name": "Autofill__Budget",
       "location": "vercel-production",
       "purpose": "Autofill Budget for all Owners per calendar month, about 10 EUR worth of Autofills."
+    },
+    {
+      "name": "Tastings__Allowance",
+      "location": "vercel-production",
+      "optional": true,
+      "purpose": "Suggested tastings per Owner and calendar month, 10 by default."
+    },
+    {
+      "name": "Tastings__Budget",
+      "location": "vercel-production",
+      "optional": true,
+      "purpose": "Suggested tastings for all Owners per calendar month, 60 by default."
     },
     {
       "name": "Auth__BootstrapCode",

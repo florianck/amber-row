@@ -6,7 +6,8 @@ PRODUCTION_OWNS=(
   VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID NEON_DIRECT_CONNECTION_STRING PUBLIC_BASE_URL
   PHOTO_STORE_SERVICE_URL PHOTO_STORE_BUCKET PHOTO_STORE_ACCESS_KEY PHOTO_STORE_SECRET_KEY
   PORT ConnectionStrings__AmberRow PhotoStore__ServiceUrl PhotoStore__Bucket PhotoStore__AccessKey PhotoStore__SecretKey
-  PhotoStore__PublicBaseUrl PublicBaseUrl Autofill__Allowance Autofill__Budget Auth__BootstrapCode
+  PhotoStore__PublicBaseUrl PublicBaseUrl Autofill__Allowance Autofill__Budget Tastings__Allowance Tastings__Budget
+  Auth__BootstrapCode
 )
 HANDLED_SETTINGS+=("${PRODUCTION_OWNS[@]}")
 DEFAULT_AUTOFILL_ALLOWANCE=30

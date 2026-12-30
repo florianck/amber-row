@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
+import { cn } from "./cn";
 import { TopBar, type TopBarProps } from "./top-bar";
 
-export function Screen({ children, ...topBar }: Omit<TopBarProps, "overHero"> & { children: ReactNode }) {
+type ScreenProps = Omit<TopBarProps, "overHero"> & { children: ReactNode; endsWithBar?: boolean };
+
+export function Screen({ children, endsWithBar = false, ...topBar }: ScreenProps) {
   return (
-    <div className="flex min-h-dvh flex-col pb-10">
+    <div className={cn("flex min-h-dvh flex-col", !endsWithBar && "pb-10")}>
       <TopBar {...topBar} />
-      <div className="px-5 pt-3">{children}</div>
+      <div className={cn("px-5 pt-3", endsWithBar && "flex flex-1 flex-col")}>{children}</div>
     </div>
   );
 }

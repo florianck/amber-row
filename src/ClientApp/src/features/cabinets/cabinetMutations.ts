@@ -1,13 +1,13 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { cabinetsApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
-import type { Bottle, Member } from "../../apiClient/generated/data-contracts";
+import type { Member } from "../../apiClient/generated/data-contracts";
 import { outdated } from "../../state/changes";
 import { forgetOpenedCabinet } from "../../state/lastOpenedCabinet";
 import { authQueries } from "../auth/authQueries";
-import { bottleQueries } from "../bottles/bottleQueries";
 import { menuQueries } from "../menus/menuQueries";
 import { cabinetQueries } from "./cabinetQueries";
+import { forgetCabinet } from "./lib/forgetCabinet";
 
 interface Renaming {
   id: string;
@@ -64,16 +64,4 @@ async function outdateCabinetsAndInvitations(queryClient: QueryClient) {
     outdated(queryClient, { queryKey: cabinetQueries.lists() }),
     outdated(queryClient, { queryKey: authQueries.invitations().queryKey }),
   ]);
-}
-
-function forgetCabinet(queryClient: QueryClient, id: string) {
-  queryClient.removeQueries({ queryKey: cabinetQueries.members(id).queryKey });
-  queryClient.removeQueries({ queryKey: bottleQueries.list(id).queryKey });
-  queryClient.removeQueries({ queryKey: menuQueries.detail(id).queryKey });
-  queryClient.removeQueries({ queryKey: menuQueries.link(id).queryKey });
-  for (const [queryKey, bottle] of queryClient.getQueriesData<Bottle>({ queryKey: bottleQueries.details() })) {
-    if (bottle?.cabinetId === id) {
-      queryClient.removeQueries({ queryKey });
-    }
-  }
 }

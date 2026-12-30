@@ -1,3 +1,7 @@
+---
+status: accepted, the last shown Dram in `localStorage` added by ADR-0030
+---
+
 # No useState, useReducer or useEffect; client state lives in reducer stores
 
 React's local state and effect hooks can be used in many ways, and most of them are bad. Agents reproduce the bad ones. So the frontend bans `useState`, `useReducer` and `useEffect`, and gives each kind of state exactly one place. Only a vendored shadcn file that needs them may be exempted, by its file name in `.oxlintrc.json`; hand-written code in `components/` is not exempt.

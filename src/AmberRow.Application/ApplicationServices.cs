@@ -38,6 +38,15 @@ public static class ApplicationServices
             IInTransactionHandler<OwnerDeleted>,
             Autofill.RemoveTheAllowancesOfADeletedOwner
         >();
+        services.AddScoped<Tastings.Tastings>();
+        services.AddScoped<
+            IInTransactionHandler<OwnerDeleted>,
+            Tastings.RemoveTheTastingAllowancesOfADeletedOwner
+        >();
+        services.AddScoped<
+            IInTransactionHandler<CabinetDeleted>,
+            Tastings.RemoveTheTastingsOfADeletedCabinet
+        >();
         services.AddScoped<Menus.Menus>();
         services.AddScoped<Status.Status>();
         services.AddScoped<ErrorReporting.ErrorReporting>();

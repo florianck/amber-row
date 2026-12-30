@@ -1,11 +1,10 @@
 import { type QueryClient, mutationOptions } from "@tanstack/react-query";
 import { bottlesApi } from "../../apiClient/apiClient";
 import { callApi } from "../../apiClient/appError";
-import type { Bottle, BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
-import { answered, outdated } from "../../state/changes";
-import { menuQueries } from "../menus/menuQueries";
+import type { BottleChanges, NewBottle } from "../../apiClient/generated/data-contracts";
 import { bottleQueries } from "./bottleQueries";
 import type { PhotoCrop } from "./cropGeometry";
+import { cacheBottle, outdateCabinets } from "./lib/bottleCache";
 import { loadStoredPhoto, renderCrop } from "./lib/renderCrop";
 import { storePhoto, uploadPhoto } from "./lib/storePhoto";
 
@@ -38,20 +37,6 @@ interface BottleToEdit {
 interface BottleToDelete {
   bottleId: string;
   cabinetId: string;
-}
-
-async function outdateCabinets(queryClient: QueryClient, ...cabinetIds: string[]) {
-  await Promise.all(
-    [...new Set(cabinetIds)].flatMap((cabinetId) => [
-      outdated(queryClient, { queryKey: bottleQueries.list(cabinetId).queryKey }),
-      outdated(queryClient, { queryKey: menuQueries.detail(cabinetId).queryKey }),
-    ]),
-  );
-}
-
-async function cacheBottle(queryClient: QueryClient, changed: Bottle, ...leftCabinetIds: string[]) {
-  await answered(queryClient, bottleQueries.detail(changed.id).queryKey, changed);
-  await outdateCabinets(queryClient, ...leftCabinetIds, changed.cabinetId);
 }
 
 export const bottleMutations = {

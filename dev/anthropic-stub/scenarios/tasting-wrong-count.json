@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "body": {
+    "id": "msg_stub_tasting_wrong_count",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-stub",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "stub"
+      },
+      {
+        "type": "text",
+        "text": "{\"title\": \"Vom Obstgarten ans Lagerfeuer\", \"thread\": \"Ein Weg von sanft und fruchtig zu kräftig und warm.\", \"drams\": [{\"ref\": \"b1\", \"story\": \"Hier zieht Rauch auf. Lasst euch Zeit, bevor ihr probiert.\", \"nose\": \"Riecht ihr Lagerfeuer?\", \"palate\": \"Schmeckt ihr etwas Salziges?\", \"finish\": \"Wie lange bleibt der Rauch bei euch?\", \"smoke\": \"clear\", \"richness\": \"medium\"}, {\"ref\": \"b2\", \"story\": \"Jetzt wird es dunkler und voller. Haltet das Glas ruhig eine Weile in der Hand.\", \"nose\": \"Findet ihr Trockenfrüchte?\", \"palate\": \"Merkt ihr eine dunkle Süße?\", \"finish\": \"Bleibt die Wärme lange?\", \"smoke\": \"none\", \"richness\": \"rich\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 2400,
+      "output_tokens": 900
+    }
+  }
+}

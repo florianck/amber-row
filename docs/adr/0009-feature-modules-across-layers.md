@@ -1,5 +1,5 @@
 ---
-status: accepted, cross-feature reads amended by ADR-0022
+status: accepted, cross-feature reads amended by ADR-0022, a sixth feature `Tastings` and a second eval console added by ADR-0030
 ---
 
 # Five feature modules cut across the layers, each behind one public class

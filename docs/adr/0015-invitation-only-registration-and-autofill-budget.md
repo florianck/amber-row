@@ -1,5 +1,5 @@
 ---
-status: accepted, Invitation extended by Cabinet Invitations in ADR-0022
+status: accepted, Invitation extended by Cabinet Invitations in ADR-0022, total spend amended by a Tasting Budget in ADR-0030
 amends: the open registration of ADR-0004 and the spend bound of ADR-0003
 ---
 

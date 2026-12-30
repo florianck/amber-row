@@ -1,0 +1,15 @@
+{
+  "count": 4,
+  "bottles": [
+    { "name": "Glenfiddich 12", "smoke": "none", "producer": "Glenfiddich", "style": "Single Malt", "country": "GB", "region": "Speyside", "ageInYears": 12, "alcoholByVolume": 40, "nose": "Frische Birne, etwas Eiche", "palate": "Süßlich, Malz und Honig", "finish": "Mild und weich" },
+    { "name": "Glenmorangie The Original 10", "smoke": "none", "producer": "Glenmorangie", "style": "Single Malt", "country": "GB", "region": "Highlands", "ageInYears": 10, "alcoholByVolume": 40, "description": "In Bourbonfässern gereift.", "nose": "Zitrus, Pfirsich", "palate": "Vanille, Honigmelone" },
+    { "name": "The Balvenie DoubleWood 12", "smoke": "none", "producer": "The Balvenie", "style": "Single Malt", "country": "GB", "region": "Speyside", "ageInYears": 12, "alcoholByVolume": 40, "description": "Erst im Bourbonfass gereift, dann im Sherryfass nachgereift." },
+    { "name": "Aberlour A'bunadh", "smoke": "none", "producer": "Aberlour", "style": "Single Malt", "country": "GB", "region": "Speyside", "alcoholByVolume": 60.5, "description": "Aus Oloroso-Sherryfässern, in Fassstärke abgefüllt." },
+    { "name": "Redbreast 12", "smoke": "none", "producer": "Midleton", "style": "Single Pot Still", "country": "IE", "ageInYears": 12, "alcoholByVolume": 40 },
+    { "name": "Maker's Mark", "smoke": "none", "producer": "Maker's Mark", "style": "Bourbon", "country": "US", "region": "Kentucky", "alcoholByVolume": 45 },
+    { "name": "Talisker 10", "producer": "Talisker", "style": "Single Malt", "country": "GB", "region": "Isle of Skye", "ageInYears": 10, "alcoholByVolume": 45.8 },
+    { "name": "Highland Park 12", "producer": "Highland Park", "style": "Single Malt", "country": "GB", "region": "Orkney", "ageInYears": 12, "alcoholByVolume": 40 },
+    { "name": "Lagavulin 16", "smoke": "clear", "producer": "Lagavulin", "style": "Single Malt", "country": "GB", "region": "Islay", "ageInYears": 16, "alcoholByVolume": 43, "nose": "Torfrauch, Seetang", "palate": "Kräftig, rauchig, etwas süß", "finish": "Sehr lang" },
+    { "name": "Laphroaig 10", "smoke": "clear", "producer": "Laphroaig", "style": "Single Malt", "country": "GB", "region": "Islay", "ageInYears": 10, "alcoholByVolume": 40 }
+  ]
+}

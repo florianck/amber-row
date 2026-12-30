@@ -6,21 +6,21 @@ public interface IAllowanceAndBudgetRepository
 {
     Task<AutofillAllowance?> FindAllowance(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         CancellationToken cancellationToken
     );
 
     Task<Result<T>> Change<T>(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Func<AutofillAllowance, AutofillBudget, Result<T>> change,
         CancellationToken cancellationToken
     )
         where T : notnull;
 
-    Task Change(
+    Task GiveBack(
         OwnerId owner,
-        AutofillMonth month,
+        CalendarMonth month,
         Action<AutofillAllowance, AutofillBudget> change,
         CancellationToken cancellationToken
     );

@@ -10,6 +10,7 @@ using AmberRow.Api.Hosting;
 using AmberRow.Api.Menus;
 using AmberRow.Api.Photos;
 using AmberRow.Api.Status;
+using AmberRow.Api.Tastings;
 using AmberRow.Application;
 using AmberRow.Infrastructure;
 
@@ -32,6 +33,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAuth(builder.Configuration);
 builder.Services.AddPhotoAddresses(builder.Configuration);
 builder.Services.AddAutofill(builder.Configuration);
+builder.Services.AddTastings(builder.Configuration);
 if (BuildTimeOpenApiDocument.IsBeingGenerated)
 {
     builder.Services.KeepDataProtectionKeysInMemory();
@@ -63,6 +65,7 @@ app.MapAuthEndpoints();
 app.MapCabinetsEndpoints();
 app.MapBottlesEndpoints();
 app.MapAutofillEndpoints();
+app.MapTastingsEndpoints();
 app.MapMenusEndpoints();
 app.MapStatusEndpoints();
 app.MapErrorReportingEndpoints();

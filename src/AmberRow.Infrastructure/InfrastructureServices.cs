@@ -10,6 +10,7 @@ using AmberRow.Infrastructure.Menus;
 using AmberRow.Infrastructure.Persistence;
 using AmberRow.Infrastructure.Photos;
 using AmberRow.Infrastructure.Status;
+using AmberRow.Infrastructure.Tastings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,7 @@ public static class InfrastructureServices
         services.AddMenusInfrastructure(configuration);
         services.AddPhotoStore(configuration);
         services.AddAutofillInfrastructure(configuration);
+        services.AddTastingsInfrastructure();
         services.AddScoped<IStatusReader, StatusReader>();
         return services;
     }

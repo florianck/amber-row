@@ -5,8 +5,17 @@ import { bottleQueries } from "../../features/bottles/bottleQueries";
 import { cabinetQueries } from "../../features/cabinets/cabinetQueries";
 import { menuQueries } from "../../features/menus/menuQueries";
 import { statusQueries } from "../../features/status/statusQueries";
+import { tastingQueries } from "../../features/tastings/tastingQueries";
 
-const features = { authQueries, autofillQueries, bottleQueries, cabinetQueries, menuQueries, statusQueries };
+const features = {
+  authQueries,
+  autofillQueries,
+  bottleQueries,
+  cabinetQueries,
+  menuQueries,
+  statusQueries,
+  tastingQueries,
+};
 
 const queries = Object.entries(features).flatMap(([feature, factories]) =>
   Object.entries(factories).flatMap(([name, factory]: [string, unknown]) => {
@@ -19,7 +28,7 @@ const queries = Object.entries(features).flatMap(([feature, factories]) =>
 );
 
 test("every query of every feature is checked", () => {
-  expect(queries).toHaveLength(14);
+  expect(queries).toHaveLength(17);
 });
 
 test.each(queries)("%s states how long it is fresh", (_, options) => {

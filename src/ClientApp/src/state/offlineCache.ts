@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-const readableOffline = ["cabinets", "bottles"] as const;
+const readableOffline = ["cabinets", "bottles", "tastings"] as const;
 const sevenDays = 7 * 24 * 60 * 60 * 1000;
 
 function isReadableOffline(query: Query): boolean {

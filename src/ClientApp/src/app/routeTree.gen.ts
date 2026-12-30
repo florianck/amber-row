@@ -14,12 +14,19 @@ import { Route as BottlesNewRouteImport } from './../routes/bottles.new'
 import { Route as CabinetsCabinetIdRouteImport } from './../routes/cabinets.$cabinetId'
 import { Route as CabinetsNewRouteImport } from './../routes/cabinets.new'
 import { Route as MenuCabinetIdRouteImport } from './../routes/menu.$cabinetId'
+import { Route as TastingsTastingIdRouteImport } from './../routes/tastings.$tastingId'
 import { Route as BottlesBottleIdEditRouteImport } from './../routes/bottles.$bottleId_.edit'
 import { Route as BottlesNewCameraRouteImport } from './../routes/bottles.new_.camera'
 import { Route as CabinetsCabinetIdIndexRouteImport } from './../routes/cabinets.$cabinetId.index'
 import { Route as CabinetsCabinetIdMenuRouteImport } from './../routes/cabinets.$cabinetId.menu'
 import { Route as CabinetsCabinetIdSettingsRouteImport } from './../routes/cabinets.$cabinetId_.settings'
+import { Route as CabinetsCabinetIdTastingsRouteImport } from './../routes/cabinets.$cabinetId_.tastings'
 import { Route as MenuCabinetIdBottleIdRouteImport } from './../routes/menu.$cabinetId_.$bottleId'
+import { Route as TastingsTastingIdFavouriteRouteImport } from './../routes/tastings.$tastingId_.favourite'
+import { Route as TastingsTastingIdGuideRouteImport } from './../routes/tastings.$tastingId_.guide'
+import { Route as TastingsTastingIdLineUpRouteImport } from './../routes/tastings.$tastingId_.line-up'
+import { Route as TastingsNewIndexRouteImport } from './../routes/tastings.new.index'
+import { Route as TastingsNewByHandRouteImport } from './../routes/tastings.new.by-hand'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +83,11 @@ const MenuCabinetIdRoute = MenuCabinetIdRouteImport.update({
   path: '/menu/$cabinetId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TastingsTastingIdRoute = TastingsTastingIdRouteImport.update({
+  id: '/tastings/$tastingId',
+  path: '/tastings/$tastingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BottlesBottleIdEditRoute = BottlesBottleIdEditRouteImport.update({
   id: '/bottles/$bottleId_/edit',
   path: '/bottles/$bottleId/edit',
@@ -102,9 +114,41 @@ const CabinetsCabinetIdSettingsRoute =
     path: '/cabinets/$cabinetId/settings',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CabinetsCabinetIdTastingsRoute =
+  CabinetsCabinetIdTastingsRouteImport.update({
+    id: '/cabinets/$cabinetId_/tastings',
+    path: '/cabinets/$cabinetId/tastings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const MenuCabinetIdBottleIdRoute = MenuCabinetIdBottleIdRouteImport.update({
   id: '/menu/$cabinetId_/$bottleId',
   path: '/menu/$cabinetId/$bottleId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TastingsTastingIdFavouriteRoute =
+  TastingsTastingIdFavouriteRouteImport.update({
+    id: '/tastings/$tastingId_/favourite',
+    path: '/tastings/$tastingId/favourite',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TastingsTastingIdGuideRoute = TastingsTastingIdGuideRouteImport.update({
+  id: '/tastings/$tastingId_/guide',
+  path: '/tastings/$tastingId/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TastingsTastingIdLineUpRoute = TastingsTastingIdLineUpRouteImport.update({
+  id: '/tastings/$tastingId_/line-up',
+  path: '/tastings/$tastingId/line-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TastingsNewIndexRoute = TastingsNewIndexRouteImport.update({
+  id: '/tastings/new/',
+  path: '/tastings/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TastingsNewByHandRoute = TastingsNewByHandRouteImport.update({
+  id: '/tastings/new/by-hand',
+  path: '/tastings/new/by-hand',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -120,12 +164,19 @@ export interface FileRoutesByFullPath {
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
   '/menu/$cabinetId': typeof MenuCabinetIdRoute
+  '/tastings/$tastingId': typeof TastingsTastingIdRoute
   '/bottles/$bottleId/edit': typeof BottlesBottleIdEditRoute
   '/bottles/new/camera': typeof BottlesNewCameraRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
   '/cabinets/$cabinetId/settings': typeof CabinetsCabinetIdSettingsRoute
+  '/cabinets/$cabinetId/tastings': typeof CabinetsCabinetIdTastingsRoute
   '/menu/$cabinetId/$bottleId': typeof MenuCabinetIdBottleIdRoute
+  '/tastings/$tastingId/favourite': typeof TastingsTastingIdFavouriteRoute
+  '/tastings/$tastingId/guide': typeof TastingsTastingIdGuideRoute
+  '/tastings/$tastingId/line-up': typeof TastingsTastingIdLineUpRoute
+  '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
+  '/tastings/new/': typeof TastingsNewIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -138,12 +189,19 @@ export interface FileRoutesByTo {
   '/bottles/new': typeof BottlesNewRoute
   '/cabinets/new': typeof CabinetsNewRoute
   '/menu/$cabinetId': typeof MenuCabinetIdRoute
+  '/tastings/$tastingId': typeof TastingsTastingIdRoute
   '/bottles/$bottleId/edit': typeof BottlesBottleIdEditRoute
   '/bottles/new/camera': typeof BottlesNewCameraRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
   '/cabinets/$cabinetId/settings': typeof CabinetsCabinetIdSettingsRoute
+  '/cabinets/$cabinetId/tastings': typeof CabinetsCabinetIdTastingsRoute
   '/menu/$cabinetId/$bottleId': typeof MenuCabinetIdBottleIdRoute
+  '/tastings/$tastingId/favourite': typeof TastingsTastingIdFavouriteRoute
+  '/tastings/$tastingId/guide': typeof TastingsTastingIdGuideRoute
+  '/tastings/$tastingId/line-up': typeof TastingsTastingIdLineUpRoute
+  '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdIndexRoute
+  '/tastings/new': typeof TastingsNewIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -158,12 +216,19 @@ export interface FileRoutesById {
   '/cabinets/$cabinetId': typeof CabinetsCabinetIdRouteWithChildren
   '/cabinets/new': typeof CabinetsNewRoute
   '/menu/$cabinetId': typeof MenuCabinetIdRoute
+  '/tastings/$tastingId': typeof TastingsTastingIdRoute
   '/bottles/$bottleId_/edit': typeof BottlesBottleIdEditRoute
   '/bottles/new_/camera': typeof BottlesNewCameraRoute
   '/cabinets/$cabinetId/menu': typeof CabinetsCabinetIdMenuRoute
   '/cabinets/$cabinetId_/settings': typeof CabinetsCabinetIdSettingsRoute
+  '/cabinets/$cabinetId_/tastings': typeof CabinetsCabinetIdTastingsRoute
   '/menu/$cabinetId_/$bottleId': typeof MenuCabinetIdBottleIdRoute
+  '/tastings/$tastingId_/favourite': typeof TastingsTastingIdFavouriteRoute
+  '/tastings/$tastingId_/guide': typeof TastingsTastingIdGuideRoute
+  '/tastings/$tastingId_/line-up': typeof TastingsTastingIdLineUpRoute
+  '/tastings/new/by-hand': typeof TastingsNewByHandRoute
   '/cabinets/$cabinetId/': typeof CabinetsCabinetIdIndexRoute
+  '/tastings/new/': typeof TastingsNewIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -179,12 +244,19 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
     | '/menu/$cabinetId'
+    | '/tastings/$tastingId'
     | '/bottles/$bottleId/edit'
     | '/bottles/new/camera'
     | '/cabinets/$cabinetId/menu'
     | '/cabinets/$cabinetId/settings'
+    | '/cabinets/$cabinetId/tastings'
     | '/menu/$cabinetId/$bottleId'
+    | '/tastings/$tastingId/favourite'
+    | '/tastings/$tastingId/guide'
+    | '/tastings/$tastingId/line-up'
+    | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId/'
+    | '/tastings/new/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -197,12 +269,19 @@ export interface FileRouteTypes {
     | '/bottles/new'
     | '/cabinets/new'
     | '/menu/$cabinetId'
+    | '/tastings/$tastingId'
     | '/bottles/$bottleId/edit'
     | '/bottles/new/camera'
     | '/cabinets/$cabinetId/menu'
     | '/cabinets/$cabinetId/settings'
+    | '/cabinets/$cabinetId/tastings'
     | '/menu/$cabinetId/$bottleId'
+    | '/tastings/$tastingId/favourite'
+    | '/tastings/$tastingId/guide'
+    | '/tastings/$tastingId/line-up'
+    | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId'
+    | '/tastings/new'
   id:
     | '__root__'
     | '/'
@@ -216,12 +295,19 @@ export interface FileRouteTypes {
     | '/cabinets/$cabinetId'
     | '/cabinets/new'
     | '/menu/$cabinetId'
+    | '/tastings/$tastingId'
     | '/bottles/$bottleId_/edit'
     | '/bottles/new_/camera'
     | '/cabinets/$cabinetId/menu'
     | '/cabinets/$cabinetId_/settings'
+    | '/cabinets/$cabinetId_/tastings'
     | '/menu/$cabinetId_/$bottleId'
+    | '/tastings/$tastingId_/favourite'
+    | '/tastings/$tastingId_/guide'
+    | '/tastings/$tastingId_/line-up'
+    | '/tastings/new/by-hand'
     | '/cabinets/$cabinetId/'
+    | '/tastings/new/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -236,10 +322,17 @@ export interface RootRouteChildren {
   CabinetsCabinetIdRoute: typeof CabinetsCabinetIdRouteWithChildren
   CabinetsNewRoute: typeof CabinetsNewRoute
   MenuCabinetIdRoute: typeof MenuCabinetIdRoute
+  TastingsTastingIdRoute: typeof TastingsTastingIdRoute
   BottlesBottleIdEditRoute: typeof BottlesBottleIdEditRoute
   BottlesNewCameraRoute: typeof BottlesNewCameraRoute
   CabinetsCabinetIdSettingsRoute: typeof CabinetsCabinetIdSettingsRoute
+  CabinetsCabinetIdTastingsRoute: typeof CabinetsCabinetIdTastingsRoute
   MenuCabinetIdBottleIdRoute: typeof MenuCabinetIdBottleIdRoute
+  TastingsTastingIdFavouriteRoute: typeof TastingsTastingIdFavouriteRoute
+  TastingsTastingIdGuideRoute: typeof TastingsTastingIdGuideRoute
+  TastingsTastingIdLineUpRoute: typeof TastingsTastingIdLineUpRoute
+  TastingsNewByHandRoute: typeof TastingsNewByHandRoute
+  TastingsNewIndexRoute: typeof TastingsNewIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -321,6 +414,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuCabinetIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tastings/$tastingId': {
+      id: '/tastings/$tastingId'
+      path: '/tastings/$tastingId'
+      fullPath: '/tastings/$tastingId'
+      preLoaderRoute: typeof TastingsTastingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/bottles/$bottleId_/edit': {
       id: '/bottles/$bottleId_/edit'
       path: '/bottles/$bottleId/edit'
@@ -356,11 +456,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CabinetsCabinetIdSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cabinets/$cabinetId_/tastings': {
+      id: '/cabinets/$cabinetId_/tastings'
+      path: '/cabinets/$cabinetId/tastings'
+      fullPath: '/cabinets/$cabinetId/tastings'
+      preLoaderRoute: typeof CabinetsCabinetIdTastingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/menu/$cabinetId_/$bottleId': {
       id: '/menu/$cabinetId_/$bottleId'
       path: '/menu/$cabinetId/$bottleId'
       fullPath: '/menu/$cabinetId/$bottleId'
       preLoaderRoute: typeof MenuCabinetIdBottleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tastings/$tastingId_/favourite': {
+      id: '/tastings/$tastingId_/favourite'
+      path: '/tastings/$tastingId/favourite'
+      fullPath: '/tastings/$tastingId/favourite'
+      preLoaderRoute: typeof TastingsTastingIdFavouriteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tastings/$tastingId_/guide': {
+      id: '/tastings/$tastingId_/guide'
+      path: '/tastings/$tastingId/guide'
+      fullPath: '/tastings/$tastingId/guide'
+      preLoaderRoute: typeof TastingsTastingIdGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tastings/$tastingId_/line-up': {
+      id: '/tastings/$tastingId_/line-up'
+      path: '/tastings/$tastingId/line-up'
+      fullPath: '/tastings/$tastingId/line-up'
+      preLoaderRoute: typeof TastingsTastingIdLineUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tastings/new/': {
+      id: '/tastings/new/'
+      path: '/tastings/new'
+      fullPath: '/tastings/new/'
+      preLoaderRoute: typeof TastingsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tastings/new/by-hand': {
+      id: '/tastings/new/by-hand'
+      path: '/tastings/new/by-hand'
+      fullPath: '/tastings/new/by-hand'
+      preLoaderRoute: typeof TastingsNewByHandRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -391,10 +533,17 @@ const rootRouteChildren: RootRouteChildren = {
   CabinetsCabinetIdRoute: CabinetsCabinetIdRouteWithChildren,
   CabinetsNewRoute: CabinetsNewRoute,
   MenuCabinetIdRoute: MenuCabinetIdRoute,
+  TastingsTastingIdRoute: TastingsTastingIdRoute,
   BottlesBottleIdEditRoute: BottlesBottleIdEditRoute,
   BottlesNewCameraRoute: BottlesNewCameraRoute,
   CabinetsCabinetIdSettingsRoute: CabinetsCabinetIdSettingsRoute,
+  CabinetsCabinetIdTastingsRoute: CabinetsCabinetIdTastingsRoute,
   MenuCabinetIdBottleIdRoute: MenuCabinetIdBottleIdRoute,
+  TastingsTastingIdFavouriteRoute: TastingsTastingIdFavouriteRoute,
+  TastingsTastingIdGuideRoute: TastingsTastingIdGuideRoute,
+  TastingsTastingIdLineUpRoute: TastingsTastingIdLineUpRoute,
+  TastingsNewByHandRoute: TastingsNewByHandRoute,
+  TastingsNewIndexRoute: TastingsNewIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

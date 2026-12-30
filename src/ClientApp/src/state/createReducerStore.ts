@@ -8,8 +8,6 @@ export interface ReducerStore<State, Action> {
   subscribe: (listener: (state: State) => void) => () => void;
 }
 
-const everyStore = new Set<{ reset: () => void }>();
-
 export function createReducerStore<State, Action>(
   reducer: (state: State, action: Action) => State,
   initial: State,
@@ -26,12 +24,5 @@ export function createReducerStore<State, Action>(
     },
     subscribe: (listener) => useStore.subscribe(listener),
   };
-  everyStore.add(store);
   return store;
-}
-
-export function resetEveryReducerStore(): void {
-  for (const store of everyStore) {
-    store.reset();
-  }
 }

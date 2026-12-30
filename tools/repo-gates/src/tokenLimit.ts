@@ -3,9 +3,11 @@ import type { RepoFile, Rule } from "./repoFile.ts";
 
 const maxTokens = 5_000;
 const bytesPerToken = 4;
+const generatedRouteTree = "src/ClientApp/src/app/routeTree.gen.ts";
 
 const isExcluded = ({ path, content }: RepoFile): boolean =>
   isUnder(path, generatedApiClient) ||
+  path === generatedRouteTree ||
   isUnder(path, efMigrations) ||
   isUnder(path, ".github/workflows/") ||
   hasFileName(path, "openapi.json", "package-lock.json", "packages.lock.json") ||

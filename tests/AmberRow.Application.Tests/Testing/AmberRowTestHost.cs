@@ -10,10 +10,12 @@ using Amazon.S3.Model;
 using AmberRow.Application;
 using AmberRow.Application.Autofill;
 using AmberRow.Application.ErrorReporting;
+using AmberRow.Application.Tastings;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Auth.Events;
 using AmberRow.Domain.Autofill;
 using AmberRow.Domain.Cabinets.Events;
+using AmberRow.Domain.Tastings;
 using AmberRow.Infrastructure;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -38,6 +40,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public const int Allowance = 3;
     public const int Budget = 5;
+    public const int TastingAllowance = 2;
+    public const int TastingBudget = 3;
     public const string PublicBaseUrl = "https://amber-row.test";
 
     public const string PhotoStoreAccessKey = "amberrow";
@@ -58,6 +62,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
     public FakeClock Clock { get; } = new();
 
     public FakeLabelReader LabelReader { get; } = new();
+
+    public FakeTastingAdvisor TastingAdvisor { get; } = new();
 
     public RecordedDomainEvents DomainEvents { get; } = new();
 
@@ -93,6 +99,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
             .AddSingleton(new AutofillLimits(Allowance, Budget))
+            .AddSingleton(new TastingLimits(TastingAllowance, TastingBudget))
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
             .AddSingleton<ICurrentOwner>(CurrentOwner)
@@ -102,6 +109,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             // made hashing most of these tests' time; one iteration stores and checks passwords the same way.
             .Configure<PasswordHasherOptions>(options => options.IterationCount = 1)
             .AddSingleton<ILabelReader>(LabelReader)
+            .AddSingleton<ITastingAdvisor>(TastingAdvisor)
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
             .AddScoped<IInTransactionHandler<CabinetDeleted>, RecordingHandler<CabinetDeleted>>()
@@ -116,21 +124,24 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
         await Services.MigrateDatabase(TestContext.Current.CancellationToken);
 
-        await using (var connection = new NpgsqlConnection(ConnectionString))
-        {
-            await connection.OpenAsync();
-            respawner = await Respawner.CreateAsync(
-                connection,
-                new RespawnerOptions
-                {
-                    DbAdapter = DbAdapter.Postgres,
-                    SchemasToInclude = ["public"],
-                    TablesToIgnore = ["__EFMigrationsHistory"],
-                }
-            );
-        }
+        respawner = await CreateRespawner();
 
         await ResetDatabase();
+    }
+
+    private async Task<Respawner> CreateRespawner()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        return await Respawner.CreateAsync(
+            connection,
+            new RespawnerOptions
+            {
+                DbAdapter = DbAdapter.Postgres,
+                SchemasToInclude = ["public"],
+                TablesToIgnore = ["__EFMigrationsHistory"],
+            }
+        );
     }
 
     public async Task<T> Use<TFeature, T>(Func<TFeature, Task<T>> use)
@@ -147,6 +158,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
         await (respawner ?? throw NotInitialized()).ResetAsync(connection);
         Clock.Reset();
         LabelReader.Reset();
+        TastingAdvisor.Reset();
         DomainEvents.Reset();
         SignOut();
     }

@@ -212,9 +212,13 @@ jobs:
       - run: npm run build
 
   frontend-mutation:
-    name: Frontend mutation testing
+    name: Frontend mutation testing (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     defaults:
       run:
         working-directory: src/ClientApp
@@ -232,12 +236,25 @@ jobs:
         run: npm run mutate
         env:
           MUTATION_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          MUTATION_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: stryker-report
+          name: stryker-report-frontend-${{ matrix.shard }}
           path: src/ClientApp/reports/mutation
           if-no-files-found: ignore
+
+  frontend-mutation-result:
+    name: Frontend mutation testing
+    if: ${{ !cancelled() || needs.frontend-mutation.result == 'failure' }}
+    needs: [frontend-mutation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require every shard's mutation run to pass
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.frontend-mutation.result }}
 
   e2e-image:
     name: End-to-end images
@@ -447,7 +464,7 @@ jobs:
   deploy:
     name: Deploy to production
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, e2e-image, e2e, e2e-result, image-scan, migration-bundle, backup-rehearsal]
+    needs: [repository, renovate-config, backend, printed-menu-snapshots, backend-mutation, backend-mutation-result, frontend, frontend-mutation, frontend-mutation-result, e2e-image, e2e, e2e-result, image-scan, migration-bundle, backup-rehearsal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
