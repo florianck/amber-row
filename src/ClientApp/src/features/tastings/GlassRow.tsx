@@ -1,18 +1,10 @@
 import { useId } from "react";
-import type { DramTone } from "./dramTone";
+import { type DramTone, toneClasses } from "./dramTone";
 
 export type GlassState = "empty" | "full" | "lastDrop" | "filling";
 
 const bowl = "M13 2c1 9-7 15-7 27 0 11 7 17 14 17s14-6 14-17C34 17 26 11 27 2z";
 const stemAndFoot = "M20 46v9M11 60c0-3 5-5 9-5s9 2 9 5z";
-
-const toneClasses = {
-  1: "[--tone:var(--color-dram-1)]",
-  2: "[--tone:var(--color-dram-2)]",
-  3: "[--tone:var(--color-dram-3)]",
-  4: "[--tone:var(--color-dram-4)]",
-  5: "[--tone:var(--color-dram-5)]",
-} as const;
 
 const glow =
   "[filter:drop-shadow(0_0_6px_color-mix(in_srgb,var(--tone)_65%,transparent))_drop-shadow(0_8px_16px_var(--tone))]";

@@ -129,3 +129,15 @@ test("a completed Tasting can no longer be changed", async () => {
 
   expect(screen.queryByRole("link", { name: "Flaschen und Reihenfolge ändern" })).not.toBeInTheDocument();
 });
+
+test("a planned Tasting can be started at its first Dram", async () => {
+  await showTasting();
+
+  expect(screen.getByRole("link", { name: "Tasting starten" })).toHaveAttribute("href", "/tastings/t1/guide?dram=1");
+});
+
+test("a completed Tasting is not started again", async () => {
+  await showTasting(aTasting({ completedAt: "2026-12-01T22:00:00Z" }));
+
+  expect(screen.queryByRole("link", { name: "Tasting starten" })).not.toBeInTheDocument();
+});

@@ -78,6 +78,7 @@
   --animate-autofill-sweep: autofill-sweep 1.1s ease-out both;
   --animate-autofill-badge: autofill-badge 0.5s var(--ease-settle) both;
   --animate-autofill-settle: autofill-settle 1.6s ease-out both;
+  --animate-guide-enter: guide-enter 0.3s var(--ease-settle) both;
   --animate-glass-fill: glass-fill 7.2s var(--ease-settle) infinite both;
 
   @keyframes navigation-pending-appear {
@@ -204,6 +205,18 @@
   }
 }
 
+@property --tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f0cf86;
+}
+
+@keyframes guide-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 @utility arrives {
   @media (prefers-reduced-motion: no-preference) {
     [data-arriving] & {
@@ -323,6 +336,10 @@
   :root:has([data-slot="top-bar"]) {
     --toasts-top: calc(env(safe-area-inset-top) + 4rem);
     scroll-padding-top: calc(var(--top-chrome) + 3.5rem);
+  }
+
+  #root:has([data-slot="guide"]) {
+    overflow-x: clip;
   }
 
   html {

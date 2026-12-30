@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bottle } from "../../apiClient/generated/data-contracts";
+import { type Fact, FactList } from "../../components/facts";
 import { Kicker, SectionHeading } from "../../components/ornament";
 import { TopBar } from "../../components/top-bar";
 import { countryName } from "../../i18n/countries";
@@ -25,12 +26,6 @@ export interface DescribedBottle
   nose: string | null;
   palate: string | null;
   finish: string | null;
-}
-
-interface Fact {
-  key: string;
-  value: string;
-  label: string;
 }
 
 function useFacts(bottle: DescribedBottle): Fact[] {
@@ -59,19 +54,7 @@ function useFacts(bottle: DescribedBottle): Fact[] {
 
 function Facts({ bottle }: { bottle: DescribedBottle }) {
   const facts = useFacts(bottle);
-  return facts.length === 0 ? null : (
-    <dl className="mt-4.5 grid auto-cols-auto grid-flow-col border-y border-line">
-      {facts.map((fact) => (
-        <div
-          key={fact.key}
-          className="flex flex-col-reverse px-1 py-2.75 [overflow-wrap:anywhere] not-first:border-l not-first:border-line"
-        >
-          <dt className="font-sc text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{fact.label}</dt>
-          <dd className="text-base font-semibold text-amber-hi">{fact.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <FactList facts={facts} />;
 }
 
 function TastingNotes({ bottle }: { bottle: DescribedBottle }) {
