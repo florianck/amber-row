@@ -20,3 +20,8 @@ export const writeComment = (
     run("gh", ["api", "--method", "POST", `repos/${repository}/issues/${number}/comments`, "-f", `body=${text}`]);
   }
 };
+
+export const openPullRequests = (repository: string): number[] =>
+  (JSON.parse(run("gh", ["api", "--paginate", "--slurp", `repos/${repository}/pulls?state=open&per_page=100`])) as { number: number }[][])
+    .flat()
+    .map(({ number }) => number);

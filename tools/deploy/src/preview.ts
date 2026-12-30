@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { writeComment } from "./github.ts";
+import { openPullRequests, writeComment } from "./github.ts";
 import {
   type Branch,
   connectionUri,
@@ -14,7 +14,15 @@ import {
 } from "./neon.ts";
 import { npgsqlConnectionString } from "./postgresConnection.ts";
 import { maskInGitHubLog, run } from "./run.ts";
-import { deployPreview as deployToVercel, removeAlias, setAlias } from "./vercel.ts";
+import {
+  deleteDeployment,
+  deployPreview as deployToVercel,
+  listPreviewDeployments,
+  type PreviewDeployment,
+  removeAlias,
+  setAlias,
+  type VercelProject,
+} from "./vercel.ts";
 
 export type PreviewSettings = {
   neon: NeonProject;
@@ -23,6 +31,7 @@ export type PreviewSettings = {
   photoBucket: string;
   aliasPrefix: string;
   repository: string;
+  vercel: VercelProject;
 };
 
 export type PreviewSource = { pullRequest: number; commit: string; checkout: string; migrationBundle: string; migrationRuntime: string };
@@ -99,6 +108,56 @@ const resetUsage = (uriWithoutPassword: string, password: string): void => {
   );
 };
 
+const described = ({ url, uid, pullRequest }: PreviewDeployment): string => `${url} (${uid}, pull request #${pullRequest})`;
+
+// Vercel keeps every deployment's Functions until it is deleted, and they count against the storage quota.
+const deleteDeployments = (project: VercelProject, deployments: readonly PreviewDeployment[]): void => {
+  const deleted: string[] = [];
+  const failed: string[] = [];
+  for (const deployment of deployments) {
+    try {
+      deleteDeployment(project, deployment);
+      deleted.push(described(deployment));
+    } catch (error) {
+      failed.push(`${described(deployment)}: ${(error as Error).message}`);
+    }
+  }
+  console.log(`Deleted ${deleted.length} preview deployments: ${deleted.join(", ") || "none"}.`);
+  if (failed.length > 0) {
+    throw new Error(`Could not delete ${failed.length} preview deployments: ${failed.join("; ")}`);
+  }
+};
+
+const pruneOlderPreviews = (project: VercelProject, pullRequest: number, deploymentUrl: string): void => {
+  try {
+    const own = listPreviewDeployments(project).filter((deployment) => deployment.pullRequest === pullRequest);
+    const newest = own.find(({ url }) => url === new URL(deploymentUrl).host);
+    if (newest === undefined) {
+      throw new Error(`Vercel does not list ${deploymentUrl} yet.`);
+    }
+    deleteDeployments(
+      project,
+      own.filter(({ created }) => created < newest.created),
+    );
+  } catch (error) {
+    const message = (error as Error).message.replaceAll(/\s*\n\s*/gu, " ");
+    console.log(`::warning title=Old previews not deleted::${message}`);
+  }
+};
+
+const pruneClosedPreviews = ({ vercel, repository }: PreviewSettings, closed: number): void => {
+  // Listed before the open pull requests, so a preview deployed meanwhile is not mistaken for a closed one.
+  const previews = listPreviewDeployments(vercel);
+  const open = new Set(openPullRequests(repository).filter((number) => number !== closed));
+  for (const { url, uid } of previews.filter(({ pullRequest }) => pullRequest === undefined)) {
+    console.log(`Left ${url} (${uid}) alone: it has no pullRequest metadata.`);
+  }
+  deleteDeployments(
+    vercel,
+    previews.filter(({ pullRequest }) => pullRequest !== undefined && !open.has(pullRequest)),
+  );
+};
+
 export const deployPreview = async (settings: PreviewSettings, source: PreviewSource): Promise<void> => {
   const { neon, database, role } = settings;
   const { pullRequest, commit } = source;
@@ -139,6 +198,7 @@ export const deployPreview = async (settings: PreviewSettings, source: PreviewSo
   });
   setAlias(deploymentUrl, host);
   console.log(`Pull request #${pullRequest} is previewed at https://${host} (${deploymentUrl}).`);
+  pruneOlderPreviews(settings.vercel, pullRequest, deploymentUrl);
   writeComment(settings.repository, pullRequest, {
     marker: commentMarker,
     onlyIfPresent: false,
@@ -169,4 +229,5 @@ export const removePreview = async (settings: PreviewSettings, { pullRequest }: 
     onlyIfPresent: true,
     body: `**Preview removed:** the Neon branch \`${name}\` and its photo bucket branch are deleted.`,
   });
+  pruneClosedPreviews(settings, pullRequest);
 };

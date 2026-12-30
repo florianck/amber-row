@@ -13,6 +13,37 @@ const state = JSON.parse(readFileSync(process.env.FAKE_STATE, "utf8"));
 const save = () => writeFileSync(process.env.FAKE_STATE, JSON.stringify(state));
 const valuesOf = (flag) => args.flatMap((arg, index) => (args[index - 1] === flag ? [arg] : []));
 
+// The stderr and exit status of a refused request are those of vercel@68.0.0.
+const refuse = (message, status) => {
+  process.stderr.write(`Error: ${message} (${status})\n`);
+  process.exitCode = 1;
+};
+
+// Like the API, the listing returns the newest first and pages with `until`.
+const api = (url, method) => {
+  const deployments = state.deployments ?? [];
+  const id = /^\/v13\/deployments\/([^/]+)$/.exec(url.pathname)?.[1];
+  if (url.pathname === "/v6/deployments" && method === "GET") {
+    const until = Number(url.searchParams.get("until") ?? Infinity);
+    const size = Number(process.env.FAKE_PAGE_SIZE ?? url.searchParams.get("limit") ?? 20);
+    const rest = deployments.filter(({ created }) => created <= until).sort((a, b) => b.created - a.created);
+    const next = rest[size]?.created ?? null;
+    process.stdout.write(JSON.stringify({ deployments: rest.slice(0, size), pagination: { next } }));
+  } else if (id !== undefined && method === "DELETE" && args.includes("--dangerously-skip-permissions")) {
+    if ((process.env.FAKE_UNDELETABLE ?? "").split(",").includes(id)) {
+      refuse("Not authorized", 403);
+    } else if ((process.env.FAKE_ALREADY_DELETED ?? "").split(",").includes(id) || !deployments.some(({ uid }) => uid === id)) {
+      refuse("Deployment not found", 404);
+    } else {
+      state.deployments = deployments.filter(({ uid }) => uid !== id);
+      save();
+      process.stdout.write(JSON.stringify({ uid: id, state: "DELETED" }));
+    }
+  } else {
+    process.exitCode = 2;
+  }
+};
+
 if (args[0] === "deploy" && process.env.FAKE_DEPLOY_EXIT_CODE) {
   process.stderr.write("Error: the deployment failed\n");
   process.exitCode = Number(process.env.FAKE_DEPLOY_EXIT_CODE);
@@ -22,6 +53,16 @@ if (args[0] === "deploy" && process.env.FAKE_DEPLOY_EXIT_CODE) {
   const source = args.find((arg, index) => index > 0 && !arg.startsWith("--") && !args[index - 1].startsWith("--"));
   const env = valuesOf("--env").map((name) => (name.includes("=") ? name : `${name}=${process.env[name]}`));
   state.deploys.push({ url, source, prod: args.includes("--prod"), env, buildEnv: valuesOf("--build-env"), meta: valuesOf("--meta") });
+  state.deployments ??= [];
+  state.deployments.push({
+    uid: `dpl_new${state.deploys.length}`,
+    url: new URL(url).host,
+    projectId: process.env.VERCEL_PROJECT_ID,
+    ownerId: process.env.VERCEL_ORG_ID,
+    target: args.includes("--prod") ? "production" : null,
+    meta: Object.fromEntries(valuesOf("--meta").map((pair) => pair.split("="))),
+    created: 1000 + state.deploys.length,
+  });
   save();
   process.stdout.write(`${url}\n`);
 } else if (args[0] === "alias" && args[1] === "set") {
@@ -30,6 +71,8 @@ if (args[0] === "deploy" && process.env.FAKE_DEPLOY_EXIT_CODE) {
 } else if (args[0] === "alias" && args[1] === "rm" && valuesOf("--confirm-name")[0] === args[2]) {
   state.aliases = Object.fromEntries(Object.entries(state.aliases ?? {}).filter(([alias]) => alias !== args[2]));
   save();
+} else if (args[0] === "api") {
+  api(new URL(args[1], "https://api.vercel.test"), valuesOf("-X")[0] ?? "GET");
 } else {
   process.exitCode = 2;
 }
