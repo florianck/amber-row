@@ -17,7 +17,13 @@ const body = (args.find((arg) => arg.startsWith("body=")) ?? "").slice("body=".l
 const issueComments = /\/issues\/(\d+)\/comments/.exec(path);
 const comment = /\/issues\/comments\/(\d+)/.exec(path);
 
-if (issueComments && method === "POST") {
+if (/\/pulls\?state=open/.test(path)) {
+  if (process.env.FAKE_PULLS_EXIT_CODE) {
+    process.exitCode = Number(process.env.FAKE_PULLS_EXIT_CODE);
+  } else {
+    process.stdout.write(JSON.stringify([(state.openPullRequests ?? []).map((number) => ({ number }))]));
+  }
+} else if (issueComments && method === "POST") {
   state.comments ??= [];
   state.comments.push({ id: state.comments.length + 1, issue: Number(issueComments[1]), body });
   save();

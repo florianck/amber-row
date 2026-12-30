@@ -57,6 +57,7 @@ const previewSettings = (): PreviewSettings => ({
   photoBucket: environment("PHOTO_STORE_BUCKET"),
   aliasPrefix: environment("PREVIEW_ALIAS_PREFIX"),
   repository: environment("GITHUB_REPOSITORY"),
+  vercel: { orgId: environment("VERCEL_ORG_ID"), projectId: environment("VERCEL_PROJECT_ID") },
 });
 
 const pullRequestNumber = (value: string | undefined): number => {

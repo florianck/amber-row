@@ -13,7 +13,7 @@ The container also served the static files. A cold visitor requests about 60 fil
 - The Dockerfile's default stage stays the full application, API and frontend, for local Docker, the end-to-end tests and another host.
 - What a browser sees is the same on both: the SPA fallback for client routes, no app shell for a missing file, `noindex`, `no-cache` for files with a stable name, a year for `/assets`. Each host states these rules in its own configuration, and tests hold both to them.
 - Both halves build with the release script or `dotnet publish` from the same `build-version`. The smoke check compares both versions, and the source map upload compares the shipped script with the one the maps belong to.
-- Images stay with the deployment (`publishContainerImages` is off), so there is nothing to prune.
+- Images stay with the deployment (`publishContainerImages` is off), so there is no registry to prune; deployments are pruned (ADR-0016).
 - At start and on return to the app one API request is answered before the next one is sent, and the start needs none for the error reporting settings on Vercel: its build writes them into the page. After the first answer everything runs in parallel; a client-side request queue was rejected. [ADR-0028](0028-each-query-states-its-freshness.md) supersedes the one request before the next; the settings written into the page stay.
 - The smoke check runs after the promotion. The staged deployment sits behind Vercel Authentication, and the pipeline holds no bypass for it.
 
