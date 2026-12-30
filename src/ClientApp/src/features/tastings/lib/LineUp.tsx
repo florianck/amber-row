@@ -8,7 +8,7 @@ import { arrivalTurn } from "./arrivalTurn";
 
 interface LineUpProps {
   drams: Dram[];
-  swappableIn: string | undefined;
+  swappableIn: string;
 }
 
 function SwapLink({ tastingId, name }: { tastingId: string; name: string }) {
@@ -40,7 +40,7 @@ export function LineUp({ drams, swappableIn }: LineUpProps) {
               number={index + 1}
               hint={hint && t(hint)}
               style={arrivalTurn(3 + index)}
-              goneAction={swappableIn === undefined ? null : <SwapLink tastingId={swappableIn} name={dram.name} />}
+              goneAction={<SwapLink tastingId={swappableIn} name={dram.name} />}
             />
           );
         })}

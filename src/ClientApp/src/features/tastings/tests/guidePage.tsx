@@ -1,9 +1,9 @@
-import type { QueryClient } from "@tanstack/react-query";
 import { Link, Outlet, createRootRoute, createRoute } from "@tanstack/react-router";
 import { screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { renderRoutes } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
+import { FavouritePage } from "../FavouritePage";
 import { GuidePage } from "../GuidePage";
 import { TastingPage } from "../TastingPage";
 import { requestedDram } from "../guideStep";
@@ -53,8 +53,15 @@ function guideRoutes() {
       return <GuidePage tastingId="t1" dram={dram} />;
     },
   });
-  return root.addChildren([list, tasting, guide]);
+  const favourite = createRoute({
+    getParentRoute: () => root,
+    path: "/tastings/$tastingId/favourite",
+    component: () => <FavouritePage tastingId="t1" />,
+  });
+  return root.addChildren([list, tasting, guide, favourite]);
 }
+
+type QueryClient = NonNullable<Parameters<typeof renderRoutes>[1]>["queryClient"];
 
 export function openAt(path: string, queryClient?: QueryClient) {
   return renderRoutes(guideRoutes(), queryClient === undefined ? { path } : { path, queryClient });

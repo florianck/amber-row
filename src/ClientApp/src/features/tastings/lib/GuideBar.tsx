@@ -8,6 +8,7 @@ interface GuideBarProps {
   tastingId: string;
   dram: number;
   count: number;
+  completed: boolean;
   steps: GuideSteps;
 }
 
@@ -21,21 +22,33 @@ const wideClasses = cn(
   "h-auto min-h-13 min-w-0 shrink py-2 text-center whitespace-normal focus-visible:shadow-focus",
 );
 
-function Onwards({ tastingId, dram, count, steps }: GuideBarProps) {
+function Onwards({ tastingId, dram, count, completed, steps }: GuideBarProps) {
   const { t } = useTranslation("tastings");
-  return dram < count ? (
-    <Link
-      to="/tastings/$tastingId/guide"
-      params={{ tastingId }}
-      search={{ dram: dram + 1 }}
-      {...steps.stepTo(dram + 1)}
-      className={wideClasses}
-    >
-      {t("guide.next", { number: dram + 1 })}
-    </Link>
-  ) : (
+  if (dram < count) {
+    return (
+      <Link
+        to="/tastings/$tastingId/guide"
+        params={{ tastingId }}
+        search={{ dram: dram + 1 }}
+        {...steps.stepTo(dram + 1)}
+        className={wideClasses}
+      >
+        {t("guide.next", { number: dram + 1 })}
+      </Link>
+    );
+  }
+  return completed ? (
     <Link to="/tastings/$tastingId" params={{ tastingId }} {...steps.leave} className={wideClasses}>
       {t("guide.toOverview")}
+    </Link>
+  ) : (
+    <Link
+      to="/tastings/$tastingId/favourite"
+      params={{ tastingId }}
+      {...steps.stepTo(count + 1)}
+      className={wideClasses}
+    >
+      {t("guide.toFavourite")}
     </Link>
   );
 }

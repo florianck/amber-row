@@ -174,7 +174,8 @@
     "explanation": "Einigt euch auf einen. Danach ist das Tasting abgeschlossen.",
     "submit": "Favorit festhalten",
     "none": "Ohne Favorit abschließen",
-    "submitting": "Wird festgehalten …"
+    "submitting": "Wird festgehalten …",
+    "place": "Probe {{number}}"
   },
   "past": {
     "favourite": "Favorit des Abends",

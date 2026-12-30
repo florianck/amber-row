@@ -88,6 +88,7 @@ export const tastingMutations = {
     }),
   complete: (queryClient: QueryClient) =>
     mutationOptions({
+      mutationKey: [...tastingQueries.all, "complete"],
       mutationFn: ({ tastingId, favouriteDramId }: Completion) =>
         callApi(tastingsApi.completeTasting(tastingId, { favouriteDramId })),
       onSuccess: async (completed) => {

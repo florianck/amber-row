@@ -1,35 +1,12 @@
 import { useTranslation } from "react-i18next";
 import type { Dram } from "../../../apiClient/generated/data-contracts";
-import { BottleGlyph } from "../../../components/bottle-glyph";
 import { Kicker } from "../../../components/ornament";
-import { Photo } from "../../../components/photo";
 import { rememberShownDram } from "../../../state/lastShownDram";
 import { positionHint } from "../positionHint";
 import { GuideFacts } from "./GuideFacts";
 import { GuideNotes } from "./GuideNotes";
-import { takeFocus } from "./takeFocus";
-
-function Portrait({ name, photoUrl }: Pick<Dram, "name" | "photoUrl">) {
-  const { t } = useTranslation("bottles");
-  return (
-    <div className="flex justify-center">
-      <div className="flex aspect-3/4 h-[34dvh] min-h-[min(13rem,36dvh)] items-end justify-center overflow-hidden rounded-2xl bg-[radial-gradient(80%_70%_at_50%_85%,#3a260f,#17150f_80%)] shadow-[0_0_0_1px_rgb(255_240_215/0.1),0_20px_44px_rgb(0_0_0/0.6),0_0_60px_color-mix(in_srgb,var(--tone)_26%,transparent)]">
-        {photoUrl === null ? (
-          <div className="flex size-full items-end justify-center pb-[8%] [&>svg]:h-4/5 [&>svg]:w-auto">
-            <BottleGlyph height={170} />
-          </div>
-        ) : (
-          <Photo
-            key={photoUrl}
-            src={photoUrl}
-            alt={t("photo.ofBottle", { name })}
-            className="size-full object-contain"
-          />
-        )}
-      </div>
-    </div>
-  );
-}
+import { Portrait } from "./Portrait";
+import { takeHeading } from "./takeFocus";
 
 interface BottleProps {
   dram: Dram;
@@ -59,12 +36,6 @@ function Bottle({ dram, place, hint }: BottleProps) {
   );
 }
 
-function takeTheDram(content: HTMLElement | null) {
-  if (content !== null) {
-    takeFocus(content.querySelector("h1"));
-  }
-}
-
 interface GuideDramProps {
   drams: Dram[];
   dram: Dram;
@@ -82,7 +53,7 @@ export function GuideDram({ drams, dram, number, place, resumableIn }: GuideDram
     }
   };
   return (
-    <div ref={takeTheDram} className="px-5 pt-1 pb-2">
+    <div ref={takeHeading} className="px-5 pt-1 pb-2">
       <div ref={rememberTheStep}>
         <Bottle dram={dram} place={place} hint={hint && t(hint)} />
         <GuideNotes dram={dram} />

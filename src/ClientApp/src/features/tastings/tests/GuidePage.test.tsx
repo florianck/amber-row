@@ -47,11 +47,19 @@ test("a middle Dram leads back and on", async () => {
   expect(screen.getByRole("link", { name: "Weiter zu Probe 3" })).toBeVisible();
 });
 
-test("the last Dram leads back to the overview", async () => {
-  const { person, router } = await showGuide("?dram=3");
+test("the last Dram of an evening leads to the Favourite", async () => {
+  const { person } = await showGuide("?dram=3");
 
   expect(screen.queryByText("Vor der nächsten Probe: ein Schluck Wasser.")).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Weiter/u })).not.toBeInTheDocument();
+  await person.click(screen.getByRole("link", { name: "Zum Favoriten" }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Welcher war euer Favorit?" })).toBeVisible();
+});
+
+test("the last Dram of a Completed Tasting leads back to the overview", async () => {
+  const { person, router } = await showGuide("?dram=3", anEvening({ completedAt: "2026-12-01T22:00:00Z" }));
+
   await person.click(screen.getByRole("link", { name: "Zurück zur Übersicht" }));
 
   expect(await overview()).toBeVisible();

@@ -8,7 +8,7 @@ export function Overview({ tasting }: { tasting: Tasting }) {
   return (
     <div ref={arrival}>
       <Introduction tasting={tasting} />
-      <LineUp drams={tasting.drams} swappableIn={tasting.completedAt === null ? tasting.id : undefined} />
+      <LineUp drams={tasting.drams} swappableIn={tasting.id} />
     </div>
   );
 }

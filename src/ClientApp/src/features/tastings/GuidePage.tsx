@@ -33,7 +33,7 @@ export function GuidePage({ tastingId, dram: asked }: { tastingId: string; dram:
         place={place}
         resumableIn={completedAt === null ? tastingId : undefined}
       />
-      <GuideBar tastingId={tastingId} dram={dram} count={drams.length} steps={steps} />
+      <GuideBar tastingId={tastingId} dram={dram} count={drams.length} completed={completedAt !== null} steps={steps} />
     </GuideScreen>
   );
 }
