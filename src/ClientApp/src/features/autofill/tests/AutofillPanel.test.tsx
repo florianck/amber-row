@@ -1,4 +1,5 @@
 import { act, screen } from "@testing-library/react";
+import { delay, http } from "msw";
 import { afterEach, expect, test } from "vitest";
 import { createTestQueryClient } from "../../../testing/createTestQueryClient";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
@@ -40,7 +41,10 @@ test("while the photo uploads the panel is busy", async () => {
 });
 
 test("while Claude reads the label the panel says what it is reading and that the form waits", async () => {
-  server.use(autofillHandlers.allowance(), autofillHandlers.suggests());
+  server.use(
+    autofillHandlers.allowance(),
+    http.post("*/api/autofill", () => delay("infinite")),
+  );
   renderPanel();
 
   expect(await screen.findByText("Etikett wird gelesen …")).toBeInTheDocument();

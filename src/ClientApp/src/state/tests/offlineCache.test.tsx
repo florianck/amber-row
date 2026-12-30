@@ -3,6 +3,7 @@ import { PersistQueryClientProvider, persistQueryClientSave } from "@tanstack/re
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { createTestQueryClient } from "../../testing/createTestQueryClient";
+import { forgetOfflineDataAfterEach } from "../../testing/forgetOfflineDataAfterEach";
 import { offlineCache } from "../offlineCache";
 
 const sevenDays = 7 * 24 * 60 * 60 * 1000;
@@ -11,6 +12,7 @@ const bottles = ["bottles", "list", "zuhause"] as const;
 const me = ["auth", "me"] as const;
 type Key = readonly ["cabinets" | "bottles" | "auth" | "menus" | "tastings", ...string[]];
 
+forgetOfflineDataAfterEach();
 afterEach(() => {
   vi.useRealTimers();
 });
