@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, delay, http } from "msw";
 import { expect, test } from "vitest";
 import { server } from "../../../testing/server";
 import { bottleHandlers } from "../../bottles/bottleHandlers";
@@ -15,6 +16,7 @@ const offered = () =>
     .getAllByRole("button")
     .map((option) => option.textContent.replaceAll(/\s+/gu, " ").trim());
 const add = () => button("Flasche hinzufügen");
+const failure = () => screen.queryByText("Das hat nicht geklappt. Versuch es bitte noch einmal.");
 
 async function open(person: Person, name: string) {
   await person.click(button(name));
@@ -60,6 +62,39 @@ test("with every Whisky in the draft the sheet says so", async () => {
   await person.click(add());
 
   expect(await screen.findByText("Alle Whiskys aus diesem Barschrank sind schon dabei.")).toBeVisible();
+});
+
+test("while the Whiskies are on their way the sheet reports no failure", async () => {
+  const { person } = await showLineUp();
+  server.use(http.get("*/api/cabinets/:cabinetId/bottles", () => delay("infinite")));
+
+  await person.click(add());
+
+  await screen.findByRole("dialog", { name: "Flasche auswählen" });
+  expect(within(sheet()).queryByRole("list")).not.toBeInTheDocument();
+  expect(failure()).not.toBeInTheDocument();
+});
+
+test("when the Whiskies cannot be loaded the sheet says so", async () => {
+  const { person } = await showLineUp();
+  server.use(http.get("*/api/cabinets/:cabinetId/bottles", () => new HttpResponse(null, { status: 500 })));
+
+  await person.click(add());
+
+  await waitFor(() => {
+    expect(failure()).toBeVisible();
+  });
+});
+
+test("Whiskies loaded before stay on offer when asking again fails", async () => {
+  const { person, queryClient } = await showLineUp();
+  await open(person, "Arran austauschen");
+  server.use(http.get("*/api/cabinets/:cabinetId/bottles", () => new HttpResponse(null, { status: 500 })));
+
+  await act(() => queryClient.refetchQueries({ queryKey: ["bottles"] }));
+
+  expect(offered()).toContain("Dalwhinnie");
+  expect(failure()).not.toBeInTheDocument();
 });
 
 test("a swapped Bottle keeps the place, has no prepared text, takes the focus and is announced", async () => {

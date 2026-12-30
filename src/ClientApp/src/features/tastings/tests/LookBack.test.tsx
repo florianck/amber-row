@@ -26,6 +26,14 @@ test("a Completed Tasting tells the date, the Favourite and what was tasted", as
   expect(screen.getByRole("button", { name: "Tasting löschen" })).toBeVisible();
 });
 
+test("the tasted Whiskies are numbered in the order of the evening", async () => {
+  await showTasting(aPastTasting());
+
+  const [first, second] = lineUp();
+  expect(within(first!).getByText("1")).toBeVisible();
+  expect(within(second!).getByText("2")).toBeVisible();
+});
+
 test("opened later, it does not say goodbye again", async () => {
   await showTasting(aPastTasting());
 
