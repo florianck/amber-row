@@ -57,10 +57,26 @@ jobs:
             mutate: "src/state/offlineCache.ts:61-101"
           - shard: state-offline-cache-3
             mutate: "src/state/offlineCache.ts:102-143"
+          - shard: state-freshness
+            mutate: "src/state/freshness.ts,src/state/freshness.tsx"
           - shard: state-rest
-            mutate: "src/state/cachedFirst.ts,src/state/cachedFirst.tsx,src/state/changes.ts,src/state/changes.tsx,src/state/createReducerStore.ts,src/state/createReducerStore.tsx,src/state/lastOpenedCabinet.ts,src/state/lastOpenedCabinet.tsx,src/state/lastShownDram.ts,src/state/lastShownDram.tsx,src/state/freshness.ts,src/state/freshness.tsx"
-          - shard: tastings
-            mutate: "src/features/tastings/**/*.ts,src/features/tastings/**/*.tsx"
+            mutate: "src/state/cachedFirst.ts,src/state/cachedFirst.tsx,src/state/changes.ts,src/state/changes.tsx,src/state/createReducerStore.ts,src/state/createReducerStore.tsx,src/state/lastOpenedCabinet.ts,src/state/lastOpenedCabinet.tsx,src/state/lastShownDram.ts,src/state/lastShownDram.tsx"
+          - shard: tastings-logic-1
+            mutate: "src/features/tastings/[a-r]*.ts,src/features/tastings/[a-r]*.tsx"
+          - shard: tastings-logic-2
+            mutate: "src/features/tastings/[s-z]*.ts,src/features/tastings/[s-z]*.tsx"
+          - shard: tastings-pages
+            mutate: "src/features/tastings/[A-Z]*.ts,src/features/tastings/[A-Z]*.tsx"
+          - shard: tastings-lib-1
+            mutate: "src/features/tastings/lib/[A-C]*.ts,src/features/tastings/lib/[A-C]*.tsx"
+          - shard: tastings-lib-2
+            mutate: "src/features/tastings/lib/[D-G]*.ts,src/features/tastings/lib/[D-G]*.tsx"
+          - shard: tastings-lib-3
+            mutate: "src/features/tastings/lib/[H-P]*.ts,src/features/tastings/lib/[H-P]*.tsx"
+          - shard: tastings-lib-4
+            mutate: "src/features/tastings/lib/[Q-Z]*.ts,src/features/tastings/lib/[Q-Z]*.tsx"
+          - shard: tastings-lib-5
+            mutate: "src/features/tastings/lib/[a-z]*.ts,src/features/tastings/lib/[a-z]*.tsx"
           - shard: small-features
             mutate: "src/features/errorReporting/**/*.ts,src/features/errorReporting/**/*.tsx,src/features/newVersion/**/*.ts,src/features/newVersion/**/*.tsx,src/features/offline/**/*.ts,src/features/offline/**/*.tsx,src/features/status/**/*.ts,src/features/status/**/*.tsx"
     defaults:
@@ -78,7 +94,8 @@ jobs:
         continue-on-error: true
         env:
           MUTATE: ${{ matrix.mutate }},!**/tests/**,!**/*Handlers.ts
-        run: npx stryker run --mutate "$MUTATE"
+        # freshness.ts reaches half the suite, so its initial run comes close to Stryker's default of 5 minutes.
+        run: npx stryker run --dryRunTimeoutMinutes 8 --mutate "$MUTATE"
       - uses: actions/upload-artifact@v7
         with:
           name: stryker-report-${{ matrix.shard }}
