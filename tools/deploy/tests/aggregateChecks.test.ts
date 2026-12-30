@@ -47,7 +47,7 @@ describe("the pull request's frontend mutation shards", () => {
   const job = workflow.jobs["frontend-mutation"];
 
   test("number as many as the matrix has jobs, so that no part of the change is left out", () => {
-    assert.deepEqual(job?.strategy?.matrix, { shard: [1, 2, 3, 4, 5, 6] });
+    assert.deepEqual(job?.strategy?.matrix, { shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
     const mutate = job?.steps.find((step) => step.run === "npm run mutate");
     assert.equal(mutate?.env?.["MUTATION_SHARD"], "${{ matrix.shard }}/${{ strategy.job-total }}");
   });
