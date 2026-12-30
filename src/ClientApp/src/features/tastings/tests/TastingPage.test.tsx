@@ -87,6 +87,13 @@ test("a Tasting made by hand says so and advises where smoky whiskies go", async
   expect(screen.getByText(byHandAdvice)).toBeVisible();
 });
 
+test("a title that only repeats the kind of evening is shown once", async () => {
+  await showTasting(aTasting({ title: "Whisky-Tasting" }));
+
+  expect(screen.getAllByText("Whisky-Tasting")).toHaveLength(1);
+  expect(screen.getByRole("heading", { level: 1, name: "Whisky-Tasting" })).toBeVisible();
+});
+
 test("a suggested Tasting whose thread was dropped is not taken for one made by hand", async () => {
   await showTasting(aTasting({ thread: null, drams: [aDram({ id: "d1", smoke: null }), aDram({ id: "d2" })] }));
 

@@ -54,20 +54,6 @@ test("the tiles form one radio group that the arrow keys walk through", async ()
   expect(tile(4)).toHaveFocus();
 });
 
-test("a chip replaces the wish", async () => {
-  const { person } = await showCreate();
-  await person.type(wishField(), "Etwas Süßes");
-
-  await person.click(screen.getByRole("button", { name: "Ohne Rauch" }));
-  expect(wishField()).toHaveValue("Ohne Rauch");
-
-  await person.click(screen.getByRole("button", { name: "Nur Schottland" }));
-  expect(wishField()).toHaveValue("Nur Schottland");
-
-  await person.click(screen.getByRole("button", { name: "Für Einsteiger" }));
-  expect(wishField()).toHaveValue("Für Einsteiger");
-});
-
 test("count, people and wish go to the server, and the Tasting opens", async () => {
   const sent: unknown[] = [];
   server.use(tastingHandlers.suggests(aTasting(), sent));
@@ -164,6 +150,18 @@ test("with the Allowance used up, choosing by hand takes the place of the button
   expect(screen.queryByText(/Noch 0 von 10/u)).not.toBeInTheDocument();
 });
 
+test("a refusal without a known Allowance is still shown", async () => {
+  server.use(tastingHandlers.refusesSuggesting("c1", "tastings.budget-used-up"));
+  const { person } = await showCreate(whiskies(4), "unreachable");
+
+  await person.click(submitButton());
+
+  const message = await screen.findByText(/Die Tasting-Vorschläge aller Besitzer sind aufgebraucht/u);
+  await waitFor(() => {
+    expect(message.closest("[tabindex]")).toHaveFocus();
+  });
+});
+
 test.each([
   ["tastings.budget-used-up", /Die Tasting-Vorschläge aller Besitzer für Dezember sind aufgebraucht/u],
   ["tastings.allowance-used-up", /Deine Tasting-Vorschläge für Dezember sind aufgebraucht/u],
@@ -175,7 +173,11 @@ test.each([
 
   await person.click(submitButton());
 
-  expect(await screen.findByText(message)).toBeVisible();
+  const refusal = await screen.findByText(message);
+  expect(refusal).toBeVisible();
+  await waitFor(() => {
+    expect(refusal.closest("[tabindex]")).toHaveFocus();
+  });
   expect(screen.queryByRole("button", { name: "Tasting vorschlagen" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Selbst zusammenstellen" })).toBeVisible();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();

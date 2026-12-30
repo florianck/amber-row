@@ -15,7 +15,9 @@ export function LineUpPage({ tastingId }: { tastingId: string }) {
       <Screen
         title={t("lineUp.heading")}
         start={
-          <IconLink render={<Link to="/tastings/$tastingId" params={{ tastingId }} aria-label={t("list.back")} />}>
+          <IconLink
+            render={<Link to="/tastings/$tastingId" params={{ tastingId }} aria-label={t("guide.backToTasting")} />}
+          >
             ‹
           </IconLink>
         }

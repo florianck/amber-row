@@ -32,6 +32,7 @@
     "wishBeginners": "Für Einsteiger",
     "wishNoSmoke": "Ohne Rauch",
     "wishScotland": "Nur Schottland",
+    "wishFull": "Für weitere Beispiele reicht der Platz nicht: Der Wunsch darf höchstens 200 Zeichen lang sein.",
     "submit": "Tasting vorschlagen",
     "remaining": "Noch {{remaining}} von {{total}} Vorschlägen im {{month}}",
     "byHand": "Lieber selbst zusammenstellen"
@@ -54,7 +55,7 @@
       "bread": "Etwas Brot dazu neutralisiert den Gaumen.",
       "food": "Haben alle schon etwas gegessen?"
     },
-    "putAway": "Falls das Handy ausgeht: Schau danach in der Liste nach.",
+    "putAway": "Falls der Bildschirm ausgeht, schau danach in der Liste nach deinem Tasting.",
     "done": "Dein Vorschlag ist da."
   },
   "errors": {
@@ -65,6 +66,8 @@
     "lookInList": "In der Liste nachsehen",
     "allowanceUsedUp": "Deine Tasting-Vorschläge für {{month}} sind aufgebraucht – ab 1. {{nextMonth}} gibt es neue. Du kannst das Tasting selbst zusammenstellen.",
     "budgetUsedUp": "Die Tasting-Vorschläge aller Besitzer für {{month}} sind aufgebraucht – ab 1. {{nextMonth}} gibt es neue. Dein eigenes Kontingent bleibt unberührt. Du kannst das Tasting selbst zusammenstellen.",
+    "allowanceUsedUpUnknown": "Deine Tasting-Vorschläge sind aufgebraucht. Du kannst das Tasting selbst zusammenstellen.",
+    "budgetUsedUpUnknown": "Die Tasting-Vorschläge aller Besitzer sind aufgebraucht. Dein eigenes Kontingent bleibt unberührt. Du kannst das Tasting selbst zusammenstellen.",
     "dramGone": "Jemand hat das Tasting gerade geändert. Hier ist der neue Stand.",
     "alreadyCompleted": "Dieses Tasting ist schon abgeschlossen.",
     "bottleNotSuitable": "Eine Flasche ist nicht mehr verfügbar. Wähl bitte eine andere.",
@@ -125,7 +128,7 @@
     "smoky": "Deutlich rauchig"
   },
   "lineUp": {
-    "heading": "Reihenfolge ändern",
+    "heading": "Flaschen und Reihenfolge",
     "advice": "Rauchige und sehr kräftige Whiskys kommen am besten ans Ende.",
     "up": "{{name}} nach oben",
     "down": "{{name}} nach unten",

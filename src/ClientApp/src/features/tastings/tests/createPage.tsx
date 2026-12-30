@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import type { ListedBottle, TastingAllowance } from "../../../apiClient/generated/data-contracts";
 import { renderWithProviders } from "../../../testing/renderWithProviders";
 import { server } from "../../../testing/server";
@@ -12,10 +13,15 @@ export const whiskies = (count: number) => Array.from({ length: count }, (_, ind
 
 export function openCreate(
   bottles: ListedBottle[] = whiskies(4),
-  allowance: TastingAllowance = aTastingAllowance(),
+  allowance: TastingAllowance | "unreachable" = aTastingAllowance(),
   queryClient?: QueryClient,
 ) {
-  server.use(bottleHandlers.list("c1", bottles), tastingHandlers.allowance(allowance));
+  server.use(
+    bottleHandlers.list("c1", bottles),
+    allowance === "unreachable"
+      ? http.get("*/api/tastings/allowance", () => HttpResponse.error())
+      : tastingHandlers.allowance(allowance),
+  );
   const shown = renderWithProviders(<CreatePage cabinetId="c1" />, {
     path: "/tastings/new?cabinet=c1",
     ...(queryClient === undefined ? {} : { queryClient }),

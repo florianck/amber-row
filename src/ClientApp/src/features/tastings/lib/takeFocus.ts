@@ -5,6 +5,10 @@ export function takeFocus(heading: HTMLElement | null): void {
   }
 }
 
+export function takeMessage(message: HTMLElement | null): void {
+  message?.focus({ preventScroll: true });
+}
+
 export function takeHeading(content: HTMLElement | null): void {
   if (content !== null) {
     takeFocus(content.querySelector("h1"));

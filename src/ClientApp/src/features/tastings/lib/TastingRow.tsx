@@ -9,7 +9,7 @@ export function TastingRow({ tasting }: { tasting: ListedTasting }) {
   const { completedAt, favouriteName } = tasting;
   const facts =
     completedAt === null
-      ? [t("list.planned"), t("list.drams", { count: tasting.drams.length })]
+      ? [t("list.drams", { count: tasting.drams.length })]
       : [dayInBerlin(completedAt), ...(favouriteName === null ? [] : [t("list.favourite", { name: favouriteName })])];
   return (
     <li className="border-line/60 not-first:border-t">

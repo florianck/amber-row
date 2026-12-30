@@ -31,7 +31,7 @@ test("planned Tastings come before past evenings, each leading to its Tasting", 
     "Geplant",
     "Bisherige Abende",
   ]);
-  expect(rowsOf("Geplant")[0]).toHaveAccessibleName("Für Samstag Geplant · 2 Proben");
+  expect(rowsOf("Geplant")[0]).toHaveAccessibleName("Für Samstag 2 Proben");
   expect(rowsOf("Geplant")[0]).toHaveAttribute("href", "/tastings/t2");
   expect(rowsOf("Bisherige Abende")[0]).toHaveAttribute("href", "/tastings/Abend%20im%20Herbst");
 });

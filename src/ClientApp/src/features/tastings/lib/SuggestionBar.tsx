@@ -1,31 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { TastingAllowance } from "../../../apiClient/generated/data-contracts";
 import { Button } from "../../../components/button";
 import { useConnection } from "../../../components/connection";
-import { FormProblem } from "../../../components/form";
-import { monthsOf } from "../../../i18n/months";
 import type { SuggestionFlow } from "../suggestionFlow";
 import { tastingQueries } from "../tastingQueries";
 import { ByHandLink } from "./ByHandLink";
-
-const fewLeft = 3;
-
-function Remaining({ allowance }: { allowance: TastingAllowance }) {
-  const { t } = useTranslation("tastings");
-  return (
-    <p
-      data-few={allowance.remaining <= fewLeft}
-      className="mt-2.5 text-[12.5px] text-muted data-[few=true]:text-warning"
-    >
-      {t("create.remaining", {
-        remaining: allowance.remaining,
-        total: allowance.total,
-        month: monthsOf(allowance.month).month,
-      })}
-    </p>
-  );
-}
+import { Failure } from "./Failure";
+import { Remaining } from "./Remaining";
+import { UsedUp } from "./UsedUp";
 
 interface SuggestionBarProps {
   cabinetId: string;
@@ -46,10 +28,10 @@ export function SuggestionBar({ cabinetId, flow }: SuggestionBarProps) {
     <div className="sticky bottom-0 -mx-5 -mt-5 bg-linear-to-b from-bg/0 to-bg to-20% px-5 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
       {failed === undefined ? null : (
         <div className="mb-3">
-          <FormProblem>{t(failed)}</FormProblem>
+          <Failure>{t(failed)}</Failure>
         </div>
       )}
-      {usedUp === undefined || allowance === undefined ? (
+      {usedUp === undefined ? (
         <>
           <Button
             type="submit"
@@ -66,7 +48,7 @@ export function SuggestionBar({ cabinetId, flow }: SuggestionBarProps) {
         </>
       ) : (
         <>
-          <output className="mb-3 block text-[13.5px]/normal">{t(usedUp, monthsOf(allowance.month))}</output>
+          <UsedUp problem={usedUp} allowance={allowance} refused={refused !== undefined} />
           <ByHandLink cabinetId={cabinetId} connection={connection} variant="primary" />
         </>
       )}

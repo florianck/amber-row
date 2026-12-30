@@ -148,3 +148,9 @@ test("leaving discards the draft", async () => {
 
   expect(names()).toEqual(["Arran", "Bowmore", "Caol Ila"]);
 });
+
+test("the back link says that it leads to the Tasting", async () => {
+  await showLineUp();
+
+  expect(screen.getByRole("link", { name: "Zurück zum Tasting" })).toHaveAttribute("href", "/tastings/t1");
+});

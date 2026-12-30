@@ -47,7 +47,9 @@ test("waiting shows a glass per Bottle, the four tips and one status, with the f
     "Haben alle schon etwas gegessen?",
   ]);
   expect(screen.getByRole("status")).toHaveTextContent("Meist dauert das nur wenige Sekunden.");
-  expect(screen.getByText("Falls das Handy ausgeht: Schau danach in der Liste nach.")).toBeVisible();
+  expect(
+    screen.getByText("Falls der Bildschirm ausgeht, schau danach in der Liste nach deinem Tasting."),
+  ).toBeVisible();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
@@ -113,9 +115,11 @@ test("a failed suggestion keeps the input and offers to retry or to choose by ha
 
   await person.click(submitButton());
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Das hat gerade nicht geklappt. Dein Kontingent bleibt unberührt.",
-  );
+  const message = await screen.findByRole("alert");
+  expect(message).toHaveTextContent("Das hat gerade nicht geklappt. Dein Kontingent bleibt unberührt.");
+  await waitFor(() => {
+    expect(message.parentElement).toHaveFocus();
+  });
   expect(tile(2)).toBeChecked();
   expect(screen.getByText("5")).toBeVisible();
   expect(wishField()).toHaveValue("Kein Rauch");
@@ -140,9 +144,11 @@ test("after a lost connection the list comes first and there is no retry", async
 
   await person.click(submitButton());
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Die Verbindung war kurz weg. Vielleicht ist dein Tasting trotzdem fertig.",
-  );
+  const message = await screen.findByRole("alert");
+  expect(message).toHaveTextContent("Die Verbindung war kurz weg. Vielleicht ist dein Tasting trotzdem fertig.");
+  await waitFor(() => {
+    expect(message.parentElement).toHaveFocus();
+  });
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
     "‹",
     "In der Liste nachsehen",

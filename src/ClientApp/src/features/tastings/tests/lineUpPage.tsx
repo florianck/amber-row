@@ -41,7 +41,7 @@ export async function showLineUp(tasting: Tasting = three(), bottles = cabinet) 
     </>,
     { path: `/tastings/${tasting.id}/line-up` },
   );
-  await screen.findByRole("heading", { level: 1, name: "Reihenfolge ändern" });
+  await screen.findByRole("heading", { level: 1, name: "Flaschen und Reihenfolge" });
   return shown;
 }
 

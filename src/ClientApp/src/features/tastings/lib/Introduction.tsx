@@ -4,6 +4,7 @@ import { Kicker } from "../../../components/ornament";
 import { GlassRow } from "../GlassRow";
 import { dramTone } from "../dramTone";
 import { arrivalTurn } from "./arrivalTurn";
+import { useEveningCaption } from "./useEveningCaption";
 
 function isMadeByHand({ thread, drams }: Tasting) {
   return thread === null && drams.every((dram) => dram.smoke === null);
@@ -14,7 +15,7 @@ function Words({ tasting }: { tasting: Tasting }) {
   return (
     <div className="text-center wrap-break-word hyphens-auto">
       <div className="arrives" style={arrivalTurn(1)}>
-        <Kicker>{t("tasting.kicker")}</Kicker>
+        {tasting.title === t("tasting.kicker") ? null : <Kicker>{t("tasting.kicker")}</Kicker>}
         <h1 tabIndex={-1} className="mt-2 font-display text-[31px]/[1.1] font-bold text-balance outline-none">
           {tasting.title}
         </h1>
@@ -38,20 +39,15 @@ function Words({ tasting }: { tasting: Tasting }) {
 }
 
 export function Introduction({ tasting }: { tasting: Tasting }) {
-  const { t } = useTranslation("tastings");
-  const { drams, tasters } = tasting;
-  const caption = [
-    t("list.drams", { count: drams.length }),
-    t("tasting.tasters", { count: tasters }),
-    t("tasting.pour"),
-  ];
+  const { drams } = tasting;
+  const caption = useEveningCaption(tasting);
   return (
     <>
       <Words tasting={tasting} />
       <div className="arrives mt-7" style={arrivalTurn(0)}>
         <GlassRow tones={drams.map((dram) => dramTone(dram))} />
       </div>
-      <p className="mt-3 text-center text-[13.5px] text-muted">{caption.join(" · ")}</p>
+      <p className="mt-3 text-center text-[13.5px] text-muted">{caption}</p>
     </>
   );
 }
