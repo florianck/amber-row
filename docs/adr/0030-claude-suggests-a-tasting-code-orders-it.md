@@ -1,5 +1,5 @@
 ---
-status: accepted, total monthly cost awaiting the owner's decision
+status: accepted
 amends: the second kind of call on the Operator's key in ADR-0003, the five features and the project count of ADR-0009, the places for state in ADR-0011, the scope of ADR-0012, the total spend of ADR-0015, the persisted root keys of ADR-0018, the eval of ADR-0020
 ---
 
@@ -14,6 +14,7 @@ An Owner with friends at home wants a Tasting from their own Cabinet, with a sen
 - A save of a Tasting locks its Cabinet first, then the Tasting, then Bottles, and deleting a Cabinet locks it before it removes anything. Another order can deadlock.
 - Claude's texts about a Dram never mention its position or its neighbours, so they stay true when a Member changes the Line-up. The Thread may describe the arc of the evening and is dropped when the Line-up changes. Hints about the position are derived from the stored traits.
 - Claude sees only names, facts and texts of the suitable Bottles and the Wish. It never sees private notes, Stock, photos, usernames or the Cabinet's name. The Wish is not stored.
+- One suggestion offers Claude at most 40 of the suitable Bottles. Regions take turns, so that the choice stays varied; within a region chance decides, and a Bottle with a description or tasting notes has three chances instead of one. It is drawn anew for every suggestion, so no Bottle is left out for good, but a Wish can only be met from the Bottles drawn.
 - An answer that breaks a rule (wrong number, unknown or repeated Bottle, missing text) is refused as a whole. It is neither repaired nor retried.
 - Tasting Suggestions have their own Allowance (10 per Owner and month) and Budget (60 a month), reserved and released like Autofill's, so an evening never uses up the Autofills. Lining up by hand always works.
 - Once a suggestion is reserved, the call no longer follows the request's cancellation: if the phone goes to sleep, the Tasting is saved all the same.
@@ -21,13 +22,13 @@ An Owner with friends at home wants a Tasting from their own Cabinet, with a sen
 - A Tasting's texts are plain German columns, not texts per language: its Members read them on one evening, and Guests never see them.
 - The manual eval also covers Tasting Suggestions, through a second console, `tools/tasting-eval`, in the same workflow.
 
-## Awaiting the owner's decision
+## Cost
 
 Measured with the eval, a suggestion from 8 to 10 Bottles costs about 1.5 to 2.2 US cents and takes 8 to 11 seconds. At that size a Tasting Budget of 60 costs about €1 to €2 a month, and with Autofill's Budget unchanged the total rises from about €10 to about €11 to €12.
 
-**Worst case, an estimate that no run has measured:** a suggestion offers at most 100 Bottles, each with up to 400 characters of description and 200 for each of three notes. That is about 40,000 input tokens, or 8 US cents at $2 per million, and about 9.5 US cents with the answer. A Tasting Budget of 60 then costs about $5.70, roughly €5 to €6, and the total reaches about €15 to €16. That is at or above the €15 spend limit of ADR-0015, and once the limit is reached Claude refuses every call for the rest of the month, so Autofill stops too. It takes a Cabinet of about 100 suitable Bottles with full texts, and both Budgets used up.
+**Worst case, an estimate that no run has measured:** a suggestion offers at most 40 Bottles, each with up to 400 characters of description and 200 for each of three notes. That is about 16,000 input tokens, or 3.2 US cents at $2 per million, and about 4.7 US cents with the answer. A Tasting Budget of 60 then costs about $2.80, roughly €2.50 to €3, and the total reaches about €12.50 to €13, below the €15 spend limit of ADR-0015.
 
-The total exceeds the amount in ADR-0015 in either case. The owner may decide before this is merged: accept it, lower the Tasting Budget, lower the Autofill Budget, or offer Claude fewer Bottles (40 would bound 60 suggestions at roughly €3).
+The total exceeds the amount in ADR-0015. On 2026-12-30 the owner accepted it, with the Autofill Budget, the Tasting Budget of 60 and the Allowance of 10 unchanged, and limited the Bottles offered to 40 instead of 100.
 
 ## Considered options
 

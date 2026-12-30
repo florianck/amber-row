@@ -214,7 +214,7 @@ public sealed class ClaudeTastingAdvisorTests(AnthropicStub stub)
     }
 
     [Fact]
-    public async Task At_most_a_hundred_Bottles_are_sent_still_sorted_by_name()
+    public async Task At_most_forty_Bottles_are_sent_still_sorted_by_name()
     {
         var many = Enumerable.Range(0, 130).Select(number => Whisky($"Malt {number:000}"));
 
@@ -225,7 +225,7 @@ public sealed class ClaudeTastingAdvisorTests(AnthropicStub stub)
             .EnumerateArray()
             .Select(bottle => bottle.GetProperty("name").GetString() ?? "")
             .ToList();
-        Assert.Equal(100, names.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(40, names.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(names.Order(StringComparer.Ordinal), names, StringComparer.Ordinal);
     }
 

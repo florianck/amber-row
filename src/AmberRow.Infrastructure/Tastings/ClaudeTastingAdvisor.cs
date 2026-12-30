@@ -19,8 +19,6 @@ internal sealed partial class ClaudeTastingAdvisor(
     // Thinking counts towards this limit too.
     private const int MaximumAnswerTokens = 8000;
 
-    private const int MaximumOfferedBottles = 100;
-
     public async Task<Result<TastingSuggestion>> Suggest(
         IReadOnlyList<BottleOnOffer> offered,
         int count,
@@ -50,16 +48,12 @@ internal sealed partial class ClaudeTastingAdvisor(
     // Refs stand in for the ids, which never leave the app.
     private static Dictionary<string, BottleOnOffer> Referenced(
         IReadOnlyList<BottleOnOffer> offered
-    )
-    {
-        var drawn = offered.ToArray();
-        RandomNumberGenerator.Shuffle(drawn.AsSpan());
-        return drawn
-            .Take(MaximumOfferedBottles)
+    ) =>
+        SuggestionOffer
+            .Draw(offered, RandomNumberGenerator.Shuffle<BottleOnOffer>)
             .OrderBy(bottle => bottle.Name, StringComparer.OrdinalIgnoreCase)
             .Select((bottle, index) => (Ref: $"b{index + 1}", Bottle: bottle))
             .ToDictionary(entry => entry.Ref, entry => entry.Bottle, StringComparer.Ordinal);
-    }
 
     private static JsonObject Body(
         Dictionary<string, BottleOnOffer> refs,
