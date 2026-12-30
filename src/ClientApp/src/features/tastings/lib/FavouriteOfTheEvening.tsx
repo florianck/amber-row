@@ -12,7 +12,10 @@ export function FavouriteOfTheEvening({ dram }: { dram: Dram }) {
   return (
     <section
       aria-labelledby={kickerId}
-      className={cn("relative mt-6 text-center wrap-break-word hyphens-auto", toneClasses[dramTone(dram)])}
+      className={cn(
+        "relative -mx-5 mt-6 overflow-x-clip px-5 text-center wrap-break-word hyphens-auto",
+        toneClasses[dramTone(dram)],
+      )}
     >
       <span
         aria-hidden="true"
