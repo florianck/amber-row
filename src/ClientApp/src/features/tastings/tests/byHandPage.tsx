@@ -6,7 +6,15 @@ import { aListedBottle, bottleHandlers } from "../../bottles/bottleHandlers";
 import { ByHandPage } from "../ByHandPage";
 
 export function aWhisky(name: string, overrides: Partial<ListedBottle> = {}): ListedBottle {
-  return aListedBottle({ id: name, name, spiritCategory: "whisky", style: null, ...overrides });
+  return aListedBottle({
+    id: name,
+    name,
+    spiritCategory: "whisky",
+    style: null,
+    ageInYears: null,
+    alcoholByVolume: null,
+    ...overrides,
+  });
 }
 
 export const threeWhiskies = [aWhisky("Ardbeg"), aWhisky("Balvenie"), aWhisky("Caol Ila")];

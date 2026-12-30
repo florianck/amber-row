@@ -202,6 +202,19 @@ test("offline, no Tasting can be created", async () => {
   expect(sent).toEqual([]);
 });
 
+test("each Whisky shows what is known of style, age and strength", async () => {
+  await showByHand([
+    aWhisky("Ardbeg", { style: "Single Malt", ageInYears: 10, alcoholByVolume: 46.3 }),
+    aWhisky("Balvenie", { alcoholByVolume: 40 }),
+    aWhisky("Caol Ila"),
+  ]);
+
+  const boxes = screen.getAllByRole("checkbox");
+  expect(boxes[0]).toHaveAccessibleName("Ardbeg Single Malt · 10 Jahre · 46,3 %");
+  expect(boxes[1]).toHaveAccessibleName("Balvenie 40 %");
+  expect(boxes[2]).toHaveAccessibleName("Caol Ila");
+});
+
 test("Off-menu Whiskies come last and say so, Finished ones and other spirits are absent", async () => {
   await showByHand([
     aWhisky("Ardbeg", { offMenu: true, onMenu: false }),

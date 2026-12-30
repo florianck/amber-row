@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { ListedBottle } from "../../../apiClient/generated/data-contracts";
 import { Checkbox } from "../../../components/checkbox";
+import { useWhiskyFacts } from "./useWhiskyFacts";
 import { whiskySummary } from "./whiskySummary";
 
 export const fewestDrams = 2;
@@ -22,6 +23,7 @@ interface WhiskyOptionProps {
 
 function WhiskyOption({ whisky, checked, blockedBy, onToggle }: WhiskyOptionProps) {
   const { t } = useTranslation("tastings");
+  const factsOf = useWhiskyFacts();
   return (
     <label className="flex min-h-11 scroll-mb-44 cursor-pointer items-center gap-3 py-2 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50">
       <Checkbox
@@ -31,7 +33,7 @@ function WhiskyOption({ whisky, checked, blockedBy, onToggle }: WhiskyOptionProp
         className="scroll-mt-4 scroll-mb-48 focus-visible:shadow-focus"
         onCheckedChange={onToggle}
       />
-      {whiskySummary(whisky, t("picker.offMenu"))}
+      {whiskySummary(whisky, t("picker.offMenu"), factsOf)}
     </label>
   );
 }

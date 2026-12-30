@@ -6,6 +6,7 @@ import { FormProblem } from "../../../components/form";
 import { SheetClose } from "../../../components/sheet";
 import type { ChosenBottle, DraftDram } from "../lineUpDraft";
 import { useOfferedWhiskies } from "./useOfferedWhiskies";
+import { useWhiskyFacts } from "./useWhiskyFacts";
 import { whiskySummary } from "./whiskySummary";
 
 interface BottlePickerProps {
@@ -20,6 +21,7 @@ function chosen({ id, name, style, ageInYears, alcoholByVolume, photoUrl }: List
 
 function Offered({ whiskies, onChoose }: { whiskies: ListedBottle[]; onChoose: BottlePickerProps["onChoose"] }) {
   const { t } = useTranslation("tastings");
+  const factsOf = useWhiskyFacts();
   if (whiskies.length === 0) {
     return <p className="py-4 text-center text-[15px]/normal text-muted">{t("picker.empty")}</p>;
   }
@@ -34,7 +36,7 @@ function Offered({ whiskies, onChoose }: { whiskies: ListedBottle[]; onChoose: B
               onChoose(chosen(whisky));
             }}
           >
-            {whiskySummary(whisky, t("picker.offMenu"))}
+            {whiskySummary(whisky, t("picker.offMenu"), factsOf)}
           </button>
         </li>
       ))}

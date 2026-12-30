@@ -5,7 +5,7 @@ import type { Dram } from "../../../apiClient/generated/data-contracts";
 import { BottleGlyph } from "../../../components/bottle-glyph";
 import { cn } from "../../../components/cn";
 import { Photo } from "../../../components/photo";
-import { formatNumber } from "../../../i18n/numbers";
+import { useWhiskyFacts } from "./useWhiskyFacts";
 
 type ShownDram = Pick<Dram, "name" | "style" | "ageInYears" | "alcoholByVolume" | "photoUrl" | "available">;
 
@@ -60,15 +60,11 @@ function BottleLink({ bottleId, name }: { bottleId: string; name: string }) {
 }
 
 export function DramRow({ dram, number, hint, style, note, goneAction, past, children }: DramRowProps) {
-  const { t } = useTranslation(["tastings", "bottles"]);
+  const factsOf = useWhiskyFacts();
   const nameId = useId();
   const editable = children !== undefined;
   const gone = past === undefined && !dram.available;
-  const facts = [
-    dram.style,
-    dram.ageInYears === null ? null : t("list.age", { ns: "bottles", count: dram.ageInYears }),
-    dram.alcoholByVolume === null ? null : `${formatNumber(dram.alcoholByVolume)} %`,
-  ].filter((fact) => fact !== null);
+  const facts = factsOf(dram);
   return (
     <li
       data-gone={gone}
@@ -94,7 +90,7 @@ export function DramRow({ dram, number, hint, style, note, goneAction, past, chi
             <BottleLink bottleId={past.bottleId} name={dram.name} />
           )}
         </p>
-        {facts.length === 0 ? null : <p className="mt-0.5 text-[12.5px] text-muted">{facts.join(" · ")}</p>}
+        {facts === undefined ? null : <p className="mt-0.5 text-[12.5px] text-muted">{facts}</p>}
         {note === undefined ? null : <p className="mt-1 text-[12.5px] text-muted">{note}</p>}
         {hint === undefined ? null : <p className="mt-1 font-classic text-[17px]/tight text-amber-hi italic">{hint}</p>}
         {gone ? <Gone action={goneAction} /> : null}

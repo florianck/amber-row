@@ -45,6 +45,15 @@ test("the sheet offers the unfinished Whiskies that are not in the draft, Off-me
   expect(sheet()).toHaveAccessibleDescription("Alle Whiskys, die noch nicht dabei sind.");
 });
 
+test("the sheet shows age and strength of the Whiskies it offers", async () => {
+  const glenfarclas = aWhisky("Glenfarclas", { style: "Single Malt", ageInYears: 15, alcoholByVolume: 46 });
+  const { person } = await showLineUp(three(), [...cabinet, glenfarclas]);
+
+  await open(person, "Arran austauschen");
+
+  expect(offered()).toContain("Glenfarclas Single Malt · 15 Jahre · 46 %");
+});
+
 test("with every Whisky in the draft the sheet says so", async () => {
   const { person } = await showLineUp(three(), [aWhisky("Arran", { id: "b1" })]);
 
