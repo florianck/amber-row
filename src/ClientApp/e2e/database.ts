@@ -48,3 +48,22 @@ export async function resetTheBudget(): Promise<void> {
 export async function removeEveryOwner(): Promise<void> {
   await run("TRUNCATE owners CASCADE");
 }
+
+export async function resetTheTastingCounters(): Promise<void> {
+  await run("DELETE FROM tasting_allowances");
+  await run("DELETE FROM tasting_budgets");
+}
+
+export async function useUpTheTastingAllowanceOfEveryOwner(allowance: number): Promise<void> {
+  await run(
+    "INSERT INTO tasting_allowances (owner_id, month, used) SELECT id, $1::date, $2 FROM owners ON CONFLICT (owner_id, month) DO UPDATE SET used = $2",
+    [berlinMonth(), allowance],
+  );
+}
+
+export async function useUpTheTastingBudget(): Promise<void> {
+  await run(
+    "INSERT INTO tasting_budgets (month, used) VALUES ($1::date, $2) ON CONFLICT (month) DO UPDATE SET used = $2",
+    [berlinMonth(), moreThanAnyBudget],
+  );
+}

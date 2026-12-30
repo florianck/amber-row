@@ -5,7 +5,9 @@ export type StubScenario =
   | "nothing-recognised"
   | "timeout"
   | "overloaded"
-  | "spend-limit-reached";
+  | "spend-limit-reached"
+  | "tasting-suggested"
+  | "tasting-wrong-count";
 
 export async function claudeAnswers(scenario: StubScenario): Promise<void> {
   const chosen = await fetch(`${stub}/stub/scenario`, {
