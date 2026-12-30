@@ -25,10 +25,22 @@ describe("token limit exclusions", () => {
     "tests/AmberRow.Infrastructure.Tests/Printing/CoverPage.verified.png",
     "tests/AmberRow.Infrastructure.Tests/Printing/MenuPage.verified.txt",
     ".github/workflows/ci.yml",
+    "src/ClientApp/src/app/routeTree.gen.ts",
   ];
   for (const path of excluded) {
     test(`ignores ${path}`, () => {
       assert.deepEqual(ruleViolations(path, "x".repeat(20_001)), []);
+    });
+  }
+
+  const handWritten = [
+    "src/ClientApp/src/app/router.ts",
+    "src/ClientApp/src/features/routeTree.gen.ts",
+    "src/ClientApp/src/app/other.gen.ts",
+  ];
+  for (const path of handWritten) {
+    test(`still rejects ${path} at the same size`, () => {
+      assert.deepEqual(ruleViolations(path, "x".repeat(20_001)), ["token-limit"]);
     });
   }
 
