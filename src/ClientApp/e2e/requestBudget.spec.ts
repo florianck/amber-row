@@ -59,6 +59,8 @@ function controls(page: Page) {
     bottlesTab: bottomBar.getByRole("link", { name: "Flaschen" }),
     menuTab: bottomBar.getByRole("link", { name: "Karte" }),
     heading: (name: string) => page.getByRole("heading", { level: 1, name }),
+    tastingCard: page.getByRole("link", { name: /^Whisky-Tasting/u }),
+    toCabinet: page.getByRole("link", { name: "Zurück zum Barschrank" }),
     edit: page.getByRole("link", { name: "Bearbeiten" }),
     name: page.getByRole("textbox", { name: "Name", exact: true }),
     save: page.getByRole("button", { name: "Speichern" }),
@@ -95,6 +97,13 @@ async function startAndOpenBottles({ page, api, ...screen }: Walk, { cabinet, ta
 }
 
 async function tapTheTabs({ page, api, ...screen }: Walk, { cabinet }: Ids) {
+  await api.tap(screen.tastingCard);
+  await expect(page.getByRole("heading", { name: "Heute kommen Freunde?" })).toBeVisible();
+  expect(await api.step()).toEqual([`GET /api/cabinets/${cabinet}/tastings`]);
+  await api.tap(screen.toCabinet);
+  await expect(screen.bottle("Talisker 10")).toBeVisible();
+  expect(await api.step()).toEqual([]);
+
   await api.tap(screen.menuTab);
   await expect(page.getByRole("link", { name: /Als Gast ansehen/u })).toBeVisible();
   expect((await api.step()).toSorted()).toEqual([`GET /api/menus/${cabinet}`, `GET /api/menus/${cabinet}/link`]);

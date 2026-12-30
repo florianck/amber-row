@@ -34,10 +34,33 @@ export async function aCabinetWithWhiskies(page: Page, more: string[] = []) {
   await registerTheFirstOwner(page);
   await createTheFirstCabinet(page, "Zuhause");
   const cabinet = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  const ids: string[] = [];
   for (const bottle of [...bottles, ...more.map((name) => ({ name }))]) {
-    await addABottleThroughTheApi(page, cabinet, { ...bottle, spiritCategory: "whisky" });
+    ids.push(await addABottleThroughTheApi(page, cabinet, { ...bottle, spiritCategory: "whisky" }));
   }
   await page.reload();
+  return { cabinet, bottleIds: ids };
+}
+
+export async function lineUpThroughTheApi(
+  page: Page,
+  cabinet: string,
+  { bottleIds, title = "Freitagabend" }: { bottleIds: string[]; title?: string },
+) {
+  const id = await page.evaluate(
+    async ({ cabinetId, body }) => {
+      const response = await fetch(`/api/cabinets/${cabinetId}/tastings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      const made: unknown = response.ok ? await response.json() : undefined;
+      return typeof made === "object" && made !== null && "id" in made ? String(made.id) : "";
+    },
+    { cabinetId: cabinet, body: JSON.stringify({ title, tasters: 4, bottleIds }) },
+  );
+  expect(id).not.toBe("");
+  return id;
 }
 
 export async function openTheTastings(page: Page) {
