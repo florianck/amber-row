@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { lastShownDram, rememberShownDram } from "../../../state/lastShownDram";
@@ -26,6 +26,14 @@ function completesWith(favouriteDramId: string | null) {
 const confirm = () => screen.getByRole("button", { name: "Favorit festhalten" });
 const without = () => screen.getByRole("button", { name: "Ohne Favorit abschließen" });
 const choice = (name: string) => screen.getByRole("radio", { name: new RegExp(name, "u") });
+
+function card(name: string): HTMLLabelElement {
+  const label = choice(name).closest("label");
+  if (label === null) {
+    throw new Error(`No card for ${name}`);
+  }
+  return label;
+}
 
 test("each Dram is one choice, none taken yet", async () => {
   await showFavourite();
@@ -80,14 +88,82 @@ test("the evening can end without a Favourite", async () => {
   expect(received).toEqual([{ favouriteDramId: null }]);
 });
 
-test("a second tap completes only once", async () => {
-  const { person } = await showFavourite();
+test("two taps before the page reacts complete only once", async () => {
+  await showFavourite();
   const received = completesWith(null);
 
-  await person.dblClick(without());
+  act(() => {
+    without().click();
+    without().click();
+  });
 
   await overview();
   expect(received).toHaveLength(1);
+});
+
+function heldCompletion() {
+  const gate = new EventTarget();
+  const released = new Promise((resolve) => {
+    gate.addEventListener("release", resolve, { once: true });
+  });
+  server.use(
+    http.put("*/api/tastings/t1/completion", async () => {
+      await released;
+      return HttpResponse.json(anEvening(done));
+    }),
+  );
+  return () => gate.dispatchEvent(new Event("release"));
+}
+
+test("while the Favourite is being kept, nothing else can be sent", async () => {
+  const { person } = await showFavourite();
+  const release = heldCompletion();
+  await person.click(choice("Aberlour 16"));
+  await person.click(confirm());
+
+  expect(screen.getByRole("button", { name: "Wird festgehalten …" })).toHaveAttribute("aria-disabled", "true");
+  expect(without()).toBeDisabled();
+  release();
+  await overview();
+});
+
+test("while ending without a Favourite, that button says so", async () => {
+  const { person } = await showFavourite();
+  const release = heldCompletion();
+  await person.click(without());
+
+  expect(screen.getByRole("button", { name: "Wird festgehalten …" })).toBeDisabled();
+  expect(confirm()).toHaveAttribute("aria-disabled", "true");
+  release();
+  await overview();
+});
+
+test("only the chosen card lights its glass and is ticked", async () => {
+  const { person } = await showFavourite();
+  const glass = (name: string) => card(name).querySelector("svg[data-state]");
+
+  await person.click(choice("Aberlour 16"));
+
+  expect(glass("Aberlour 16")).toHaveAttribute("data-state", "full");
+  expect(glass("Lagavulin 16")).toHaveAttribute("data-state", "empty");
+  expect(card("Aberlour 16")).toHaveTextContent("✓");
+  expect(card("Lagavulin 16")).not.toHaveTextContent("✓");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a card shows the Bottle and where it comes from", async () => {
+  const tasting = anEvening({
+    drams: [
+      aDram({ id: "d1", name: "Mit Foto", region: null, photoUrl: "/photos/1" }),
+      aDram({ id: "d2", name: "Ohne Herkunft", region: null, country: null }),
+    ],
+  });
+  await showFavourite(tasting);
+
+  expect(card("Mit Foto")).toHaveTextContent("Probe 1 · Vereinigtes Königreich");
+  expect(card("Mit Foto").querySelector("img")).toHaveAttribute("src", "/photos/1");
+  expect(card("Ohne Herkunft")).toHaveTextContent(/Probe 2$/u);
+  expect(card("Ohne Herkunft").querySelector("img")).toBeNull();
 });
 
 test("offline, a Favourite can be chosen but not kept", async () => {

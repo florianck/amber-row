@@ -108,3 +108,43 @@ test("the back button uses up the step, so the Tasting is one Back away", async 
 
   expect(await overview()).toBeVisible();
 });
+
+async function walkedToTheFavourite() {
+  const shown = await startedFromTheList();
+  await shown.person.click(screen.getByRole("link", { name: "Weiter zu Probe 2" }));
+  await reaches(/Probe 2 von 3/u);
+  await shown.person.click(screen.getByRole("link", { name: "Weiter zu Probe 3" }));
+  await reaches(/Probe 3 von 3/u);
+  await shown.person.click(screen.getByRole("link", { name: "Zum Favoriten" }));
+  await reaches(/Welcher war euer Favorit/u);
+  return shown;
+}
+
+test("the Favourite's back button uses up its step like the system's Back", async () => {
+  const { person, router } = await walkedToTheFavourite();
+
+  await person.click(screen.getByRole("link", { name: "Vorherige Probe" }));
+  await reaches(/Probe 3 von 3/u);
+  router.history.back();
+
+  await reaches(/Probe 2 von 3/u);
+  expect(router.state.location.search).toEqual({ dram: 2 });
+});
+
+test("after completing, Back does not return to the choice, and reading again closes onto the look back", async () => {
+  const { person, router } = await walkedToTheFavourite();
+  const done = anEvening({ completedAt: "2026-12-01T22:00:00Z" });
+  server.use(tastingHandlers.completes(done), tastingHandlers.detail(done));
+
+  await person.click(screen.getByRole("button", { name: "Ohne Favorit abschließen" }));
+  await overview();
+  router.history.back();
+  await reaches(/Probe 3 von 3/u);
+  router.history.forward();
+  await overview();
+  await person.click(screen.getByRole("link", { name: "Texte noch einmal lesen" }));
+  await reaches(/Probe 1 von 3/u);
+  await person.click(screen.getByRole("link", { name: "Zurück zum Tasting" }));
+
+  expect(await overview()).toBeVisible();
+});

@@ -31,6 +31,7 @@ test("opened later, it does not say goodbye again", async () => {
 
   expect(screen.queryByText("Schön war’s.")).not.toBeInTheDocument();
   expect(screen.queryByText(/Flasche leer geworden/u)).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
 });
 
 test("nothing that belongs before the evening is offered", async () => {
@@ -55,6 +56,15 @@ test("a deleted Bottle keeps its name and loses only its link", async () => {
   expect(within(screen.getByRole("region", { name: "Favorit des Abends" })).getByText("Lagavulin 16")).toBeVisible();
   expect(screen.queryByRole("link", { name: "Lagavulin 16" })).not.toBeInTheDocument();
   expect(screen.queryByText("Nicht mehr im Barschrank")).not.toBeInTheDocument();
+  expect(lineUp()[0]).toHaveTextContent("›");
+  expect(lineUp()[1]).not.toHaveTextContent("›");
+});
+
+test("a Tasting without introduction and Favourite still reads as an evening", async () => {
+  await showTasting(aPastTasting({ thread: null, favouriteDramId: null }));
+
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Vom Obstgarten ans Lagerfeuer");
+  expect(screen.getByText("2 Proben · 4 Personen · je 2 cl")).toBeVisible();
 });
 
 test("a Finished Bottle is simply part of the evening", async () => {
