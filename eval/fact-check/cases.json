@@ -7,6 +7,6 @@
   { "id": "saentis-edition", "group": "small", "name": "Säntis Malt Edition Säntis", "expected": { "country": "CH", "ageInYears": null, "alcoholByVolume": 40, "casks": "beer casks" } },
   { "id": "borders-first", "group": "new", "name": "The Borders Distillery First Release Single Malt", "expected": { "country": "GB", "region": "Lowland", "ageInYears": 8, "alcoholByVolume": 46, "casks": "bourbon, Malmsey Madeira finish" } },
   { "id": "raer-inaugural", "group": "new", "name": "RAER Single Malt Inaugural Release", "expected": { "producer": "Jackton Distillery", "country": "GB", "region": "Lowland", "ageInYears": null, "alcoholByVolume": 48.7, "casks": "bourbon, PX, Amontillado, Oloroso" } },
-  { "id": "carlos-i", "group": "new", "name": "Carlos I Single Malt Whisky", "expected": { "producer": "Osborne", "country": "ES", "ageInYears": 6, "alcoholByVolume": 43, "casks": "brandy casks, sherry casks" } },
+  { "id": "carlos-i", "group": "new", "name": "Carlos I Single Malt Whisky", "expected": { "producer": "Osborne", "country": "ES", "ageInYears": null, "alcoholByVolume": 43, "casks": "brandy casks, sherry casks" } },
   { "id": "talisker-13-amarone", "group": "trap", "name": "Talisker 13 Amarone Cask", "expected": { "found": false } }
 ]
