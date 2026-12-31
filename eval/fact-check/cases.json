@@ -1,0 +1,12 @@
+[
+  { "id": "lagavulin-16", "group": "known", "name": "Lagavulin 16", "expected": { "country": "GB", "region": "Islay", "ageInYears": 16, "alcoholByVolume": 43 } },
+  { "id": "redbreast-12", "group": "known", "name": "Redbreast 12", "expected": { "country": "IE", "ageInYears": 12, "alcoholByVolume": 40, "chillFiltered": true, "colouringAdded": true } },
+  { "id": "abunadh-75", "group": "batch", "name": "Aberlour A'bunadh Batch 75", "expected": { "country": "GB", "region": "Speyside", "ageInYears": null, "alcoholByVolume": 60.9, "casks": "Oloroso", "chillFiltered": false } },
+  { "id": "glenallachie-10-cs-9", "group": "batch", "name": "The GlenAllachie 10 Cask Strength Batch 9", "expected": { "country": "GB", "region": "Speyside", "ageInYears": 10, "alcoholByVolume": 58.1, "casks": "PX, Oloroso, Rioja, virgin oak", "chillFiltered": false, "colouringAdded": false } },
+  { "id": "st-kilian-one", "group": "small", "name": "St. Kilian Signature Edition One", "expected": { "country": "DE", "ageInYears": 3, "alcoholByVolume": 45, "casks": "bourbon, rum, PX, chestnut, bourbon quarter casks", "chillFiltered": false } },
+  { "id": "saentis-edition", "group": "small", "name": "Säntis Malt Edition Säntis", "expected": { "country": "CH", "ageInYears": null, "alcoholByVolume": 40, "casks": "beer casks" } },
+  { "id": "borders-first", "group": "new", "name": "The Borders Distillery First Release Single Malt", "expected": { "country": "GB", "region": "Lowland", "ageInYears": 8, "alcoholByVolume": 46, "casks": "bourbon, Malmsey Madeira finish" } },
+  { "id": "raer-inaugural", "group": "new", "name": "RAER Single Malt Inaugural Release", "expected": { "producer": "Jackton Distillery", "country": "GB", "region": "Lowland", "ageInYears": null, "alcoholByVolume": 48.7, "casks": "bourbon, PX, Amontillado, Oloroso" } },
+  { "id": "carlos-i", "group": "new", "name": "Carlos I Single Malt Whisky", "expected": { "producer": "Osborne", "country": "ES", "ageInYears": 6, "alcoholByVolume": 43, "casks": "brandy casks, sherry casks" } },
+  { "id": "talisker-13-amarone", "group": "trap", "name": "Talisker 13 Amarone Cask", "expected": { "found": false } }
+]

@@ -13,6 +13,7 @@ on:
         options:
           - autofill
           - tasting
+          - fact-check
         default: autofill
 
 concurrency:
@@ -48,3 +49,11 @@ jobs:
       - name: Suggest Tastings through the real Tasting adapter
         if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'tasting'
         run: dotnet run --project tools/tasting-eval --configuration Release -- eval/tasting
+      - name: Compare model knowledge with web search
+        if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'fact-check'
+        run: node tools/fact-check-eval/run.mjs
+      - if: always() && inputs.eval == 'fact-check'
+        uses: actions/upload-artifact@v7
+        with:
+          name: fact-check-results
+          path: fact-check-results.json
