@@ -1,5 +1,7 @@
 # Konzept: Flaschendaten, denen man glauben kann
 
+> Überholt durch [Belegte Flaschendaten](2027-01-01-belegte-flaschendaten-konzept.md): Zahlen und Umgang mit Modellwissen gelten nicht mehr.
+
 Stand 2026-12-31. Entscheidungsvorlage, nichts davon ist gebaut. Umrechnung: 1 USD = 0,91 EUR (Annahme). „ct“ meint US-Cent, wenn nicht anders angegeben.
 
 ## 1. Empfehlung in Kürze
