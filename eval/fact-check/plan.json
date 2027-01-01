@@ -1,1 +1,1 @@
-{ "dollars": 0.04, "reserve": 0.01, "excerpts": 3, "arms": [] }
+{ "dollars": 1.07, "reserve": 0.17, "set": "statement", "arms": [{ "id": "statement", "repair": true, "effort": "low" }] }
