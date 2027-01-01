@@ -11,7 +11,7 @@ export const address = (url) => url.replace(/^https?:\/\/(www\.)?/, "").replace(
 
 export const hostOf = (url) => address(url).split("/")[0];
 
-const isOn = (url, sites) => sites.some((site) => hostOf(url) === site || hostOf(url).endsWith(`.${site}`));
+export const isOn = (url, sites) => sites.some((site) => hostOf(url) === site || hostOf(url).endsWith(`.${site}`));
 
 export const isBlocked = (url) => isOn(url, BLOCKED);
 

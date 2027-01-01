@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { contextOf, hostOf, isBlocked, pageOf, plain } from "./sources.mjs";
+import { contextOf, hostOf, isBlocked, isOn, pageOf, plain } from "./sources.mjs";
 
 const TRUSTED = Object.values(JSON.parse(readFileSync("eval/fact-check/trusted-sites.json", "utf8"))).flat();
 
@@ -26,7 +26,7 @@ const words = (text) =>
 const standingOf = (url, producer, name) => {
   const host = hostOf(url);
   if (TRUSTED.some((site) => host === site || host.endsWith(`.${site}`))) return "trusted";
-  if (host.endsWith("wikipedia.org")) return "encyclopedia";
+  if (isOn(url, ["wikipedia.org"])) return "encyclopedia";
   const domain = host.replaceAll("-", "").split(".").slice(0, -1).join("");
   return spellings(`${producer} ${name}`).some((text) => words(text).some((word) => domain.includes(word))) ? "producer" : "unknown";
 };
@@ -41,7 +41,7 @@ export const listWouldAccept = (field, url, { producer, name }) => {
 
 // Why a piece of evidence does not hold, or null when its quote stands word for word on a page opened in this answer.
 export const flawOf = (field, value, { url, quote }, pages) => {
-  if (isBlocked(url) || (hostOf(url).endsWith("wikipedia.org") && !PLACES.includes(field))) return "site is not accepted";
+  if (isBlocked(url) || (isOn(url, ["wikipedia.org"]) && !PLACES.includes(field))) return "site is not accepted";
   const page = pageOf(url, pages);
   if (!page) return "page was not opened";
   const parts = plain(quote).split(/\s*(?:\.\.\.|…)\s*/).filter(Boolean);
