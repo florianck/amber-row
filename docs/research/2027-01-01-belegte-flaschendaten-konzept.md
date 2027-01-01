@@ -269,3 +269,7 @@ Alle Empfehlungen sind am 2027-01-01 angenommen.
 **Viel Technik für übersetzte Werbetexte.** Name, Stärke und oft das Alter stehen auf dem Etikett. Das Web bringt vor allem Geschmacksworte, und die stammen meist von Herstellern und Shops. Ein Link daneben wirkt glaubwürdiger, als er ist: Er beweist, dass es jemand schreibt, nicht dass es stimmt. Nur das Etikett zu lesen und Notizen beim Tasting selbst zu schreiben, wäre einfacher und ehrlicher.
 
 Ich empfehle das Nachschlagen trotzdem, weil leere Seiten dem Zweck der App widersprechen. Prüfe es aber selbst: Lies nach dem Eval (#203) zehn Flaschen. Würdest du sie Gästen nicht zeigen, hör dort auf.
+
+## 10. Ergebnis des Evals (#203)
+
+**Nicht bestanden:** 79 % belegt statt 85 %, ein falscher Alkoholgehalt. Nach einer Korrektur 86 %, aber nicht mehr unabhängig getestet. [Zahlen und Lücken](2027-01-01-lookup-eval-ergebnis.md)
