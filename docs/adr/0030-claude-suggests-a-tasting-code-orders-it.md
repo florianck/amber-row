@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, total cost amended by ADR-0031
 amends: the second kind of call on the Operator's key in ADR-0003, the five features and the project count of ADR-0009, the places for state in ADR-0011, the scope of ADR-0012, the total spend of ADR-0015, the persisted root keys of ADR-0018, the eval of ADR-0020
 ---
 

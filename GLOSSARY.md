@@ -84,6 +84,26 @@ _Avoid_: Quota, credits, limit
 How many Autofills all **Owners** together may use in one calendar month. Once it is used up, Autofill is refused for everyone, even an Owner with **Autofill Allowance** left.
 _Avoid_: Global quota, cap, spend limit
 
+**Lookup** (Nachschlagen, in the UI "Suche"):
+Claude's search of the web for the details a Bottle's label does not give. It yields only values with a **Proof** and saves nothing. Once ADR-0031 is built, **Autofill** covers only what the photos show.
+_Avoid_: Research, fact check, enrichment, web search
+
+**Proof** (Beleg):
+Where a value of a **Bottle** comes from: its label, a quote from a web page with its address, or the Owner's own entry. A value without one is of unknown origin. Only **Members** see Proofs.
+_Avoid_: Citation, reference, evidence (for the whole)
+
+**Receipt** (no UI term):
+The signed record of the values that an **Autofill** or a **Lookup** proved. The form returns it on save, so that the Bottle keeps only true **Proofs**.
+_Avoid_: Token, ticket, signature
+
+**Lookup Allowance** (Such-Kontingent):
+How many **Lookups** an **Owner** may use in one calendar month. One that failed does not count; one that found nothing or was cancelled does.
+_Avoid_: Quota, credits, limit
+
+**Lookup Budget** (Such-Budget):
+How many **Lookups** all **Owners** together may use in one calendar month.
+_Avoid_: Global quota, cap, spend limit
+
 **Tasting Notes** (Verkostungsnotizen):
 A Bottle's description of its nose, palate and finish, each optional.
 _Avoid_: Flavour profile, review, rating
