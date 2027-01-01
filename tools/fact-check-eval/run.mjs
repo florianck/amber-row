@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { probe } from "./probe.mjs";
 import { research } from "./research.mjs";
 
-const CALL_RESERVE = 0.15;
+const CALL_RESERVE = 0.1;
 const WORKERS = 5;
 
 const read = (name) => JSON.parse(readFileSync(`eval/fact-check/${name}.json`, "utf8"));
