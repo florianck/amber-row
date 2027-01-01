@@ -53,7 +53,9 @@ internal sealed record ProvenField(string Field, string Value, IReadOnlyList<Evi
     public static string KindOf(string field, string quote, IEnumerable<Exchange> exchanges)
     {
         var name = field == "ageInYears" ? "ageStatement" : field;
-        foreach (var judged in exchanges.Where(one => !one.IsResearch && one.Text.Length > 0))
+        foreach (
+            var judged in exchanges.Where(one => !one.IsResearch && one.Text.Length > 0).Reverse()
+        )
         {
             var content = judged.Asked["messages"]?[0]?["content"]?.ToString() ?? "";
             var claim = Named(

@@ -136,6 +136,8 @@ public sealed class LookupNumberTests
     [InlineData("no strength here", true)]
     [InlineData("Gift ideas: Birkenthal 10, Winter Sale Up to 50% off", true)]
     [InlineData("Birkenthal 10: Save 20% today", true)]
+    [InlineData("[Birkenthal 10](https://maps.example/%D0%91%D0%90)", true)]
+    [InlineData("![Birkenthal 10](https://cdn.example/assets%2Fd91%2Fbottle)", true)]
     [InlineData("Birkenthal 10 jetzt mit 25 % Rabatt", true)]
     [InlineData("We sell alcohol to people over 18 only", true)]
     public void A_page_that_states_only_other_strengths_proves_nothing_not_even_taste(

@@ -127,7 +127,7 @@ internal static partial class StatedNumbers
     private static partial Regex Lines();
 
     [GeneratedRegex(
-        @"(?<!\b(?:save|up to|spare|bis zu)\s+)(?<![\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*%(?!\s*(?:off|discount|rabatt)\b)",
+        @"(?<!\b(?:save|up to|spare|bis zu)\s+)(?<![\p{L}%\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*%(?!\s*(?:off|discount|rabatt)\b)",
         RegexOptions.IgnoreCase,
         1000
     )]
