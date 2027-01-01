@@ -1,5 +1,6 @@
 // Lets Haiku research bottles and checks its quotes, as eval/fact-check/plan.json says. Stops before it exceeds the plan's budget.
 import { readFileSync, writeFileSync } from "node:fs";
+import { excerpts } from "./excerpts.mjs";
 import { probe } from "./probe.mjs";
 import { research } from "./research.mjs";
 
@@ -11,6 +12,7 @@ const plan = read("plan");
 const CALL_RESERVE = plan.reserve ?? 0.12;
 const jobs = [
   ...(plan.probe ? await probe(read("pages"), plan.probe) : []),
+  ...(plan.excerpts ? excerpts(read("excerpts"), plan.excerpts) : []),
   ...(plan.arms ?? []).flatMap((arm) =>
     read("cases")
       .filter(({ set, id }) => set === plan.set && (plan.only?.includes(id) ?? true))
@@ -28,6 +30,8 @@ let reserved = 0;
 const work = async () => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     let result = { skipped: "budget" };
+    // Money held back for a running job may come free again.
+    while (reserved > 0 && spent + reserved + CALL_RESERVE > plan.dollars) await new Promise((done) => setTimeout(done, 500));
     if (spent + reserved + CALL_RESERVE <= plan.dollars) {
       reserved += CALL_RESERVE;
       try {

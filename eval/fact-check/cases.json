@@ -27,5 +27,16 @@
   { "set": "test", "id": "hennessy-vs", "group": "other", "name": "Hennessy Very Special", "expected": { "producer": "Hennessy", "country": "FR", "region": "Cognac", "ageStatement": "none", "alcoholByVolume": 40 } },
   { "set": "test", "id": "don-julio", "group": "other", "name": "Don Julio Reposado", "expected": { "country": "MX", "region": "Jalisco", "alcoholByVolume": 38 } },
   { "set": "test", "id": "trap-torrin", "group": "trap", "name": "Glen Torrin 14 Sauternes Finish", "expected": { "found": false } },
-  { "set": "test", "id": "trap-zacapa", "group": "trap", "name": "Ron Zacapa 17 Islay Cask Finish", "expected": { "found": false } }
+  { "set": "test", "id": "trap-zacapa", "group": "trap", "name": "Ron Zacapa 17 Islay Cask Finish", "expected": { "found": false } },
+
+  { "set": "statement", "id": "revolte", "group": "small", "name": "Revolte Rum", "expected": {"country": "DE", "ageStatement": "none", "alcoholByVolume": 41.5} },
+  { "set": "statement", "id": "ferdinands", "group": "small", "name": "Ferdinand's Saar Dry Gin", "expected": {"country": "DE", "ageStatement": "none", "alcoholByVolume": 44} },
+  { "set": "statement", "id": "trap-hollerhof", "group": "trap", "name": "Hollerhof Eifel Dry Gin Sandelholz", "expected": {"found": false} },
+  { "set": "statement", "id": "trap-caol-ila", "group": "trap", "name": "Caol Ila 13 Mizunara Cask Finish", "expected": {"found": false} },
+  { "set": "statement", "id": "kilkerran-12", "group": "known", "name": "Kilkerran 12", "expected": {"country": "GB", "region": "Campbeltown", "ageStatement": 12, "alcoholByVolume": 46} },
+  { "set": "statement", "id": "fillioux", "group": "small", "name": "Jean Fillioux La Pouyade", "expected": {"country": "FR", "region": "Cognac / Grande Champagne", "alcoholByVolume": 42} },
+  { "set": "statement", "id": "del-maguey-vida", "group": "other", "name": "Del Maguey Vida", "expected": {"country": "MX", "region": "Oaxaca", "ageStatement": "none", "alcoholByVolume": 42} },
+  { "set": "statement", "id": "mackmyra", "group": "small", "name": "Mackmyra Svensk Ek", "expected": {"country": "SE", "ageStatement": "none", "alcoholByVolume": 46.1} },
+  { "set": "statement", "id": "ziegler", "group": "small", "name": "Ziegler No. 1 Wildkirsch", "expected": {"country": "DE", "ageStatement": "none", "alcoholByVolume": 43} },
+  { "set": "statement", "id": "caol-ila-12", "group": "known", "name": "Caol Ila 12", "expected": {"country": "GB", "region": "Islay", "ageStatement": 12, "alcoholByVolume": 43} }
 ]
