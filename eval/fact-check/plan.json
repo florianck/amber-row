@@ -1,1 +1,1 @@
-{ "dollars": 1.07, "reserve": 0.17, "set": "statement", "arms": [{ "id": "statement", "repair": true, "effort": "low" }] }
+{ "dollars": 0, "probe": false, "set": "statement", "arms": [] }

@@ -1,12 +1,14 @@
 # Quellenregel: Aussagen prüfen statt Seiten
 
-Gehört zum [Konzept für belegte Flaschendaten](2027-01-01-belegte-flaschendaten-konzept.md). Empfehlung, noch nicht getestet.
+Gehört zum [Konzept für belegte Flaschendaten](2027-01-01-belegte-flaschendaten-konzept.md). Getestet am 2027-01-01, in der App nicht gebaut.
 
-## Warum
+## Ergebnis
 
-- Auf derselben Seite stehen Katalogdaten und Leserkommentare. Im ersten Versuch kam der Geschmack des Säntis von einem einzelnen Whiskybase-Nutzer.
-- Die Liste hat in den Testläufen nur 2 von 281 Zitaten direkt abgelehnt, beide von Wikipedia. Gelenkt hat sie vor allem über den Prompt.
-- Die zweite Prüfung sieht heute nur Wert und Zitat. Einen Kommentar kann sie so nicht erkennen.
+**Die Liste entfällt für Fakten und bleibt für Nase, Gaumen und Abgang.** Zusätzlich wird bei jedem Zitat geprüft, wer spricht.
+
+- Leserkommentare erkennt die neue Prüfung gut. Dafür braucht es keine Liste.
+- Namenlose Shoptexte erkennt sie nicht. Dagegen hilft beim Geschmack nur die Liste.
+- Die Pflege bleibt klein: Fehlt dort eine gute Seite, bleibt ein Geschmacksfeld leer. Falsch wird dadurch nichts.
 
 ## Regel
 
@@ -14,46 +16,79 @@ Gehört zum [Konzept für belegte Flaschendaten](2027-01-01-belegte-flaschendate
 | --- | --- |
 | Hersteller über die eigene Flasche | alle Felder |
 | Katalogdaten von Shop oder Datenbank | Fakten, nicht Geschmack |
-| Eigene Notiz eines Shops oder namentlichen Testers | Geschmack, angezeigt als „Notiz von …“ |
+| Eigene Notiz oder Beschreibung eines Shops oder Testers | Fakten; Geschmack nur, wenn die Seite auf der Liste steht |
 | Leserkommentar, Community-Schlagworte | nichts |
 | Zusammenfassung anderer, unklar | nichts |
 
-## Was sich ändert
+Die zweite Prüfung bekommt Seite, Titel, nächste Überschrift und etwa 600 Zeichen um das Zitat und nennt die Art. Der Code wendet die Tabelle an und lehnt bekannte Kommentarmuster selbst ab, etwa „scored this whisky … points“. Die Sperrliste bleibt. Wikipedia zählt nur für Hersteller, Land und Region.
 
-- Die Seitenliste ist keine Schranke mehr. Es bleiben etwa sechs Suchtipps und die Sperrliste. Wikipedia zählt nur für Hersteller, Land und Region.
-- Die zweite Prüfung bekommt Seite, Titel, nächste Überschrift und etwa 600 Zeichen um das Zitat und nennt die Art. Der Code wendet die Tabelle an.
-- Der Code lehnt bekannte Kommentarmuster ab, etwa „scored this whisky … points“.
-- Die Domain allein macht eine Seite nicht zur Herstellerseite: Die heutige Wortregel ließe auch thebarreltap.com für „Nikka From The Barrel“ zu.
+## Test 1: vorbereitete Textstellen
 
-## Gegenargument
+23 selbst geschriebene Stellen, Deutsch und Englisch, dreimal geprüft. Die richtigen Antworten standen vorher fest. **69 von 69 Urteilen waren richtig.** 14 Stellen mussten abgelehnt werden, 9 angenommen. Dabei waren Leserkommentare, Schlagworte, ein Gästebuch beim Hersteller, zwei Zusammenfassungen, eine andere Flasche und ein eingeschmuggelter Befehl an die KI.
 
-Mit Liste gab es keinen falschen Vergleichswert. Im einzigen Vorlauf ohne Schranke (2 echte Flaschen) stammten die Geschmacksfelder einer Flasche von einer Seite, die teils andere Tester zusammenfasst. KI-Texte und kopierte Shoptexte sind nicht zuverlässig erkennbar.
+Die Stellen sind deutlicher als echte Seiten. Wer sie schreibt, kennt auch die Regel.
 
-## Test
+## Test 2: zehn neue Flaschen
 
-1. Etwa 20 vorbereitete Textstellen für die zweite Prüfung.
-2. Zehn neue Flaschen, zwei davon erfunden, vor allem kleine Hersteller und andere Spirituosen. Höchstens etwa 1,10 USD, noch nicht freigegeben.
+Getestet wurde ohne jede Liste, nach den Ergebnissen wurde nichts geändert. Eingabe war nur der Name.
 
-Bestanden heißt: kein Kommentar und keine Zusammenfassung angenommen, kein falscher Wert, beide Erfindungen abgelehnt, mindestens 85 % belegt. Sonst bleibt die Liste für die Geschmacksfelder.
+|  | Ergebnis |
+| --- | --- |
+| belegte Felder | 87 von 88 (99 %) |
+| erfundene Flaschen abgelehnt | 2 von 2 |
+| Abweichung von den Vergleichswerten | 0 von 27 |
+| Leserkommentare angenommen | 0 von 87 |
+| erkennbare Zusammenfassungen angenommen | 0 von 87 |
+| Fehler beim Nachlesen | 2 von 87 |
+| zweifelhafte Geschmacksfelder | 3 von 24 |
+| gute Aussagen zu Unrecht abgelehnt | 2 Sätze von 16 in Beschreibungen |
+| Dauer, Median (Maximum), echte Flaschen | 48 s (82) |
+| Kosten je echter Flasche, Obergrenze im Mittel (Maximum) | 8,9 ct (14,9) |
+| Kosten zusammen, beide Tests, Obergrenze | 0,79 USD |
 
-## Prompt-Entwurf
+- **Fehler 1:** Bei Kilkerran wurde „turkish delight“ zu „Türkischer Honig“. Das ist etwas anderes. Die Quelle war der Hersteller, die Liste hätte nicht geholfen.
+- **Fehler 2:** Bei Mackmyra steht als Region „Gävleborgs län“. Das gezeigte Zitat nennt nur den Ort Gävle.
+- **Zweifelhaft:** Nase, Gaumen und Abgang von Caol Ila 12 kamen von thebarreltap.com. Dort steht kein Verfasser und keine Herkunft, und der Aufbau wirkt wie ein KI-Text. Ein anderer Shop schreibt fast dasselbe. Die Herstellernotiz liest sich anders: kaum Rauch, Badeöl, Mundwasser. Bewiesen ist die Herkunft nicht.
+- **Unvollständig:** Bei Mackmyra nennt das Feld nur zwei von mehreren Fassarten.
+- **Zu Unrecht abgelehnt:** Bei Revolte hielt die Prüfung einen Satz von Difford's Guide für eine Zusammenfassung. Bei Kilkerran fehlte ihr der Flaschenname im Zitat.
 
-```text
-No site is trusted as a whole. Judge who makes the statement at the exact place you quote.
-Look first at: the producer's own site for everything; whiskybase.com and whisky.de for product data;
-masterofmalt.com, thewhiskyexchange.com and named reviewers for tasting notes; rum-x.com for rum.
-Other sites are allowed under the same rules.
+## Was die alte Liste getan hätte
 
-Never use, on any site, including the producer's:
-- reader or customer comments, ratings, user notes and forum posts;
-- flavour tags or averages collected from users;
-- pages that only summarise others, or that name neither an author nor a responsible publisher;
-- text about another bottle, such as recommendations.
+Dieselben Antworten, nur nachträglich gefiltert: Die Liste hätte **41 von 87 Feldern** gestrichen, 32 Fakten und 9 Geschmacksfelder.
 
-Example: a comment says "I thought it tasted of cinnamon". That is one person's impression, not a
-statement about what this bottle tastes like. Do not use it, even if several readers say the same.
-"Palate: cinnamon and honey" in the producer's text or in the shop's own tasting note may be used.
+| Gestrichen | Felder | Urteil |
+| --- | --- | --- |
+| Fakten | 32 | 31 brauchbar, 1 schlecht belegt (Region Mackmyra) |
+| Geschmack Ziegler (falstaff.com) | 3 | gut, Fachmagazin |
+| Geschmack Mackmyra (thebarreltap.com) | 3 | brauchbar, klingt nach übernommenem Herstellertext |
+| Geschmack Caol Ila (thebarreltap.com) | 3 | zweifelhaft |
 
-A user name, date or score next to the quote means a reader wrote it, unless it is a review by a
-named author. If you cannot tell who is speaking, leave the field out.
-```
+Bei Fakten schadet die Liste also fast nur. Bei Geschmack traf sie drei zweifelhafte und sechs brauchbare Felder. Mit der Empfehlung wären 78 von 88 Feldern (89 %) geblieben. Das ist gerechnet, nicht gemessen: Mit Liste im Prompt hätte Haiku andere Seiten gesucht und vielleicht mehr gefunden.
+
+Angenommene Zitate kamen von 12 Seiten, am häufigsten von masterofmalt.com (29 von 102), thebarreltap.com (17) und falstaff.com (14).
+
+## Bestanden?
+
+| Bedingung, vorher festgelegt | Ergebnis |
+| --- | --- |
+| kein Kommentar, keine Zusammenfassung angenommen | ja, soweit erkennbar; Caol Ila bleibt offen |
+| kein falscher Wert | **nein**, „Türkischer Honig“ |
+| beide Erfindungen abgelehnt | ja |
+| mindestens 85 % belegt | ja, 99 % |
+
+Streng gelesen ist der Test **nicht bestanden**. Für diesen Fall stand vorher fest: Die Liste bleibt für die Geschmacksfelder. Der Übersetzungsfehler allein spräche nicht für eine Liste, der Fall Caol Ila schon.
+
+## Was zehn Flaschen nicht zeigen
+
+- Acht echte Flaschen sind sehr wenig. Auch bei 0 Fehlern in 27 Vergleichswerten könnte die wahre Quote bei rund 10 % liegen.
+- Echte Leserkommentare kamen kaum vor die zweite Prüfung. Whiskybase wurde einmal geöffnet, zitiert wurde nichts. Ob der Prompt oder die Prüfung schützt, trennt der Test nicht.
+- Die empfohlene Mischung lief selbst noch nicht. Ticket 3 muss sie mit neuen Flaschen messen.
+- Nachgelesen hat nur Claude, meist anhand des Zitats und seines Umfelds.
+
+## Beim Bau
+
+- Auf die Liste für Geschmack gehört falstaff.com. Seiten ohne erkennbaren Verfasser gehören nicht darauf.
+- Zitate aus Kopfdaten der Seite verbieten. Im Test standen mehrere dort.
+- Alter immer als Zahl speichern: Einmal kam „12 Years“.
+- Zu den Fehlern passen zwei Zeilen im Prompt: „turkish delight“ = Lokum; die Region muss im Zitat stehen.
+- Der getestete Prompt steht in `tools/fact-check-eval/prompt.mjs`.
