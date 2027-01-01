@@ -10,6 +10,7 @@ const plain = (text) =>
     .replaceAll(/[‐-―−]/g, "-")
     .replaceAll(/[*_#|[\]\\>]/g, " ")
     .replaceAll(/\s+/g, " ")
+    .replaceAll(/ (?=[:;,.!?%])/g, "")
     .toLowerCase()
     .trim();
 
@@ -26,6 +27,9 @@ const showsNumber = (value, quote) => {
   return new RegExp(`(?<![\\d.,])${digits}(?:[.,]0+)?(?![.,]?\\d)`).test(quote) || (NUMBER_WORDS[number] !== undefined && new RegExp(NUMBER_WORDS[number], "i").test(quote));
 };
 
+// Host names spell umlauts either way: santis or saentis.
+const spellings = (text) => [text, text.replaceAll(/[äöü]/gi, (umlaut) => `${umlaut.normalize("NFD")[0]}e`)];
+
 const words = (text) =>
   text
     .normalize("NFD")
@@ -38,7 +42,8 @@ export const standingOf = (url, producer, name) => {
   const host = hostOf(url);
   if (TRUSTED.some((site) => host === site || host.endsWith(`.${site}`))) return "trusted";
   if (host.endsWith("wikipedia.org")) return "encyclopedia";
-  return words(`${producer} ${name}`).some((word) => host.replaceAll("-", "").split(".").slice(0, -1).join("").includes(word)) ? "producer" : "unknown";
+  const domain = host.replaceAll("-", "").split(".").slice(0, -1).join("");
+  return spellings(`${producer} ${name}`).some((text) => words(text).some((word) => domain.includes(word))) ? "producer" : "unknown";
 };
 
 // Why a piece of evidence does not hold, or null when its quote stands word for word on a page opened in this answer.

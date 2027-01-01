@@ -1,1 +1,1 @@
-{"dollars": 1, "probe": false, "set": "dev", "arms": [{"id": "low", "repair": true, "effort": "low"}]}
+{"dollars": 0.8, "probe": {"perCall": 3, "pageTokens": 20000}, "set": "dev", "only": ["metaxa-7", "bumbu", "saentis", "glenfarclas-105"], "arms": [{"id": "low", "repair": true, "effort": "low"}]}
