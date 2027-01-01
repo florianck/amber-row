@@ -82,7 +82,7 @@ Streng gelesen ist der Test **nicht bestanden**. Für diesen Fall stand vorher f
 
 - Acht echte Flaschen sind sehr wenig. Auch bei 0 Fehlern in 27 Vergleichswerten könnte die wahre Quote bei rund 10 % liegen.
 - Echte Leserkommentare kamen kaum vor die zweite Prüfung. Whiskybase wurde einmal geöffnet, zitiert wurde nichts. Ob der Prompt oder die Prüfung schützt, trennt der Test nicht.
-- Die empfohlene Mischung lief selbst noch nicht. Ticket 3 muss sie mit neuen Flaschen messen.
+- Die empfohlene Mischung lief selbst noch nicht. Das Eval (#203) muss sie mit neuen Flaschen messen.
 - Nachgelesen hat nur Claude, meist anhand des Zitats und seines Umfelds.
 
 ## Beim Bau

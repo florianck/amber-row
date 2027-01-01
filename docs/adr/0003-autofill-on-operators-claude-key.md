@@ -1,5 +1,5 @@
 ---
-status: accepted, spend bound amended by ADR-0015, label photo amended by ADR-0023, Tasting Suggestions as a second kind of call added by ADR-0030
+status: accepted, spend bound amended by ADR-0015, label photo amended by ADR-0023, Tasting Suggestions as a second kind of call added by ADR-0030, model knowledge replaced by proven values from a web lookup in ADR-0031
 ---
 
 # Autofill runs on the operator's Claude API key, with a per-Owner allowance

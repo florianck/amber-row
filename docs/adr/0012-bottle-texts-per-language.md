@@ -1,5 +1,5 @@
 ---
-status: accepted, a Tasting's texts exempted by ADR-0030
+status: accepted, a Tasting's texts exempted by ADR-0030, Proofs for the Source Language's texts added by ADR-0031
 ---
 
 # Bottle texts are stored per language from v1

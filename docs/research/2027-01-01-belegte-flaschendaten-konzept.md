@@ -1,6 +1,6 @@
 # Konzept: Jede Angabe mit Beleg
 
-Stand 2027-01-01. Entscheidungsvorlage, in der App ist nichts davon gebaut. 1 USD = 0,91 EUR (Annahme), „ct“ sind US-Cent.
+Stand 2027-01-01. Vom Besitzer beschlossen, in der App ist noch nichts davon gebaut. 1 USD = 0,91 EUR (Annahme), „ct“ sind US-Cent.
 
 **Kurz gesagt:** Haiku kann es. In der Messung waren 90 % der Felder belegt, ohne ein falsches Land, Alter oder einen falschen Alkoholgehalt. „Ohne Ausnahme gefüllt“ geht nicht, „ohne Ausnahme belegt oder ehrlich leer“ schon. Das Nachschlagen startet von selbst, sobald das Etikett gelesen ist, und dauert fast eine Minute. Gespeichert wird erst danach, wenn du alles lesen konntest. Kosten: wahrscheinlich 6 ct je Flasche, mit 40 Flaschen im Monat rund 3 €.
 
@@ -217,13 +217,13 @@ Alles ausgeschöpft: 60 × 1,5 + 40 × 6,2 + 60 × 2,2 ct = 4,70 USD = **4,28 �
 
 ### Tickets
 
-1. **Scan liest nur noch das Etikett.** Kein erfundener Text mehr, auch ohne Websuche. Test: Antwort-Parser, vorhandenes Autofill-Eval.
-2. **Belege speichern und „Quellen anzeigen“** für Etikett, eigene Eingabe und „von früher“. Test: Aggregat, Endpunkt, Playwright auf Handybreite.
-3. **Nachschlagen als Adapter mit Prüfkette und Eval,** noch nicht im Formular. Liefert die Entscheidung: mit Etikettfotos, langer zweiter Runde, neuen Flaschen.
-4. **Nachschlagen im Formular:** startet von selbst, echter Fortschritt, Quelle je Feld, Sperre, Kontingent, ADR und Anforderungszeile. Test: Speichern gesperrt, solange es läuft; frei nach Erfolg, Fehler, Zeitlimit, Abbruch und bei leerem Kontingent; Name geändert: nur der Hinweis, „Neu suchen“ startet; eigene Änderungen bleiben; verspätete Antwort wird ignoriert; kein Name auf dem Etikett.
-5. **Vorhandene Flaschen:** Ein neues Etikettfoto im Bearbeiten-Formular startet denselben Ablauf. Alte unbelegte Werte stehen neben dem Fund, du wählst. Vorschlag, noch nicht entschieden.
+Die Spezifikation steht in [#198](https://github.com/florianck/amber-row/issues/198), die Entscheidung in [ADR-0031](../adr/0031-every-value-needs-a-proof.md). Wo sie von diesem Konzept abweichen, gelten sie. Reihenfolge:
 
-Nach Ticket 2 kann man aufhören und hat eine ehrliche App ohne Websuche.
+1. Prüfkette (#199), Streaming (#200), Adapter (#201), Scan nur mit Etikett (#202)
+2. Eval mit dem letzten Messlauf (#203): **Hier entscheidet sich, ob es weitergeht**
+3. Belege speichern (#204), „Quellen anzeigen“ (#205)
+4. Endpunkt (#206), Fortschritt (#207), Formular (#208), Hinweis bei geändertem Namen (#209)
+5. Vorhandene Flaschen (#210), Aufräumen (#211)
 
 **Dauerhaftes Eval** (von Hand gestartet, nie als PR-Prüfung): Fallliste, vorbereitete Textstellen, Liste für Geschmack und die Auswertung, aber über den echten Adapter wie beim Tasting-Eval. Die Experiment-Skripte werden danach gelöscht. Bestanden heißt: keine erfundene Flasche, kein falscher Vergleichswert, mindestens 85 % belegt, kein Abbruch.
 
@@ -251,19 +251,21 @@ Nach Ticket 2 kann man aufhören und hat eine ehrliche App ohne Websuche.
 9. **Sprache:** „im Midleton Distillery“, „ex-bourbon Fässern“, „8+ Monate“; Alter einmal „12 Jahre“ statt „12“.
 10. **Alte Testergebnisse** mit fremden Zitaten sind gelöscht. Neue verfallen nach 3 Tagen.
 
-## 9. Was du entscheiden musst
+## 9. Was zu entscheiden war
+
+Alle Empfehlungen sind am 2027-01-01 angenommen.
 
 1. **Gilt „belegt oder ehrlich leer“ statt „alles gefüllt“?** Empfehlung: ja.
 2. **Welche Aussagen zählen?** Empfehlung nach dem Test: Aussageart für alle Felder prüfen, die Seitenliste nur noch für Nase, Gaumen und Abgang. Siehe [Quellenregel](2027-01-01-quellenregel-aussagen-statt-seiten.md).
 3. **10 Suchen je Person, 40 für alle?** Ja. Vorher einmal in der Console die echten Kosten vom 1. Januar ansehen: Das klärt, welcher der beiden Preise stimmt.
 4. **Zitate auch für Gäste?** Entschieden: nein.
 5. **Eigenes Feld „Fässer“?** Vorerst nein, sie stehen in der Beschreibung. Sie waren aber bei 22 von 23 Flaschen belegt.
-6. **Ein weiterer Messlauf in Ticket 3 für höchstens 3 USD?** Ja, mit Fotos deiner Flaschen. Bisher verbraucht: 4,73 USD und 0,79 USD für den Quellentest (Obergrenze).
+6. **Ein weiterer Messlauf in #203 für höchstens 3 USD?** Ja, mit Fotos deiner Flaschen. Bisher verbraucht: 4,73 USD und 0,79 USD für den Quellentest (Obergrenze).
 7. **Alte Artefakte löschen?** Erledigt.
-8. **Ablauf?** Entschieden: automatisch, lesen, dann speichern. Offen sind die Einzelheiten in Abschnitt 3 und Ticket 5.
+8. **Ablauf?** Entschieden: automatisch, lesen, dann speichern.
 
 ### Der stärkste Einwand
 
-**Viel Technik für übersetzte Werbetexte.** Name, Stärke und oft das Alter stehen auf dem Etikett. Das Web bringt vor allem Geschmacksworte, und die stammen meist von Herstellern und Shops. Ein Link daneben wirkt glaubwürdiger, als er ist: Er beweist, dass es jemand schreibt, nicht dass es stimmt. Nach Ticket 2 aufzuhören und Notizen beim Tasting selbst zu schreiben, wäre einfacher und ehrlicher.
+**Viel Technik für übersetzte Werbetexte.** Name, Stärke und oft das Alter stehen auf dem Etikett. Das Web bringt vor allem Geschmacksworte, und die stammen meist von Herstellern und Shops. Ein Link daneben wirkt glaubwürdiger, als er ist: Er beweist, dass es jemand schreibt, nicht dass es stimmt. Nur das Etikett zu lesen und Notizen beim Tasting selbst zu schreiben, wäre einfacher und ehrlicher.
 
-Ich empfehle das Nachschlagen trotzdem, weil leere Seiten dem Zweck der App widersprechen. Prüfe es aber selbst: Lies nach Ticket 3 zehn Flaschen. Würdest du sie Gästen nicht zeigen, hör dort auf.
+Ich empfehle das Nachschlagen trotzdem, weil leere Seiten dem Zweck der App widersprechen. Prüfe es aber selbst: Lies nach dem Eval (#203) zehn Flaschen. Würdest du sie Gästen nicht zeigen, hör dort auf.
