@@ -1,1 +1,1 @@
-{"dollars": 2.35, "probe": false, "set": "test", "arms": [{"id": "test1", "repair": true, "effort": "low"}]}
+{"dollars": 0.7, "probe": false, "set": "test", "only": ["lagavulin-16", "slyrs", "st-kilian-one", "abunadh-75", "borders", "metaxa-12", "trap-torrin"], "arms": [{"id": "test2", "repair": true, "effort": "low"}]}
