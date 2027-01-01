@@ -3,14 +3,22 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { probe } from "./probe.mjs";
 import { research } from "./research.mjs";
 
-const CALL_RESERVE = 0.12;
 const WORKERS = 3;
 
 const read = (name) => JSON.parse(readFileSync(`eval/fact-check/${name}.json`, "utf8"));
 const plan = read("plan");
+// The most one job may cost; a plan of small jobs sets it lower, so that they fit into a small budget.
+const CALL_RESERVE = plan.reserve ?? 0.12;
 const jobs = [
   ...(plan.probe ? await probe(read("pages"), plan.probe) : []),
-  ...(plan.arms ?? []).flatMap((arm) => read("cases").filter(({ set, id }) => set === plan.set && (plan.only?.includes(id) ?? true)).map((bottle) => async () => ({ arm: arm.id, ...(await research(bottle, arm)) }))),
+  ...(plan.arms ?? []).flatMap((arm) =>
+    read("cases")
+      .filter(({ set, id }) => set === plan.set && (plan.only?.includes(id) ?? true))
+      .map((bottle) => async () => ({
+        arm: arm.id,
+        ...(await research(bottle, arm)),
+      })),
+  ),
 ];
 
 const results = [];
