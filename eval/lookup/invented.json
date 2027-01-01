@@ -1,0 +1,12 @@
+[
+  {
+    "case": "lagavulin-calvados",
+    "name": "Lagavulin 13 Calvados Cask Finish",
+    "exists": false
+  },
+  {
+    "case": "glen-varroch",
+    "name": "Glen Varroch 15 Tokaji Cask Finish",
+    "exists": false
+  }
+]

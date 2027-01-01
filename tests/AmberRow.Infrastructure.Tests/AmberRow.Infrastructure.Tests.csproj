@@ -6,5 +6,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AmberRow.Infrastructure/AmberRow.Infrastructure.csproj" />
+    <ProjectReference Include="../../tools/lookup-eval/AmberRow.LookupEval.csproj" />
   </ItemGroup>
 </Project>

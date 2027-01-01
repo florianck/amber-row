@@ -1,0 +1,75 @@
+[
+  {
+    "case": "botanist",
+    "name": "The Botanist Islay Dry Gin",
+    "expected": {
+      "producer": [
+        "Bruichladdich"
+      ],
+      "country": [
+        "GB"
+      ],
+      "region": [
+        "Islay"
+      ],
+      "style": [
+        "Gin"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "46"
+      ]
+    }
+  },
+  {
+    "case": "glendronach-12",
+    "name": "GlenDronach 12 Original",
+    "expected": {
+      "producer": [
+        "GlenDronach"
+      ],
+      "country": [
+        "GB"
+      ],
+      "region": [
+        "Highland"
+      ],
+      "style": [
+        "Single Malt"
+      ],
+      "ageInYears": [
+        "12"
+      ],
+      "alcoholByVolume": [
+        "43"
+      ]
+    }
+  },
+  {
+    "case": "planteray-3-stars",
+    "name": "Planteray 3 Stars",
+    "expected": {
+      "producer": [
+        "Planteray",
+        "Ferrand"
+      ],
+      "country": [
+        "FR",
+        "BB",
+        "JM",
+        "TT"
+      ],
+      "style": [
+        "Rum"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "41.2"
+      ]
+    }
+  }
+]
