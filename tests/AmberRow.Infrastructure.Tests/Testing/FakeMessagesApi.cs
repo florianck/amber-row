@@ -24,6 +24,22 @@ public sealed class FakeMessagesApi
             )
         );
 
+    // A whole streamed message as the Messages API would send it.
+    public static byte[] Message(string stopReason, string usage, params string[] blocks) =>
+        Events([
+            $$$"""{"type":"message_start","message":{"id":"msg","type":"message","role":"assistant","content":[],"stop_reason":null,"usage":{{{usage}}}}}""",
+            .. blocks.SelectMany(
+                (block, index) =>
+                    new[]
+                    {
+                        $$$"""{"type":"content_block_start","index":{{{index}}},"content_block":{{{block}}}}""",
+                        $$$"""{"type":"content_block_stop","index":{{{index}}}}""",
+                    }
+            ),
+            $$$"""{"type":"message_delta","delta":{"stop_reason":"{{{stopReason}}}"},"usage":{}}""",
+            """{"type":"message_stop"}""",
+        ]);
+
     public void Streams(params byte[][] chunks) => Streams(Ending.Closed, chunks);
 
     public void Streams(Ending ending, params byte[][] chunks) =>

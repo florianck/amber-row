@@ -39,11 +39,12 @@ public sealed partial class LookupCheck
             )
             .ToList();
 
+        var open = label.OpenFields;
         var checkedClaims = new List<CheckedClaim>();
         foreach (
             var claim in claims
                 .DistinctBy(claim => claim.Field)
-                .Where(claim => !IsSettled(label, claim.Field))
+                .Where(claim => open.Contains(claim.Field))
         )
         {
             var parts = PartsOf(claim);
@@ -134,17 +135,6 @@ public sealed partial class LookupCheck
         && strength * 10 % 1 == 0
             ? new Proven<decimal>(strength, evidence)
             : null;
-
-    private static bool IsSettled(LabelFacts label, LookupField field) =>
-        new Dictionary<LookupField, bool>
-        {
-            [LookupField.Producer] = !string.IsNullOrWhiteSpace(label.Producer),
-            [LookupField.Country] = !string.IsNullOrWhiteSpace(label.Country),
-            [LookupField.Region] = !string.IsNullOrWhiteSpace(label.Region),
-            [LookupField.Style] = !string.IsNullOrWhiteSpace(label.Style),
-            [LookupField.AgeInYears] = label.AgeInYears is not null,
-            [LookupField.AlcoholByVolume] = label.AlcoholByVolume is not null,
-        }.GetValueOrDefault(field);
 
     private static string[] PartsOf(Claim claim) =>
         (claim.Field, claim.Value?.Trim()) switch

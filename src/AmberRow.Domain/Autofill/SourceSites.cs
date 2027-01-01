@@ -26,7 +26,7 @@ public static class SourceSites
             "vineshop24.de",
         ];
 
-    private static string[] Taste => [.. Shops, .. Press, .. BrandOwners];
+    public static IReadOnlyList<string> TastingNoteSites => [.. Shops, .. Press, .. BrandOwners];
 
     private static string[] Shops =>
         [
@@ -129,7 +129,7 @@ public static class SourceSites
 
     internal static bool IsWikipedia(string host) => IsOn(host, ["wikipedia.org"]);
 
-    internal static bool PublishesTastingNotes(string host) => IsOn(host, Taste);
+    internal static bool PublishesTastingNotes(string host) => IsOn(host, TastingNoteSites);
 
     internal static bool LooksLikeTheHostOf(string host, IEnumerable<string> producersAndBrands)
     {

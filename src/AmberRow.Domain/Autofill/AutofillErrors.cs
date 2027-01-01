@@ -13,4 +13,6 @@ public static class AutofillErrors
     public static Error PhotoRepeated => new("autofill.photo-repeated", ErrorKind.Invalid);
 
     public static Error ReadingFailed => new("autofill.reading-failed", ErrorKind.Unavailable);
+
+    public static Error LookupFailed => new("autofill.lookup-failed", ErrorKind.Unavailable);
 }
