@@ -36,6 +36,7 @@ public sealed class FakeClaude : IAsyncDisposable
         {"type":"message","role":"assistant","stop_reason":"tool_use","content":[{"type":"tool_use","id":"toolu_1","name":"record_bottle","input":{
         "spiritRecognised":true,
         "name":"{{{{name}}}}",
+        "nameQuote":"{{{{name}}}}",
         "spiritCategory":"whisky",
         "country":"GB",
         "alcoholByVolume":43,

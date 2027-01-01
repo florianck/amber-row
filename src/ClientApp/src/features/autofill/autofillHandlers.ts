@@ -29,12 +29,12 @@ export function aSuggestion(overrides: Partial<AutofillSuggestion> = {}): Autofi
   return {
     recognised: true,
     fields: suggestedFields({
-      name: { value: "Metaxa 12 Stars", source: "label" },
-      producer: { value: "Metaxa", source: "label" },
-      style: { value: "Amber Spirit", source: "model-knowledge" },
-      country: { value: "GR", source: "model-knowledge" },
-      ageInYears: { value: 12, source: "label" },
-      alcoholByVolume: { value: 40.5, source: "label" },
+      name: { value: "Metaxa 12 Stars", source: "label", quote: null },
+      producer: { value: "Metaxa", source: "label", quote: null },
+      style: { value: "Amber Spirit", source: "model-knowledge", quote: null },
+      country: { value: "GR", source: "model-knowledge", quote: null },
+      ageInYears: { value: 12, source: "label", quote: null },
+      alcoholByVolume: { value: 40.5, source: "label", quote: null },
     }),
     allowance: anAllowance({ remaining: 26 }),
     ...overrides,

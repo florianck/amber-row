@@ -6,14 +6,14 @@ import { aBottle, bottleHandlers } from "../bottleHandlers";
 import { renderPage, save, startReading, suggest } from "./newBottlePage";
 
 const metaxa = suggestedFields({
-  name: { value: "Metaxa 12 Stars", source: "label" },
-  producer: { value: "Metaxa", source: "label" },
-  spiritCategory: { value: "brandy-and-cognac", source: "label" },
-  style: { value: "Amber Spirit", source: "model-knowledge" },
-  country: { value: "GR", source: "model-knowledge" },
-  ageInYears: { value: 12, source: "label" },
-  alcoholByVolume: { value: 40.5, source: "label" },
-  description: { value: "Weich und warm.", source: "model-knowledge" },
+  name: { value: "Metaxa 12 Stars", source: "label", quote: null },
+  producer: { value: "Metaxa", source: "label", quote: null },
+  spiritCategory: { value: "brandy-and-cognac", source: "label", quote: null },
+  style: { value: "Amber Spirit", source: "model-knowledge", quote: null },
+  country: { value: "GR", source: "model-knowledge", quote: null },
+  ageInYears: { value: 12, source: "label", quote: null },
+  alcoholByVolume: { value: 40.5, source: "label", quote: null },
+  description: { value: "Weich und warm.", source: "model-knowledge", quote: null },
 });
 
 const textbox = (name: string) => screen.getByRole("textbox", { name });
@@ -72,7 +72,7 @@ test("a country Amber Row does not know stays empty and is marked as not recogni
   renderPage();
   await screen.findByRole("textbox", { name: "Name" });
 
-  suggest(suggestedFields({ country: { value: "XX", source: "label" } }));
+  suggest(suggestedFields({ country: { value: "XX", source: "label", quote: null } }));
 
   expect(screen.getByRole("combobox", { name: "Land" })).toHaveValue("");
   expect(screen.getByRole("combobox", { name: "Land" })).toHaveAccessibleDescription("Nicht erkannt");
@@ -83,7 +83,7 @@ test("a newer suggestion replaces the older one in every field the Owner left al
   await screen.findByRole("textbox", { name: "Name" });
   suggest(metaxa);
 
-  suggest(suggestedFields({ name: { value: "Lagavulin 16", source: "label" } }));
+  suggest(suggestedFields({ name: { value: "Lagavulin 16", source: "label", quote: null } }));
 
   expect(textbox("Name")).toHaveValue("Lagavulin 16");
   expect(textbox("Hersteller oder Brennerei")).toHaveValue("");

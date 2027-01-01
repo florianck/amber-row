@@ -55,7 +55,7 @@ foreach (var evalCase in cases)
         );
     }
 
-    var reading = await labels.Read(photos, CancellationToken.None);
+    var reading = await labels.Read(photos, labelOnly: false, CancellationToken.None);
     if (reading.IsFailure(out var error, out var read))
     {
         failed++;

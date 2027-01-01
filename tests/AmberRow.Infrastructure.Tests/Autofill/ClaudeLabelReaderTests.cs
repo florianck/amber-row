@@ -245,19 +245,136 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
         Assert.Contains("several bottles", system, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Reading_only_the_label_keeps_each_value_with_the_words_read()
+    {
+        await stub.Answers("label-only");
+
+        var reading = Read(await ReadJpeg(labelOnly: true));
+
+        Assert.Equal(
+            new Suggested<string>("Lagavulin 16", FieldSource.Label, "LAGAVULIN 16"),
+            reading.Name
+        );
+        Assert.Equal(
+            new Suggested<int>(16, FieldSource.Label, "Aged 16 Years"),
+            reading.AgeInYears
+        );
+        Assert.Equal(
+            new Suggested<decimal>(43m, FieldSource.Label, "43% vol"),
+            reading.AlcoholByVolume
+        );
+    }
+
+    [Fact]
+    public async Task The_category_and_country_come_with_the_wording_they_follow_from()
+    {
+        await stub.Answers("label-only");
+
+        var reading = Read(await ReadJpeg(labelOnly: true));
+
+        Assert.Equal(
+            new Suggested<SpiritCategory>(
+                SpiritCategory.Whisky,
+                FieldSource.Label,
+                "Single Islay Malt Scotch Whisky"
+            ),
+            reading.SpiritCategory
+        );
+        Assert.Equal(new Suggested<string>("GB", FieldSource.Label, "Scotch"), reading.Country);
+    }
+
+    [Fact]
+    public async Task A_value_without_the_words_read_or_with_more_than_100_characters_is_dropped()
+    {
+        await stub.Answers("label-only");
+
+        var reading = Read(await ReadJpeg(labelOnly: true));
+
+        Assert.Null(reading.Producer);
+        Assert.Null(reading.VolumeInMillilitres);
+        Assert.Equal(100, reading.Region?.Quote?.Length);
+    }
+
+    [Fact]
+    public async Task Reading_only_the_label_refuses_what_a_label_does_not_prove()
+    {
+        await stub.Answers("label-only");
+
+        var reading = Read(await ReadJpeg(labelOnly: true));
+
+        Assert.Null(reading.Description);
+        Assert.Null(reading.Nose);
+        Assert.Null(reading.Palate);
+        Assert.Null(reading.Finish);
+    }
+
+    [Fact]
+    public async Task Reading_only_the_label_of_a_photo_without_a_spirit_recognises_nothing()
+    {
+        await stub.Answers("nothing-recognised");
+
+        Assert.Equal(LabelReading.NothingRecognised, Read(await ReadJpeg(labelOnly: true)));
+    }
+
+    [Fact]
+    public async Task Reading_only_the_label_asks_for_quoted_values_and_nothing_from_memory()
+    {
+        await stub.Answers("label-only");
+
+        Read(await ReadJpeg(labelOnly: true));
+
+        var body = (
+            await stub.LastRequest() ?? throw new InvalidOperationException("No request.")
+        ).GetProperty("body");
+        var system = body.GetProperty("system").GetString();
+        Assert.DoesNotContain("know yourself", system, StringComparison.Ordinal);
+        var tool = Assert.Single(body.GetProperty("tools").EnumerateArray());
+        Assert.Equal(
+            [
+                "spiritRecognised",
+                "name",
+                "nameQuote",
+                "producer",
+                "producerQuote",
+                "spiritCategory",
+                "spiritCategoryQuote",
+                "style",
+                "styleQuote",
+                "country",
+                "countryQuote",
+                "region",
+                "regionQuote",
+                "ageInYears",
+                "ageInYearsQuote",
+                "alcoholByVolume",
+                "alcoholByVolumeQuote",
+                "volumeInMillilitres",
+                "volumeInMillilitresQuote",
+            ],
+            tool.GetProperty("input_schema")
+                .GetProperty("properties")
+                .EnumerateObject()
+                .Select(field => field.Name),
+            StringComparer.Ordinal
+        );
+    }
+
     private Task<Result<LabelReading>> ReadJpeg(
         Uri? baseUrl = null,
         string? apiKey = ApiKey,
         TimeSpan? timeout = null,
-        List<string>? logs = null
-    ) => ReadPhotos([Jpeg], baseUrl, apiKey, timeout, logs);
+        List<string>? logs = null,
+        bool labelOnly = false
+    ) => ReadPhotos([Jpeg], baseUrl, apiKey, timeout, logs, labelOnly);
 
     private async Task<Result<LabelReading>> ReadPhotos(
         byte[][] uploads,
         Uri? baseUrl = null,
         string? apiKey = ApiKey,
         TimeSpan? timeout = null,
-        List<string>? logs = null
+        List<string>? logs = null,
+        bool labelOnly = false
     )
     {
         var configuration = new ConfigurationBuilder()
@@ -287,7 +404,9 @@ public sealed class ClaudeLabelReaderTests(AnthropicStub stub)
                     )
             ),
         ];
-        return await services.GetRequiredService<ILabelReader>().Read(photos, Cancellation);
+        return await services
+            .GetRequiredService<ILabelReader>()
+            .Read(photos, labelOnly, Cancellation);
     }
 
     private static LabelReading Read(Result<LabelReading> reading) =>

@@ -17,11 +17,12 @@ internal sealed partial class ClaudeLabelReader(
 
     public async Task<Result<LabelReading>> Read(
         IReadOnlyList<Photo> photos,
+        bool labelOnly,
         CancellationToken cancellationToken
     )
     {
         var message = await new ClaudeMessages(client, options, logger).Send(
-            Body(photos),
+            Body(photos, labelOnly),
             options.Model,
             options.Timeout,
             cancellationToken
@@ -31,7 +32,7 @@ internal sealed partial class ClaudeLabelReader(
             return AutofillErrors.ReadingFailed;
         }
 
-        if (LabelAnswer.Parse(answer) is { } reading)
+        if (LabelAnswer.Parse(answer, labelOnly) is { } reading)
         {
             return reading;
         }
@@ -42,17 +43,19 @@ internal sealed partial class ClaudeLabelReader(
 
     // Current models refuse a forced tool call (tool_choice "tool" or "any"), so the prompt asks for the tool and a
     // reply without it counts as unreadable.
-    private static JsonObject Body(IReadOnlyList<Photo> photos) =>
+    private static JsonObject Body(IReadOnlyList<Photo> photos, bool labelOnly) =>
         new()
         {
             ["max_tokens"] = MaximumAnswerTokens,
-            ["system"] = LabelPrompt.System,
+            ["system"] = labelOnly ? LabelOnlyPrompt.System : LabelPrompt.System,
             ["tools"] = new JsonArray(
                 new JsonObject
                 {
                     ["name"] = LabelPrompt.Tool,
                     ["description"] = "Records what the photos show about the bottle.",
-                    ["input_schema"] = LabelPrompt.InputSchema(),
+                    ["input_schema"] = labelOnly
+                        ? LabelOnlyPrompt.InputSchema()
+                        : LabelPrompt.InputSchema(),
                 }
             ),
             ["tool_choice"] = new JsonObject { ["type"] = "auto" },

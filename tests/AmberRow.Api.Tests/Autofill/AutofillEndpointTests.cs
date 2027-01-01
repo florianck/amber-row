@@ -44,23 +44,48 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         Assert.True(suggestion.GetProperty("recognised").GetBoolean());
         var fields = suggestion.GetProperty("fields");
         Assert.Equal(
-            """{"value":"Lagavulin 16","source":"label"}""",
+            """{"value":"Lagavulin 16","source":"label","quote":null}""",
             fields.GetProperty("name").GetRawText()
         );
         Assert.Equal(
-            """{"value":"whisky","source":"label"}""",
+            """{"value":"whisky","source":"label","quote":null}""",
             fields.GetProperty("spiritCategory").GetRawText()
         );
         Assert.Equal(
-            """{"value":"GB","source":"model-knowledge"}""",
+            """{"value":"GB","source":"model-knowledge","quote":null}""",
             fields.GetProperty("country").GetRawText()
         );
         Assert.Equal(
-            """{"value":43,"source":"label"}""",
+            """{"value":43,"source":"label","quote":null}""",
             fields.GetProperty("alcoholByVolume").GetRawText()
         );
         Assert.Equal(JsonValueKind.Null, fields.GetProperty("region").ValueKind);
         Assert.Equal(JsonValueKind.Null, fields.GetProperty("finish").ValueKind);
+        Assert.Equal(
+            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            suggestion.GetProperty("allowance").GetRawText()
+        );
+    }
+
+    [Fact]
+    public async Task Autofill_of_the_label_only_answers_the_words_read_and_counts_as_one_Autofill()
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        using var answered = await florian.PostAsJsonAsync(
+            Uri("/api/autofill"),
+            new { photos = new[] { await Upload(florian) }, labelOnly = true },
+            Cancellation
+        );
+
+        var suggestion = await Json(answered);
+        var fields = suggestion.GetProperty("fields");
+        Assert.Equal(
+            """{"value":"Lagavulin 16","source":"label","quote":"Lagavulin 16"}""",
+            fields.GetProperty("name").GetRawText()
+        );
+        Assert.Equal(JsonValueKind.Null, fields.GetProperty("country").ValueKind);
         Assert.Equal(
             """{"remaining":1,"total":2,"month":"2026-11"}""",
             suggestion.GetProperty("allowance").GetRawText()

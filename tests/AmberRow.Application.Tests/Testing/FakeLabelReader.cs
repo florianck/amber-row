@@ -77,6 +77,7 @@ public sealed class FakeLabelReader : ILabelReader
 
     Task<Result<LabelReading>> ILabelReader.Read(
         IReadOnlyList<Photo> photos,
+        bool labelOnly,
         CancellationToken cancellationToken
     )
     {

@@ -4,13 +4,13 @@ import { suggestedFields } from "../../autofill/autofillHandlers";
 import { renderEdit, save, startReading, suggest } from "./editBottlePage";
 
 const lagavulin = suggestedFields({
-  name: { value: "Lagavulin 16", source: "label" },
-  producer: { value: "Lagavulin", source: "label" },
-  spiritCategory: { value: "whisky", source: "label" },
-  style: { value: "Single Malt", source: "model-knowledge" },
-  region: { value: "Islay", source: "label" },
-  volumeInMillilitres: { value: 700, source: "label" },
-  palate: { value: "Rauchig, Seetang", source: "model-knowledge" },
+  name: { value: "Lagavulin 16", source: "label", quote: null },
+  producer: { value: "Lagavulin", source: "label", quote: null },
+  spiritCategory: { value: "whisky", source: "label", quote: null },
+  style: { value: "Single Malt", source: "model-knowledge", quote: null },
+  region: { value: "Islay", source: "label", quote: null },
+  volumeInMillilitres: { value: 700, source: "label", quote: null },
+  palate: { value: "Rauchig, Seetang", source: "model-knowledge", quote: null },
 });
 
 const textbox = (name: string) => screen.getByRole("textbox", { name });
