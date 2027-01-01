@@ -1,5 +1,5 @@
 import { pagesOf, turn } from "./claude.mjs";
-import { flawOf } from "./verify.mjs";
+import { flawOf, standingOf, TRUSTED } from "./verify.mjs";
 
 export const FIELDS = ["producer", "country", "region", "style", "ageStatement", "alcoholByVolume", "casks", "description", "nose", "palate", "finish"];
 
@@ -8,18 +8,20 @@ const BLOCKED = ["ebay.de", "ebay.com", "ebay.co.uk", "amazon.de", "amazon.com",
 const SYSTEM = `You are the researcher of a German home bar app. For one bottle of spirits you find out the facts and the taste on the web and prove every single field with a word-for-word quote from a page you opened. A program compares each quote with the text of the opened page and deletes every field whose quote it cannot find there. So a field without an exact quote is lost, and a field you leave out on a page that states it is a mistake too.
 
 # How to work
-1. Search for the bottle by its full name. If the name holds a batch, edition, age or cask, keep it in the query. For a second search add what is still missing, e.g. "tasting notes", "cask", or the producer's name.
-2. Open pages with web_fetch. Search results alone prove nothing: you may only quote pages you opened. Open at least two: the producer's own page for this bottle if there is one, and a specialist page that gives casks and nose, palate and finish. Open several pages in parallel.
-3. If a page cannot be opened, is empty, is an age gate or is about another bottling, open the next best one. whisky.com and whiskybase.com refuse to be opened, so do not try them.
-4. Before you answer, go through all fields. If one is missing and you can still search or open pages, do so.
+1. First step, both searches at once, in parallel: the full name of the bottle, and the full name plus "tasting notes nose palate finish". Keep batch, edition, age and cask in both queries.
+2. Second step, open three or four pages at once, in parallel, with web_fetch: the producer's own page for this bottle if the results show one, and the accepted sites below that name casks and nose, palate and finish. Search results alone prove nothing: you may only quote pages you opened.
+3. If pages were closed, empty or about another bottling, open other results. Search a third time only if fields are still missing, with the producer's name or in the producer's language.
+4. Before you answer, go through all fields and look again at the opened pages for each missing one. Shops often give region, age, casks and strength in a data table.
 
-# Which pages count
-Best first: the producer, bottler or brand owner; specialist retailers and importers (e.g. whisky.de, masterofmalt.com, thewhiskyexchange.com, whic.de, finedrams.com, conalco.de, royalmilewhiskies.com); trade press and named reviewers (e.g. diffordsguide.com, whiskyexperts.net, spirituosen-journal.de, whiskynotes.be, thewhiskeywash.com, distiller.com). Wikipedia only for producer, country and region.
-Never use: marketplaces, price comparison, supermarkets, social media, a reader's comment below an article, and pages that read like a generated summary or only collect text from elsewhere.
+# Accepted sites
+The program accepts quotes only from the producer's, bottler's or brand owner's own site and from these sites; everything else is deleted, so do not open other shops:
+${TRUSTED.join(", ")}.
+wikipedia.org counts only for producer, country and region.
+On these sites never quote a reader's or user's comment, except on whiskybase.com where the product data and the official notes count.
 
 # The right bottle
 It must be exactly this bottling: same name, age, batch, edition and cask finish. If the strength from the label is given, the page must state the same strength; a different one means another batch or an older edition. Sister products (cask strength version, another age, another finish) never count, not even for the taste. For a well-known brand with several strengths per market take the one for the EU (70 cl).
-If searching shows no page about exactly this bottling, set found to false and give no fields. A similar name is no proof: a product may simply not exist.
+found says whether the bottling exists: true as soon as any search result is clearly about exactly this bottling, even if its page does not open. If no result is, set found to false and give no fields. A similar name is no proof: a product may simply not exist.
 
 # The fields
 Each field has value and evidence: one or two entries of url and quote.
@@ -53,43 +55,51 @@ const SCHEMA = object({
   missing: { type: "array", items: object({ field: { type: "string", enum: FIELDS }, reason: string }) },
 });
 
-const tools = (searches, pages) => [
+const tools = (searches, pages, pageTokens) => [
   { type: "web_search_20260318", name: "web_search", max_uses: searches, blocked_domains: BLOCKED, allowed_callers: ["direct"] },
-  { type: "web_fetch_20260318", name: "web_fetch", max_uses: pages, max_content_tokens: 5000, allowed_callers: ["direct"] },
+  { type: "web_fetch_20260318", name: "web_fetch", max_uses: pages, max_content_tokens: pageTokens, allowed_callers: ["direct"] },
 ];
 
 const answerOf = (blocks) => JSON.parse(blocks.findLast(({ type }) => type === "text")?.text ?? "{}");
 
-const judged = (answer, pages) =>
-  FIELDS.map((name) => {
+const judged = (answer, pages, bottle) => {
+  const producer = answer.fields?.find(({ field }) => field === "producer")?.value ?? "";
+  return FIELDS.map((name) => {
     const given = (answer.fields ?? []).find(({ field }) => field === name);
     if (!given) return { field: name, flaw: "missing", reason: answer.missing?.find(({ field }) => field === name)?.reason };
-    const evidence = given.evidence.map((one) => ({ ...one, flaw: flawOf(name, given.value, one, pages) }));
+    const evidence = given.evidence.map((one) => ({ ...one, standing: standingOf(one.url, producer, bottle.name), flaw: flawOf(name, given.value, one, pages, { producer, name: bottle.name }) }));
     return { field: name, value: given.value, evidence, flaw: evidence.some(({ flaw }) => flaw === null) ? null : (evidence[0]?.flaw ?? "no evidence") };
   });
+};
 
-const repairOf = (open) =>
-  `The program could not accept these fields:\n${open.map(({ field, flaw, value, evidence }) => `- ${field}: ${flaw}${value ? ` (value "${value}", quote "${evidence[0]?.quote ?? ""}")` : ""}`).join("\n")}\nSolve them with pages already opened, or search and open other pages. Copy quotes exactly. Then answer with the complete JSON object again, with the accepted fields unchanged.`;
+const repairOf = (label, fields, results) => `${label}
 
-// Researches one bottle; code checks every quote, and Claude gets one chance to mend what the check refused.
-export const research = async (bottle, { repair, effort }) => {
+A first round already settled: ${fields.filter(({ flaw }) => !flaw).map(({ field, value }) => `${field} (${value})`).join("; ") || "nothing"}.
+Only these fields are still open, give only them:
+${fields.filter(({ flaw }) => flaw).map(({ field, flaw, value }) => `- ${field}: ${value ? `"${value}" was refused, ${flaw}` : "not found"}`).join("\n")}
+Results of the first round that are on accepted sites, which you can open without searching:
+${results.join("\n")}`;
+
+const resultsOf = (blocks) => [...new Set(blocks.filter(({ type, content }) => type === "web_search_tool_result" && Array.isArray(content)).flatMap(({ content }) => content.map(({ url }) => url)))];
+
+// Researches one bottle. Code checks every quote; a second, separate request looks for what the check refused.
+export const research = async (bottle, { repair, effort, pageTokens = 6000 }) => {
   const label = [`Name on the label: ${bottle.name}`, bottle.labelAbv ? `Strength on the label: ${bottle.labelAbv} %` : ""].filter(Boolean).join("\n");
-  const messages = [{ role: "user", content: label }];
   const settings = { max_tokens: 8000, system: SYSTEM, output_config: { effort, format: { type: "json_schema", schema: SCHEMA } } };
-  const first = await turn({ ...settings, tools: tools(3, 4) }, messages);
+  const first = await turn({ ...settings, tools: tools(3, 6, pageTokens) }, [{ role: "user", content: label }]);
   const turns = [first];
   const blocks = [...first.blocks];
-  let answer = answerOf(first.blocks);
-  let fields = judged(answer, pagesOf(blocks));
+  const answer = answerOf(first.blocks);
+  let fields = judged(answer, pagesOf(blocks), bottle);
   const firstAccepted = fields.filter(({ flaw }) => !flaw).length;
-  const open = fields.filter(({ flaw }) => flaw);
-  if (repair && answer.found && open.length > 0) {
-    messages.push({ role: "user", content: repairOf(open) });
-    const second = await turn({ ...settings, tools: tools(2, 3) }, messages);
+  if (repair && answer.found && firstAccepted < FIELDS.length) {
+    const accepted = resultsOf(blocks).filter((url) => standingOf(url, "", bottle.name) !== "unknown");
+    const second = await turn({ ...settings, tools: tools(2, 4, pageTokens) }, [{ role: "user", content: repairOf(label, fields, accepted) }]);
     turns.push(second);
     blocks.push(...second.blocks);
-    answer = answerOf(second.blocks);
-    const mended = judged(answer, pagesOf(blocks));
+    const producer = fields.find(({ field }) => field === "producer");
+    const late = answerOf(second.blocks);
+    const mended = judged({ ...late, fields: [...(late.fields ?? []), ...(producer.value ? [{ ...producer, evidence: producer.evidence }] : [])] }, pagesOf(blocks), bottle);
     fields = fields.map((before, index) => (before.flaw ? mended[index] : before));
   }
   return {
@@ -104,7 +114,7 @@ export const research = async (bottle, { repair, effort }) => {
     usage: turns.flatMap(({ usage }) => usage),
     stops: turns.map(({ stop }) => stop),
     searches: blocks.filter(({ type, name }) => type === "server_tool_use" && name === "web_search").map(({ input }) => input.query),
-    results: [...new Set(blocks.filter(({ type, content }) => type === "web_search_tool_result" && Array.isArray(content)).flatMap(({ content }) => content.map(({ url }) => url)))],
+    results: resultsOf(blocks),
     pages: pagesOf(blocks).map(({ url, error, text }) => ({ url, error, length: text.length })),
     fields,
   };

@@ -1,1 +1,1 @@
-{ "dollars": 1, "probe": true, "set": "dev", "arms": [{ "id": "low", "repair": true, "effort": "low" }] }
+{"dollars": 1, "probe": false, "set": "dev", "arms": [{"id": "low", "repair": true, "effort": "low"}]}

@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+
+export const TRUSTED = Object.values(JSON.parse(readFileSync("eval/fact-check/trusted-sites.json", "utf8"))).flat();
+
 const plain = (text) =>
   text
     .normalize("NFKC")
@@ -22,8 +26,25 @@ const showsNumber = (value, quote) => {
   return new RegExp(`(?<![\\d.,])${digits}(?:[.,]0+)?(?![.,]?\\d)`).test(quote) || (NUMBER_WORDS[number] !== undefined && new RegExp(NUMBER_WORDS[number], "i").test(quote));
 };
 
+const words = (text) =>
+  text
+    .normalize("NFD")
+    .replaceAll(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 4 && !["distillery", "distillers", "destillerie", "whisky", "whiskey", "single", "malt", "cask", "original", "edition", "company", "grappa", "reserva", "gold", "black"].includes(word));
+
+export const standingOf = (url, producer, name) => {
+  const host = hostOf(url);
+  if (TRUSTED.some((site) => host === site || host.endsWith(`.${site}`))) return "trusted";
+  if (host.endsWith("wikipedia.org")) return "encyclopedia";
+  return words(`${producer} ${name}`).some((word) => host.replaceAll("-", "").split(".").slice(0, -1).join("").includes(word)) ? "producer" : "unknown";
+};
+
 // Why a piece of evidence does not hold, or null when its quote stands word for word on a page opened in this answer.
-export const flawOf = (field, value, { url, quote }, pages) => {
+export const flawOf = (field, value, { url, quote }, pages, { producer, name }) => {
+  const standing = standingOf(url, producer, name);
+  if (standing === "unknown" || (standing === "encyclopedia" && !["producer", "country", "region"].includes(field))) return "site is not accepted";
   const page = pages.find((candidate) => !candidate.error && [candidate.url, candidate.finalUrl].some((known) => known && address(known) === address(url)));
   if (!page) return "page was not opened";
   const parts = plain(quote).split(/\s*(?:\.\.\.|…)\s*/).filter(Boolean);
