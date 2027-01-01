@@ -29,6 +29,8 @@ internal sealed partial class ClaudeTastingAdvisor(
         var refs = Referenced(offered);
         var message = await new ClaudeMessages(client, options, logger).Send(
             Body(refs, count, wish),
+            options.Model,
+            options.TastingTimeout,
             cancellationToken
         );
         if (message is not { } answer)
