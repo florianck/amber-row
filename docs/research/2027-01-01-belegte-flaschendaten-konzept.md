@@ -68,7 +68,7 @@ Im besten Fall wären das 177 von 187, also **rund 95 %**. Das ist eine Schätzu
 
 ## 3. Ablauf
 
-**Entschieden:** Das Nachschlagen startet immer automatisch, ohne Knopf. Solange es läuft, ist Speichern gesperrt. Du liest alles, dann speicherst du. Nichts Ungelesenes landet in der Bar.
+**Entschieden:** Das Nachschlagen startet nach dem Foto automatisch. Solange es läuft, ist Speichern gesperrt. Du liest alles, dann speicherst du. Nichts Ungelesenes landet in der Bar.
 
 1. **Foto.** Sonnet liest nur das Etikett, wie heute in wenigen Sekunden. Name und Alkoholgehalt stehen zuerst im Formular. Das Nachschlagen beginnt sofort.
 2. **Nachschlagen, etwa 50 Sekunden.** Das Formular zeigt echte Schritte: „sucht“, „liest whisky.de“, „prüft die Zitate“. Keinen erfundenen Prozentbalken. „Abbrechen“ ist immer da.
@@ -77,11 +77,11 @@ Im besten Fall wären das 177 von 187, also **rund 95 %**. Das ist eine Schätzu
 
 **Du sitzt nie fest.** Speichern wird auch frei, wenn das Nachschlagen scheitert, nach 150 Sekunden endet, du es abbrichst oder das Kontingent leer ist. Dann bleiben Etikettwerte und eigene Eingaben, der Rest ist leer.
 
-**Vorschlag für die Einzelheiten, noch nicht entschieden:**
+**Einzelheiten, Vorschlag wo nicht anders vermerkt:**
 
-- Name und Alkoholgehalt bleiben während der Suche änderbar. Korrigierst du einen davon, wird die Suche verworfen und startet von selbst neu, auch wenn sie schon fertig war. Speichern ist dann wieder gesperrt. Sie startet, wenn du das Feld verlässt, nicht bei jedem Buchstaben.
-- Der neue Fund ersetzt nur Werte, die du nicht selbst geändert hast. Eine verspätete Antwort der alten Suche wird ignoriert.
-- Jeder Neustart ist eine weitere Suche und zählt zum Kontingent.
+- **Name geändert (entschieden):** Erst passiert nichts, auch eine laufende Suche geht weiter. Ein Hinweis fragt, ob die Flasche falsch erkannt wurde. Nur „Neu suchen“ startet die Suche neu und sperrt Speichern. Beim Alkoholgehalt genauso.
+- „Neu suchen“ ersetzt nur Werte, die du nicht selbst geändert hast. Späte Antworten der alten Suche zählen nicht.
+- „Neu suchen“ zählt zum Kontingent.
 - Liest das Foto keinen brauchbaren Namen, startet die Suche, sobald du einen eingetragen hast.
 
 | Weg | Urteil |
@@ -220,7 +220,7 @@ Alles ausgeschöpft: 60 × 1,5 + 40 × 6,2 + 60 × 2,2 ct = 4,70 USD = **4,28 �
 1. **Scan liest nur noch das Etikett.** Kein erfundener Text mehr, auch ohne Websuche. Test: Antwort-Parser, vorhandenes Autofill-Eval.
 2. **Belege speichern und „Quellen anzeigen“** für Etikett, eigene Eingabe und „von früher“. Test: Aggregat, Endpunkt, Playwright auf Handybreite.
 3. **Nachschlagen als Adapter mit Prüfkette und Eval,** noch nicht im Formular. Liefert die Entscheidung: mit Etikettfotos, langer zweiter Runde, neuen Flaschen.
-4. **Nachschlagen im Formular:** startet von selbst, echter Fortschritt, Quelle je Feld, Sperre, Kontingent, ADR und Anforderungszeile. Test: Speichern gesperrt, solange es läuft; frei nach Erfolg, Fehler, Zeitlimit, Abbruch und bei leerem Kontingent; Name korrigiert während und nach der Suche; eigene Änderungen bleiben; verspätete Antwort wird ignoriert; kein Name auf dem Etikett.
+4. **Nachschlagen im Formular:** startet von selbst, echter Fortschritt, Quelle je Feld, Sperre, Kontingent, ADR und Anforderungszeile. Test: Speichern gesperrt, solange es läuft; frei nach Erfolg, Fehler, Zeitlimit, Abbruch und bei leerem Kontingent; Name geändert: nur der Hinweis, „Neu suchen“ startet; eigene Änderungen bleiben; verspätete Antwort wird ignoriert; kein Name auf dem Etikett.
 5. **Vorhandene Flaschen:** Ein neues Etikettfoto im Bearbeiten-Formular startet denselben Ablauf. Alte unbelegte Werte stehen neben dem Fund, du wählst. Vorschlag, noch nicht entschieden.
 
 Nach Ticket 2 kann man aufhören und hat eine ehrliche App ohne Websuche.
