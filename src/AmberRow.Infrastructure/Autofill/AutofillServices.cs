@@ -20,7 +20,12 @@ internal static class AutofillServices
         services.AddHttpClient<ILabelReader, ClaudeLabelReader>(client =>
         {
             client.BaseAddress = anthropic.BaseUrl;
-            client.Timeout = anthropic.Timeout;
+            client.Timeout = Timeout.InfiniteTimeSpan;
+        });
+        services.AddHttpClient<ILookupResearch, ClaudeLookupResearch>(client =>
+        {
+            client.BaseAddress = anthropic.BaseUrl;
+            client.Timeout = Timeout.InfiniteTimeSpan;
         });
         return services;
     }

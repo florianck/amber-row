@@ -22,6 +22,8 @@ internal sealed partial class ClaudeLabelReader(
     {
         var message = await new ClaudeMessages(client, options, logger).Send(
             Body(photos),
+            options.Model,
+            options.Timeout,
             cancellationToken
         );
         if (message is not { } answer)

@@ -20,7 +20,7 @@ internal static class TastingsServices
             {
                 var anthropic = provider.GetRequiredService<AnthropicOptions>();
                 client.BaseAddress = anthropic.BaseUrl;
-                client.Timeout = anthropic.TastingTimeout;
+                client.Timeout = Timeout.InfiniteTimeSpan;
             }
         );
         return services;
