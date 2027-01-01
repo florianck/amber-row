@@ -57,3 +57,4 @@ jobs:
         with:
           name: fact-check-results
           path: fact-check-results.json
+          retention-days: 3
