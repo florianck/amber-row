@@ -11,7 +11,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 const decimal HighestLimit = 3;
-const int AtOnce = 3;
 
 if (args is not [var folderName, var photoFolderName, var resultFolder])
 {
@@ -32,12 +31,11 @@ IReadOnlyList<(string Bottle, Excerpt Excerpt)> excerpts = chosen.Contains("exce
             .SelectMany(group => group.Cases.Select(one => (group.Bottle, one))),
     ]
     : [];
-var spending = new Spending(
-    Math.Min(
-        HighestLimit,
-        decimal.Parse(Setting("LOOKUP_EVAL_DOLLARS", "3"), CultureInfo.InvariantCulture)
-    )
+var dollars = Math.Min(
+    HighestLimit,
+    decimal.Parse(Setting("LOOKUP_EVAL_DOLLARS", "3"), CultureInfo.InvariantCulture)
 );
+var spending = new Spending(dollars);
 
 var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
 {
@@ -56,7 +54,7 @@ collection.ConfigureHttpClientDefaults(client =>
 await using var services = collection.BuildServiceProvider();
 
 var results = new ConcurrentDictionary<string, CaseResult>(StringComparer.Ordinal);
-var limits = new ParallelOptions { MaxDegreeOfParallelism = AtOnce };
+var limits = new ParallelOptions { MaxDegreeOfParallelism = dollars < 1 ? 1 : 3 };
 await Parallel.ForEachAsync(cases, limits, async (evalCase, cancellationToken) =>
 {
     var exchanges = ExchangeRecorder.StartCase();

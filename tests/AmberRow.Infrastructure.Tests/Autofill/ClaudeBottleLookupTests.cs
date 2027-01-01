@@ -89,6 +89,11 @@ public sealed class ClaudeBottleLookupTests
         var system = request.GetProperty("system").GetString();
         Assert.Contains("turkish delight = Lokum", system, StringComparison.Ordinal);
         Assert.Contains("falstaff.com", system, StringComparison.Ordinal);
+        Assert.Contains(
+            "A program deletes a tasting note from any other site",
+            system,
+            StringComparison.Ordinal
+        );
         Assert.DoesNotContain("- casks:", system, StringComparison.Ordinal);
     }
 
