@@ -157,7 +157,7 @@ Die Inhalte sind Beispiele.
 - **Alte Flaschen:** Werte ohne Beleg heißen „Ohne Beleg (von früher)“, nicht „von dir eingetragen“.
 - **Zwei Quellen** sind die Ausnahme: In Lauf 1 hatten nur 13 von 169 Feldern Zitate von zwei Seiten.
 - **Zitate** bleiben in der Originalsprache und haben höchstens 25 Wörter. Der Median lag bei 9, zwei von 203 waren länger.
-- **Gäste** sehen dieselbe Ansicht, aber nur belegte Felder. „Nicht gefunden“, Widersprüche und „von früher“ sehen nur Mitglieder. Die gedruckte Karte bleibt ohne Quellen.
+- **Gäste** sehen weder Zitate noch Links noch „neu“, nur die Werte (entschieden). Die Schnittstelle der Karte liefert die Belege gar nicht erst aus. Die Ansicht gehört den Mitgliedern der Bar.
 
 ## 6. Kosten und Grenzen
 
@@ -221,7 +221,6 @@ Spielerisch wird es über den Ton: „Der Kellermeister schlägt diesen Monat no
 3. **Nachschlagen als Adapter mit Prüfkette und Eval,** noch ohne Knopf. Liefert die Entscheidung: mit Etikettfotos, langer zweiter Runde, neuen Flaschen.
 4. **Nachschlagen nach dem Speichern** mit Zustand, Kontingent, ADR und Anforderungszeile. Test: unterbrochen, doppelt gestartet, gleichzeitig bearbeitet, Flasche inzwischen gelöscht, Budget leer.
 5. **„Nachschlagen“ für vorhandene Flaschen** und als zweiter Versuch. Alte unbelegte Werte stehen neben dem Fund, du wählst.
-6. **Quellen für Gäste.**
 
 Nach Ticket 2 kann man aufhören und hat eine ehrliche App ohne Websuche.
 
@@ -249,18 +248,18 @@ Nach Ticket 2 kann man aufhören und hat eine ehrliche App ohne Websuche.
 8. **Zweite Runde:** 39 von 128 Seitenaufrufen waren Wiederholungen derselben Seite.
 9. **Sprache:** „im Midleton Distillery“, „ex-bourbon Fässern“, „8+ Monate“; Alter einmal „12 Jahre“ statt „12“.
 10. **App:** Das Formular speichert immer alle Felder. War es vor dem Fund geöffnet, löscht Speichern die neuen Texte wieder. Veraltete Speicherungen muss der Server ablehnen und das Formular Unberührtes nachladen.
-11. **Alte Testergebnisse** mit fremden Zitaten liegen als neun Workflow-Artefakte bis Ende März/Anfang April öffentlich im Repository. Neue verfallen nach 3 Tagen.
+11. **Alte Testergebnisse** mit fremden Zitaten sind gelöscht. Neue verfallen nach 3 Tagen.
 
 ## 9. Was du entscheiden musst
 
 1. **Gilt „belegt oder ehrlich leer“ statt „alles gefüllt“?** Empfehlung: ja.
 2. **Dürfen belegte Texte erscheinen, bevor du sie gelesen hast?** Ja, als „neu“ markiert.
-3. **Welche Seiten sind seriös?** Die Liste (`eval/fact-check/trusted-sites.json`) hat Claude zusammengestellt. Empfehlung: durchsehen; Wikipedia nur für Hersteller, Land und Region; Leserkommentare nie.
+3. **Welche Aussagen zählen?** Empfehlung: Aussageart prüfen statt fester Seitenliste, nach einem kleinen Test. Siehe [Quellenregel](2027-01-01-quellenregel-aussagen-statt-seiten.md).
 4. **10 Suchen je Person, 40 für alle?** Ja. Vorher einmal in der Console die echten Kosten vom 1. Januar ansehen: Das klärt, welcher der beiden Preise stimmt.
-5. **Zitate auch für Gäste?** Ja, kurz und mit Link. Die Karte ist öffentlich, und ob jedes Zitat rechtlich gedeckt ist, kann ich nicht verbindlich sagen.
+5. **Zitate auch für Gäste?** Entschieden: nein.
 6. **Eigenes Feld „Fässer“?** Vorerst nein, sie stehen in der Beschreibung. Sie waren aber bei 22 von 23 Flaschen belegt.
 7. **Ein weiterer Messlauf in Ticket 3 für höchstens 3 USD?** Ja, mit Fotos deiner Flaschen. Von den 5 USD sind 4,73 verbraucht (Obergrenze).
-8. **Alte Artefakte löschen?** Ja.
+8. **Alte Artefakte löschen?** Erledigt.
 
 ### Der stärkste Einwand
 
