@@ -2,7 +2,7 @@ namespace AmberRow.Api.Autofill;
 
 using AmberRow.Domain;
 
-internal sealed record PhotosToRead(string[] Photos)
+internal sealed record PhotosToRead(string[] Photos, bool LabelOnly = false)
 {
     public Result<PhotoKey[]> Keys()
     {

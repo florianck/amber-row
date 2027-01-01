@@ -345,6 +345,7 @@ export interface NumberSuggestion {
   /** @format double */
   value: number;
   source: FieldSource;
+  quote: null | string;
 }
 
 export interface Owner {
@@ -372,6 +373,8 @@ export interface PhotoChoice {
 
 export interface PhotosToRead {
   photos: string[];
+  /** @default false */
+  labelOnly?: boolean;
 }
 
 export interface ProblemDetails {
@@ -397,6 +400,7 @@ export interface Registration {
 export interface SpiritCategorySuggestion {
   value: SpiritCategory;
   source: FieldSource;
+  quote: null | string;
 }
 
 export interface StatusReport {
@@ -453,4 +457,5 @@ export interface TastingAllowance {
 export interface TextSuggestion {
   value: string;
   source: FieldSource;
+  quote: null | string;
 }

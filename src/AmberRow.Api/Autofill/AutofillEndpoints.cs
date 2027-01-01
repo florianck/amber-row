@@ -30,7 +30,7 @@ internal static class AutofillEndpoints
     ) =>
         photos.Keys().IsFailure(out var invalid, out var keys)
             ? invalid.ToProblem()
-            : (await autofill.Suggest(keys, cancellationToken)).Match<
+            : (await autofill.Suggest(keys, photos.LabelOnly, cancellationToken)).Match<
                 Results<Ok<AutofillSuggestion>, ProblemHttpResult>
             >(
                 suggestion => TypedResults.Ok(AutofillSuggestion.From(suggestion)),

@@ -374,7 +374,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
             (
                 await services
                     .GetRequiredService<Application.Autofill.Autofill>()
-                    .Suggest([photo], Cancellation)
+                    .Suggest([photo], labelOnly: false, Cancellation)
             ).Succeeded();
         }
 
@@ -396,7 +396,7 @@ public sealed class AutofillTests(AmberRowTestHost host) : IAsyncLifetime
 
     private Task<Result<AutofillSuggestion>> Suggest(params PhotoKey[] photos) =>
         host.Use<Application.Autofill.Autofill, Result<AutofillSuggestion>>(autofill =>
-            autofill.Suggest(photos, Cancellation)
+            autofill.Suggest(photos, labelOnly: false, Cancellation)
         );
 
     private async Task Suggest(PhotoKey photo, int times)

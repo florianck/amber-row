@@ -101,7 +101,7 @@ test("a single recognised detail is counted in the singular", async () => {
   server.use(
     autofillHandlers.allowance(),
     autofillHandlers.suggests(
-      aSuggestion({ fields: suggestedFields({ name: { value: "Metaxa 12 Stars", source: "label" } }) }),
+      aSuggestion({ fields: suggestedFields({ name: { value: "Metaxa 12 Stars", source: "label", quote: null } }) }),
     ),
   );
   renderPanel();

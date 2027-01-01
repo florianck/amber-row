@@ -15,6 +15,7 @@ public sealed class Autofill(
 {
     public async Task<Result<AutofillSuggestion>> Suggest(
         IReadOnlyList<PhotoKey> photoKeys,
+        bool labelOnly,
         CancellationToken cancellationToken
     )
     {
@@ -44,7 +45,7 @@ public sealed class Autofill(
             return refused;
         }
 
-        var reading = await ReadOrRelease(read, owner, month, cancellationToken);
+        var reading = await ReadOrRelease(read, labelOnly, owner, month, cancellationToken);
         return reading.IsFailure(out var failed, out var label)
             ? failed
             : new AutofillSuggestion(label, new(remaining, limits.Allowance, month));
@@ -95,6 +96,7 @@ public sealed class Autofill(
 
     private async Task<Result<LabelReading>> ReadOrRelease(
         IReadOnlyList<Photo> photos,
+        bool labelOnly,
         OwnerId owner,
         CalendarMonth month,
         CancellationToken cancellationToken
@@ -103,7 +105,7 @@ public sealed class Autofill(
         Result<LabelReading> reading;
         try
         {
-            reading = await labels.Read(photos, cancellationToken);
+            reading = await labels.Read(photos, labelOnly, cancellationToken);
         }
         catch
         {

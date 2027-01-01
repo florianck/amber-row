@@ -117,7 +117,7 @@ test("a count shows how close a text is to its limit", async () => {
 test("a suggested text over its limit is marked when saving", async () => {
   const { person } = renderPage();
   await fillTheRequiredFields(person);
-  suggest(suggestedFields({ description: { value: "x".repeat(2001), source: "model-knowledge" } }));
+  suggest(suggestedFields({ description: { value: "x".repeat(2001), source: "model-knowledge", quote: null } }));
 
   await person.click(save());
 

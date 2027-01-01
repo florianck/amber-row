@@ -3541,7 +3541,8 @@
       "NumberSuggestion": {
         "required": [
           "value",
-          "source"
+          "source",
+          "quote"
         ],
         "type": "object",
         "properties": {
@@ -3551,6 +3552,12 @@
           },
           "source": {
             "$ref": "#/components/schemas/FieldSource"
+          },
+          "quote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3638,6 +3645,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "labelOnly": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -3742,7 +3753,8 @@
       "SpiritCategorySuggestion": {
         "required": [
           "value",
-          "source"
+          "source",
+          "quote"
         ],
         "type": "object",
         "properties": {
@@ -3751,6 +3763,12 @@
           },
           "source": {
             "$ref": "#/components/schemas/FieldSource"
+          },
+          "quote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4015,7 +4033,8 @@
       "TextSuggestion": {
         "required": [
           "value",
-          "source"
+          "source",
+          "quote"
         ],
         "type": "object",
         "properties": {
@@ -4024,6 +4043,12 @@
           },
           "source": {
             "$ref": "#/components/schemas/FieldSource"
+          },
+          "quote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }

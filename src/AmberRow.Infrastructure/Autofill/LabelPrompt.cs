@@ -50,12 +50,7 @@ internal static class LabelPrompt
         }
 
         properties["country"] = Nullable("string");
-        var category = Nullable("string");
-        category["enum"] = new JsonArray([
-            .. LabelAnswer.CategoryNames.Select(name => JsonValue.Create(name)),
-            null,
-        ]);
-        properties["spiritCategory"] = category;
+        properties["spiritCategory"] = NullableCategory();
         properties["ageInYears"] = Nullable("integer");
         properties["alcoholByVolume"] = Nullable("number");
         properties["volumeInMillilitres"] = Nullable("integer");
@@ -69,7 +64,21 @@ internal static class LabelPrompt
                 ["enum"] = new JsonArray([.. fields.Select(field => JsonValue.Create(field))]),
             },
         };
-        return new JsonObject
+        return ObjectRequiringAll(properties);
+    }
+
+    public static JsonObject NullableCategory()
+    {
+        var category = Nullable("string");
+        category["enum"] = new JsonArray([
+            .. LabelAnswer.CategoryNames.Select(name => JsonValue.Create(name)),
+            null,
+        ]);
+        return category;
+    }
+
+    public static JsonObject ObjectRequiringAll(JsonObject properties) =>
+        new()
         {
             ["type"] = "object",
             ["properties"] = properties,
@@ -77,9 +86,8 @@ internal static class LabelPrompt
                 .. properties.Select(property => JsonValue.Create(property.Key)),
             ]),
         };
-    }
 
     // Flat values only: nested objects in a tool's input come back garbled now and then.
-    private static JsonObject Nullable(string type) =>
+    public static JsonObject Nullable(string type) =>
         new() { ["type"] = new JsonArray(type, "null") };
 }

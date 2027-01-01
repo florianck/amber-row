@@ -29,7 +29,7 @@ public sealed class AutofillAccountDeletionTests(AmberRowTestHost host) : IAsync
         var answer = new TaskCompletionSource();
         host.LabelReader.FailsWhen(answer.Task);
         var suggesting = host.Use<Autofill, Result<AutofillSuggestion>>(autofill =>
-            autofill.Suggest([photo], Cancellation)
+            autofill.Suggest([photo], labelOnly: false, Cancellation)
         );
         await host.LabelReader.ReadsStarted(1);
 
