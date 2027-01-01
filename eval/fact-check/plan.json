@@ -1,1 +1,1 @@
-{ "dollars": 0.11, "reserve": 0.02, "probe": { "perCall": 2, "pageTokens": 30000 }, "arms": [] }
+{ "dollars": 0.08, "reserve": 0.02, "probe": { "perCall": 2, "pageTokens": 30000 }, "arms": [] }

@@ -4,10 +4,12 @@ const TOPICS = {
   casks: /casks?\b|barrels?\b|hogsheads?\b|butts?\b|fass|fässer/gi,
   nose: /\bnose\b|\baromas?\b|\bnase\b|\bduft/gi,
   palate: /\bpalate\b|\btaste\b|\bgaumen\b|\bgeschmack\b/gi,
+  origin: /\bregion\b|\bcountry\b|\bherkunft|\bursprung/gi,
+  age: /\byears? old\b|\bjahre\b|\baged\b/gi,
   finish: /\bfinish\b|\babgang\b|\bnachklang\b/gi,
 };
 
-// Where a page speaks of casks and taste, to tell whether a lower page limit would have cut it off.
+// Where a page speaks of casks, taste, origin and age, to tell whether a lower page limit would have cut it off.
 const mentionsIn = (text) =>
   Object.fromEntries(
     Object.entries(TOPICS).map(([topic, pattern]) => [
