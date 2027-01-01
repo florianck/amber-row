@@ -3,12 +3,12 @@ import { flawOf, standingOf, TRUSTED } from "./verify.mjs";
 
 export const FIELDS = ["producer", "country", "region", "style", "ageStatement", "alcoholByVolume", "casks", "description", "nose", "palate", "finish"];
 
-const BLOCKED = ["ebay.de", "ebay.com", "ebay.co.uk", "amazon.de", "amazon.com", "amazon.co.uk", "amazon.es", "wine-searcher.com", "pinterest.com", "facebook.com", "instagram.com", "tiktok.com", "youtube.com", "reddit.com", "quora.com"];
+const BLOCKED = ["ebay.de", "ebay.com", "ebay.co.uk", "amazon.de", "amazon.com", "amazon.co.uk", "amazon.es", "wine-searcher.com", "pinterest.com", "facebook.com", "instagram.com", "tiktok.com", "youtube.com", "reddit.com", "quora.com", "finewineandgoodspirits.com", "vineshop24.de"];
 
 const SYSTEM = `You are the researcher of a German home bar app. For one bottle of spirits you find out the facts and the taste on the web and prove every single field with a word-for-word quote from a page you opened. A program compares each quote with the text of the opened page and deletes every field whose quote it cannot find there. So a field without an exact quote is lost, and a field you leave out on a page that states it is a mistake too.
 
 # How to work
-1. First step, two searches at once, in parallel: the full name of the bottle, and the full name plus "tasting notes nose palate finish". Keep batch, edition, age and cask in both queries.
+1. First step, two searches at once, in parallel: the full name of the bottle, and the full name plus "tasting notes nose palate finish". Use the name exactly as the label writes it, never translate a word in it ("Sterne" stays "Sterne"), and keep batch, edition, age and cask.
 2. Second step, open three or four pages at once, in parallel, with web_fetch: the producer's own page for this bottle if the results show one, and accepted sites that name casks and nose, palate and finish. Search results alone prove nothing: you may only quote pages you opened. Open only addresses that appear in a search result or in this request; an address you build or remember yourself does not open.
 3. If pages were closed, empty or about another bottling, open other results. Search a third time for what is still missing, with other words:
 - no accepted product page yet: the bottle's name plus "masterofmalt" or "thewhiskyexchange" (both also sell rum, gin, tequila, cognac and grappa);
@@ -65,6 +65,17 @@ const tools = (searches, pages, pageTokens) => [
 
 const answerOf = (blocks) => JSON.parse(blocks.findLast(({ type }) => type === "text")?.text ?? "{}");
 
+// The page's words around the start of a refused quote, to tell a changed quote from a verifier too strict.
+const nearOf = ({ url, quote }, pages) => {
+  const text = pages.find((page) => page.url === url && !page.error)?.text ?? "";
+  const words = quote.split(/\s+/);
+  for (let length = Math.min(words.length, 5); length > 0; length--) {
+    const at = text.toLowerCase().indexOf(words.slice(0, length).join(" ").toLowerCase());
+    if (at >= 0) return text.slice(Math.max(0, at - 80), at + quote.length + 80);
+  }
+  return null;
+};
+
 const numbersIn = (text) => (text.match(/\d+(?:[.,]\d+)?/g) ?? []).map((number) => number.replace(",", "."));
 
 // Free text may only name numbers that one of its accepted quotes, or the bottle's name, names.
@@ -78,20 +89,34 @@ const judged = (answer, pages, bottle) => {
   return FIELDS.map((name) => {
     const given = (answer.fields ?? []).find(({ field }) => field === name);
     if (!given) return { field: name, flaw: "missing", reason: answer.missing?.find(({ field }) => field === name)?.reason };
-    const evidence = given.evidence.map((one) => ({ ...one, standing: standingOf(one.url, producer, bottle.name), flaw: flawOf(name, given.value, one, pages, { producer, name: bottle.name }) }));
+    const evidence = given.evidence.map((one) => {
+      const flaw = flawOf(name, given.value, one, pages, { producer, name: bottle.name });
+      return { ...one, standing: standingOf(one.url, producer, bottle.name), flaw, ...(flaw === "quote is not on the page" ? { near: nearOf(one, pages) } : {}) };
+    });
     const flaw = evidence.some((one) => one.flaw === null) ? null : (evidence[0]?.flaw ?? "no evidence");
     const invented = !flaw && ["description", "casks"].includes(name) && inventedNumber(given.value, evidence, bottle.name);
     return { field: name, value: given.value, evidence, flaw: invented ? "a number in the text is in no quote" : flaw };
   });
 };
 
-const repairOf = (label, fields, results) => `${label}
+const otherQueries = (name, fields) => {
+  const open = fields.filter(({ flaw }) => flaw).map(({ field }) => field);
+  return [
+    ...(open.some((field) => ["nose", "palate", "finish"].includes(field)) ? [`${name} Verkostung Nase Gaumen Abgang`] : []),
+    `${name} masterofmalt`,
+    `${name} official site`,
+  ].slice(0, 2);
+};
+
+const repairOf = (label, name, fields, results) => `${label}
 
 A first round already settled: ${fields.filter(({ flaw }) => !flaw).map(({ field, value }) => `${field} (${value})`).join("; ") || "nothing"}.
 Only these fields are still open, give only them:
 ${fields.filter(({ flaw }) => flaw).map(({ field, flaw, value }) => `- ${field}: ${value ? `"${value}" was refused, ${flaw}` : "not found"}`).join("\n")}
 Results of the first round that are on accepted sites, which you can open without searching:
-${results.join("\n")}`;
+${results.join("\n")}
+The first round's searches did not deliver the open fields, so also search with other words:
+${otherQueries(name, fields).join("\n")}`;
 
 const resultsOf = (blocks) => [...new Set(blocks.filter(({ type, content }) => type === "web_search_tool_result" && Array.isArray(content)).flatMap(({ content }) => content.map(({ url }) => url)))];
 
@@ -107,7 +132,7 @@ export const research = async (bottle, { repair, effort, pageTokens = 6000 }) =>
   const firstAccepted = fields.filter(({ flaw }) => !flaw).length;
   if (repair && answer.found && firstAccepted < FIELDS.length) {
     const accepted = resultsOf(blocks).filter((url) => standingOf(url, "", bottle.name) !== "unknown");
-    const second = await turn({ ...settings, tools: tools(2, 4, pageTokens) }, [{ role: "user", content: repairOf(label, fields, accepted) }]);
+    const second = await turn({ ...settings, tools: tools(2, 4, pageTokens) }, [{ role: "user", content: repairOf(label, bottle.name, fields, accepted) }]);
     turns.push(second);
     blocks.push(...second.blocks);
     const producer = fields.find(({ field }) => field === "producer");
