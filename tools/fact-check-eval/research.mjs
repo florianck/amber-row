@@ -1,4 +1,5 @@
 import { pagesOf, turn } from "./claude.mjs";
+import { meaningOf } from "./meaning.mjs";
 import { flawOf, standingOf, TRUSTED } from "./verify.mjs";
 
 export const FIELDS = ["producer", "country", "region", "style", "ageStatement", "alcoholByVolume", "casks", "description", "nose", "palate", "finish"];
@@ -30,12 +31,12 @@ found says whether the bottling exists: true as soon as any search result is cle
 Each field has value and evidence: one or two entries of url and quote.
 - producer: the distillery or house that makes it, by its name only, e.g. "Jackton Distillery". Not the importer, brand distributor or shop.
 - country: ISO 3166-1 alpha-2 code, GB for Scotland. The quote may show the country, or a region that lies in only one country, e.g. "Speyside" or "Cognac".
-- region: the region of origin as the page names it, e.g. Islay, Cognac, Jalisco, Schwarzwald. A town, province or island of production counts if the page names nothing wider. The country alone is no region.
+- region: the region of origin as the page names it, e.g. Islay, Cognac, Jalisco, Schwarzwald. A town, province or island counts if the page says the spirit is made there and names nothing wider; a company's head office or postal address does not. The country alone is no region.
 - style: the kind of spirit in German usage, e.g. Single Malt, Blended Whisky, Single Pot Still, Solera-Rum, London Dry Gin, Tequila Reposado, Grappa.
 - ageStatement: a number of years only if the product itself declares that age for all of its content, as in "10 Year Old" or "Aged 12 years" on the bottle or in the product's name. Otherwise the value is "none", quoted from the product's name as the page writes it; this is the usual case, do not leave the field out. No age statement are: star ratings ("7 Stars", "7 Sterne"), solera numbers, "up to 15 years", added-up or blended maturation times, and a shop's remark how long something was stored.
 - alcoholByVolume: percent as a plain number, e.g. 43 or 48.7. The quote must contain the number.
 - casks: what it matured in, in German, short. For unaged spirits such as gin give the value "keine Fassreifung" only if a page says how it is made; otherwise leave the field out.
-- nose, palate, finish: German keywords, at most four each, separated by commas, e.g. "Torfrauch, Meersalz, getrocknete Feige". Only words the quote says, for that very stage: what is smelt belongs to nose, what is tasted to palate, what stays to finish. A note about the spirit in general, without a stage, belongs to none of them. For the finish, its length and feel ("lang", "wärmend", "trocken") are keywords too. Never quote a general advertising sentence for a stage it does not name. Every keyword must be a correct German word.
+- nose, palate, finish: German keywords, at most four each, separated by commas, e.g. "Torfrauch, Meersalz, getrocknete Feige". Every keyword must be said in one of this field's two quotes, so take the sentences that name them and drop a keyword you have no quote for. Only for that very stage: what is smelt belongs to nose, what is tasted to palate, what stays to finish. A note about the spirit in general, without a stage, belongs to none of them. For the finish, its length and feel ("lang", "wärmend", "trocken") are keywords too. Never quote a general advertising sentence for a stage it does not name. Every keyword must be a correct German word.
 - description: two sentences in German for the bottle's page: who makes it and where, how it matured or what is special about it. Only facts that your two quotes for this field state; every year and number in it must stand in one of them. No advertising words, no taste, nothing you only know yourself.
 
 # Quotes
@@ -128,7 +129,13 @@ export const research = async (bottle, { repair, effort, pageTokens = 6000 }) =>
   const turns = [first];
   const blocks = [...first.blocks];
   const answer = answerOf(first.blocks);
-  let fields = judged(answer, pagesOf(blocks), bottle);
+  const checks = [];
+  const checked = async (judgement) => {
+    const meaning = await meaningOf(bottle.name, judgement);
+    checks.push(...meaning.turns);
+    return meaning.fields;
+  };
+  let fields = await checked(judged(answer, pagesOf(blocks), bottle));
   const firstAccepted = fields.filter(({ flaw }) => !flaw).length;
   if (repair && answer.found && firstAccepted < FIELDS.length) {
     const accepted = resultsOf(blocks).filter((url) => standingOf(url, "", bottle.name) !== "unknown");
@@ -137,9 +144,10 @@ export const research = async (bottle, { repair, effort, pageTokens = 6000 }) =>
     blocks.push(...second.blocks);
     const producer = fields.find(({ field }) => field === "producer");
     const late = answerOf(second.blocks);
-    const mended = judged({ ...late, fields: [...(late.fields ?? []), ...(producer.value ? [{ ...producer, evidence: producer.evidence }] : [])] }, pagesOf(blocks), bottle);
+    const mended = await checked(judged({ ...late, fields: [...(late.fields ?? []), ...(producer.value ? [{ ...producer, evidence: producer.evidence }] : [])] }, pagesOf(blocks), bottle));
     fields = fields.map((before, index) => (before.flaw ? mended[index] : before));
   }
+  turns.push(...checks);
   return {
     kind: "research",
     bottle: bottle.id,
