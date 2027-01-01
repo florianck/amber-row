@@ -22,7 +22,7 @@ internal static class AutofillServices
             client.BaseAddress = anthropic.BaseUrl;
             client.Timeout = Timeout.InfiniteTimeSpan;
         });
-        services.AddHttpClient<ILookupResearch, ClaudeLookupResearch>(client =>
+        services.AddHttpClient<IBottleLookup, ClaudeBottleLookup>(client =>
         {
             client.BaseAddress = anthropic.BaseUrl;
             client.Timeout = Timeout.InfiniteTimeSpan;

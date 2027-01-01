@@ -209,13 +209,13 @@ internal sealed partial class ClaudeMessages(
 
     private void LogAnswer(JsonElement message, long started)
     {
-        var usage = Property(message, "usage");
+        var usage = message.Property("usage");
         LogAnswered(
             logger,
             Stopwatch.GetElapsedTime(started),
-            Count(usage, "input_tokens"),
-            Count(usage, "output_tokens"),
-            Count(Property(usage, "server_tool_use"), "web_search_requests") ?? 0
+            usage.Number("input_tokens"),
+            usage.Number("output_tokens"),
+            usage.Property("server_tool_use").Number("web_search_requests")
         );
     }
 
@@ -224,17 +224,6 @@ internal sealed partial class ClaudeMessages(
         var (type, reason) = await Refusal(response, cancellationToken);
         LogRefused(logger, (int)response.StatusCode, type, reason);
     }
-
-    private static JsonElement Property(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value)
-            ? value
-            : default;
-
-    private static int? Count(JsonElement element, string name) =>
-        Property(element, name) is { ValueKind: JsonValueKind.Number } count
-        && count.TryGetInt32(out var number)
-            ? number
-            : null;
 
     // Claude's error body names why it refused, e.g. an unsupported request; it never holds the key or the content.
     private static async Task<(string Type, string Reason)> Refusal(
@@ -256,15 +245,10 @@ internal sealed partial class ClaudeMessages(
 
     private static (string Type, string Reason) ErrorOf(JsonElement body)
     {
-        var error = Property(body, "error");
+        var error = body.Property("error");
         return error.ValueKind == JsonValueKind.Object
-            ? (Text(error, "type"), Text(error, "message"))
+            ? (error.Text("type"), error.Text("message"))
             : ("unknown", "no error in the body");
-
-        static string Text(JsonElement error, string name) =>
-            Property(error, name) is { ValueKind: JsonValueKind.String } value
-                ? value.GetString() ?? ""
-                : "";
     }
 
     [LoggerMessage(
@@ -280,8 +264,8 @@ internal sealed partial class ClaudeMessages(
     private static partial void LogAnswered(
         ILogger logger,
         TimeSpan duration,
-        int? inputTokens,
-        int? outputTokens,
+        int inputTokens,
+        int outputTokens,
         int searches
     );
 
