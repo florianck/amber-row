@@ -14,6 +14,7 @@ internal static class BottlesModel
     public const string Table = "bottles";
     public const string TextsTable = "bottle_texts";
     public const string PhotosTable = "bottle_photos";
+    public const string ProofsTable = "bottle_proofs";
 
     private const int LanguageTagMaximumLength = 35;
     private const int PhotoKeyLength = 32;
@@ -62,7 +63,9 @@ internal static class BottlesModel
                 .HasMaxLength(LanguageTagMaximumLength);
             bottle.OwnsMany(stored => stored.Texts, MapTexts);
             bottle.OwnsMany(stored => stored.FurtherPhotos, MapFurtherPhotos);
+            bottle.OwnsMany(stored => stored.ProofLines, MapProofLines);
             bottle.Ignore(stored => stored.Photos);
+            bottle.Ignore(stored => stored.Proofs);
             bottle.HasQueryFilter(OwnerColumns.MembershipFilter, inACabinetSharedWithSignedInOwner);
         });
 
@@ -93,6 +96,21 @@ internal static class BottlesModel
             .HasColumnName("photo_key")
             .HasMaxLength(PhotoKeyLength);
         photos.HasKey("bottle_id", nameof(FurtherPhoto.Key));
+    }
+
+    private static void MapProofLines(OwnedNavigationBuilder<Bottle, ProofLine> lines)
+    {
+        lines.ToTable(ProofsTable);
+        lines.WithOwner().HasForeignKey("bottle_id");
+        lines.Property(stored => stored.Field).HasConversion<string>().HasMaxLength(24);
+        lines.Property(stored => stored.Number).ValueGeneratedNever();
+        lines.Property(stored => stored.Kind).HasConversion<string>().HasMaxLength(10);
+        lines.Property(stored => stored.Quote).HasMaxLength(Proof.QuoteMaximumLength);
+        lines
+            .Property(stored => stored.Address)
+            .HasColumnName("url")
+            .HasMaxLength(Proof.AddressMaximumLength);
+        lines.HasKey("bottle_id", nameof(ProofLine.Field), nameof(ProofLine.Number));
     }
 
     private static ValueConverter<LanguageTag, string> LanguageConverter() =>

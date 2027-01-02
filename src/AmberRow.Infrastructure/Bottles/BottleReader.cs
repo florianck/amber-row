@@ -18,6 +18,7 @@ internal sealed class BottleReader(AmberRowDbContext db) : IBottleReader
                 await db
                     .Bottles.AsNoTracking()
                     .IgnoreAutoIncludes()
+                    .AsSplitQuery()
                     .Where(bottle => bottle.Cabinet == cabinet)
                     .OrderBy(bottle => EF.Functions.Collate(bottle.Name, Collations.ReadingOrder))
                     .ThenBy(bottle => bottle.Id)

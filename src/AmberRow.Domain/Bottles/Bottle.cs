@@ -2,7 +2,7 @@ namespace AmberRow.Domain.Bottles;
 
 using AmberRow.Domain.Cabinets;
 
-public sealed class Bottle
+public sealed partial class Bottle
 {
     public const int NameMaximumLength = 100;
     public const int ProducerMaximumLength = 100;
@@ -119,6 +119,8 @@ public sealed class Bottle
             bottle.texts.Insert(0, BottleTexts.Empty(LanguageTag.SourceLanguage));
         }
 
+        bottle.Prove(before: null, draft.Receipts);
+
         return bottle;
     }
 
@@ -162,9 +164,11 @@ public sealed class Bottle
 
         if (correction is not null)
         {
+            var before = ProvableValues();
             Name = correction.Name;
             SpiritCategory = correction.SpiritCategory;
             Take(correction);
+            Prove(before, correction.Draft.Receipts);
         }
 
         Stock = stock;

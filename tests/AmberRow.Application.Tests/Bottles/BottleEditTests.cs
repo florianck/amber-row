@@ -290,7 +290,8 @@ public sealed class BottleEditTests(AmberRowTestHost host) : IAsyncLifetime
         public bool Equals(BottleDetails? x, BottleDetails? y) =>
             x is not null
             && y is not null
-            && (x with { Texts = [] }) == (y with { Texts = [] })
+            && (x with { Texts = [], Proofs = [] }) == (y with { Texts = [], Proofs = [] })
+            && x.Proofs.SequenceEqual(y.Proofs)
             && x.Texts.SequenceEqual(y.Texts);
 
         public int GetHashCode(BottleDetails obj) => obj.Id.GetHashCode();

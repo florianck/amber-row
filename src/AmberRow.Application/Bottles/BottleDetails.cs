@@ -46,6 +46,8 @@ public sealed record BottleDetails
 
     public required IReadOnlyList<LanguageTexts> Texts { get; init; }
 
+    public required IReadOnlyList<BottleProof> Proofs { get; init; }
+
     public static BottleDetails Of(Bottle bottle) =>
         new()
         {
@@ -68,6 +70,7 @@ public sealed record BottleDetails
             Photos = bottle.Photos,
             OnMenu = bottle.IsOnMenu,
             SourceLanguage = bottle.SourceLanguage.Value,
+            Proofs = bottle.Proofs,
             Texts =
             [
                 .. bottle

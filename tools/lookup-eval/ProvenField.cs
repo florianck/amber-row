@@ -3,6 +3,7 @@ namespace AmberRow.LookupEval;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AmberRow.Domain;
 using AmberRow.Domain.Autofill;
 
 internal sealed record ProvenField(string Field, string Value, IReadOnlyList<Evidence> Evidence)

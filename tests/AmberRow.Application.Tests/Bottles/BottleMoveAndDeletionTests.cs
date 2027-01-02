@@ -84,10 +84,12 @@ public sealed class BottleMoveAndDeletionTests(AmberRowTestHost host) : IAsyncLi
                 Finished = true,
                 OnMenu = false,
                 Texts = [],
+                Proofs = [],
             },
             moved with
             {
                 Texts = [],
+                Proofs = [],
             }
         );
         Assert.Equal(added.Texts, moved.Texts);

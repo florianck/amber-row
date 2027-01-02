@@ -9,6 +9,9 @@ using DomainBottle = AmberRow.Domain.Bottles.Bottle;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record NewBottle
 {
+    private const int ReceiptsMaximum = 10;
+    private const int ReceiptMaximumLength = 64 * 1024;
+
     [MaxLength(DomainBottle.NameMaximumLength)]
     public required string Name { get; init; }
 
@@ -42,8 +45,22 @@ internal sealed record NewBottle
 
     public BottleTexts[] Texts { get; init; } = [];
 
+    [MaxLength(ReceiptsMaximum)]
+    public string[]? Receipts { get; init; }
+
     public Result<BottleDraft> ToDraft()
     {
+        if (
+            Receipts is { } sent
+            && (
+                sent.Length > ReceiptsMaximum
+                || sent.Any(receipt => receipt is { Length: > ReceiptMaximumLength })
+            )
+        )
+        {
+            return BottlesErrors.ReceiptsTooLarge;
+        }
+
         var photos = new List<PhotoKey>();
         foreach (var typed in Photos)
         {

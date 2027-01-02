@@ -19,6 +19,7 @@ export function aBottle(overrides: Partial<Bottle> = {}): Bottle {
     offMenu: false,
     finished: false,
     onMenu: true,
+    proofs: [],
     photos: [],
     sourceLanguage: "de",
     texts: [

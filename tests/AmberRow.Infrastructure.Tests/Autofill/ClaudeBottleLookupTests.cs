@@ -3,6 +3,7 @@ namespace AmberRow.Infrastructure.Tests.Autofill;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AmberRow.Application.Autofill;
+using AmberRow.Domain;
 using AmberRow.Domain.Autofill;
 using AmberRow.Infrastructure.Tests.Testing;
 using static AmberRow.Infrastructure.Tests.Testing.ArdbegTen;

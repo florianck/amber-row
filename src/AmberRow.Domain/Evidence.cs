@@ -1,3 +1,3 @@
-namespace AmberRow.Domain.Autofill;
+namespace AmberRow.Domain;
 
 public sealed record Evidence(string Address, string Quote);
