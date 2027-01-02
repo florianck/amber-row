@@ -100,9 +100,16 @@ internal static class BottlesEndpoints
     ) =>
         bottle.ToDraft().IsFailure(out var invalid, out var draft)
             ? invalid.ToProblem()
-            : (await bottles.Add(new CabinetId(cabinetId), draft, cancellationToken)).Match<
-                Results<Created<Bottle>, ProblemHttpResult>
-            >(
+            : (
+                await bottles.Add(
+                    new CabinetId(cabinetId),
+                    draft with
+                    {
+                        Receipts = bottles.Open(bottle.Receipts),
+                    },
+                    cancellationToken
+                )
+            ).Match<Results<Created<Bottle>, ProblemHttpResult>>(
                 added =>
                     TypedResults.Created(
                         $"/api/bottles/{added.Id.Value}",
@@ -228,9 +235,27 @@ internal static class BottlesEndpoints
     ) =>
         changes.ToDomain().IsFailure(out var invalid, out var domainChanges)
             ? invalid.ToProblem()
-            : (await bottles.Edit(new BottleId(id), domainChanges, cancellationToken)).Match<
-                Results<Ok<Bottle>, ProblemHttpResult>
-            >(edited => TypedResults.Ok(Bottle.From(edited, photos)), error => error.ToProblem());
+            : (
+                await bottles.Edit(
+                    new BottleId(id),
+                    WithOpenedReceipts(domainChanges, bottles.Open(changes.Details?.Receipts)),
+                    cancellationToken
+                )
+            ).Match<Results<Ok<Bottle>, ProblemHttpResult>>(
+                edited => TypedResults.Ok(Bottle.From(edited, photos)),
+                error => error.ToProblem()
+            );
+
+    private static Domain.Bottles.BottleChanges WithOpenedReceipts(
+        Domain.Bottles.BottleChanges changes,
+        OpenedReceipts? receipts
+    ) =>
+        changes.Draft is { } draft
+            ? changes with
+            {
+                Draft = draft with { Receipts = receipts },
+            }
+            : changes;
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
         Guid id,

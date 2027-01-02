@@ -24,6 +24,23 @@ export type Smoke = "none" | "light" | "clear";
 
 export type Richness = "light" | "medium" | "rich";
 
+export type ProvableField =
+  | "name"
+  | "producer"
+  | "spirit-category"
+  | "style"
+  | "country"
+  | "region"
+  | "age-in-years"
+  | "alcohol-by-volume"
+  | "volume-in-millilitres"
+  | "description"
+  | "nose"
+  | "palate"
+  | "finish";
+
+export type ProofKind = "label" | "web" | "own-entry";
+
 export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
 export type FieldSource = "label" | "model-knowledge";
@@ -77,6 +94,7 @@ export interface Bottle {
   onMenu: boolean;
   sourceLanguage: string;
   texts: BottleTexts[];
+  proofs: BottleProof[];
 }
 
 export interface BottleChanges {
@@ -93,6 +111,15 @@ export interface BottlePhoto {
   key: string;
   url: string;
   main: boolean;
+}
+
+export interface BottleProof {
+  field: ProvableField;
+  kind: ProofKind;
+  noAgeStatement: boolean;
+  evidence: ProofEvidence[];
+  /** @format date */
+  readOn: null | string;
 }
 
 export interface BottleTexts {
@@ -299,6 +326,8 @@ export interface NewBottle {
   /** @format int32 */
   stock?: null | number;
   texts?: BottleTexts[];
+  /** @maxItems 10 */
+  receipts?: null | string[];
 }
 
 export interface NewCabinet {
@@ -384,6 +413,11 @@ export interface ProblemDetails {
   status?: null | number;
   detail?: null | string;
   instance?: null | string;
+}
+
+export interface ProofEvidence {
+  quote: string;
+  url: null | string;
 }
 
 export interface ReceivedInvitation {

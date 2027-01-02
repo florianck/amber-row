@@ -33,6 +33,8 @@ public static class BottlesErrors
 
     public static Error TooManyPhotos => new("bottles.too-many-photos", ErrorKind.Invalid);
 
+    public static Error ReceiptsTooLarge => new("bottles.receipts-too-large", ErrorKind.Invalid);
+
     public static Error TextTooLong => new("bottles.text-too-long", ErrorKind.Invalid);
 
     public static Error LanguageRepeated => new("bottles.language-repeated", ErrorKind.Invalid);

@@ -1,6 +1,7 @@
 namespace AmberRow.Infrastructure.Autofill;
 
 using System.Text.Json;
+using AmberRow.Domain;
 using AmberRow.Domain.Autofill;
 using AmberRow.Infrastructure.Claude;
 

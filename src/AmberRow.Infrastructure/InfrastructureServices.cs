@@ -1,5 +1,6 @@
 namespace AmberRow.Infrastructure;
 
+using AmberRow.Application;
 using AmberRow.Application.Status;
 using AmberRow.Domain;
 using AmberRow.Infrastructure.Auth;
@@ -42,6 +43,7 @@ public static class InfrastructureServices
         services.AddAutofillInfrastructure(configuration);
         services.AddTastingsInfrastructure();
         services.AddScoped<IStatusReader, StatusReader>();
+        services.AddSingleton<IReceipts, DataProtectedReceipts>();
         return services;
     }
 

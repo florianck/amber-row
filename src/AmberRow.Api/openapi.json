@@ -2469,7 +2469,8 @@
           "photos",
           "onMenu",
           "sourceLanguage",
-          "texts"
+          "texts",
+          "proofs"
         ],
         "type": "object",
         "properties": {
@@ -2565,6 +2566,12 @@
             "items": {
               "$ref": "#/components/schemas/BottleTexts"
             }
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BottleProof"
+            }
           }
         }
       },
@@ -2622,6 +2629,40 @@
           },
           "main": {
             "type": "boolean"
+          }
+        }
+      },
+      "BottleProof": {
+        "required": [
+          "field",
+          "kind",
+          "noAgeStatement",
+          "evidence",
+          "readOn"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/ProvableField"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProofKind"
+          },
+          "noAgeStatement": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProofEvidence"
+            }
+          },
+          "readOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -3408,6 +3449,16 @@
             "items": {
               "$ref": "#/components/schemas/BottleTexts"
             }
+          },
+          "receipts": {
+            "maxItems": 10,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -3687,6 +3738,48 @@
             ]
           }
         }
+      },
+      "ProofEvidence": {
+        "required": [
+          "quote",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProofKind": {
+        "enum": [
+          "label",
+          "web",
+          "own-entry"
+        ]
+      },
+      "ProvableField": {
+        "enum": [
+          "name",
+          "producer",
+          "spirit-category",
+          "style",
+          "country",
+          "region",
+          "age-in-years",
+          "alcohol-by-volume",
+          "volume-in-millilitres",
+          "description",
+          "nose",
+          "palate",
+          "finish"
+        ]
       },
       "ReceivedInvitation": {
         "required": [

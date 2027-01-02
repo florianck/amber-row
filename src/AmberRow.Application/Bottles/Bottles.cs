@@ -11,9 +11,25 @@ public sealed class Bottles(
     IUnitOfWork unitOfWork,
     ICurrentOwner currentOwner,
     IPhotoStore photos,
+    IReceipts receipts,
     TimeProvider clock
 )
 {
+    /// <returns>Null if the client sent no list of Receipts at all.</returns>
+    public OpenedReceipts? Open(IReadOnlyList<string>? sent)
+    {
+        if (sent is null)
+        {
+            return null;
+        }
+
+        var opened = sent.Select(receipts.Open).ToList();
+        return new(
+            [.. opened.SelectMany(proven => proven ?? [])],
+            SomeUnreadable: opened.Contains(item: null)
+        );
+    }
+
     public async Task<Result<BottleDetails>> Add(
         CabinetId cabinet,
         BottleDraft draft,

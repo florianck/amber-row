@@ -523,7 +523,54 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                                 .HasConstraintName("fk_bottle_photos_bottles_bottle_id");
                         });
 
+                    b.OwnsMany("AmberRow.Domain.Bottles.ProofLine", "ProofLines", b1 =>
+                        {
+                            b1.Property<Guid>("bottle_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("bottle_id");
+
+                            b1.Property<string>("Field")
+                                .HasMaxLength(24)
+                                .HasColumnType("character varying(24)")
+                                .HasColumnName("field");
+
+                            b1.Property<int>("Number")
+                                .HasColumnType("integer")
+                                .HasColumnName("number");
+
+                            b1.Property<string>("Address")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("url");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)")
+                                .HasColumnName("kind");
+
+                            b1.Property<string>("Quote")
+                                .HasMaxLength(400)
+                                .HasColumnType("character varying(400)")
+                                .HasColumnName("quote");
+
+                            b1.Property<DateOnly?>("ReadOn")
+                                .HasColumnType("date")
+                                .HasColumnName("read_on");
+
+                            b1.HasKey("bottle_id", "Field", "Number")
+                                .HasName("pk_bottle_proofs");
+
+                            b1.ToTable("bottle_proofs", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("bottle_id")
+                                .HasConstraintName("fk_bottle_proofs_bottles_bottle_id");
+                        });
+
                     b.Navigation("FurtherPhotos");
+
+                    b.Navigation("ProofLines");
 
                     b.Navigation("Texts");
                 });

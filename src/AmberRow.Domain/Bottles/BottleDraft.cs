@@ -29,4 +29,7 @@ public sealed record BottleDraft
     public int? Stock { get; init; }
 
     public IReadOnlyList<LanguageTexts> Texts { get; init; } = [];
+
+    /// <summary>Null if the client sent no list of Receipts at all.</summary>
+    public OpenedReceipts? Receipts { get; init; }
 }

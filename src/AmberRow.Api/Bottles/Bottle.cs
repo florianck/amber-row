@@ -44,6 +44,8 @@ internal sealed record Bottle
 
     public required BottleTexts[] Texts { get; init; }
 
+    public required BottleProof[] Proofs { get; init; }
+
     public static Bottle From(BottleDetails details, PhotoAddresses photos) =>
         new()
         {
@@ -73,5 +75,6 @@ internal sealed record Bottle
             OnMenu = details.OnMenu,
             SourceLanguage = details.SourceLanguage,
             Texts = [.. details.Texts.Select(BottleTexts.From)],
+            Proofs = [.. details.Proofs.Select(BottleProof.From)],
         };
 }
