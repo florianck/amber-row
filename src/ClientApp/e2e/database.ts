@@ -67,3 +67,19 @@ export async function useUpTheTastingBudget(): Promise<void> {
     [berlinMonth(), moreThanAnyBudget],
   );
 }
+
+export interface SeededProof {
+  field: string;
+  kind: "Label" | "Web" | "OwnEntry";
+  quote?: string;
+  url?: string;
+}
+
+export async function seedProofs(bottleId: string, proofs: SeededProof[]): Promise<void> {
+  for (const [number, { field, kind, quote, url }] of proofs.entries()) {
+    await run(
+      "INSERT INTO bottle_proofs (bottle_id, field, number, kind, quote, url, read_on) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+      [bottleId, field, number, kind, quote ?? null, url ?? null, kind === "Web" ? "2027-01-01" : null],
+    );
+  }
+}
