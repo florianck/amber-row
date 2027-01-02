@@ -20,6 +20,12 @@ internal static class AutofillEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         autofill.MapGet("/allowance", Allowance).WithName("GetAutofillAllowance");
+        autofill
+            .MapPost("/lookup", LookUp)
+            .WithName("LookUpBottle")
+            .Produces<LookupStep>(StatusCodes.Status200OK, LookupStream.ContentType)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         return endpoints;
     }
 
@@ -37,8 +43,24 @@ internal static class AutofillEndpoints
                 error => error.ToProblem()
             );
 
+    private static async Task<IResult> LookUp(
+        BottleToLookUp bottle,
+        Application.Autofill.Autofill autofill,
+        CancellationToken cancellationToken
+    ) =>
+        (await autofill.ReserveLookup(bottle.Facts(), cancellationToken)).Match<IResult>(
+            reserved => new LookupStream(autofill, reserved),
+            error => error.ToProblem()
+        );
+
     private static async Task<Ok<AutofillAllowance>> Allowance(
         Application.Autofill.Autofill autofill,
         CancellationToken cancellationToken
-    ) => TypedResults.Ok(AutofillAllowance.From(await autofill.Allowance(cancellationToken)));
+    ) =>
+        TypedResults.Ok(
+            AutofillAllowance.From(
+                await autofill.Allowance(cancellationToken),
+                await autofill.LookupsLeft(cancellationToken)
+            )
+        );
 }

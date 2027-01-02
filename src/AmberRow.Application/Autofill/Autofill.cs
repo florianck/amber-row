@@ -4,13 +4,17 @@ using AmberRow.Domain;
 using AmberRow.Domain.Auth;
 using AmberRow.Domain.Autofill;
 
-public sealed class Autofill(
+public sealed partial class Autofill(
     IAllowanceAndBudgetRepository allowancesAndBudgets,
     IPhotoStore photos,
     ILabelReader labels,
     ICurrentOwner currentOwner,
     TimeProvider clock,
-    AutofillLimits limits
+    AutofillLimits limits,
+    ILookupAllowanceAndBudgetRepository lookupAllowancesAndBudgets,
+    LookupLimits lookupLimits,
+    IBottleLookup bottleLookup,
+    IReceipts receipts
 )
 {
     public async Task<Result<AutofillSuggestion>> Suggest(
@@ -46,10 +50,19 @@ public sealed class Autofill(
         }
 
         var reading = await ReadOrRelease(read, labelOnly, owner, month, cancellationToken);
+        var lookups = await LookupsLeft(cancellationToken);
         return reading.IsFailure(out var failed, out var label)
             ? failed
-            : new AutofillSuggestion(label, new(remaining, limits.Allowance, month));
+            : new AutofillSuggestion(
+                label,
+                new(remaining, limits.Allowance, month),
+                lookups,
+                ReceiptFor(label, labelOnly)
+            );
     }
+
+    private string? ReceiptFor(LabelReading label, bool labelOnly) =>
+        labelOnly ? receipts.Issue(label.ProvenByTheLabel()) : null;
 
     public async Task<RemainingAllowance> Allowance(CancellationToken cancellationToken)
     {

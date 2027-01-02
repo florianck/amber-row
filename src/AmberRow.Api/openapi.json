@@ -1630,6 +1630,66 @@
         }
       }
     },
+    "/api/autofill/lookup": {
+      "post": {
+        "tags": [
+          "Autofill"
+        ],
+        "operationId": "LookUpBottle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BottleToLookUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupStep"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tastings/allowance": {
       "get": {
         "tags": [
@@ -2413,7 +2473,8 @@
         "required": [
           "remaining",
           "total",
-          "month"
+          "month",
+          "lookups"
         ],
         "type": "object",
         "properties": {
@@ -2427,6 +2488,9 @@
           },
           "month": {
             "type": "string"
+          },
+          "lookups": {
+            "$ref": "#/components/schemas/LookupsLeft"
           }
         }
       },
@@ -2434,7 +2498,8 @@
         "required": [
           "recognised",
           "fields",
-          "allowance"
+          "allowance",
+          "receipt"
         ],
         "type": "object",
         "properties": {
@@ -2446,6 +2511,12 @@
           },
           "allowance": {
             "$ref": "#/components/schemas/AutofillAllowance"
+          },
+          "receipt": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2705,6 +2776,55 @@
           }
         }
       },
+      "BottleToLookUp": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "alcoholByVolume": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "producer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "style": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "region": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ageInYears": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "Cabinet": {
         "required": [
           "id",
@@ -2924,6 +3044,21 @@
           "label",
           "model-knowledge"
         ]
+      },
+      "FoundEvidence": {
+        "required": [
+          "quote",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
       },
       "IFormFile": {
         "type": "string",
@@ -3154,6 +3289,287 @@
             ]
           }
         }
+      },
+      "LookedUpAge": {
+        "required": [
+          "value",
+          "evidence"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundEvidence"
+            }
+          }
+        },
+        "description": "A null value says that a source proves there is no age statement."
+      },
+      "LookedUpFields": {
+        "required": [
+          "producer",
+          "country",
+          "region",
+          "style",
+          "ageInYears",
+          "alcoholByVolume",
+          "description",
+          "nose",
+          "palate",
+          "finish"
+        ],
+        "type": "object",
+        "properties": {
+          "producer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "country": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "region": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "style": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "ageInYears": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpAge"
+              }
+            ]
+          },
+          "alcoholByVolume": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpStrength"
+              }
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "nose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "palate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          },
+          "finish": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookedUpText"
+              }
+            ]
+          }
+        }
+      },
+      "LookedUpStrength": {
+        "required": [
+          "value",
+          "evidence"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundEvidence"
+            }
+          }
+        }
+      },
+      "LookedUpText": {
+        "required": [
+          "value",
+          "evidence"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundEvidence"
+            }
+          }
+        }
+      },
+      "LookupAllowance": {
+        "required": [
+          "remaining",
+          "total",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "string"
+          }
+        }
+      },
+      "LookupResult": {
+        "required": [
+          "found",
+          "fields",
+          "receipt",
+          "allowance"
+        ],
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/LookedUpFields"
+          },
+          "receipt": {
+            "type": "string"
+          },
+          "allowance": {
+            "$ref": "#/components/schemas/LookupAllowance"
+          }
+        }
+      },
+      "LookupsLeft": {
+        "required": [
+          "remaining",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LookupStep": {
+        "required": [
+          "step",
+          "round",
+          "host",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/LookupStepName"
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "host": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookupResult"
+              }
+            ]
+          }
+        }
+      },
+      "LookupStepName": {
+        "enum": [
+          "searching",
+          "reading",
+          "checking",
+          "done",
+          "failed"
+        ]
       },
       "Member": {
         "required": [

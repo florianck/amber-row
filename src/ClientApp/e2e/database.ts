@@ -43,6 +43,7 @@ export async function useUpTheBudget(): Promise<void> {
 
 export async function resetTheBudget(): Promise<void> {
   await run("DELETE FROM autofill_budgets");
+  await run("DELETE FROM lookup_budgets");
 }
 
 export async function removeEveryOwner(): Promise<void> {

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { answerLookup, releaseHeldLookups } from "./lookup.mjs";
 
 const port = Number(process.env.PORT ?? 4010);
 const defaultScenario = process.env.ANTHROPIC_STUB_SCENARIO ?? "bottle-recognised";
@@ -29,7 +30,17 @@ function json(response, status, body) {
 async function answer(request, response) {
   lastRequest = { headers: request.headers, body: JSON.parse(await bodyOf(request)) };
   requestCount += 1;
-  const { status, body, hang } = await answerOf(scenario);
+  const { status, body, hang, lookup } = await answerOf(scenario);
+  const streams = lastRequest.body.stream === true;
+  if (streams && lookup) {
+    await answerLookup(response, lookup, lastRequest.body);
+    return;
+  }
+  if (!streams && lookup !== undefined) {
+    const label = await answerOf("label-only");
+    json(response, label.status, label.body);
+    return;
+  }
   if (hang === true) {
     return;
   }
@@ -48,6 +59,7 @@ async function choose(request, response) {
 }
 
 function reset(response) {
+  releaseHeldLookups();
   scenario = defaultScenario;
   lastRequest = null;
   requestCount = 0;
@@ -75,6 +87,10 @@ async function route(request, response) {
       return;
     case "DELETE /stub/scenario":
       reset(response);
+      return;
+    case "PUT /stub/release":
+      releaseHeldLookups();
+      json(response, 200, { released: true });
       return;
     case "GET /stub/last-request":
       showLastRequest(response);

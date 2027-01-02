@@ -7,7 +7,12 @@ export type StubScenario =
   | "overloaded"
   | "spend-limit-reached"
   | "tasting-suggested"
-  | "tasting-wrong-count";
+  | "tasting-wrong-count"
+  | "lookup-proven"
+  | "lookup-partly"
+  | "lookup-nothing"
+  | "lookup-fails"
+  | "lookup-slow";
 
 export async function claudeAnswers(scenario: StubScenario): Promise<void> {
   const chosen = await fetch(`${stub}/stub/scenario`, {
@@ -22,6 +27,10 @@ export async function claudeAnswers(scenario: StubScenario): Promise<void> {
 
 export async function resetClaude(): Promise<void> {
   await fetch(`${stub}/stub/scenario`, { method: "DELETE" });
+}
+
+export async function releaseClaude(): Promise<void> {
+  await fetch(`${stub}/stub/release`, { method: "PUT" });
 }
 
 export async function lastClaudeRequest(): Promise<unknown> {

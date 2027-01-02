@@ -25,6 +25,8 @@ public sealed class FakeClaude : IAsyncDisposable
 
     public string Answer { get; set; } = Recognising("Lagavulin 16");
 
+    public bool Hangs { get; set; }
+
     public IEnumerable<KeyValuePair<string, string>> Settings =>
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -65,5 +67,13 @@ public sealed class FakeClaude : IAsyncDisposable
         await messages.DisposeAsync();
     }
 
-    private IResult Respond() => Results.Text(Answer, "application/json", statusCode: Status);
+    private async Task<IResult> Respond(CancellationToken abandoned)
+    {
+        if (Hangs)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, abandoned);
+        }
+
+        return Results.Text(Answer, "application/json", statusCode: Status);
+    }
 }

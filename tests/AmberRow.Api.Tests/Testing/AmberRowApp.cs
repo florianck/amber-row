@@ -1,5 +1,6 @@
 namespace AmberRow.Api.Tests.Testing;
 
+using AmberRow.Application.Autofill;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -22,6 +23,8 @@ public sealed class AmberRowApp(
     public string? WebRoot { get; init; }
 
     public IEnumerable<KeyValuePair<string, string>> Settings { get; init; } = [];
+
+    public IBottleLookup? Lookup { get; init; }
 
     public HttpClient CreateBrowser() =>
         CreateDefaultClient(
@@ -51,6 +54,11 @@ public sealed class AmberRowApp(
         if (clock is not null)
         {
             builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        }
+
+        if (Lookup is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(Lookup));
         }
 
         if (WebRoot is not null)

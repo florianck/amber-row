@@ -63,6 +63,8 @@ public sealed class AmberRowTestHost : IAsyncLifetime
 
     public FakeLabelReader LabelReader { get; } = new();
 
+    public FakeBottleLookup BottleLookup { get; } = new();
+
     public FakeTastingAdvisor TastingAdvisor { get; } = new();
 
     public RecordedDomainEvents DomainEvents { get; } = new();
@@ -99,6 +101,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             .AddSingleton(new BootstrapCode(BootstrapCode))
             .AddSingleton(ErrorReporting)
             .AddSingleton(new AutofillLimits(Allowance, Budget))
+            .AddSingleton(new LookupLimits())
             .AddSingleton(new TastingLimits(TastingAllowance, TastingBudget))
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton(DomainEvents)
@@ -109,6 +112,7 @@ public sealed class AmberRowTestHost : IAsyncLifetime
             // made hashing most of these tests' time; one iteration stores and checks passwords the same way.
             .Configure<PasswordHasherOptions>(options => options.IterationCount = 1)
             .AddSingleton<ILabelReader>(LabelReader)
+            .AddSingleton<IBottleLookup>(BottleLookup)
             .AddSingleton<ITastingAdvisor>(TastingAdvisor)
             // After the features' handlers, so a failing recorder fails a reaction that has already run.
             .AddScoped<IInTransactionHandler<OwnerDeleted>, RecordingHandler<OwnerDeleted>>()
