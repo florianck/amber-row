@@ -198,3 +198,48 @@ test("going back closes the sheet and stays on the Bottle", async () => {
   await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test.each([
+  [[proof("name"), proof("spirit-category")], "2 belegt"],
+  [[proof("name", { kind: "own-entry" }), proof("spirit-category", { kind: "own-entry" })], "2 eigene Eingaben"],
+] satisfies [BottleProof[], string][])("the header says nothing but %#", async (proofs, counts) => {
+  const { sheet } = await openSources({
+    producer: null,
+    style: null,
+    country: null,
+    region: null,
+    ageInYears: null,
+    alcoholByVolume: null,
+    volumeInMillilitres: null,
+    texts: [],
+    proofs,
+  });
+
+  expect(sheet).toHaveAccessibleDescription(`Metaxa 12 Stars ${counts}`);
+});
+
+test("a header with every count separates them once and ends without a separator", async () => {
+  const { sheet } = await openSources({ proofs: [proof("name"), proof("style", { kind: "own-entry" })] });
+
+  expect(sheet).toHaveAccessibleDescription("Metaxa 12 Stars 1 belegt\u00A0· 1 eigene Eingabe\u00A0· 11 ohne Beleg");
+});
+
+test("a source line says no more than it knows", async () => {
+  const undated = { ...fromTheWeb("nose", "https://whisky.de/x", "Honig"), readOn: null };
+  const { sheet } = await openSources({
+    proofs: [
+      proof("alcohol-by-volume", { evidence: [{ quote: "40% vol", url: null }] }),
+      proof("volume-in-millilitres"),
+      undated,
+      fromTheWeb("palate", "http://whisky.de/y", "Feige"),
+    ],
+  });
+
+  expect(row(sheet, "Alkohol").textContent).toBe("Alkohol40 %▣Auf dem Etikett · „40% vol“");
+  expect(row(sheet, "Inhalt").textContent).toBe("Inhalt700 ml▣Auf dem Etikett");
+  expect(row(sheet, "Nase").textContent).toBe("NaseHonig, Rosenblätter, Rosinen„Honig“whisky.de↗");
+  expect(row(sheet, "Gaumen").textContent).toBe(
+    "GaumenWeich, Karamell, Eiche, Muskat„Feige“whisky.de\u00A0· 1. Jan. 2027",
+  );
+  expect(row(sheet, "Gaumen").querySelector("a")).toBeNull();
+});
