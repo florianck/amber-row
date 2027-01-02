@@ -12,11 +12,13 @@ public sealed partial class LookupCheck
 
     private readonly LabelFacts label;
     private readonly IReadOnlyList<CheckedClaim> claims;
+    private readonly Editions editions;
 
-    private LookupCheck(LabelFacts label, IReadOnlyList<CheckedClaim> claims)
+    private LookupCheck(LabelFacts label, IReadOnlyList<CheckedClaim> claims, Editions editions)
     {
         this.label = label;
         this.claims = claims;
+        this.editions = editions;
     }
 
     public IReadOnlyList<ClaimToJudge> ForJudge => [.. claims.Select(claim => claim.ToJudge)];
@@ -24,9 +26,11 @@ public sealed partial class LookupCheck
     public static LookupCheck Of(
         LabelFacts label,
         IEnumerable<Claim> claims,
-        IEnumerable<OpenedPage> pages
+        IEnumerable<OpenedPage> pages,
+        IEnumerable<Claim>? quotedEarlier = null
     )
     {
+        var allClaims = claims.ToList();
         var opened = pages
             .Select(page =>
                 (
@@ -42,7 +46,7 @@ public sealed partial class LookupCheck
         var open = label.OpenFields;
         var checkedClaims = new List<CheckedClaim>();
         foreach (
-            var claim in claims
+            var claim in allClaims
                 .DistinctBy(claim => claim.Field)
                 .Where(claim => open.Contains(claim.Field))
         )
@@ -60,7 +64,28 @@ public sealed partial class LookupCheck
             }
         }
 
-        return new LookupCheck(label, checkedClaims);
+        var found = Editions.None;
+        if (label.AlcoholByVolume is null)
+        {
+            var quoted = allClaims
+                .Concat(quotedEarlier ?? [])
+                .Where(claim => ProvenValues.DependsOnTheEdition(claim.Field))
+                .SelectMany(claim => claim.Evidence)
+                .Select(evidence => PlaceOnTheWeb(evidence.Address))
+                .OfType<string>()
+                .ToHashSet(StringComparer.Ordinal);
+            found = Editions.Of(
+                opened
+                    .Where(one =>
+                        one.Addresses.Exists(quoted.Contains)
+                        || BottleStrengths.Names(one.Page, label.Name)
+                    )
+                    .Select(one => one.Page),
+                label.Name
+            );
+        }
+
+        return new LookupCheck(label, checkedClaims, found);
     }
 
     public ProvenValues Settle(IEnumerable<Judgement> judgements)
@@ -88,6 +113,14 @@ public sealed partial class LookupCheck
             }
         }
 
+        var values = ValuesOf(kept);
+        return editions.Disagree ? values.WithoutEditionValues() : values;
+    }
+
+    private ProvenValues ValuesOf(
+        Dictionary<LookupField, (string Value, IReadOnlyList<Evidence> Evidence)> kept
+    )
+    {
         return new ProvenValues
         {
             Producer = Text(LookupField.Producer, Bottle.ProducerMaximumLength),
@@ -97,18 +130,29 @@ public sealed partial class LookupCheck
             AgeInYears = kept.TryGetValue(LookupField.AgeInYears, out var age)
                 ? AgeOf(age.Value, age.Evidence)
                 : null,
-            AlcoholByVolume = kept.TryGetValue(LookupField.AlcoholByVolume, out var strength)
-                ? StrengthOf(strength.Value, strength.Evidence)
-                : null,
-            Description = Text(LookupField.Description, BottleTexts.DescriptionMaximumLength),
-            Nose = Text(LookupField.Nose, BottleTexts.TastingNoteMaximumLength),
-            Palate = Text(LookupField.Palate, BottleTexts.TastingNoteMaximumLength),
-            Finish = Text(LookupField.Finish, BottleTexts.TastingNoteMaximumLength),
+            AlcoholByVolume =
+                kept.TryGetValue(LookupField.AlcoholByVolume, out var strength)
+                && StrengthOf(strength.Value, strength.Evidence) is { } stated
+                && editions.Allows(stated.Value)
+                    ? stated
+                    : null,
+            Description = German(LookupField.Description, BottleTexts.DescriptionMaximumLength),
+            Nose = German(LookupField.Nose, BottleTexts.TastingNoteMaximumLength),
+            Palate = German(LookupField.Palate, BottleTexts.TastingNoteMaximumLength),
+            Finish = German(LookupField.Finish, BottleTexts.TastingNoteMaximumLength),
         };
 
         Proven<string>? Proven(LookupField field, Func<string, string?> valid) =>
             kept.TryGetValue(field, out var one) && valid(one.Value) is { } value
                 ? new Proven<string>(value, one.Evidence)
+                : null;
+
+        Proven<string>? German(LookupField field, int maximumLength) =>
+            Text(field, maximumLength) is { } text
+                ? text with
+                {
+                    Value = DecimalPoints().Replace(text.Value, ","),
+                }
                 : null;
 
         Proven<string>? Text(LookupField field, int maximumLength) =>
@@ -207,7 +251,7 @@ public sealed partial class LookupCheck
                 && !page.IsByReader(place)
                 && !(
                     label.AlcoholByVolume is { } strength
-                    && StatedNumbers.StatesOnlyOtherStrengths(page, label.Name, strength)
+                    && BottleStrengths.StatesOnlyOtherStrengths(page, label.Name, strength)
                 )
             )
             {
@@ -339,6 +383,14 @@ public sealed partial class LookupCheck
 
     [GeneratedRegex(@"(?<=[a-zäöüß0-9)]{3}[.!?])\s+(?=[A-ZÄÖÜ„""])", RegexOptions.None, 1000)]
     private static partial Regex SentenceEnds();
+
+    // Only before a unit, as a batch or version number keeps its point.
+    [GeneratedRegex(
+        @"(?<=(?<![\d.])\d+)\.(?=\d{1,2}\s*(?:%|vol|jahr|monat|liter|c?l\b))",
+        RegexOptions.IgnoreCase,
+        1000
+    )]
+    private static partial Regex DecimalPoints();
 
     private sealed record CheckedClaim(string? Value, ClaimToJudge ToJudge);
 }

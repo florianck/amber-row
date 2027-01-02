@@ -254,4 +254,26 @@ public sealed class LookupNumberTests
             Address = "https://birkenthal.example/10",
             Text = text,
         };
+
+    [Theory]
+    [InlineData("Er hat 48.7 % vol.", "48,7 % vol", "Er hat 48,7 % vol.")]
+    [InlineData("Er reifte 2.5 Jahre.", "2.5 years", "Er reifte 2,5 Jahre.")]
+    [InlineData("Das ist Batch 3.1 aus Islay.", "Batch 3.1", "Das ist Batch 3.1 aus Islay.")]
+    public void A_German_text_writes_a_measure_with_a_decimal_comma(
+        string value,
+        string quote,
+        string written
+    )
+    {
+        var lookup = new Lookup
+        {
+            Field = LookupField.Description,
+            Value = value,
+            Quote = quote,
+            Speaker = SpeakerKind.Producer,
+            Address = "https://www.birkenthal.example/p/x",
+        };
+
+        Assert.Equal(written, Lookup.Given(lookup.Settle().Description).Value);
+    }
 }
