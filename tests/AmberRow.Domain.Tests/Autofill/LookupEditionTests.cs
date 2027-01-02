@@ -101,6 +101,31 @@ public sealed class LookupEditionTests
         Assert.NotNull(values.Nose);
     }
 
+    [Fact]
+    public void A_page_quoted_in_an_earlier_round_still_counts()
+    {
+        var check = LookupCheck.Of(
+            new(Name),
+            [],
+            [OldBottling, Page(Current, $"# {Name}\n\nABV 46%\n")],
+            FromTheOldBottling
+        );
+
+        Assert.True(check.Settle([]).EditionsDisagree);
+    }
+
+    [Fact]
+    public void A_quoted_page_without_the_full_name_is_read_beside_its_first_word()
+    {
+        var values = Settle(
+            [Honey(Old)],
+            Page(Old, "Another bottle: 58% vol\n\nBirkenthal: 40% vol\nNose: honey\n"),
+            Page(Current, $"# {Name}\n\nABV 58%\n")
+        );
+
+        Assert.Null(values.Nose);
+    }
+
     private static OpenedPage Page(string address, string text) =>
         new(address, address, "Birkenthal", text);
 
