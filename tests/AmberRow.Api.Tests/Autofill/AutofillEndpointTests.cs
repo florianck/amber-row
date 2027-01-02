@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AmberRow.Api.Tests.Bottles;
 using AmberRow.Api.Tests.Testing;
 using Microsoft.AspNetCore.Http;
 
@@ -62,7 +63,7 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         Assert.Equal(JsonValueKind.Null, fields.GetProperty("region").ValueKind);
         Assert.Equal(JsonValueKind.Null, fields.GetProperty("finish").ValueKind);
         Assert.Equal(
-            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            """{"remaining":1,"total":2,"month":"2026-11","lookups":{"remaining":10,"total":10}}""",
             suggestion.GetProperty("allowance").GetRawText()
         );
     }
@@ -87,7 +88,7 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         );
         Assert.Equal(JsonValueKind.Null, fields.GetProperty("country").ValueKind);
         Assert.Equal(
-            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            """{"remaining":1,"total":2,"month":"2026-11","lookups":{"remaining":10,"total":10}}""",
             suggestion.GetProperty("allowance").GetRawText()
         );
     }
@@ -104,7 +105,7 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         );
 
         Assert.Equal(
-            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            """{"remaining":1,"total":2,"month":"2026-11","lookups":{"remaining":10,"total":10}}""",
             (await Json(answered)).GetProperty("allowance").GetRawText()
         );
     }
@@ -172,6 +173,71 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         );
     }
 
+    [Theory]
+    [InlineData(true, JsonValueKind.String)]
+    [InlineData(false, JsonValueKind.Null)]
+    public async Task Only_a_scan_of_the_label_carries_a_Receipt(
+        bool labelOnly,
+        JsonValueKind receipt
+    )
+    {
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+
+        using var answered = await florian.PostAsJsonAsync(
+            Uri("/api/autofill"),
+            new { photos = new[] { await Upload(florian) }, labelOnly },
+            Cancellation
+        );
+
+        Assert.Equal(receipt, (await Json(answered)).GetProperty("receipt").ValueKind);
+    }
+
+    [Fact]
+    public async Task The_Receipt_of_a_label_scan_gives_the_saved_values_their_label_Proof()
+    {
+        Claude.Answer = FakeClaude
+            .Recognising("Lagavulin 16")
+            .Replace(
+                "\"fromLabel\"",
+                "\"spiritCategoryQuote\":\"Single Malt Whisky\",\"alcoholByVolumeQuote\":\"43% vol\",\"fromLabel\"",
+                StringComparison.Ordinal
+            );
+        await using var app = await StartApp();
+        using var florian = await SignedInFirstOwner(app);
+        using var scanned = await florian.PostAsJsonAsync(
+            Uri("/api/autofill"),
+            new { photos = new[] { await Upload(florian) }, labelOnly = true },
+            Cancellation
+        );
+        var receipt = (await Json(scanned)).GetProperty("receipt").GetString();
+
+        var added = await Json(
+            await BottleBrowsing.Add(
+                florian,
+                await BottleBrowsing.CreateCabinet(florian),
+                new
+                {
+                    name = "Lagavulin 16",
+                    spiritCategory = "whisky",
+                    alcoholByVolume = 43,
+                    receipts = new[] { receipt },
+                }
+            )
+        );
+
+        Assert.Equal(
+            ["name:label", "spirit-category:label", "alcohol-by-volume:label"],
+            added
+                .GetProperty("proofs")
+                .EnumerateArray()
+                .Select(proof =>
+                    $"{proof.GetProperty("field").GetString()}:{proof.GetProperty("kind").GetString()}"
+                ),
+            StringComparer.Ordinal
+        );
+    }
+
     [Fact]
     public async Task The_panel_reads_the_remaining_Allowance_of_the_month()
     {
@@ -181,7 +247,7 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         using var allowance = await florian.GetAsync(Uri("/api/autofill/allowance"), Cancellation);
 
         Assert.Equal(
-            """{"remaining":2,"total":2,"month":"2026-11"}""",
+            """{"remaining":2,"total":2,"month":"2026-11","lookups":{"remaining":10,"total":10}}""",
             (await Json(allowance)).GetRawText()
         );
     }
@@ -238,7 +304,7 @@ public sealed class AutofillEndpointTests(PostgresServer postgres, PhotoStoreSer
         Claude.Answer = FakeClaude.Recognising("Lagavulin 16");
         using var answered = await Suggest(florian, photo);
         Assert.Equal(
-            """{"remaining":1,"total":2,"month":"2026-11"}""",
+            """{"remaining":1,"total":2,"month":"2026-11","lookups":{"remaining":10,"total":10}}""",
             (await Json(answered)).GetProperty("allowance").GetRawText()
         );
     }

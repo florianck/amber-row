@@ -2,7 +2,7 @@ import { HttpResponse, http } from "msw";
 import type { AutofillAllowance, AutofillSuggestion, SuggestedFields } from "../../apiClient/generated/data-contracts";
 
 export function anAllowance(overrides: Partial<AutofillAllowance> = {}): AutofillAllowance {
-  return { remaining: 27, total: 30, month: "2026-11", ...overrides };
+  return { remaining: 27, total: 30, month: "2026-11", lookups: { remaining: 10, total: 10 }, ...overrides };
 }
 
 const nothingSuggested: SuggestedFields = {
@@ -37,6 +37,7 @@ export function aSuggestion(overrides: Partial<AutofillSuggestion> = {}): Autofi
       alcoholByVolume: { value: 40.5, source: "label", quote: null },
     }),
     allowance: anAllowance({ remaining: 26 }),
+    receipt: null,
     ...overrides,
   };
 }

@@ -114,6 +114,42 @@ namespace AmberRow.Infrastructure.Persistence.Migrations
                     b.ToTable("autofill_budgets", (string)null);
                 });
 
+            modelBuilder.Entity("AmberRow.Domain.Autofill.LookupAllowance", b =>
+                {
+                    b.Property<Guid>("Owner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer")
+                        .HasColumnName("used");
+
+                    b.HasKey("Owner", "Month")
+                        .HasName("pk_lookup_allowances");
+
+                    b.ToTable("lookup_allowances", (string)null);
+                });
+
+            modelBuilder.Entity("AmberRow.Domain.Autofill.LookupBudget", b =>
+                {
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer")
+                        .HasColumnName("used");
+
+                    b.HasKey("Month")
+                        .HasName("pk_lookup_budgets");
+
+                    b.ToTable("lookup_budgets", (string)null);
+                });
+
             modelBuilder.Entity("AmberRow.Domain.Bottles.Bottle", b =>
                 {
                     b.Property<Guid>("Id")

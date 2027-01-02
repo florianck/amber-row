@@ -1,0 +1,144 @@
+{
+  "lookup": {
+    "pages": [
+      {
+        "type": "server_tool_use",
+        "id": "srvtoolu_search",
+        "name": "web_search",
+        "input": {
+          "query": "Lagavulin 16"
+        }
+      },
+      {
+        "type": "web_search_tool_result",
+        "tool_use_id": "srvtoolu_search",
+        "content": [
+          {
+            "type": "web_search_result",
+            "url": "https://www.lagavulin.com/lagavulin-16",
+            "title": "Lagavulin 16 Years Old"
+          }
+        ]
+      },
+      {
+        "type": "server_tool_use",
+        "id": "srvtoolu_fetch",
+        "name": "web_fetch",
+        "input": {
+          "url": "https://www.lagavulin.com/lagavulin-16"
+        }
+      },
+      {
+        "type": "web_fetch_tool_result",
+        "tool_use_id": "srvtoolu_fetch",
+        "content": {
+          "type": "web_fetch_result",
+          "url": "https://www.lagavulin.com/lagavulin-16",
+          "content": {
+            "type": "document",
+            "title": "Lagavulin 16 Years Old",
+            "source": {
+              "type": "text",
+              "media_type": "text/plain",
+              "data": "Lagavulin 16 Years Old\nIslay Single Malt Scotch Whisky, distilled and bottled by Lagavulin in Scotland.\nAlcohol: 43% vol. Aged 16 years.\nNose: Intense peat smoke.\nPalate: Rich dried fruit sweetness.\nFinish: A long, elegant peat-filled finish."
+            }
+          }
+        }
+      }
+    ],
+    "answer": {
+      "found": true,
+      "fields": [
+        {
+          "field": "country",
+          "value": "GB",
+          "evidence": [
+            {
+              "url": "https://www.lagavulin.com/lagavulin-16",
+              "quote": "distilled and bottled by Lagavulin in Scotland"
+            }
+          ]
+        },
+        {
+          "field": "region",
+          "value": "Islay",
+          "evidence": [
+            {
+              "url": "https://www.lagavulin.com/lagavulin-16",
+              "quote": "Islay Single Malt Scotch Whisky"
+            }
+          ]
+        },
+        {
+          "field": "nose",
+          "value": "Torfrauch",
+          "evidence": [
+            {
+              "url": "https://www.lagavulin.com/lagavulin-16",
+              "quote": "Nose: Intense peat smoke"
+            }
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "judge": {
+      "fields": [
+        {
+          "field": "country",
+          "quotes": [
+            {
+              "quote": 0,
+              "kind": "producer"
+            }
+          ],
+          "parts": [
+            {
+              "part": 0,
+              "quotes": [
+                0
+              ]
+            }
+          ],
+          "reason": ""
+        },
+        {
+          "field": "region",
+          "quotes": [
+            {
+              "quote": 0,
+              "kind": "producer"
+            }
+          ],
+          "parts": [
+            {
+              "part": 0,
+              "quotes": [
+                0
+              ]
+            }
+          ],
+          "reason": ""
+        },
+        {
+          "field": "nose",
+          "quotes": [
+            {
+              "quote": 0,
+              "kind": "producer"
+            }
+          ],
+          "parts": [
+            {
+              "part": 0,
+              "quotes": [
+                0
+              ]
+            }
+          ],
+          "reason": ""
+        }
+      ]
+    }
+  }
+}

@@ -44,6 +44,32 @@ public sealed class AutofillAccountDeletionTests(AmberRowTestHost host) : IAsync
         Assert.Equal(0, await CountedByTheBudget());
     }
 
+    [Fact]
+    public async Task A_deleted_account_leaves_no_Lookup_Allowance_behind()
+    {
+        var florian = await new Club(host).RegisterFirstOwner("florian");
+        host.SignIn(florian);
+        (
+            await host.Use<Autofill, Result<ReservedLookup>>(autofill =>
+                autofill.ReserveLookup(new LabelFacts("Lagavulin 16"), Cancellation)
+            )
+        ).Succeeded();
+
+        (
+            await host.Use<Auth, Result>(auth =>
+                auth.DeleteAccount(florian, new AccountDeletion("florian"), Cancellation)
+            )
+        ).Succeeded();
+
+        await using var connection = new NpgsqlConnection(host.ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var left = new NpgsqlCommand(
+            "SELECT count(*)::int FROM lookup_allowances",
+            connection
+        );
+        Assert.Equal(0, await left.ExecuteScalarAsync(Cancellation));
+    }
+
     private async Task<int> CountedByTheBudget()
     {
         await using var connection = new NpgsqlConnection(host.ConnectionString);

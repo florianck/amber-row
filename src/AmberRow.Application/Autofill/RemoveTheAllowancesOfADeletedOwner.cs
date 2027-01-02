@@ -3,9 +3,14 @@ namespace AmberRow.Application.Autofill;
 using AmberRow.Domain.Auth.Events;
 using AmberRow.Domain.Autofill;
 
-internal sealed class RemoveTheAllowancesOfADeletedOwner(IAllowanceAndBudgetRepository allowances)
-    : IInTransactionHandler<OwnerDeleted>
+internal sealed class RemoveTheAllowancesOfADeletedOwner(
+    IAllowanceAndBudgetRepository allowances,
+    ILookupAllowanceAndBudgetRepository lookupAllowances
+) : IInTransactionHandler<OwnerDeleted>
 {
-    public Task Handle(OwnerDeleted domainEvent, CancellationToken cancellationToken) =>
-        allowances.RemoveEveryAllowanceOf(domainEvent.Owner, cancellationToken);
+    public async Task Handle(OwnerDeleted domainEvent, CancellationToken cancellationToken)
+    {
+        await allowances.RemoveEveryAllowanceOf(domainEvent.Owner, cancellationToken);
+        await lookupAllowances.RemoveEveryAllowanceOf(domainEvent.Owner, cancellationToken);
+    }
 }

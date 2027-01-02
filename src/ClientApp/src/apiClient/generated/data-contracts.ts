@@ -41,6 +41,13 @@ export type ProvableField =
 
 export type ProofKind = "label" | "web" | "own-entry";
 
+export type LookupStepName =
+  | "searching"
+  | "reading"
+  | "checking"
+  | "done"
+  | "failed";
+
 export type InvitationStatus = "open" | "accepted" | "withdrawn" | "expired";
 
 export type FieldSource = "label" | "model-knowledge";
@@ -60,12 +67,14 @@ export interface AutofillAllowance {
   /** @format int32 */
   total: number;
   month: string;
+  lookups: LookupsLeft;
 }
 
 export interface AutofillSuggestion {
   recognised: boolean;
   fields: SuggestedFields;
   allowance: AutofillAllowance;
+  receipt: null | string;
 }
 
 export interface Bottle {
@@ -134,6 +143,18 @@ export interface BottleTexts {
   finish?: null | string;
 }
 
+export interface BottleToLookUp {
+  name: string;
+  /** @format double */
+  alcoholByVolume?: null | number;
+  producer?: null | string;
+  style?: null | string;
+  country?: null | string;
+  region?: null | string;
+  /** @format int32 */
+  ageInYears?: null | number;
+}
+
 export interface Cabinet {
   /** @format uuid */
   id: string;
@@ -185,6 +206,11 @@ export interface ErrorReportingSettings {
   dsn: null | string;
   environment: string;
   release: string;
+}
+
+export interface FoundEvidence {
+  quote: string;
+  url: string;
 }
 
 /** @format binary */
@@ -249,6 +275,67 @@ export interface ListedTasting {
   completedAt: null | string;
   drams: ListedDram[];
   favouriteName: null | string;
+}
+
+/** A null value says that a source proves there is no age statement. */
+export interface LookedUpAge {
+  /** @format int32 */
+  value: null | number;
+  evidence: FoundEvidence[];
+}
+
+export interface LookedUpFields {
+  producer: null | LookedUpText;
+  country: null | LookedUpText;
+  region: null | LookedUpText;
+  style: null | LookedUpText;
+  ageInYears: null | LookedUpAge;
+  alcoholByVolume: null | LookedUpStrength;
+  description: null | LookedUpText;
+  nose: null | LookedUpText;
+  palate: null | LookedUpText;
+  finish: null | LookedUpText;
+}
+
+export interface LookedUpStrength {
+  /** @format double */
+  value: number;
+  evidence: FoundEvidence[];
+}
+
+export interface LookedUpText {
+  value: string;
+  evidence: FoundEvidence[];
+}
+
+export interface LookupAllowance {
+  /** @format int32 */
+  remaining: number;
+  /** @format int32 */
+  total: number;
+  month: string;
+}
+
+export interface LookupResult {
+  found: boolean;
+  fields: LookedUpFields;
+  receipt: string;
+  allowance: LookupAllowance;
+}
+
+export interface LookupsLeft {
+  /** @format int32 */
+  remaining: number;
+  /** @format int32 */
+  total: number;
+}
+
+export interface LookupStep {
+  step: LookupStepName;
+  /** @format int32 */
+  round: number;
+  host: null | string;
+  result: null | LookupResult;
 }
 
 export interface Member {
