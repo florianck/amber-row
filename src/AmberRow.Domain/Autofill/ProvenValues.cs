@@ -2,6 +2,9 @@ namespace AmberRow.Domain.Autofill;
 
 public sealed record ProvenValues
 {
+    /// <summary>The pages about the Bottle state different strengths, so they show different editions.</summary>
+    public bool EditionsDisagree { get; init; }
+
     public Proven<string>? Producer { get; init; }
 
     public Proven<string>? Country { get; init; }
@@ -39,8 +42,31 @@ public sealed record ProvenValues
             _ => false,
         };
 
-    public ProvenValues CompletedBy(ProvenValues later) =>
+    public static bool DependsOnTheEdition(LookupField field) =>
+        field
+            is not (
+                LookupField.Producer
+                or LookupField.Country
+                or LookupField.Region
+                or LookupField.Style
+            );
+
+    public bool IsWorthAskingFor(LookupField field) =>
+        !Has(field) && !(EditionsDisagree && DependsOnTheEdition(field));
+
+    public ProvenValues WithoutEditionValues() =>
         new()
+        {
+            EditionsDisagree = true,
+            Producer = Producer,
+            Country = Country,
+            Region = Region,
+            Style = Style,
+        };
+
+    public ProvenValues CompletedBy(ProvenValues later)
+    {
+        var completed = new ProvenValues
         {
             Producer = Producer ?? later.Producer,
             Country = Country ?? later.Country,
@@ -53,4 +79,8 @@ public sealed record ProvenValues
             Palate = Palate ?? later.Palate,
             Finish = Finish ?? later.Finish,
         };
+        return EditionsDisagree || later.EditionsDisagree
+            ? completed.WithoutEditionValues()
+            : completed;
+    }
 }

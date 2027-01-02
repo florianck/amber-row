@@ -58,7 +58,7 @@ internal sealed partial class ClaudeBottleLookup(
             return AutofillErrors.LookupFailed;
         }
 
-        var open = facts.OpenFields.Where(field => !proven.Has(field)).ToList();
+        var open = facts.OpenFields.Where(proven.IsWorthAskingFor).ToList();
         if (
             open.Count > 0
             && session.TimeLeft >= SecondRoundNeeds
@@ -119,7 +119,8 @@ internal sealed partial class ClaudeBottleLookup(
             late.Claims.Where(claim => open.Contains(claim.Field)),
             [.. first.Pages, .. second.Pages],
             2,
-            report
+            report,
+            answer?.Claims
         );
         return added is null ? null : new Lookup(Found: true, proven.CompletedBy(added));
     }
@@ -159,11 +160,12 @@ internal sealed partial class ClaudeBottleLookup(
         IEnumerable<Claim> claims,
         IReadOnlyList<OpenedPage> pages,
         int round,
-        Action<LookupStep> report
+        Action<LookupStep> report,
+        IEnumerable<Claim>? quotedEarlier = null
     )
     {
         report(new LookupChecking(round));
-        var check = LookupCheck.Of(facts, claims, pages);
+        var check = LookupCheck.Of(facts, claims, pages, quotedEarlier);
         if (check.ForJudge.Count == 0)
         {
             return check.Settle([]);

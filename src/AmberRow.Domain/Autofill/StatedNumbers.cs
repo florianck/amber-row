@@ -5,8 +5,6 @@ using System.Text.RegularExpressions;
 
 internal static partial class StatedNumbers
 {
-    private const int OwnDataReach = 1000;
-
     public static IEnumerable<decimal> NumbersIn(string text) =>
         Numbers().Matches(text).Select(match => Parse(match.Value)).OfType<decimal>();
 
@@ -48,13 +46,7 @@ internal static partial class StatedNumbers
 
     public static bool ContainsAnAge(string quote) => Ages().IsMatch(quote);
 
-    public static bool StatesOnlyOtherStrengths(SourcePage page, string name, decimal strength)
-    {
-        var own = OwnStrengths(page, name).ToList();
-        return own.Count > 0 && !own.Contains(strength);
-    }
-
-    private static decimal? Parse(string number) =>
+    public static decimal? Parse(string number) =>
         decimal.TryParse(
             number.Replace(',', '.'),
             NumberStyles.AllowDecimalPoint,
@@ -63,52 +55,6 @@ internal static partial class StatedNumbers
         )
             ? parsed
             : null;
-
-    private static IEnumerable<decimal> OwnStrengths(SourcePage page, string name)
-    {
-        string[] words = [.. Words().Matches(SourcePage.Fold(name)).Select(match => match.Value)];
-        var lines = Lines()
-            .Matches(page.Body)
-            .Select(line => (line.Index, Text: SourcePage.Fold(line.Value), Raw: line.Value))
-            .ToList();
-        var named = lines
-            .Where(line => words.All(word => line.Text.Contains(word, StringComparison.Ordinal)))
-            .ToList();
-        if (named.Count == 0)
-        {
-            named =
-            [
-                .. lines.Where(line =>
-                    line.Text.Contains(words.FirstOrDefault(""), StringComparison.Ordinal)
-                ),
-            ];
-        }
-
-        var onNamedLines = named
-            .Select(line => line.Raw)
-            .Append(page.Title)
-            .SelectMany(text => Percentages().Matches(text))
-            .Where(IsStrength);
-        var following =
-            named.Count == 0
-                ? Strengths().Matches(page.Body).Take(1)
-                : named.SelectMany(line =>
-                    Strengths()
-                        .Matches(
-                            page.Body[
-                                line.Index..Math.Min(page.Body.Length, line.Index + OwnDataReach)
-                            ]
-                        )
-                        .Take(1)
-                );
-        return onNamedLines
-            .Concat(following)
-            .Select(match => Parse(match.Groups["n"].Value))
-            .OfType<decimal>();
-    }
-
-    private static bool IsStrength(Match percentage) =>
-        Parse(percentage.Groups["n"].Value) is >= 15 and <= 96;
 
     [GeneratedRegex(@"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d])", RegexOptions.None, 1000)]
     private static partial Regex Numbers();
@@ -119,24 +65,4 @@ internal static partial class StatedNumbers
         1000
     )]
     private static partial Regex Ages();
-
-    [GeneratedRegex(@"[\p{L}\d]{2,}", RegexOptions.None, 1000)]
-    private static partial Regex Words();
-
-    [GeneratedRegex("[^\n]+", RegexOptions.None, 1000)]
-    private static partial Regex Lines();
-
-    [GeneratedRegex(
-        @"(?<!\b(?:save|up to|spare|bis zu)\s+)(?<![\p{L}%\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*%(?!\s*(?:off|discount|rabatt)\b)",
-        RegexOptions.IgnoreCase,
-        1000
-    )]
-    private static partial Regex Percentages();
-
-    [GeneratedRegex(
-        @"(?<![\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*(?:%\s*(?:vol|abv|alc)|vol\b)|(?:\balc|\babv\b|alkohol|alcohol|strength|stärke)[^\d\n]{0,25}(?<![\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*(?:%|vol\b)",
-        RegexOptions.IgnoreCase,
-        1000
-    )]
-    private static partial Regex Strengths();
 }
