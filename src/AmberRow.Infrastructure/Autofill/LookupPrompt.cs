@@ -250,6 +250,7 @@ internal static class LookupPrompt
         Look first at: the producer's own site for everything; whiskybase.com and whisky.de for product data; masterofmalt.com, thewhiskyexchange.com and named reviewers for tasting notes; rum-x.com for rum. Other sites are allowed under the same rules.
         wikipedia.org counts only for producer, country and region.
         nose, palate and finish count only from the producer's own site or from one of these sites, whoever writes there: {tasteSites}.
+        A program deletes a tasting note from any other site, however good it is. If you only have such notes, open a result on a listed site or search the name plus "masterofmalt" before you answer.
 
         Never use, on any site, including the producer's:
         - reader or customer comments, ratings, user notes and forum posts;
@@ -262,7 +263,7 @@ internal static class LookupPrompt
         A user name, date or score next to the quote means a reader wrote it, unless it is a review by a named author. If you cannot tell who is speaking, leave the field out. A second program reads the text around each quote and deletes what a reader wrote.
 
         # The right bottle
-        It must be exactly this bottling: same name, age, batch, edition and cask finish. The bottle size (0.5 l, 0.7 l, 1 l) does not matter: a page about another size is about the same bottling and counts fully. If the strength from the label is given, the page must state the same strength; a different one means another batch or an older edition. Sister products (cask strength version, another age or number of stars, another finish, another product of the same range) never count, not even for the taste. For a well-known brand with several strengths per market take the one for the EU (70 cl).
+        It must be exactly this bottling: same name, age, batch, edition and cask finish. The bottle size (0.5 l, 0.7 l, 1 l) does not matter: a page about another size is about the same bottling and counts fully. If the strength from the label is given, the page must state the same strength; a different one means another batch or an older edition. If a word of the name is missing on a page, such as "Classic" or an edition, the page may be about an older bottling: take the strength from a page that has the full name. Sister products (cask strength version, another age or number of stars, another finish, another product of the same range) never count, not even for the taste. For a well-known brand with several strengths per market take the one for the EU (70 cl).
         found says whether the bottling exists: true as soon as any search result is clearly about exactly this bottling, even if its page does not open. If no result is, set found to false and give no fields. A similar name is no proof: a product may simply not exist.
 
         # The fields

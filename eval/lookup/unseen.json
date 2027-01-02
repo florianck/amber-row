@@ -1,0 +1,210 @@
+[
+  {
+    "case": "highland-park-12",
+    "name": "Highland Park 12 Viking Honour",
+    "expected": {
+      "producer": [
+        "Highland Park"
+      ],
+      "country": [
+        "GB"
+      ],
+      "region": [
+        "Orkney",
+        "Island",
+        "Inseln"
+      ],
+      "style": [
+        "Single Malt"
+      ],
+      "ageInYears": [
+        "12"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "appleton-12",
+    "name": "Appleton Estate 12 Year Old Rare Casks",
+    "expected": {
+      "producer": [
+        "Appleton",
+        "Wray"
+      ],
+      "country": [
+        "JM"
+      ],
+      "region": [
+        "Nassau",
+        "Jamai"
+      ],
+      "style": [
+        "Rum"
+      ],
+      "ageInYears": [
+        "12"
+      ],
+      "alcoholByVolume": [
+        "43"
+      ]
+    }
+  },
+  {
+    "case": "gin-mare",
+    "name": "Gin Mare",
+    "expected": {
+      "producer": [
+        "Gin Mare",
+        "Guans",
+        "Giró",
+        "Global Premium"
+      ],
+      "country": [
+        "ES"
+      ],
+      "region": [
+        "Vilanova",
+        "Katalonien",
+        "Catal",
+        "Barcelona"
+      ],
+      "style": [
+        "Gin"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "42.7"
+      ]
+    }
+  },
+  {
+    "case": "remy-martin-1738",
+    "name": "Rémy Martin 1738 Accord Royal",
+    "expected": {
+      "producer": [
+        "Rémy Martin"
+      ],
+      "country": [
+        "FR"
+      ],
+      "region": [
+        "Cognac",
+        "Champagne"
+      ],
+      "style": [
+        "Cognac"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "langatun-old-deer",
+    "name": "Langatun Old Deer Classic",
+    "expected": {
+      "producer": [
+        "Langatun"
+      ],
+      "country": [
+        "CH"
+      ],
+      "region": [
+        "Bern",
+        "Aarwangen",
+        "Langenthal",
+        "Oberaargau"
+      ],
+      "style": [
+        "Single Malt"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "46"
+      ]
+    }
+  },
+  {
+    "case": "laphroaig-batch-17",
+    "name": "Laphroaig 10 Cask Strength Batch 17",
+    "alcoholByVolume": 58.3,
+    "expected": {
+      "producer": [
+        "Laphroaig"
+      ],
+      "country": [
+        "GB"
+      ],
+      "region": [
+        "Islay"
+      ],
+      "style": [
+        "Single Malt"
+      ],
+      "ageInYears": [
+        "10"
+      ]
+    }
+  },
+  {
+    "case": "fortaleza-reposado",
+    "name": "Fortaleza Reposado",
+    "expected": {
+      "producer": [
+        "Fortaleza",
+        "Abuelos"
+      ],
+      "country": [
+        "MX"
+      ],
+      "region": [
+        "Jalisco",
+        "Tequila"
+      ],
+      "style": [
+        "Tequila"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "siegfried-gin",
+    "name": "Siegfried Rheinland Dry Gin",
+    "expected": {
+      "producer": [
+        "Rheinland Distillers",
+        "Siegfried"
+      ],
+      "country": [
+        "DE"
+      ],
+      "region": [
+        "Rhein",
+        "Bonn"
+      ],
+      "style": [
+        "Gin"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "41"
+      ]
+    }
+  }
+]

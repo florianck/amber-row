@@ -3,6 +3,6 @@
     <ProjectReference Include="../../src/AmberRow.Domain/AmberRow.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="../../eval/fact-check/excerpts.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../eval/lookup/excerpts.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

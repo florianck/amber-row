@@ -13,8 +13,16 @@ on:
         options:
           - autofill
           - tasting
-          - fact-check
+          - lookup
         default: autofill
+      cases:
+        description: Sets or single cases of the lookup eval, separated by commas; empty runs all but development
+        required: false
+        default: ""
+      dollars:
+        description: Most US dollars the lookup eval may spend, 3 at the highest
+        required: false
+        default: "3"
 
 concurrency:
   group: autofill-eval
@@ -49,12 +57,15 @@ jobs:
       - name: Suggest Tastings through the real Tasting adapter
         if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'tasting'
         run: dotnet run --project tools/tasting-eval --configuration Release -- eval/tasting
-      - name: Compare model knowledge with web search
-        if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'fact-check'
-        run: node tools/fact-check-eval/run.mjs
-      - if: always() && inputs.eval == 'fact-check'
+      - name: Look bottles up through the real Lookup adapter
+        if: env.ANTHROPIC_API_KEY != '' && inputs.eval == 'lookup'
+        env:
+          LOOKUP_EVAL_CASES: ${{ inputs.cases }}
+          LOOKUP_EVAL_DOLLARS: ${{ inputs.dollars }}
+        run: dotnet run --project tools/lookup-eval --configuration Release -- eval/lookup eval/autofill lookup-results
+      - if: always() && inputs.eval == 'lookup'
         uses: actions/upload-artifact@v7
         with:
-          name: fact-check-results
-          path: fact-check-results.json
+          name: lookup-results
+          path: lookup-results
           retention-days: 3

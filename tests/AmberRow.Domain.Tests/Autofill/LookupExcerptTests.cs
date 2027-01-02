@@ -15,8 +15,7 @@ public sealed class LookupExcerptTests
                     Json
                 )
             )
-            .SelectMany(group => group.Cases.Select(one => one with { Bottle = group.Name }))
-            .Where(one => one.Field != "casks");
+            .SelectMany(group => group.Cases.Select(one => one with { Bottle = group.Name }));
 
     public static TheoryData<string> Accepted() =>
         [.. Excerpts().Where(one => one.Accept).Select(one => one.Id)];

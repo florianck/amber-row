@@ -91,4 +91,4 @@ Streng gelesen ist der Test **nicht bestanden**. Für diesen Fall stand vorher f
 - Zitate aus Kopfdaten der Seite verbieten. Im Test standen mehrere dort.
 - Alter immer als Zahl speichern: Einmal kam „12 Years“.
 - Zu den Fehlern passen zwei Zeilen im Prompt: „turkish delight“ = Lokum; die Region muss im Zitat stehen.
-- Der getestete Prompt steht in `tools/fact-check-eval/prompt.mjs`.
+- Die Skripte des Experiments sind gelöscht (letzter Stand: Commit `ee2d488`). Die Regel steht im Lookup-Adapter, die Textstellen in `eval/lookup/excerpts.json`, das Eval in `tools/lookup-eval`.

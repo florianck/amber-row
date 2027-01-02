@@ -126,7 +126,11 @@ internal static partial class StatedNumbers
     [GeneratedRegex("[^\n]+", RegexOptions.None, 1000)]
     private static partial Regex Lines();
 
-    [GeneratedRegex(@"(?<![\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*%", RegexOptions.None, 1000)]
+    [GeneratedRegex(
+        @"(?<!\b(?:save|up to|spare|bis zu)\s+)(?<![\p{L}%\d.,])(?<n>\d{2}(?:[.,]\d{1,2})?)\s*%(?!\s*(?:off|discount|rabatt)\b)",
+        RegexOptions.IgnoreCase,
+        1000
+    )]
     private static partial Regex Percentages();
 
     [GeneratedRegex(

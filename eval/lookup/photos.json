@@ -1,0 +1,154 @@
+[
+  {
+    "case": "black-ram",
+    "label": "black-ram",
+    "expected": {
+      "producer": [
+        "Peshtera"
+      ],
+      "country": [
+        "BG"
+      ],
+      "style": [
+        "Blend"
+      ],
+      "ageInYears": [
+        "3"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "bumbu-original",
+    "label": "bumbu-original",
+    "expected": {
+      "producer": [
+        "Bumbu",
+        "West Indies"
+      ],
+      "country": [
+        "BB"
+      ],
+      "region": [
+        "Barbados"
+      ],
+      "style": [
+        "Rum"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "johnnie-walker-red-label",
+    "label": "johnnie-walker-red-label",
+    "expected": {
+      "producer": [
+        "Walker",
+        "Diageo"
+      ],
+      "country": [
+        "GB"
+      ],
+      "region": [
+        "Schottland",
+        "Scotland"
+      ],
+      "style": [
+        "Blended"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "macallan-double-cask-15",
+    "label": "macallan-double-cask-15",
+    "expected": {
+      "producer": [
+        "Macallan"
+      ],
+      "country": [
+        "GB"
+      ],
+      "region": [
+        "Highland",
+        "Speyside"
+      ],
+      "style": [
+        "Single Malt"
+      ],
+      "ageInYears": [
+        "15"
+      ],
+      "alcoholByVolume": [
+        "43"
+      ]
+    }
+  },
+  {
+    "case": "marcati-grappa-amarone",
+    "label": "marcati-grappa-amarone",
+    "expected": {
+      "producer": [
+        "Marcati"
+      ],
+      "country": [
+        "IT"
+      ],
+      "region": [
+        "Venet",
+        "Veneto",
+        "Verona"
+      ],
+      "style": [
+        "Grappa"
+      ],
+      "ageInYears": [
+        "none"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  },
+  {
+    "case": "proper-no-twelve",
+    "label": "proper-no-twelve",
+    "expected": {
+      "producer": [
+        "Proper",
+        "Bushmills",
+        "Eire Born"
+      ],
+      "country": [
+        "IE"
+      ],
+      "region": [
+        "Irland",
+        "Ireland",
+        "Antrim"
+      ],
+      "style": [
+        "Blend",
+        "Irish"
+      ],
+      "ageInYears": [
+        "4"
+      ],
+      "alcoholByVolume": [
+        "40"
+      ]
+    }
+  }
+]
