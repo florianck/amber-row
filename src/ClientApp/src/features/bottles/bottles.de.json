@@ -126,6 +126,36 @@
     "offMenu": "Nicht auf der Karte",
     "finished": "Ausgetrunken"
   },
+  "sources": {
+    "open": "Quellen anzeigen",
+    "title": "Quellen",
+    "close": "Quellen schließen",
+    "proven": "{{count}} belegt",
+    "ownEntries_one": "{{count}} eigene Eingabe",
+    "ownEntries_other": "{{count}} eigene Eingaben",
+    "unproven": "{{count}} ohne Beleg",
+    "fromLabel": "Auf dem Etikett",
+    "ownEntry": "Eigene Eingabe",
+    "noProof": "Ohne Beleg (von früher)",
+    "noAgeStatement": "Keine Altersangabe",
+    "link": "Quelle für {{field}} bei {{host}} öffnen",
+    "unknownAddress": "Unbekannte Adresse",
+    "fields": {
+      "name": "Name",
+      "producer": "Hersteller",
+      "spirit-category": "Spirituosenart",
+      "style": "Stil",
+      "country": "Land",
+      "region": "Region",
+      "age-in-years": "Alter",
+      "alcohol-by-volume": "Alkohol",
+      "volume-in-millilitres": "Inhalt",
+      "description": "Beschreibung",
+      "nose": "Nase",
+      "palate": "Gaumen",
+      "finish": "Abgang"
+    }
+  },
   "notFound": {
     "heading": "Diese Flasche gibt es nicht",
     "explanation": "Vielleicht wurde sie gelöscht, oder der Link ist unvollständig.",

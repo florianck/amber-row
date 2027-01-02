@@ -5,6 +5,7 @@ import type { Bottle } from "../../apiClient/generated/data-contracts";
 import { IconLink } from "../../components/icon-link";
 import { BottleDescription, type DescribedBottle } from "./BottleDescription";
 import { bottleQueries } from "./bottleQueries";
+import { BottleSources } from "./lib/BottleSources";
 import { type MenuPageSlot, OwnerTools } from "./lib/OwnerTools";
 
 function described(bottle: Bottle): DescribedBottle {
@@ -33,6 +34,7 @@ export function BottlePage({ bottleId, menuPage }: { bottleId: string; menuPage:
   return (
     <article className="pb-10">
       <BottleDescription bottle={described(bottle)} back={<BackToCabinet cabinetId={bottle.cabinetId} />} />
+      <BottleSources bottle={bottle} />
       <OwnerTools bottle={bottle} menuPage={menuPage} />
     </article>
   );
